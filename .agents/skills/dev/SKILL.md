@@ -238,9 +238,9 @@ commands that break a rule here (`reference\hooks.md`).
     (below) is renamed all the same, and no code reads the old one: a scene saved before keeps the
     default for that setting.
 - **Logging.** SimOptix's logs are debugging output, like the frame trace. Code logs through `CoreLog`
-  and `CoreLogError` (`shared\log.h`). A few lines call `blog` directly: each plugin's lines from before
-  any source exists (its version and the crash dumps it deleted), audio sync's lines (below), and VR
-  Mirror's warnings (`blog(LOG_WARNING, ...)`), which are always written.
+  and `CoreLogError` (`shared\log.h`), never through `blog` directly. Each plugin sets the two functions
+  that write their lines to OBS's log when OBS loads it: `CoreLog`'s lines as info, `CoreLogError`'s as
+  warnings.
   - `CoreLog` writes a line only while the source that the code works for has Debug on. Each thread can
     have a log gate flag, and `CoreLog` discards the thread's lines while the flag is false. A thread
     without a flag logs every line, as in the mirror app, e2e and the tools.

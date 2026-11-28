@@ -47,7 +47,7 @@ AutoSync::AutoSync(FrameSource* source, FrameRing* ring, const std::atomic<bool>
         try {
             Run();
         } catch (...) {
-            blog(LOG_WARNING, "[simoptix_vr_mirror] auto sync stopped by an unexpected error");
+            CoreLogError("auto sync stopped by an unexpected error");
         }
     });
 }

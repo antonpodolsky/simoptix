@@ -15,9 +15,9 @@ using CoreLogFn = void (*)(const char* message);
 
 // nullptr (the default) prints to stdout.
 void SetCoreLog(CoreLogFn fn);
-// Sets where CoreLogError's lines go, for a host that handles failures separately from its other lines, as
-// the OpenXR layer does: it writes failures even while no reader has Debug on. nullptr (the default) sends
-// them to the same function as CoreLog's.
+// Sets where CoreLogError's lines go, for a host that handles failures separately from its other lines.
+// The OBS plugins write them to OBS's log as warnings, and the OpenXR layer writes them even while no
+// reader has Debug on. nullptr (the default) sends them to the same function as CoreLog's.
 void SetCoreLogError(CoreLogFn fn);
 
 // Logs a printf-style line and adds a trailing newline if it is missing. Discards the line while this

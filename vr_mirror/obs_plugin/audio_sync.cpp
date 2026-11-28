@@ -10,6 +10,7 @@
 #include <cstring>
 #include <mutex>
 
+#include "shared/log.h"
 #include "shared/program_delay.h"
 
 namespace {
@@ -87,21 +88,18 @@ namespace {
             return;
         }
 
-        blog(
-            LOG_INFO,
-            "[simoptix_vr_mirror] audio sync: %d audio source%s now %+lld ms on top of their user sync "
-            "offsets "
-            "(the view's delay)",
+        CoreLog(
+            "audio sync: %d audio source%s now %+lld ms on top of their user sync offsets (the view's "
+            "delay)",
             ctx.changed,
             ctx.changed == 1 ? "" : "s",
             static_cast<long long>(ctx.shift / 1000000)
         );
 
         if (!ctx.game.empty()) {
-            blog(
-                LOG_INFO,
-                "[simoptix_vr_mirror] audio sync: '%s' has the game's sound: sync offset %+lld ms, the delay "
-                "plus auto sync's correction of %+lld ms, without its user sync offset",
+            CoreLog(
+                "audio sync: '%s' has the game's sound: sync offset %+lld ms, the delay plus auto sync's "
+                "correction of %+lld ms, without its user sync offset",
                 ctx.game.c_str(),
                 static_cast<long long>((ctx.shift + ctx.correction) / 1000000),
                 static_cast<long long>(ctx.correction / 1000000)

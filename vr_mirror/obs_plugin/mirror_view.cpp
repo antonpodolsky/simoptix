@@ -75,7 +75,7 @@ MirrorView::MirrorView(
     char* errors = nullptr;
     effect_ = gs_effect_create(WarpEffectText().c_str(), "simoptix_vr_mirror_warp", &errors);
     if (!effect_) {
-        blog(LOG_WARNING, "[simoptix_vr_mirror] effect failed: %s", errors ? errors : "?");
+        CoreLogError("effect failed: %s", errors ? errors : "?");
     }
     bfree(errors);
     obs_leave_graphics();
@@ -259,7 +259,7 @@ void MirrorView::ToggleTrace(bool on) {
 
     if (!NewLocalFilePath(LocalFileKind::kFrameTrace, prefix, MAX_PATH)) {
         trace_ = false;
-        blog(LOG_WARNING, "[simoptix_vr_mirror] no folder for the frame trace");
+        CoreLogError("no folder for the frame trace");
         return;
     }
 
@@ -268,7 +268,7 @@ void MirrorView::ToggleTrace(bool on) {
     // The pipeline's observer writes its header and rows (StampTraceObserver).
     if (!tickTrace_.Open(path, "")) {
         trace_ = false;  // don't retry every tick
-        blog(LOG_WARNING, "[simoptix_vr_mirror] could not write the frame trace");
+        CoreLogError("could not write the frame trace");
         return;
     }
 

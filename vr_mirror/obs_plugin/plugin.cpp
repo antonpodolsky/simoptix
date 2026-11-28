@@ -58,6 +58,11 @@ namespace {
         blog(LOG_INFO, "[simoptix_vr_mirror] %s", message);
     }
 
+    // Writes CoreLogError's lines to OBS's log as warnings.
+    void LogErrorToObs(const char* message) {
+        blog(LOG_WARNING, "[simoptix_vr_mirror] %s", message);
+    }
+
     // One source as OBS holds it: its view, its race auto-record switch, and what its properties last showed
     // of the demo.
     struct Source {
@@ -522,9 +527,10 @@ namespace {
     bool LoadModule() {
         const int dumpsDeleted = InstallCrashDump(L"vr_mirror");
         SetCoreLog(LogToObs);  // before any source: race auto-record and the telemetry log too
+        SetCoreLogError(LogErrorToObs);
 
         if (dumpsDeleted > 0) {
-            blog(LOG_INFO, "[simoptix_vr_mirror] %d older crash dump(s) deleted", dumpsDeleted);
+            CoreLog("%d older crash dump(s) deleted", dumpsDeleted);
         }
 
         obs_source_info info = {};
@@ -557,7 +563,7 @@ namespace {
 
         AudioSync::Start(&MirrorView::AnyDebug);
         RecordingNotes::Start();
-        blog(LOG_INFO, "[simoptix_vr_mirror] loaded, version %s", SIMOPTIX_VERSION);
+        CoreLog("loaded, version %s", SIMOPTIX_VERSION);
         return true;
     }
 
