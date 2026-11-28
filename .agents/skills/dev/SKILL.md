@@ -41,6 +41,12 @@ it is here, with the details in files beside this one. Paths below are relative 
 | `reference\hooks.md` | Claude Code's hooks, which block commands that break these rules, and adding a rule to them |
 | `findings\<part>.md` | What was measured, fixed, and tried and dropped, per part: `obs_plugin`, `frame_sources`, `openxr`, `overlays`, `telemetry`, `mirror_app`, `pipeline`, `e2e`, `recording_analysis` |
 
+Read `.agents\skills\thorough-work\SKILL.md` when a task starts, after each correction from the user,
+and before you show the user any result. It says how to work so that a task is complete the first time.
+
+Read `.agents\skills\writing\SKILL.md` before you write any text. It says how to write every text in
+the repo and on GitHub.
+
 The rules for writing docs are in `.agents\skills\docs\SKILL.md`. Read that skill whenever you write or
 change a README, `CONTRIBUTING.md` or a file of the skills.
 
@@ -56,7 +62,7 @@ What stays out of everything public is in `.agents\skills\public-text\SKILL.md`.
 is public, and so are commit messages, branch names and all of GitHub. Read it before you write
 anything that is committed, pushed or posted.
 
-These seven skills in `.agents\skills\` are the instructions for every coding agent. `AGENTS.md`,
+The skills in `.agents\skills\` are the instructions for every coding agent. `AGENTS.md`,
 `CLAUDE.md`, `.github\copilot-instructions.md` and the skills in `.claude\skills\` only point at them,
 for the agents that read those files. Change the rules here, never in those files.
 `.claude\settings.json` points Claude Code at the hooks in `hooks\` beside this file, which block
@@ -352,23 +358,6 @@ already merged, and settings saved with an older name.
   don't copy it: rename it everywhere, in the same change.
 - **A rename is complete.** Search the whole repo for the old word and each form of it (types, files,
   members, comments, docs, the build lists) and leave none, except where it means something else.
-
-## Talk in plain words
-
-Everything the user reads (messages, plans, questions, recaps, the root README and the plugin READMEs)
-must be understandable at first read, without decoding. The skills and the docs for contributors use
-the technical terms instead (docs skill, "Docs for contributors use the technical term").
-
-- Use short, everyday sentences, one idea each. Say what happens, in the user's terms: "the G-meter
-  gets the car's readings from 0.5 s ago", not "consumers get the samples up to the shown moment".
-- Avoid programmer shorthand: "samples", "users", "consumers", "handout", "adapter", "facade",
-  "owner", "claim", "lazily", "ring", "block". Say what the thing is ("the car's readings", "a G-meter
-  on screen", "the small memory area both plugins can see").
-- Keep code names out of prose (functions, classes, files' internals) unless the user needs to open the
-  file. Then give the path.
-- If a technical word can't be avoided, explain it in the same sentence.
-- Prefer a concrete example over an abstract rule.
-- Before sending, reread it as the user. If a sentence needs the code to make sense, rewrite it.
 
 ## 0. Work in a git worktree
 
