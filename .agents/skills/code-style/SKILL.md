@@ -186,6 +186,7 @@ The dev skill's "1b. Names" names the parts, files and concepts. Inside the code
 
 - **A comment says what the code can't:** why, a unit or a convention (m/s², degrees,
   performance-counter seconds, axis directions), a measured reason, a trap.
+- **Write comments as the writing skill says** (`.agents\skills\writing\SKILL.md`).
 - **No boilerplate.** No comment that labels a group of statements, repeats a function's name or
   narrates what the next lines do. A function's name and parameters explain it. When a function needs
   a comment to be understood, fix the function.
@@ -249,6 +250,7 @@ For the scripts in `vr_mirror\recording_analysis\`, `.agents\skills\` and any ot
 - [ ] A braced list that doesn't fit has one item per line, and a checked call that doesn't fit is its
       own statement
 - [ ] Names say what a thing is. Short names only where they are a convention
+- [ ] Comments are written as the writing skill says
 - [ ] No comment that labels a group, repeats a name or narrates. Comments say why, give units and name
       the owning thread
 - [ ] Every header opens with its comment. No commented-out code

@@ -10,8 +10,10 @@ or the Changelog lines of a pull request are written or changed. The maintainer'
 and only what exists.
 
 Legal text is exempt from every rule here: `LICENSE`, `THIRD_PARTY_NOTICES.md`, the notice under
-"Licence" in the root `README.md`, and the files in `third_party\`. Code and code comments are not
-documentation. They follow the dev skill's rules.
+"Licence" in the root `README.md`, and the files in `third_party\`.
+
+Write every doc as the writing skill says (`.agents\skills\writing\SKILL.md`). This skill says what
+each doc holds and how it is laid out.
 
 ## State the facts, plainly
 
@@ -26,15 +28,6 @@ It doesn't try to sound good.
   would have to work out what is meant.
 - **Use the reader's own terms.** An OBS plugin adds a **source**. Pimax Play's setting is **Render
   Quality**. Never write around a word the reader uses every day.
-- **Docs for contributors use the technical term.** That is every level below the plugin READMEs in
-  "Who reads what" (below), the skills included. They name each thing by its standard term in git,
-  GitHub, Windows, Direct3D, C++ or the tool in question. A figure of speech, an everyday paraphrase or
-  a word of the writer's own never stands in for it:
-  - "the app sends the agent a message", not "the agent hears from the app"
-  - "a squash merge", not "GitHub folds the branch into one commit"
-  - "the render thread blocks on the mutex", not "the render thread waits its turn"
-
-  A term the reader of that level may not know gets a row in a terms table (rule 2). It isn't replaced.
 - **Keep a professional tone.** State a rule as what the project does or requires, in a neutral
   sentence, with its reason. No slogans or blunt commands as a bold lead ("Never touch the game"),
   and no dismissive asides ("There are no unit tests, and none are wanted").
@@ -74,7 +67,7 @@ assumes.
 |---|---|---|
 | Root `README.md` | A VR sim racer who found the repo | VR, headsets, Pimax Play and its Render Quality, OpenXR and API layers, OBS and its sources, Le Mans Ultimate (LMU), Easy Anti-Cheat, frame rates, stabilization. No code names and no design talk |
 | `CHANGELOG.md`, and the Changelog section of each pull request | The same reader, deciding whether to update | The same as the root README ("The changelog", below) |
-| Plugin READMEs (`vr_mirror\obs_plugin\`, `overlays\`) | That reader, setting the plugin up and using it | The same, plus OBS's own settings and log. Settings by their on-screen names. Their diagnostics sections may be technical |
+| Plugin READMEs (`vr_mirror\obs_plugin\`, `overlays\`) | That reader, setting the plugin up and using it | The same, plus OBS's own settings and log. Settings by their on-screen names |
 | Part READMEs (`vr_mirror\core\`, `vr_mirror\frame_sources\`, `shared\telemetry\`, `vr_mirror\e2e\`, ...) | A contributor who reads the code | C++, Windows, Direct3D 11, shaders, quaternions, swapchains, shared memory, threads. Defines the terms coined here |
 | Stage and detail READMEs (`vr_mirror\core\pipeline\<stage>\`, `overlays\gmeter\design\`) | A contributor changing that part | The parent README too |
 | `CONTRIBUTING.md` | A first-time contributor | Git, a C++ toolchain, and the root README |
@@ -136,9 +129,8 @@ assumes.
 5. **No semicolons.** Split the sentence, or use a bullet list. Avoid colon chains and nested
    parentheses too.
 6. **Concise, never at the cost of readability or nuance.**
-   - Full sentences with a verb. No headline style, no item-name phrasing.
-   - One idea per sentence, about 25 words at most.
-   - If a sentence needs reading twice, rewrite it.
+   - Write each sentence as the writing skill says.
+   - About 25 words at most. A longer sentence is split where one statement ends and the next begins.
    - Say what happens, in the reader's terms, and give an example when a rule is abstract.
    - Shortening keeps the facts that make a statement true: its numbers and units, its conditions
      ("at Render Quality 1.0", "with Look-ahead"), its reasons ("because ..."), and its exceptions.
@@ -290,8 +282,7 @@ them)". A clean run is not the end. Read the rest yourself.
 
 - [ ] Each changed sentence states its facts in the plainest words: plain verbs, things named, the
       reader's own terms ("State the facts, plainly")
-- [ ] In the skills and the docs for contributors, each thing has its technical term, never a figure
-      of speech or a paraphrase ("State the facts, plainly")
+- [ ] Every sentence is written as the writing skill says
 - [ ] The tone is professional: no slogans, blunt commands as bold leads, or dismissive asides
 - [ ] Only what the maintainer pointed at changed, and their wording is used as given
 - [ ] No semicolons outside code blocks, inline code and legal text (script)
@@ -307,7 +298,7 @@ them)". A clean run is not the end. Read the rest yourself.
 - [ ] No row or sentence explains what the reader of that level already knows
 - [ ] The root README has no code names and no design talk
 - [ ] No statement of what the code doesn't do. No history. No plans
-- [ ] No sentence over about 25 words, no headline-style fragments
+- [ ] No sentence over about 25 words (rule 6)
 - [ ] No fluff: count words, "just", "simply", restated headings
 - [ ] Every fact of the old text survives, with its numbers, conditions and reasons, and every new
       fact was checked

@@ -6,7 +6,8 @@ description: Writing SimOptix's pull requests and commit messages. The title, th
 # Writing SimOptix's pull requests and commit messages
 
 Use this whenever a commit message is written, or a pull request is opened or edited. The terms of
-this repo are in `.agents\skills\dev\reference\terms.md`. Commit messages and pull requests are public,
+this repo are in `.agents\skills\dev\reference\terms.md`. Write every sentence as the writing
+skill says (`.agents\skills\writing\SKILL.md`). Commit messages and pull requests are public,
 and they stay. What stays out of everything public, and the check before posting, are in the
 public-text skill (`.agents\skills\public-text\SKILL.md`). Read it too. The dev skill
 (`.agents\skills\dev\SKILL.md`) says when to commit (step 6) and how a change reaches `main` (step 7).
