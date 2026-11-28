@@ -9,7 +9,7 @@ Write the way an experienced engineer explains the code to a colleague: in compl
 sentences, with the standard term for each thing. This applies to every doc, every file of the skills,
 every code comment, the help text of scripts, commit messages, pull requests, issues and comments. The
 root `README.md` and the changelog follow it too, in the terms their readers use (docs skill, "Who
-reads what"). Names in the code follow the code-style skill's "Names".
+reads what").
 
 The other skills say what each kind of text holds. This one says how its sentences read.
 

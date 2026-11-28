@@ -168,9 +168,6 @@ The dev skill's "1b. Names" names the parts, files and concepts. Inside the code
 | Mutable variable in a file's anonymous namespace | `g_camelCase` | `g_headset` |
 | Namespaces, files, folders | `lower_snake_case` | `stage_replay`, `pimax_source.cpp` |
 
-- **A name uses the standard term** of C++, Windows, Direct3D, OpenXR, OBS or the API in question,
-  as professional code does. A callback is named a callback (`SetCallback`, `callback_`), a mutex a
-  mutex, and a parameter that says whether a reader is connected is `connected`.
 - **A name says what a thing is or does.** A function that changes something starts with a verb
   (`Reset`, `Publish`). A question reads as one (`IsOpen`, `HasSignal`).
 - **A number with a unit carries it** in the name, unless the type says it: `delayS`, `kIdleWaitMs`,
@@ -253,8 +250,7 @@ For the scripts in `vr_mirror\recording_analysis\`, `.agents\skills\` and any ot
 - [ ] A blank line before and after every multi-line statement, and each guard its own block
 - [ ] A braced list that doesn't fit has one item per line, and a checked call that doesn't fit is its
       own statement
-- [ ] Names say what a thing is, with the standard term of C++ or the API. Short names only where they
-      are a convention
+- [ ] Names say what a thing is. Short names only where they are a convention
 - [ ] Comments read as the writing skill says: natural technical English, with the standard term for
       each thing
 - [ ] No comment that labels a group, repeats a name or narrates. Comments say why, give units and name

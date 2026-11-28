@@ -68,7 +68,7 @@ assumes.
 |---|---|---|
 | Root `README.md` | A VR sim racer who found the repo | VR, headsets, Pimax Play and its Render Quality, OpenXR and API layers, OBS and its sources, Le Mans Ultimate (LMU), Easy Anti-Cheat, frame rates, stabilization. No code names and no design talk |
 | `CHANGELOG.md`, and the Changelog section of each pull request | The same reader, deciding whether to update | The same as the root README ("The changelog", below) |
-| Plugin READMEs (`vr_mirror\obs_plugin\`, `overlays\`) | That reader, setting the plugin up and using it | The same, plus OBS's own settings and log. Settings by their on-screen names. Each thing by its technical term (writing skill) |
+| Plugin READMEs (`vr_mirror\obs_plugin\`, `overlays\`) | That reader, setting the plugin up and using it | The same, plus OBS's own settings and log. Settings by their on-screen names |
 | Part READMEs (`vr_mirror\core\`, `vr_mirror\frame_sources\`, `shared\telemetry\`, `vr_mirror\e2e\`, ...) | A contributor who reads the code | C++, Windows, Direct3D 11, shaders, quaternions, swapchains, shared memory, threads. Defines the terms coined here |
 | Stage and detail READMEs (`vr_mirror\core\pipeline\<stage>\`, `overlays\gmeter\design\`) | A contributor changing that part | The parent README too |
 | `CONTRIBUTING.md` | A first-time contributor | Git, a C++ toolchain, and the root README |
