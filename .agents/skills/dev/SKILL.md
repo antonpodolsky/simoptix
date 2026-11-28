@@ -41,6 +41,9 @@ it is here, with the details in files beside this one. Paths below are relative 
 | `reference\hooks.md` | Claude Code's hooks, which block commands that break these rules, and adding a rule to them |
 | `findings\<part>.md` | What was measured, fixed, and tried and dropped, per part: `obs_plugin`, `frame_sources`, `openxr`, `overlays`, `telemetry`, `mirror_app`, `pipeline`, `e2e`, `recording_analysis` |
 
+Read `.agents\skills\thorough-work\SKILL.md` when a task starts, after each correction from the user,
+and before you show the user any result. It says how to work so that a task is complete the first time.
+
 How every text is written is in `.agents\skills\writing\SKILL.md`: natural technical English, with the
 standard term for each thing. Read it before you write any doc, file of the skills, code comment,
 script help text, commit message, pull request, issue or comment.

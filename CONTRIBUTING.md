@@ -9,7 +9,8 @@ with the standard term for each thing. `.agents\skills\docs\SKILL.md` has the ru
 `.agents\skills\code-style\SKILL.md` and `.agents\skills\code-practices\SKILL.md` the rules for writing code.
 `.agents\skills\pull-requests\SKILL.md` and `.agents\skills\issues\SKILL.md` have the rules for writing
 pull requests, commit messages, issues and comments. `.agents\skills\public-text\SKILL.md` says what
-stays out of everything public.
+stays out of everything public. `.agents\skills\thorough-work\SKILL.md` says how to work so that a task
+is complete the first time.
 
 `AGENTS.md` points coding agents at these skills. Codex, Cursor, Windsurf, Zed and Cline read it
 on their own. Claude Code reads it through `CLAUDE.md`, and finds the skills through the short ones in

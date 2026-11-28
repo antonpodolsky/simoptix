@@ -7,6 +7,9 @@ The instructions for coding agents are the skills in `.agents\skills\`, each a `
 Markdown:
 - Before any work, read `.agents\skills\dev\SKILL.md` in full and follow it. It holds the rules for the
   whole repo and the order to work in.
+- Read `.agents\skills\thorough-work\SKILL.md` when a task starts, after each correction from the user,
+  and before you show the user any result. It says how to work so that a task is complete the first
+  time.
 - Before writing any text, read `.agents\skills\writing\SKILL.md`. It says how every sentence is
   written, in docs, the skills, code comments, commit messages, pull requests, issues and comments.
 - Before writing anything that is committed, pushed or posted, read
