@@ -6,7 +6,8 @@ description: Writing SimOptix's GitHub issues and comments. The title, what the 
 # Writing SimOptix's issues and comments
 
 Use this whenever an issue, or a comment on an issue or a pull request, is written or edited. The terms
-of this repo are in `.agents\skills\dev\reference\terms.md`. Issues and comments are public, and GitHub
+of this repo are in `.agents\skills\dev\reference\terms.md`. Every sentence is written as the writing
+skill says (`.agents\skills\writing\SKILL.md`). Issues and comments are public, and GitHub
 keeps every earlier version of them. What stays out of everything public, and the check before
 posting, are in the public-text skill (`.agents\skills\public-text\SKILL.md`). Read it too. Pull requests and commit
 messages have their own skill (`.agents\skills\pull-requests\SKILL.md`).

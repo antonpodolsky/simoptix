@@ -170,9 +170,7 @@ The dev skill's "1b. Names" names the parts, files and concepts. Inside the code
 
 - **A name uses the standard term** of C++, Windows, Direct3D, OpenXR, OBS or the API in question,
   as professional code does. A callback is named a callback (`SetCallback`, `callback_`), a mutex a
-  mutex, and a parameter that says whether a reader is connected is `connected`. The docs skill's
-  rules on wording are for text, and never apply to names (docs skill, "The rules on wording are for
-  text").
+  mutex, and a parameter that says whether a reader is connected is `connected`.
 - **A name says what a thing is or does.** A function that changes something starts with a verb
   (`Reset`, `Publish`). A question reads as one (`IsOpen`, `HasSignal`).
 - **A number with a unit carries it** in the name, unless the type says it: `delayS`, `kIdleWaitMs`,
@@ -191,11 +189,8 @@ The dev skill's "1b. Names" names the parts, files and concepts. Inside the code
 
 - **A comment says what the code can't:** why, a unit or a convention (m/s², degrees,
   performance-counter seconds, axis directions), a measured reason, a trap.
-- **A comment is worded by the docs skill's rules.** It names each thing by its technical term, never
-  by a figure of speech or a word of the writer's own ("State the facts, plainly"). Each sentence
-  makes one statement with its reason or condition, and is understood on the first read (rule 6).
-  "Sets the callback that the publisher calls when the reader connects", not "Who hears the reader's
-  news". The docs skill's "Examples" has more.
+- **A comment is written as the writing skill says** (`.agents\skills\writing\SKILL.md`): in natural
+  technical English, with the standard term for each thing.
 - **No boilerplate.** No comment that labels a group of statements, repeats a function's name or
   narrates what the next lines do. A function's name and parameters explain it. When a function needs
   a comment to be understood, fix the function.
@@ -260,8 +255,8 @@ For the scripts in `vr_mirror\recording_analysis\`, `.agents\skills\` and any ot
       own statement
 - [ ] Names say what a thing is, with the standard term of C++ or the API. Short names only where they
       are a convention
-- [ ] Comments use the technical terms, with no figure of speech, and each sentence is understood on
-      the first read (docs skill, the technical-term rule and rule 6)
+- [ ] Comments read as the writing skill says: natural technical English, with the standard term for
+      each thing
 - [ ] No comment that labels a group, repeats a name or narrates. Comments say why, give units and name
       the owning thread
 - [ ] Every header opens with its comment. No commented-out code

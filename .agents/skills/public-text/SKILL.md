@@ -7,7 +7,7 @@ description: What stays out of everything SimOptix makes public - the repo's fil
 
 Use this whenever anything is written that is committed, pushed or posted. The terms of this repo are
 in `.agents\skills\dev\reference\terms.md`. The other skills say how each kind of text is written:
-the docs skill for docs, `code-style` for code and comments, `pull-requests` for commit messages and
+the writing skill for how every sentence reads, the docs skill for docs, `code-style` for code and comments, `pull-requests` for commit messages and
 pull requests, `issues` for issues and comments. This one says what stays out of all of them.
 
 ## What is public

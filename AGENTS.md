@@ -3,10 +3,12 @@
 SimOptix is a set of sim racing tools for capturing stabilized VR footage and overlays. `README.md`
 describes the repo and its parts.
 
-The instructions for coding agents are seven skills in `.agents\skills\`, each a `SKILL.md` in plain
+The instructions for coding agents are eight skills in `.agents\skills\`, each a `SKILL.md` in plain
 Markdown:
 - Before any work, read `.agents\skills\dev\SKILL.md` in full and follow it. It holds the rules for the
   whole repo and the order to work in.
+- Before writing any text, read `.agents\skills\writing\SKILL.md`. It says how every sentence is
+  written, in docs, the skills, code comments, commit messages, pull requests, issues and comments.
 - Before writing anything that is committed, pushed or posted, read
   `.agents\skills\public-text\SKILL.md`. It says what stays out of everything public: every file in
   the repo, commit messages, branch names, and all of GitHub.

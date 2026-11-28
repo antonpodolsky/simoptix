@@ -41,6 +41,10 @@ it is here, with the details in files beside this one. Paths below are relative 
 | `reference\hooks.md` | Claude Code's hooks, which block commands that break these rules, and adding a rule to them |
 | `findings\<part>.md` | What was measured, fixed, and tried and dropped, per part: `obs_plugin`, `frame_sources`, `openxr`, `overlays`, `telemetry`, `mirror_app`, `pipeline`, `e2e`, `recording_analysis` |
 
+How every text is written is in `.agents\skills\writing\SKILL.md`: natural technical English, with the
+standard term for each thing. Read it before you write any doc, file of the skills, code comment,
+script help text, commit message, pull request, issue or comment.
+
 The rules for writing docs are in `.agents\skills\docs\SKILL.md`. Read that skill whenever you write or
 change a README, `CONTRIBUTING.md` or a file of the skills.
 
@@ -56,7 +60,7 @@ What stays out of everything public is in `.agents\skills\public-text\SKILL.md`.
 is public, and so are commit messages, branch names and all of GitHub. Read it before you write
 anything that is committed, pushed or posted.
 
-These seven skills in `.agents\skills\` are the instructions for every coding agent. `AGENTS.md`,
+These eight skills in `.agents\skills\` are the instructions for every coding agent. `AGENTS.md`,
 `CLAUDE.md`, `.github\copilot-instructions.md` and the skills in `.claude\skills\` only point at them,
 for the agents that read those files. Change the rules here, never in those files.
 `.claude\settings.json` points Claude Code at the hooks in `hooks\` beside this file, which block
