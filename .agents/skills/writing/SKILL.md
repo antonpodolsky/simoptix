@@ -1,15 +1,13 @@
 ---
 name: writing
-description: How SimOptix's text is written - natural technical English, with the standard term for each thing. Use whenever a doc, a file of the skills, a code comment, a script's help text, a commit message, a pull request, an issue or a comment is written or changed.
+description: How to write SimOptix's text in natural technical English. Use it whenever you write or change any text in the repo or on GitHub - docs, skills, code comments, script help, commit messages, pull requests, issues and comments.
 ---
 
 # Writing natural technical English
 
-Write the way an experienced engineer explains the code to a colleague: in complete, ordinary
-sentences, with the standard term for each thing. This applies to every doc, every file of the skills,
-every code comment, the help text of scripts, commit messages, pull requests, issues and comments. The
-root `README.md` and the changelog follow it too, in the terms their readers use (docs skill, "Who
-reads what").
+Write the way an experienced engineer explains the code to a colleague, in complete, ordinary
+sentences. This applies to every text in the repo and on GitHub. The root `README.md` and the changelog
+use the terms their readers use (docs skill, "Who reads what").
 
 The other skills say what each kind of text holds. This one says how its sentences read.
 
@@ -24,7 +22,8 @@ The other skills say what each kind of text holds. This one says how its sentenc
   sets, starts, stops, waits for.
 - **Keep a fact together with its reason and its condition.** A sentence holds one statement with its
   "because", "when" or "if". A new statement starts a new sentence.
-- **Say it directly.** Each statement gets its own sentence, and a list gets its own bullet list.
+- **Say what the sentence is about first.** The subject and the verb come early, and a list comes
+  after them. A long list gets its own bullet list.
 - **Clear comes before short.** One longer, natural sentence is better than two clipped ones.
 - **Read it aloud.** A sentence is done when it sounds like something an engineer would say to a
   colleague, and is understood the first time. Rewrite any other.

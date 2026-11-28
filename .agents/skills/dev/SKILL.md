@@ -44,9 +44,8 @@ it is here, with the details in files beside this one. Paths below are relative 
 Read `.agents\skills\thorough-work\SKILL.md` when a task starts, after each correction from the user,
 and before you show the user any result. It says how to work so that a task is complete the first time.
 
-How every text is written is in `.agents\skills\writing\SKILL.md`: natural technical English, with the
-standard term for each thing. Read it before you write any doc, file of the skills, code comment,
-script help text, commit message, pull request, issue or comment.
+Read `.agents\skills\writing\SKILL.md` before you write any text. It says how to write every text in
+the repo and on GitHub.
 
 The rules for writing docs are in `.agents\skills\docs\SKILL.md`. Read that skill whenever you write or
 change a README, `CONTRIBUTING.md` or a file of the skills.

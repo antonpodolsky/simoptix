@@ -12,8 +12,7 @@ and only what exists.
 Legal text is exempt from every rule here: `LICENSE`, `THIRD_PARTY_NOTICES.md`, the notice under
 "Licence" in the root `README.md`, and the files in `third_party\`.
 
-Every sentence of every doc is written as the writing skill says (`.agents\skills\writing\SKILL.md`):
-natural technical English, with the standard term for each thing. Read it first. This skill says what
+Write every doc as the writing skill says (`.agents\skills\writing\SKILL.md`). This skill says what
 each doc holds and how it is laid out.
 
 ## State the facts, plainly
@@ -130,7 +129,7 @@ assumes.
 5. **No semicolons.** Split the sentence, or use a bullet list. Avoid colon chains and nested
    parentheses too.
 6. **Concise, never at the cost of readability or nuance.**
-   - Every sentence reads as the writing skill says.
+   - Write each sentence as the writing skill says.
    - About 25 words at most. A longer sentence is split where one statement ends and the next begins.
    - Say what happens, in the reader's terms, and give an example when a rule is abstract.
    - Shortening keeps the facts that make a statement true: its numbers and units, its conditions
@@ -283,8 +282,7 @@ them)". A clean run is not the end. Read the rest yourself.
 
 - [ ] Each changed sentence states its facts in the plainest words: plain verbs, things named, the
       reader's own terms ("State the facts, plainly")
-- [ ] Every sentence reads as the writing skill says: natural technical English, with the standard
-      term for each thing, understood the first time
+- [ ] Every sentence is written as the writing skill says
 - [ ] The tone is professional: no slogans, blunt commands as bold leads, or dismissive asides
 - [ ] Only what the maintainer pointed at changed, and their wording is used as given
 - [ ] No semicolons outside code blocks, inline code and legal text (script)

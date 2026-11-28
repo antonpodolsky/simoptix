@@ -1,6 +1,6 @@
 ---
 name: writing
-description: How SimOptix's text is written - natural technical English, with the standard term for each thing. Use whenever a doc, a file of the skills, a code comment, a script's help text, a commit message, a pull request, an issue or a comment is written or changed.
+description: How to write SimOptix's text in natural technical English. Use it whenever you write or change any text in the repo or on GitHub - docs, skills, code comments, script help, commit messages, pull requests, issues and comments.
 ---
 
 Read `.agents\skills\writing\SKILL.md` in full and follow it. It is this skill, kept in `.agents\skills\`
