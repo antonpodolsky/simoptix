@@ -237,7 +237,29 @@ commands that break a rule here (`reference\hooks.md`).
   - Setting keys are saved in user scenes and config. A key that breaks "Consistency comes first"
     (below) is renamed all the same, and no code reads the old one: a scene saved before keeps the
     default for that setting.
-- **Logging.** Log state changes once, not every frame. Periodic stats go out at most every 10 s.
+- **Logging.** SimOptix's logs are debugging output, like the frame trace. Code logs through `CoreLog`
+  and `CoreLogError` (`shared\log.h`). A few lines call `blog` directly: each plugin's lines from before
+  any source exists (its version and the crash dumps it deleted), audio sync's lines (below), and VR
+  Mirror's warnings (`blog(LOG_WARNING, ...)`), which are always written.
+  - `CoreLog` writes a line only while the source that the code works for has Debug on. Each thread can
+    have a log gate flag, and `CoreLog` discards the thread's lines while the flag is false. A thread
+    without a flag logs every line, as in the mirror app, e2e and the tools.
+  - Each OBS callback of a source sets the source's Debug setting as the thread's flag with
+    `ScopedLogGate` at its start, because OBS calls the callbacks of every source on the same threads.
+  - Code that starts a thread reads `CurrentLogGate()` before it starts the thread, and the thread sets
+    the same flag with `ScopedLogGate` at the top of its function.
+  - Code that works for several sources logs while any of them has Debug on. The telemetry reader counts
+    its users with Debug on (`Telemetry::SetDebug`, called before `Telemetry::Acquire` and before
+    `Telemetry::Release`). Audio sync asks `MirrorView::AnyDebug`. The OpenXR layer's log follows the
+    `readerDebug` value that each reader writes into the layer's shared memory.
+  - A failure goes through `CoreLogError`, which writes it even while the flag is false, so that a user
+    without Debug still has something to report. A failure is a call that failed, a file that couldn't
+    be read or written, or a thread stopped by an unexpected error (code-practices skill, "Error
+    handling across C APIs").
+  - Log a state change once, never on every frame. Numbers collected over time go into the frame
+    trace's 10 s stats as `#stats,` lines, not into OBS's log.
+  - A change to what is logged gets a case or a check in the local files test, with Debug on and with
+    Debug off ("Tests").
 - **Overlay size.** An overlay covers the same share of the canvas on every canvas size, so a canvas
   change leaves its size relative to the canvas as it was. Every overlay is sized the way the G-meter
   is:
@@ -280,9 +302,9 @@ commands that break a rule here (`reference\hooks.md`).
 - **The local files test (`vr_mirror\e2e\bin\local_files_e2e.exe`):** the real, built OBS plugins run
   in a private copy of OBS, and the real OpenXR layer in a fake game. It checks the files they write
   under `%LOCALAPPDATA%\simoptix`: when each is made, its name, and that only the newest of each kind
-  are kept. It also checks the settings and the game's eye in OBS's log and the frame trace, which
-  lines OBS's log has with Debug on and off, and the file beside a recording (`vr_mirror\e2e\README.md`,
-  "The local files test").
+  are kept. It also checks the settings and the game's eye in OBS's log and the frame trace, the lines
+  that OBS's log has with Debug on and with Debug off, and the file beside a recording
+  (`vr_mirror\e2e\README.md`, "The local files test").
   - Run it at the end of a change to `shared\local_files.*`, the crash dump, the frame trace's files,
     the layer's log, what a plugin logs with Debug on or off, the settings and eye lines or the file
     beside a recording, and give such a change a case or a check there.
