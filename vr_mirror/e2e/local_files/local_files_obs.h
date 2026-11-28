@@ -10,6 +10,7 @@
 
 #include <windows.h>
 
+#include <cstdint>
 #include <filesystem>
 #include <functional>
 #include <string>
@@ -34,6 +35,7 @@ struct ObsRun {
     std::vector<std::string> debugOff;  // the source ids that have Debug off even when `debug` is true
     // Also a Desktop Audio source (the default output device's sound), which logs no start.
     bool desktopAudio = false;
+    int64_t desktopAudioSyncNs = 0;
     fs::path localAppData;     // %LOCALAPPDATA% for OBS and the plugins
     fs::path fakePvrScenario;  // the fake runtime's settings (SIMOPTIX_FAKE_PVR_SCENARIO)
     DWORD holdMs = 5000;       // how long OBS runs once every source has started
@@ -57,6 +59,9 @@ struct ObsRun {
 // within 30 s (with Debug off the sources log nothing, so this means that OBS's window didn't appear), or OBS
 // didn't close within 30 s (then it is ended).
 bool RunObs(const ObsCopy& obs, const ObsRun& run, std::string* log, std::string* error);
+
+// Returns the scene collection JSON that OBS saved at exit, after RunObs closed it.
+std::string SavedSceneCollection(const ObsCopy& obs);
 
 // The program's environment with `set` (NAME=value) in place of the same names, as CreateProcessW takes it.
 std::wstring EnvironmentWith(const std::vector<std::wstring>& set);

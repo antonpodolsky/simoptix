@@ -56,6 +56,10 @@ namespace {
         return file.good();
     }
 
+    fs::path SceneCollectionPath(const fs::path& dir) {
+        return dir / "config" / "obs-studio" / "basic" / "scenes" / (std::string(kName) + ".json");
+    }
+
     std::string Read(const fs::path& path) {
         std::ifstream file(path, std::ios::binary);
         std::stringstream text;
@@ -66,6 +70,7 @@ namespace {
     // A source as the scene collection holds it: its name, its type's id and its settings (JSON).
     struct SceneSource {
         std::string name, type, settings;
+        int64_t syncNs = 0;
     };
 
     // One source in the scene's list of items, and in the collection's list of sources.
@@ -75,8 +80,8 @@ namespace {
                   + "\",\"visible\":true,\"locked\":false,\"id\":" + std::to_string(id)
                   + ",\"pos\":{\"x\":0.0,\"y\":0.0},\"scale\":{\"x\":1.0,\"y\":1.0},\"rot\":0.0,\"align\":5}";
         *list += ",{\"name\":\"" + name + "\",\"uuid\":\"" + Uuid(id) + "\",\"id\":\"" + source.type
-                 + "\",\"versioned_id\":\"" + source.type
-                 + "\",\"enabled\":true,\"settings\":" + source.settings + "}";
+                 + "\",\"versioned_id\":\"" + source.type + "\",\"enabled\":true,\"sync\":"
+                 + std::to_string(source.syncNs) + ",\"settings\":" + source.settings + "}";
     }
 
     // A scene that shows each source of `run` at the canvas's top left, with Debug on or off as `run` says,
@@ -98,7 +103,10 @@ namespace {
         if (run.desktopAudio) {
             AddSource(
                 ++id,
-                {"Desktop Audio", "wasapi_output_capture", "{\"device_id\":\"default\"}"},
+                {"Desktop Audio",
+                 "wasapi_output_capture",
+                 "{\"device_id\":\"default\"}",
+                 run.desktopAudioSyncNs},
                 &items,
                 &list
             );
@@ -154,7 +162,7 @@ namespace {
                                        "FPSCommon=60\r\n[Output]\r\nMode=Simple\r\n"
                                      + RecordingSettings(run.recordTo)
                              )
-                             && Write(scenes / (name + ".json"), SceneCollection(run));
+                             && Write(SceneCollectionPath(dir), SceneCollection(run));
 
         return written;
     }
@@ -438,4 +446,8 @@ bool RunObs(const ObsCopy& obs, const ObsRun& run, std::string* log, std::string
     }
 
     return true;
+}
+
+std::string SavedSceneCollection(const ObsCopy& obs) {
+    return Read(SceneCollectionPath(obs.dir));
 }
