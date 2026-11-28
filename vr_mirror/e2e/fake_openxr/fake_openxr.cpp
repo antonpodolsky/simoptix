@@ -315,7 +315,7 @@ namespace {
                     GameLoop();
                 }
 
-                LogStats();  // the frames since the last stats line
+                LogStats();  // logs the frames since the last stats line
                 layer_.Stop();
             }
 

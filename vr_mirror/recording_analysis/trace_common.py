@@ -111,11 +111,13 @@ def Recording(log, video, clip_of=None, clip_start=None):
 
 
 def StatsLines(log_lines, prefix, first_tick_wall, start, stop):
-    """The plugin's 10 s stats lines from `start` to 10 s after `stop` (wall s), as (wall s, text without
-    the plugin's tag). From OBS's log (`log_lines`: (wall s, text)) when it has them, as older builds wrote
-    them there. Else from the frame trace at `prefix`, whose `#stats,` lines sit among the rows of the
-    ticks they were written at (within a tick): each takes the time of the row before it, on the wall clock
-    where the trace's first tick is `first_tick_wall`."""
+    """Returns the plugin's 10 s stats lines from `start` to 10 s after `stop` (wall s), as tuples of
+    (wall s, text without the plugin's tag).
+
+    It reads them from OBS's log (`log_lines`, tuples of (wall s, text)) when the log has them, because
+    older builds wrote them there. Otherwise it reads them from the frame trace at `prefix`. Each
+    `#stats,` line there sits among the rows of the tick it was written in, so it takes the time of the
+    row before it, on the wall clock where the trace's first tick is at `first_tick_wall`."""
 
     tag = "[simoptix_vr_mirror] "
     from_log = [(t, text[len(tag) :] if text.startswith(tag) else text) for t, text in log_lines]

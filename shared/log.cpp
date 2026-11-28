@@ -8,7 +8,7 @@
 
 namespace {
     CoreLogFn g_log = nullptr;
-    CoreLogFn g_logError = nullptr;  // where failures go (SetCoreLogError); null: g_log
+    CoreLogFn g_logError = nullptr;  // the function CoreLogError calls (SetCoreLogError), or null for g_log
     thread_local const std::atomic<bool>* t_gate = nullptr;  // this thread's gate flag (ScopedLogGate)
 
     void Write(CoreLogFn to, const char* fmt, va_list args) {

@@ -44,8 +44,8 @@ void VisitSettings(MirrorSettings& s, F&& f) {
     f("drawn_pose", s.drawnPose);
 }
 
-// Every setting as "key=value", separated by spaces ("smoothing=2 zoom=1.32 drawn_pose=1"), for the log,
-// the frame trace and the file beside a recording. What doesn't fit `size` is cut off.
+// Writes every setting as "key=value", separated by spaces ("smoothing=2 zoom=1.32 drawn_pose=1"), for the
+// log, the frame trace and the file beside a recording. Text that doesn't fit in `size` is cut off.
 inline void DescribeSettings(MirrorSettings s, char* text, size_t size) {
     size_t used = 0;
     text[0] = 0;

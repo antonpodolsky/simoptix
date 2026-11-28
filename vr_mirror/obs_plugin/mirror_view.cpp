@@ -32,14 +32,14 @@ namespace {
         CoreLog("%s", line);
     }
 
-    std::atomic<int> g_debugViews{0};
+    std::atomic<int> g_debugViews{0};  // VR Mirror sources with Debug on (MirrorView::AnyDebug)
 
     // A StatsReport that discards every line and value. The pipeline's observer already writes the stages'
     // lines into the frame trace, so the host passes this to Pipeline::Report only to reset their counts.
     struct DiscardedStats : StatsReport {
         void Line(const char*) override {}
         void Value(const char*, double, int) override {}
-    };  // VR Mirror sources with Debug on (MirrorView::AnyDebug)
+    };
 
     void SetVec4(gs_effect_t* e, const char* name, const float* f) {
         vec4 v;
@@ -60,7 +60,7 @@ MirrorView::MirrorView(
       frameSource_(gameSource_.get()),
       headsetSteps_(std::move(headsetSteps)) {
     const ScopedLogGate gate(&debug_);  // the view's Debug setting is the log gate flag from the start
-    SetSettings(settings, debug);       // first, because it sets debug_, which the lines below log by
+    SetSettings(settings, debug);       // first, because it sets debug_, which gates the lines below
     FollowVideoSettings();
     session_.SetSource(frameSource_);
 
@@ -126,7 +126,7 @@ void MirrorView::SetSettings(const MirrorSettings& settings, bool debug) {
     }
 
     if (!debug) {
-        loggedSettings_.clear();  // logged again when Debug is turned on
+        loggedSettings_.clear();  // so that the settings are logged again when Debug is turned on
         return;
     }
 
@@ -413,7 +413,7 @@ void MirrorView::StartStop() {
         clock_.Reset();
         RestartDelay();  // measure the output delay again
         warpSlot_ = -1;
-        statStart_ = 0;  // a new 10 s stretch of stats (TraceStats)
+        statStart_ = 0;  // starts a new 10 s period of stats (TraceStats)
         statTicks_ = statRepeats_ = statJumps_ = statNoFrame_ = statHeld_ = 0;
         KeepReportedFacts();
 

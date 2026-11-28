@@ -4,32 +4,36 @@
 // the real, built OBS plugins in a private copy of OBS (local_files_obs.h) and the real OpenXR layer in a
 // fake game (fake_layer_game), each with %LOCALAPPDATA% pointed at a test folder that holds older files of
 // each kind. Then it checks what each kind left there:
-//  - no_game: OBS with the Pimax and OpenXR sources shown, Debug on, and no game (the fake runtime runs but
-//    sends no frame). No frame trace is written. OBS's log has each source's settings, and no eye. Of 12
-//    older crash dumps, the newest 8 are left once the plugins have loaded, which leaves room for the 2 a
-//    crash can add.
-//  - pimax_game: the Pimax source with the fake runtime's game, and a G-meter, recorded by OBS from its
-//    start. OBS's log has the settings and the game's eye. One new trace, _ticks and _pimax, with rows, its
-//    column header first and then the settings and the eye. Of it and 12 older traces, the newest 10 are
-//    left, and each older one's files (_ticks, and _pimax or _openxr) went together. Beside the recording, a
-//    notes file has the version, the settings, the eye and the frame trace. It runs past 10 s: the 10 s
-//    stats are in the trace and not in OBS's log. OBS's log has the G-meter's lines, and the telemetry
-//    reader's lines from its first pass.
-//  - no_debug: the Pimax source with the fake runtime's game, and a G-meter, with Debug off, recorded by
-//    OBS. No notes file beside the recording, no frame trace, no VR Mirror or Overlays line in OBS's log but
-//    the versions, and no telemetry line.
-//  - openxr_game, openxr_no_debug, openxr_overlay_debug, openxr_mirror_debug: the OpenXR source and a
-//    performance overlay with fake_openxr.exe's game, which runs the layer's own log. Both with Debug on,
-//    both off, only the overlay's on, only VR Mirror's on. The fake game's log shows that both read.
-//    Each plugin logs according to its own Debug setting, and logs only its version with it off. With VR
-//    Mirror's on, the settings and the eye are logged, and one new trace, _ticks and _openxr, has rows, as in
-//    pimax_game: of it and 10 older traces, the newest 10 are left. With it off, there is no trace. The
-//    layer writes one log, with the line of each reader that has Debug on, and none with both off.
-//  - layer: the layer's DLL loaded into "Le Mans Ultimate.exe", with and without the loader's handshake.
-//    No VR Mirror source reads the layer's frames, so no reader has Debug on, and neither start leaves a
-//    log. Then a handshake for another layer, which the layer refuses. A failure is written even with no
-//    reader's Debug on, so it goes into a new log, without the buffered lines. Of it and 12 older logs, the
-//    newest 10 are left. The files the layer wrote before under fixed names stay.
+//  - no_game: OBS shows the Pimax and OpenXR sources with Debug on, and no game runs (the fake runtime
+//    runs but sends no frame). No frame trace is written. OBS's log has each source's settings and no eye.
+//    Of 12 older crash dumps, the plugins leave the newest 8 when they load, which leaves room for the 2
+//    that a crash can add.
+//  - pimax_game: the Pimax source runs with the fake runtime's game next to a G-meter, and OBS records
+//    from its start. OBS's log has the settings and the game's eye. One new trace (_ticks and _pimax) is
+//    written with rows, and its _ticks file has the column header first, then the settings and the eye.
+//    Of the new trace and 12 older traces, the newest 10 are left, and the files of each older trace
+//    (_ticks, and _pimax or _openxr) are deleted together. Beside the recording, a notes file has the
+//    version, the settings, the eye and the frame trace. The run lasts more than 10 s, so the 10 s stats
+//    are written into the trace and not into OBS's log. OBS's log has the G-meter's lines, and the
+//    telemetry reader's lines from its first pass.
+//  - no_debug: the same sources as in pimax_game run with Debug off, and OBS records. No notes file is
+//    written beside the recording and no frame trace is written. OBS's log has no VR Mirror, Overlays or
+//    telemetry line except the plugins' versions.
+//  - openxr_game, openxr_no_debug, openxr_overlay_debug and openxr_mirror_debug: the OpenXR source and a
+//    performance overlay run with fake_openxr.exe's game, which runs the layer's own log. The four cases
+//    have Debug on in both sources, in neither, only in the overlay and only in VR Mirror. The fake game's
+//    log shows that both sources read the layer. Each plugin logs according to its own Debug setting, and
+//    logs only its version while Debug is off. When VR Mirror has Debug on, the settings and the eye are
+//    logged, and one new trace (_ticks and _openxr) has rows, as in pimax_game. Of the new trace and 10
+//    older traces, the newest 10 are left. When VR Mirror has Debug off, no trace is written. The layer
+//    writes one log, which has the line of each reader with Debug on, and no log when both readers have
+//    Debug off.
+//  - layer: the layer's DLL is loaded into "Le Mans Ultimate.exe", once with the loader's handshake and
+//    once without. No VR Mirror source reads the layer's frames, so no reader has Debug on, and neither
+//    start leaves a log. Then the fake game makes a handshake for another layer, which the layer refuses.
+//    The layer writes a failure even when no reader has Debug on, so the failure goes into a new log,
+//    without the buffered lines. Of the new log and 12 older logs, the newest 10 are left. The files that
+//    the layer wrote before under fixed names stay.
 // Each run checks that names of any other form stay. OBS and LMU must be closed. Takes about a minute (the
 // first run longer: it copies OBS).
 //
@@ -177,8 +181,9 @@ namespace {
         return false;
     }
 
-    // What VR Mirror logs about what a source (its frame source's `name`) runs with: the settings as the
-    // scene has them (Instant smoothing), and the game's eye once its frames came (`withEye`).
+    // Checks that VR Mirror logged what the source runs with (`name` is its frame source's name): the
+    // settings as the scene has them (Instant smoothing), and, if `withEye`, the game's eye once the game's
+    // frames arrived.
     void CheckSetupLogged(const std::string& log, const std::string& name, bool withEye) {
         const bool settings = log.find("settings (" + name + "): smoothing=1 ") != std::string::npos;
         Check(settings, "OBS's log has the settings (" + name + ")");
@@ -187,7 +192,7 @@ namespace {
         Check(eye == withEye, withEye ? "...and the game's eye" : "...and no eye, while no game runs");
     }
 
-    // The new trace's _ticks file: the column header first, then the settings and the eye.
+    // Checks that the new trace's _ticks file has the column header first, then the settings and the eye.
     void CheckTraceSetup(const fs::path& ticks) {
         const std::vector<std::string> lines = Lines(ticks);
         Check(!lines.empty() && StartsWith(lines[0], "stamp,"), "its first line is the column header");
@@ -205,8 +210,8 @@ namespace {
         return false;
     }
 
-    // A run past 10 s with Debug on: the 10 s stats are in the trace, as `#stats,` lines, and not in OBS's
-    // log.
+    // Checks that a run of more than 10 s with Debug on wrote the 10 s stats into the trace, as `#stats,`
+    // lines, and not into OBS's log.
     void CheckStatsInTrace(const Case& c, const std::string& log) {
         const std::vector<std::wstring> stems = StemsOf(TimedFiles(c.traces, L"trace", L".csv"), L"trace");
         std::vector<std::string> lines;
@@ -226,10 +231,10 @@ namespace {
         Check(log.find("footprint: Pimax") == std::string::npos, "...and no footprint");
     }
 
-    // With Debug off, OBS's log has the plugin's version line and no other line with the plugin's `tag`,
-    // such as "[simoptix_vr_mirror] ". Every other line is written only with Debug on, except failures, and
-    // this run has none.
-    // The telemetry's lines carry the tag of the plugin that runs its reader.
+    // Checks that, with Debug off, OBS's log has the plugin's version line and no other line with the
+    // plugin's `tag`, such as "[simoptix_vr_mirror] ". The plugins write every other line only with Debug
+    // on, except failures, and this run has none. The telemetry's lines carry the tag of the plugin that
+    // runs its reader.
     void CheckOnlyVersionLogged(const std::string& log, const std::string& tag, const std::string& plugin) {
         std::string others;
         size_t count = 0;
@@ -253,8 +258,8 @@ namespace {
         );
     }
 
-    // With a G-meter shown with Debug on, OBS's log has the G-meter's lines, and the telemetry reader's lines
-    // from its first pass, in which it waits for a game because none runs.
+    // Checks that, with a G-meter shown with Debug on, OBS's log has the G-meter's lines and the telemetry
+    // reader's lines from its first pass, in which the reader waits for a game because none runs.
     void CheckMeterLogged(const std::string& log) {
         Check(
             log.find("[simoptix_overlays] G-Meter Overlay: drawn at ") != std::string::npos,
@@ -268,8 +273,8 @@ namespace {
         Check(firstPass, "...from the reader's first pass");
     }
 
-    // The recording in `dir`, and the notes file beside it with the version, and the settings, the eye and
-    // the frame trace of the source (its frame source's `name`).
+    // Checks that `dir` has the recording and the notes file beside it, and that the notes file has the
+    // version and the source's settings, eye and frame trace (`name` is its frame source's name).
     void CheckRecordingNotes(const fs::path& dir, const std::string& name) {
         std::vector<fs::path> recordings;
         std::error_code ec;
@@ -444,9 +449,10 @@ namespace {
         CheckMeterLogged(log);
     }
 
-    // The Pimax source and a G-meter with the fake runtime's game and Debug off, recorded by OBS: the
-    // recording gets no notes file, no frame trace is written, and OBS's log has no settings or eye, and no
-    // line of either plugin or the telemetry but the versions, because those are written only with Debug on.
+    // Runs the Pimax source and a G-meter with the fake runtime's game and Debug off while OBS records. It
+    // checks that the recording gets no notes file and that no frame trace is written. It also checks that
+    // OBS's log has no settings, no eye and no line of either plugin or the telemetry except the versions,
+    // because the plugins write those lines only with Debug on.
     void NoDebug(const ObsCopy& obs, const fs::path& out) {
         printf("no_debug\n");
         const Case c = MakeCase(out, "no_debug");
@@ -485,7 +491,7 @@ namespace {
         Check(log.find("telemetry: ") == std::string::npos, "no telemetry line, with Debug off");
     }
 
-    // The lines of the newest layer log that wasn't seeded.
+    // Returns the lines of the newest layer log that the test didn't create beforehand.
     std::vector<std::string> NewestLayerLog(const Case& c) {
         const std::vector<std::wstring> logs = TimedFiles(c.simoptix, L"openxr_frame_source", L".log");
 
@@ -496,9 +502,9 @@ namespace {
         return Lines(c.simoptix / logs.back());
     }
 
-    // The fake OpenXR game, with the layer's own log in this case's %LOCALAPPDATA%, and OBS with `run`'s
-    // sources meanwhile. The fake game runs before OBS starts and until it has closed. False if OBS didn't
-    // run (the reason is checked).
+    // Runs the fake OpenXR game, with the layer's own log in this case's %LOCALAPPDATA%, and OBS with `run`'s
+    // sources meanwhile. The fake game starts before OBS and runs until OBS has closed. Returns false if OBS
+    // didn't run, and records the reason as a failed check.
     bool
     RunOpenXrCase(const ObsCopy& obs, const fs::path& repo, const Case& c, ObsRun run, std::string* log) {
         const fs::path scenario = c.dir / "fake_openxr.cfg";
@@ -532,8 +538,9 @@ namespace {
         return ran;
     }
 
-    // From the fake OpenXR game's log: VR Mirror copied the layer's frames, and the performance overlay had
-    // the layer time them. That shows both sources read the layer, even when neither logged anything.
+    // Checks in the fake OpenXR game's log that VR Mirror copied the layer's frames and that the layer timed
+    // the frames for the performance overlay. Both sources then read the layer, even when neither of them
+    // logged anything.
     void CheckSourcesRead(const Case& c) {
         size_t copied = 0, timed = 0;
 
@@ -553,11 +560,11 @@ namespace {
         Check(timed > 0, "the performance overlay read their times (" + std::to_string(timed) + " timed)");
     }
 
-    // The layer's log while VR Mirror (Debug `mirrorDebug`) and the performance overlay (`overlayDebug`) read
-    // the layer. With both Debug settings off, there is no log. Otherwise there is one log, with the line
-    // that each reader with Debug on logs when it connects. The layer discards its lines while only readers
-    // with Debug off are connected, and the order in which the readers connect varies, so the load line is
-    // certain to be the first line only when both have Debug on.
+    // Checks the layer's log after VR Mirror (with Debug `mirrorDebug`) and the performance overlay (with
+    // Debug `overlayDebug`) read the layer. With both Debug settings off, there is no log. Otherwise there is
+    // one log, with the line that each reader with Debug on logs when it connects. The layer discards its
+    // lines while only readers with Debug off are connected, and the order in which the readers connect
+    // varies, so the load line is certain to be the first line only when both have Debug on.
     void CheckLayerLog(const Case& c, bool mirrorDebug, bool overlayDebug) {
         const size_t logs = TimedFiles(c.simoptix, L"openxr_frame_source", L".log").size();
 
@@ -591,8 +598,8 @@ namespace {
         }
     }
 
-    // The performance overlay's lines in OBS's log with Debug on (`debug`), and none but the version with it
-    // off.
+    // Checks that OBS's log has the performance overlay's lines when `debug` is true, and only its version
+    // line when `debug` is false.
     void CheckPerformanceLogged(const std::string& log, bool debug) {
         if (!debug) {
             CheckOnlyVersionLogged(log, "[simoptix_overlays] ", "Overlays");
@@ -607,11 +614,12 @@ namespace {
         );
     }
 
-    // The OpenXR source and a performance overlay with the fake OpenXR game, VR Mirror's Debug
-    // `mirrorDebug` and the overlay's `overlayDebug`. Each plugin logs according to its own Debug setting.
-    // The layer's log is written while either has Debug on. With VR Mirror's on, the settings and the eye are
-    // logged, and one new trace, _ticks and _openxr, has rows, as in pimax_game: of it and 10 older traces,
-    // the newest 10 are left. With it off, there is no trace.
+    // Runs the OpenXR source and a performance overlay with the fake OpenXR game, with VR Mirror's Debug set
+    // to `mirrorDebug` and the overlay's to `overlayDebug`. It checks that each plugin logs according to its
+    // own Debug setting, and that the layer writes its log while either source has Debug on. When VR Mirror
+    // has Debug on, the settings and the eye are logged, and one new trace (_ticks and _openxr) has rows, as
+    // in pimax_game. Of the new trace and 10 older traces, the newest 10 are left. When VR Mirror has Debug
+    // off, no trace is written.
     void OpenXrCase(
         const ObsCopy& obs,
         const fs::path& repo,

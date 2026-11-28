@@ -25,7 +25,7 @@ namespace {
     constexpr const char* kOtherLayerName = "XR_APILAYER_SIMOPTIX_another";
     constexpr DWORD kLogWriteMs = 500;  // time for the layer's own thread to write its log before the exit
 
-    // The loader's first call, for the layer named `name`: what the layer answered.
+    // Makes the loader's first call for the layer named `name`, and returns the layer's answer.
     XrResult Handshake(HMODULE layer, const char* name) {
         const auto negotiate = reinterpret_cast<PFN_xrNegotiateLoaderApiLayerInterface>(
             GetProcAddress(layer, "xrNegotiateLoaderApiLayerInterface")

@@ -94,7 +94,7 @@ private:
     MappedView<performance_share::Header> header_;
     int64_t frequency_ = 1;  // performance-counter ticks per second
     ReaderCallback readerCallback_ = nullptr;
-    bool debugWas_ = false;  // the thread that ends frames: the Debug value last passed to readerCallback_
+    bool debugWas_ = false;  // the Debug value last passed to readerCallback_, on the thread that ends frames
 
     // Set by the thread that ends frames, read by the others.
     std::atomic<bool> active_{false};     // a reader is there: time the frames

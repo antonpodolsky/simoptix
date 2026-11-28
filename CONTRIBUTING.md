@@ -124,9 +124,9 @@ way OBS does and measures what a viewer would see.
 
 The local files test (`vr_mirror\e2e\bin\local_files_e2e.exe`) checks the files the plugins and the
 OpenXR layer write under `%LOCALAPPDATA%\simoptix`: the Debug setting's traces, crash dumps and the
-layer's logs. It also checks the settings and the game's eye in OBS's log and the trace, which lines
-OBS's log has with Debug on and off, and the file beside a recording. It runs the built plugins in a private copy of OBS, and the built layer in a fake
-game.
+layer's logs. It also checks the settings and the game's eye in OBS's log and the trace, the lines that
+OBS's log has with Debug on and with Debug off, and the file beside a recording. It runs the built
+plugins in a private copy of OBS, and the built layer in a fake game.
 Build both plugins, the layer and `vr_mirror\e2e\build.bat` first, and close OBS and LMU. It takes about
 a minute, and its first run copies OBS (466 MB).
 

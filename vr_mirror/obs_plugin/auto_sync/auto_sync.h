@@ -79,7 +79,7 @@ private:
     const std::atomic<bool>* debug_;
     UniqueHandle wake_;
     std::atomic<bool> alive_{true};
-    std::atomic<bool> shown_{false};           // Start and Stop
+    std::atomic<bool> shown_{false};           // set by Start and Stop
     std::atomic<bool> holding_{false};         // the telemetry is acquired (Telemetry::Acquire)
     std::atomic<bool> telemetryDebug_{false};  // the value last passed to Telemetry::SetDebug (FollowDebug)
 

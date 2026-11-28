@@ -37,9 +37,10 @@ OBS_SAME = 0.3  # whole-frame mean abs difference (grey levels) below which OBS 
 
 
 def LogWindows(rec, start, stop):
-    """The plugin's 10 s stats inside a recording (start, stop: wall s, sources.LogLines' clock), from
-    OBS's log or the frame trace (StatsLines): rows of (video time at the window's end, game fps, repeats,
-    skips, judged, judged behind)."""
+    """Returns the plugin's 10 s stats inside a recording, from OBS's log or the frame trace (StatsLines).
+
+    `start` and `stop` are wall seconds on sources.LogLines' clock. Each row is (video time at the
+    window's end, game fps, repeats, skips, judged, judged behind)."""
 
     log = [(t, text) for t, text in sources.LogLines(rec["log"]) if text.startswith("[simoptix_vr_mirror] ")]
     rows, pending = [], {}

@@ -31,7 +31,7 @@ namespace {
         std::atomic<bool> done{true};  // the thread has finished (or never started): joining it doesn't wait
 
         // Reader thread only.
-        std::atomic<bool> logging{false};  // the thread's log gate flag: a user has Debug on (FollowDebug)
+        std::atomic<bool> logging{false};  // the thread's log gate flag, true while a user has Debug on
         int wakeups = 0;                   // passes since the last footprint line
         double footSince = 0;              // performance-counter seconds; 0: not started
         uint64_t footClock = 0, footCycles = 0;

@@ -191,6 +191,6 @@ OpenXrPublisherStats FakeOpenXrLayer::TakeStats() {
 
 OpenXrFrameTimingStats FakeOpenXrLayer::TakeTimingStats() {
     OpenXrFrameTimingStats stats;
-    TimingTakeStats(&stats);  // leaves the zeros while the timing isn't running
+    TimingTakeStats(&stats);  // leaves `stats` at zero while the frame timing isn't running
     return stats;
 }

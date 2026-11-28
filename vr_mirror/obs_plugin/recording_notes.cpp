@@ -30,7 +30,7 @@ namespace {
 
     struct Source {
         std::string name;
-        std::map<std::string, std::string> notes;  // by what they are ("settings", "eye", ...)
+        std::map<std::string, std::string> notes;  // keyed by kind: "settings", "eye", ...
         bool debug = false;                        // the source is listed in the file only while this is on
     };
 
@@ -39,7 +39,7 @@ namespace {
         EventCallbackFn removeCallback = nullptr;
         RecordingOutputFn recordingOutput = nullptr;
         std::map<const void*, Source> sources;
-        std::wstring file;     // the notes file of the recording running; empty: none
+        std::wstring file;     // the notes file of the current recording, or empty if none
         uint64_t startNs = 0;  // when that recording started (os_gettime_ns)
     };
 
@@ -60,7 +60,7 @@ namespace {
         uint64_t ns = 0;     // when it was noted (os_gettime_ns)
     };
 
-    // "m:ss.sss <name>: <what>: <text>", at `ns` into the recording.
+    // Formats a line as "m:ss.sss <name>: <what>: <text>", where the time is `ns` into the recording.
     std::string Line(uint64_t ns, const std::string& name, const std::string& what, const std::string& text) {
         const double s = static_cast<double>(ns) / 1e9;
         char time[32];
@@ -80,8 +80,8 @@ namespace {
         fputs(text.c_str(), f.get());
     }
 
-    // The notes file for the recording OBS just started: its file name with `.simoptix.txt` in place of
-    // its extension. Empty if OBS doesn't say where it records.
+    // Returns the path of the notes file for the recording OBS just started: the recording's path with
+    // `.simoptix.txt` in place of its extension. Returns an empty path if OBS doesn't say where it records.
     std::wstring NotesFile(const State& st) {
         obs_output_t* output = st.recordingOutput();
 

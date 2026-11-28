@@ -112,7 +112,7 @@ void OpenXrCheckCopies::Poll() {
     if (!header_ || !device_) {
         return;
     }
-    // Read as VR Mirror with Debug on, so the layer writes the log that the check names at the end.
+    // Reads as VR Mirror with Debug on, so that the layer writes the log that the check names at the end.
     header_->readerDebug.store(1);
     header_->readerSigned.store(Counter());
 

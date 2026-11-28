@@ -110,7 +110,7 @@ namespace {
         });
     }
 
-    // UI thread: the theme and Debug.
+    // Reads the theme and the Debug setting on the UI thread.
     void Update(void* data, obs_data_t* settings) {
         Guarded("update", [&] {
             PerformanceOverlay* o = static_cast<PerformanceOverlay*>(data);
@@ -134,7 +134,7 @@ namespace {
         Guarded("destroy", [&] {
             // the one place that frees a PerformanceOverlay
             std::unique_ptr<PerformanceOverlay> o(static_cast<PerformanceOverlay*>(data));
-            const ScopedLogGate gate(&o->debug);  // destroyed before `o` frees the overlay
+            const ScopedLogGate gate(&o->debug);  // declared after `o`, so it ends first
             obs_enter_graphics();
             o->theme.Destroy();
             o->batch.Destroy();
@@ -155,10 +155,10 @@ namespace {
         static_cast<PerformanceOverlay*>(data)->wanted = false;
     }
 
-    // Reads only while shown, because the layer times the game's frames only while a reader signs. Each
-    // callback sets the overlay's Debug setting as its thread's log gate flag (shared\log.h), because OBS
-    // calls the callbacks of every source on the same threads. The reader writes the Debug setting into the
-    // layer's shared memory with each sign.
+    // The overlay reads only while it is shown, because the layer times the game's frames only while a
+    // reader updates its heartbeat (readerSigned). Each callback sets the overlay's Debug setting as its
+    // thread's log gate flag (shared\log.h), because OBS calls the callbacks of every source on the same
+    // threads. The reader writes the Debug setting into the layer's shared memory with each heartbeat.
     void VideoTick(void* data, float) {
         Guarded("tick", [&] {
             PerformanceOverlay* o = static_cast<PerformanceOverlay*>(data);

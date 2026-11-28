@@ -20,8 +20,8 @@ near the game.
 - It behaves like LMU: the same name and extensions, a D3D11 session, one image buffer per eye in the
   game's format and usage, and five seconds of frames. It clears the left eye to a colour that encodes
   the frame's number.
-- Meanwhile it reads what the layer publishes, as VR Mirror does with Debug on, on a device of its
-  own. So the layer writes its log.
+- Meanwhile it reads what the layer publishes on a device of its own, as VR Mirror does with Debug
+  on, so the layer writes its log.
 - It fails unless:
   - every frame record holds what it submitted
   - nearly every frame after the first copy was copied

@@ -68,7 +68,7 @@ public:
 
     // The layer's numbers since the last call.
     OpenXrPublisherStats TakeStats();
-    // The frame timing's numbers since the last call: the frames timed for the performance overlay.
+    // Returns the frame timing's counts since the last call: the frames timed for the performance overlay.
     OpenXrFrameTimingStats TakeTimingStats();
 
 private:

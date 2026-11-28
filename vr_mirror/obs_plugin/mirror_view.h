@@ -201,7 +201,7 @@ private:
         TraceWriter* writer = nullptr;
         void Line(const char* line) override { writer->Printf("%s\n", line); }
     } tickTraceSink_;
-    // The frame source's 10 s stats lines into the same trace, as `#stats,` lines (TakeStats).
+    // Writes the frame source's 10 s stats lines into the same trace, as `#stats,` lines (TakeStats).
     struct TraceStatsLines : StatsLineSink {
         TraceWriter* writer = nullptr;
         void Line(const char* line) override { writer->Printf("#stats,%s\n", line); }

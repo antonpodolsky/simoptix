@@ -20,7 +20,7 @@ namespace {
     constexpr int kMaxHeld = 48;     // lines buffered before a reader connects, so 16 are left for failures
     constexpr int kLineChars = 320;  // with the time of day in front
 
-    // What the log does with a line that isn't a failure.
+    // The mode decides what the log does with a line that isn't a failure.
     enum Mode : int {
         kHold,   // no reader has connected yet: the line is buffered until one does
         kWrite,  // a connected reader has Debug on, or the last reader had it on when it disconnected
@@ -78,7 +78,7 @@ namespace {
         return true;
     }
 
-    // Called with g_pendingMutex locked.
+    // The caller holds g_pendingMutex.
     void Push(bool failure, const char* text) {
         g_pending.failure[g_pending.count] = failure;
         strncpy_s(g_pending.text[g_pending.count], kLineChars, text, _TRUNCATE);
@@ -128,8 +128,8 @@ namespace {
 
     void Discard(const char*) {}
 
-    // Called with g_pendingMutex locked. Moves the lines to write now into g_writing, keeps the lines still
-    // held, and discards the rest.
+    // The caller holds g_pendingMutex. Moves the lines to write now into g_writing, keeps the lines that are
+    // still held, and discards the rest.
     void TakeLines(int mode) {
         g_writing.count = 0;
         int kept = 0;
@@ -213,7 +213,7 @@ namespace {
 }
 
 void NoteDllLoaded() {
-    MakePath();  // the file name gets the time the DLL was loaded
+    MakePath();  // names the file after the time the DLL was loaded
 
     wchar_t exe[MAX_PATH];
     if (!GetModuleFileNameW(nullptr, exe, MAX_PATH)) {
@@ -221,7 +221,7 @@ void NoteDllLoaded() {
     }
     SYSTEMTIME t;
     GetLocalTime(&t);
-    char line[kLineChars];  // with the program's path, which tells the game apart from the check program
+    char line[kLineChars];  // holds the program's path, which tells the game apart from the check program
     snprintf(
         line,
         sizeof(line),

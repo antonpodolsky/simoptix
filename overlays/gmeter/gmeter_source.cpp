@@ -251,8 +251,8 @@ namespace {
         });
     }
 
-    // UI thread: reads the theme, which the graphics thread switches to on its next tick (SwitchTheme), and
-    // the Debug setting.
+    // Reads the theme and the Debug setting on the UI thread. The graphics thread switches to the new theme
+    // on its next tick (SwitchTheme).
     void UpdateSettings(void* data, obs_data_t* settings) {
         Guarded("update", [&] {
             GMeter* m = static_cast<GMeter*>(data);
@@ -308,7 +308,7 @@ namespace {
     void Destroy(void* data) {
         Guarded("destroy", [&] {
             std::unique_ptr<GMeter> m(static_cast<GMeter*>(data));  // the one place that frees a GMeter
-            const ScopedLogGate gate(&m->debug);                    // destroyed before `m` frees the meter
+            const ScopedLogGate gate(&m->debug);                    // declared after `m`, so it ends first
             ReleaseTelemetry(m.get());
             obs_enter_graphics();
             m->theme->Destroy();

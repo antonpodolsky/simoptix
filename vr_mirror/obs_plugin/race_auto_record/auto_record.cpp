@@ -26,7 +26,7 @@ namespace {
         // Enable and Disable (UI thread).
         std::mutex users;
         int count = 0;
-        bool on = false;                              // the tick callback is added and the telemetry acquired
+        bool on = false;  // true while the tick callback is added and the telemetry is acquired
         std::vector<const std::atomic<bool>*> debug;  // the Debug setting of each source that has it ticked
         // Set before the tick callback is added, then only read.
         VoidFn start = nullptr, stop = nullptr;
@@ -38,7 +38,9 @@ namespace {
         bool logged = false;  // loggedKind and loggedPhase hold what was logged last
         SessionKind loggedKind = SessionKind::Other;
         SessionPhase loggedPhase = SessionPhase::Unknown;
-        std::atomic<bool> logging{false};    // the tick's log gate flag: one of its sources has Debug on
+        std::atomic<bool> logging{
+            false
+        };  // the tick's log gate flag, true while one of its sources has Debug on
         std::atomic<bool> heldDebug{false};  // the value last passed to Telemetry::SetDebug
     };
 
@@ -55,8 +57,8 @@ namespace {
         TheState().stop();
     }
 
-    // Whether one of the sources that have race auto-record ticked has Debug on. If the UI thread holds the
-    // list's lock, it returns `previous` instead of waiting, and the next step checks again.
+    // Returns whether one of the sources that have race auto-record ticked has Debug on. If the UI thread
+    // holds the list's lock, it returns `previous` instead of waiting, and the next step checks again.
     bool AnyDebug(State& st, bool previous) {
         std::unique_lock<std::mutex> lock(st.users, std::try_to_lock);
 

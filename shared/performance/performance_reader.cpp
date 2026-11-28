@@ -39,7 +39,8 @@ const PerformanceReading& PerformanceReader::Read() {
         nextOpen_ = now + kOpenEveryS;
     }
 
-    // This thread's log gate flag is the overlay's Debug setting. The layer's log follows it.
+    // This thread's log gate flag is the overlay's Debug setting. The reader writes it into the shared
+    // memory, and the layer's log writes only while a reader has Debug on.
     if (header_) {
         header_->readerDebug.store(CoreLogWanted() ? 1 : 0);
         header_->readerSigned.store(counter);

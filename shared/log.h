@@ -20,17 +20,18 @@ void SetCoreLog(CoreLogFn fn);
 // them to the same function as CoreLog's.
 void SetCoreLogError(CoreLogFn fn);
 
-// printf-style; a trailing newline is added if missing. Discards the line while this thread's gate flag is
-// false.
+// Logs a printf-style line and adds a trailing newline if it is missing. Discards the line while this
+// thread's gate flag is false.
 void CoreLog(const char* fmt, ...);
-// The same for a failure, which is logged even while the gate flag is false.
+// Logs a failure the same way, even while this thread's gate flag is false.
 void CoreLogError(const char* fmt, ...);
 
-// Whether CoreLog writes this thread's lines now: true if the thread has no gate, or its flag is true.
+// Returns whether CoreLog writes this thread's lines now: true if the thread has no gate or its flag is
+// true.
 bool CoreLogWanted();
 
-// This thread's gate flag, or null if it has none. A thread that starts another thread passes it on, so the
-// new thread logs by the same flag (ScopedLogGate).
+// Returns this thread's gate flag, or null if it has none. A thread that starts another thread passes the
+// flag to it, so that the new thread logs according to the same flag (ScopedLogGate).
 const std::atomic<bool>* CurrentLogGate();
 
 // Sets this thread's gate flag to `wanted` (null: no gate) for the object's lifetime, and restores the

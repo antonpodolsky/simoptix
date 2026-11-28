@@ -146,9 +146,10 @@ public:
     // The host is about to let go of its device: the source lets go of what it opened on it.
     virtual void ReleaseImages() = 0;
 
-    // Footprint and stats, called on the host's control thread: the timestamp-counter cycles of the source's
-    // own thread so far, and its 10 s stats lines. TakeStats writes the lines to `lines`, or only resets the
-    // counts if `lines` is null, and returns its thread's wake-ups since the last call.
+    // The host calls these on its control thread for the footprint and the stats. ThreadCycles returns the
+    // timestamp-counter cycles of the source's own thread so far. TakeStats writes the 10 s stats lines to
+    // `lines`, or only resets the counts if `lines` is null, and returns its thread's wake-ups since the
+    // last call.
     virtual const char* ThreadName() const = 0;
     virtual uint64_t ThreadCycles() = 0;
     virtual uint64_t TakeStats(double seconds, StatsLineSink* lines) = 0;

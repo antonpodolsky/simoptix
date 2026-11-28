@@ -24,7 +24,7 @@ namespace {
     int64_t g_queued = -1;  // the shift last queued (ns; -1: none yet)
     // The shift the UI task applies (ns), set when it is queued.
     std::atomic<int64_t> g_shift{0};
-    bool (*g_anyDebug)() = nullptr;  // set by Start, then only read: whether to log a change of the offsets
+    bool (*g_anyDebug)() = nullptr;  // returns whether to log a change of the offsets. Set by Start
     // The game's sound (SetGameSound): its source and its correction (ns), and a count of changes the
     // tick callback compares with what it queued.
     std::mutex g_gameMutex;

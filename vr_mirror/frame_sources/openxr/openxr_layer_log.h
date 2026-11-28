@@ -28,7 +28,7 @@ void NoteDllLoaded();
 // CoreLog and CoreLogError then discard every line.
 bool StartLayerLog();
 
-// The two readers of the layer that SetLogReader keeps apart.
+// Identifies the two readers of the layer, whose state SetLogReader keeps separately.
 enum LayerLogReader : int {
     kFramesReader,  // VR Mirror's OpenXR source (OpenXrPublisher::ReaderCallback)
     kTimingReader,  // the performance overlay (OpenXrFrameTiming::ReaderCallback)

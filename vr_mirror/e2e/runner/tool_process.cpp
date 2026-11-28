@@ -97,7 +97,7 @@ bool LaunchFakeGame(
         return false;
     }
 
-    // This program's environment, with each NAME=value in `set` in place of the same name's.
+    // Builds this program's environment, where each NAME=value in `set` replaces the variable of that name.
     auto isSet = [&](const std::wstring& entry) {
         for (const std::wstring& s : set) {
             const size_t name = s.find(L'=') + 1;

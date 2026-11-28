@@ -100,8 +100,8 @@ certificate, with SHA-256 and a timestamp, and installed with `install.ps1`.
 - **The newest 10 logs are kept.** When the layer makes a log, it deletes the oldest beyond 10. Its log
   says how many it deleted.
 - **The log's first line says that Windows loaded the DLL into LMU,** before any OpenXR step. With Easy
-  Anti-Cheat, the signed layer loaded and worked but wrote no log. Why is not known. There, VR Mirror's
-  OBS log, with Debug on, shows that the layer runs in the game.
+  Anti-Cheat, the signed layer loaded and worked but wrote no log, and the reason is not known. There,
+  VR Mirror's OBS log, with Debug on, shows that the layer runs in the game.
 - **After that line, the log holds:**
   - the layer's version, when OpenXR first calls it
     (`XR_APILAYER_SIMOPTIX_frame_source 0.1.0 loaded into Le Mans Ultimate.exe, ...`)

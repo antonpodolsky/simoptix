@@ -293,8 +293,9 @@ Each run's files, OBS's log among them, are in `out\auto_sync\<run>\`.
 
 `bin\local_files_e2e.exe` checks the frame traces, crash dumps and OpenXR layer logs that SimOptix
 keeps in `%LOCALAPPDATA%\simoptix`. It also checks the settings and the game's eye in the OBS log and
-the frame trace, which lines the OBS log has with Debug on and off, and the file beside a recording. It runs the plugins and the layer as built, with
-`%LOCALAPPDATA%` pointed at a test folder that already holds older files of each kind.
+the frame trace, the lines that the OBS log has with Debug on and with Debug off, and the file beside a
+recording. It runs the plugins and the layer as built, with `%LOCALAPPDATA%` pointed at a test folder
+that already holds older files of each kind.
 - **The plugins** run in OBS 32.2.2, in a copy of the installed OBS in `out\obs_portable\`, made on the
   first run. The copy runs in OBS's portable mode, with settings of its own made fresh for each run.
   It loads the plugins from this build and no installed plugin, so the user's own OBS stays as it was.
@@ -304,19 +305,19 @@ the frame trace, which lines the OBS log has with Debug on and off, and the file
   layer's frames, so no reader with Debug on connects to the layer.
 - **The layer's log with readers** runs in `fake_openxr.exe`, which runs the layer's frame code and
   starts the layer's own log as the layer does in LMU (`layer_log=1`). The fake game's own log shows
-  that VR Mirror copied the frames and the performance overlay had them timed, so the test knows both
-  sources read the layer even when neither logged anything.
+  that VR Mirror copied the frames and that the layer timed them for the performance overlay, so the
+  test knows that both sources read the layer even when neither of them logged anything.
 
 | Case | What runs | Checks |
 |---|---|---|
-| `no_game` | OBS with both sources and Debug on. The fake runtime runs with no game | No frame trace. The OBS log has each source's settings and no eye. Of 12 older crash dumps, the newest 8 are left once the plugins have loaded |
-| `pimax_game` | The Pimax source with the fake runtime's game, and a G-meter, recorded by OBS from its start | The OBS log has the settings and the eye. One new trace, both its files with rows, the column header first and then the settings and the eye. Of it and 12 older traces, the newest 10 are left, each older one gone with all its files. Beside the recording, a file with the version, the settings, the eye and the trace. The OBS log has the G-meter's lines, and the telemetry's from the reader's first pass |
-| `no_debug` | The Pimax source with the fake runtime's game, and a G-meter, with Debug off, recorded by OBS from its start | No file beside the recording, no frame trace, no line of either plugin in the OBS log but its version, and no telemetry line |
-| `openxr_game` | The OpenXR source and a performance overlay with `fake_openxr.exe`, both with Debug on | The OBS log has the settings and the eye, and the performance overlay's lines. One new trace, both its files with rows, the column header first and then the settings and the eye. Of it and 10 older traces, the newest 10 are left. One layer log, starting with the load line, with both readers' lines |
-| `openxr_no_debug` | The same, both with Debug off | No frame trace, no line of either plugin in the OBS log but its version, and no layer log |
-| `openxr_overlay_debug` | The same, with only the performance overlay's Debug on | No frame trace and no VR Mirror line but its version. The OBS log has the performance overlay's lines. One layer log, with the overlay's line |
-| `openxr_mirror_debug` | The same, with only VR Mirror's Debug on | As `openxr_game` for VR Mirror, and no Overlays line but its version. One layer log, with VR Mirror's line |
-| `layer` | The fake game three times: with the first OpenXR call, without it, and with a call for another layer, which the layer refuses | The first two starts leave no log. The refusal is a failure, so the third writes a log that starts with it, without the lines Debug holds back. Of 12 older logs and the new one, the newest 10 are left. The layer's logs of older names stay |
+| `no_game` | OBS with both sources and Debug on. The fake runtime runs with no game | No frame trace is written. The OBS log has each source's settings and no eye. Of 12 older crash dumps, the newest 8 are left once the plugins have loaded |
+| `pimax_game` | The Pimax source with the fake runtime's game, and a G-meter, recorded by OBS from its start | The OBS log has the settings and the eye. One new trace is written, and both of its files have rows. Its `_ticks` file starts with the column header, followed by the settings and the eye. Of the new trace and 12 older traces, the newest 10 are left, and each older trace is deleted with all its files. Beside the recording, a file has the version, the settings, the eye and the trace. The OBS log has the G-meter's lines, and the telemetry reader's lines from its first pass |
+| `no_debug` | The Pimax source with the fake runtime's game, and a G-meter, with Debug off, recorded by OBS from its start | No file is written beside the recording, and no frame trace is written. The OBS log has no line of either plugin except its version, and no telemetry line |
+| `openxr_game` | The OpenXR source and a performance overlay with `fake_openxr.exe`, both with Debug on | The OBS log has the settings, the eye and the performance overlay's lines. One new trace is written as in `pimax_game`. Of the new trace and 10 older traces, the newest 10 are left. One layer log is written, which starts with the load line and has both readers' lines |
+| `openxr_no_debug` | The same, both with Debug off | No frame trace and no layer log are written. The OBS log has no line of either plugin except its version |
+| `openxr_overlay_debug` | The same, with only the performance overlay's Debug on | No frame trace is written, and the OBS log has no VR Mirror line except its version. The OBS log has the performance overlay's lines. One layer log is written, with the overlay's line |
+| `openxr_mirror_debug` | The same, with only VR Mirror's Debug on | VR Mirror logs and writes its trace as in `openxr_game`, and the OBS log has no Overlays line except its version. One layer log is written, with VR Mirror's line |
+| `layer` | The fake game three times: with the first OpenXR call, without it, and with a call for another layer, which the layer refuses | The first two starts leave no log. The refusal is a failure, so the third start writes a log that starts with the failure, without the lines that the layer buffers while no reader has Debug on. Of 12 older logs and the new one, the newest 10 are left. The layer's logs with older names stay |
 
 Each case also checks that files of other names stay. OBS and LMU must be closed. A run takes about a
 minute, and the first run takes longer while it copies OBS. Each case's files, OBS's log among them, are

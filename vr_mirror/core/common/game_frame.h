@@ -1,8 +1,8 @@
 // Copyright (C) 2026 Anton Podolsky
 // SPDX-License-Identifier: GPL-2.0-or-later
-// The game eye's geometry and a game frame's record, as a frame source (vr_mirror\frame_sources\) returns
-// them: plain data, shared by the sources and the pipeline, and the eye's description for the log. Knows
-// nothing about PVR, OpenXR, D3D or threads.
+// Declares the game eye's geometry and a game frame's record, as a frame source (vr_mirror\frame_sources\)
+// returns them, and the function that describes the eye for the log. The sources and the pipeline share
+// this plain data. The header doesn't depend on PVR, OpenXR, D3D or threads.
 // Times are source time: seconds on the frame source's clock (the Pimax runtime's, or the
 // performance counter's for the OpenXR layer), which the pipeline and the hosts use throughout.
 #pragma once
@@ -23,9 +23,9 @@ struct EyeInfo {
     bool encodedTwice = false;
 };
 
-// The eye's field of view in degrees from straight ahead, and its turn against the head, for the log, the
-// frame trace and the file beside a recording: "left 52.59 right 47.56 up 44.55 down 44.55 deg, turned
-// 1.98 deg against the head". The turn is 2 atan2(|v|, |w|), which stays exact for small angles.
+// Describes the eye's field of view in degrees from straight ahead, and its turn against the head, for the
+// log, the frame trace and the file beside a recording: "left 52.59 right 47.56 up 44.55 down 44.55 deg,
+// turned 1.98 deg against the head". The turn is 2 atan2(|v|, |w|), which stays exact for small angles.
 inline void DescribeEye(const EyeInfo& eye, char* text, size_t size) {
     constexpr float kDeg = 57.2957795f;
     const Quat& q = eye.hmdToEye;

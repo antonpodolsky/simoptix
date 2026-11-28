@@ -39,7 +39,7 @@ namespace {
         return id.c_str();
     }
 
-    // Whether source `id` has Debug on in `run`.
+    // Returns whether source `id` has Debug on in `run`.
     bool DebugOf(const ObsRun& run, const std::string& id) {
         return run.debug && std::find(run.debugOff.begin(), run.debugOff.end(), id) == run.debugOff.end();
     }
@@ -84,8 +84,9 @@ namespace {
                  + std::to_string(source.syncNs) + ",\"settings\":" + source.settings + "}";
     }
 
-    // A scene that shows each source of `run` at the canvas's top left, with Debug on or off as `run` says,
-    // Instant smoothing (no output delay) and race auto-record off, and Desktop Audio if asked.
+    // Returns a scene collection that shows each source of `run` at the canvas's top left, with Debug on or
+    // off as `run` says, Instant smoothing (no output delay) and race auto-record off. It adds Desktop Audio
+    // if `run` asks for it.
     std::string SceneCollection(const ObsRun& run) {
         std::string items, list;
         int id = 0;
@@ -120,8 +121,8 @@ namespace {
                + list + "]}";
     }
 
-    // Where OBS records (`recordTo`, if set): a short MKV with the software encoder, which every machine
-    // has.
+    // Returns OBS's recording settings: a short MKV in `recordTo`, if set, with the software encoder, which
+    // every machine has.
     std::string RecordingSettings(const fs::path& recordTo) {
         if (recordTo.empty()) {
             return "";
@@ -132,8 +133,8 @@ namespace {
                + "\r\nRecFormat2=mkv\r\nRecQuality=Stream\r\nStreamEncoder=x264\r\n";
     }
 
-    // OBS's settings for one run: no first-run questions, no question on closing while it records, a
-    // 1280x720 canvas at 60 fps, where it records, and the scene.
+    // Writes OBS's settings for one run: no first-run questions, no question on closing while OBS records, a
+    // 1280x720 canvas at 60 fps, the recording settings and the scene.
     bool WriteSettings(const fs::path& dir, const ObsRun& run) {
         const fs::path config = dir / "config" / "obs-studio";
         const fs::path profile = config / "basic" / "profiles" / kName;
@@ -302,7 +303,7 @@ bool PrepareObs(const fs::path& repo, const fs::path& out, ObsCopy* obs, std::st
 
     fs::create_directories(obs->plugins, ec);
 
-    // Each plugin's data folder as installed: its sources' icons.
+    // Copies each plugin's data folder, which holds its sources' icons, as an install has it.
     for (const char* plugin : {"simoptix_vr_mirror", "simoptix_overlays"}) {
         const fs::path from = repo / (plugin == std::string("simoptix_vr_mirror") ? "vr_mirror" : "overlays")
                               / "obs_plugin" / "data";

@@ -23,9 +23,9 @@ struct ToolProcess {
 bool Launch(const fs::path& dir, const fs::path& exe, const fs::path& scenarioFile, ToolProcess* out);
 void Close(ToolProcess& p);
 
-// fake_openxr.exe from `exe`, in `dir`, with its settings (`scenarioFile`), its output to fake_openxr.out,
-// and this program's environment, where each NAME=value of `set` replaces the variable of that name. It runs
-// until StopFakeGame sets the event the settings name (`stopEvent`, made here).
+// A running fake_openxr.exe, started from `exe` in `dir` with its settings (`scenarioFile`), its output in
+// fake_openxr.out, and this program's environment, where each NAME=value of `set` replaces the variable of
+// that name. It runs until StopFakeGame sets the event that the settings name (`stopEvent`, created here).
 struct FakeGameProcess {
     PROCESS_INFORMATION pi = {};
     UniqueHandle stop;
