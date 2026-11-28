@@ -30,7 +30,7 @@ It doesn't try to sound good.
 - **Use the reader's own terms.** An OBS plugin adds a **source**. Pimax Play's setting is **Render
   Quality**. Never write around a word the reader uses every day.
 - **Every text except the root README uses the technical term.** The root `README.md` and the
-  changelog are written for users, in everyday words (dev skill, "Talk in plain words"). Every other
+  changelog are written for users, in their own terms ("Who reads what", below). Every other
   text is technical: the plugin READMEs, every other doc, the skills and every code comment. Each
   names a thing by its standard term in git, GitHub, Windows, Direct3D, OpenXR, OBS, C++ or the tool
   in question. A figure of speech, an everyday paraphrase or a word of the writer's own never stands

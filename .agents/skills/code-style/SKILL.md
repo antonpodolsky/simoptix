@@ -172,7 +172,7 @@ The dev skill's "1b. Names" names the parts, files and concepts. Inside the code
   as professional code does. A callback is named a callback (`SetCallback`, `callback_`), a mutex a
   mutex, and a parameter that says whether a reader is connected is `connected`. The docs skill's
   rules on wording are for text, and never apply to names (docs skill, "The rules on wording are for
-  text"). Neither does the dev skill's "Talk in plain words".
+  text").
 - **A name says what a thing is or does.** A function that changes something starts with a verb
   (`Reset`, `Publish`). A question reads as one (`IsOpen`, `HasSignal`).
 - **A number with a unit carries it** in the name, unless the type says it: `delayS`, `kIdleWaitMs`,
