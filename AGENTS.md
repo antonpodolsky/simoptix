@@ -3,7 +3,7 @@
 SimOptix is a set of sim racing tools for capturing stabilized VR footage and overlays. `README.md`
 describes the repo and its parts.
 
-The instructions for coding agents are eight skills in `.agents\skills\`, each a `SKILL.md` in plain
+The instructions for coding agents are the skills in `.agents\skills\`, each a `SKILL.md` in plain
 Markdown:
 - Before any work, read `.agents\skills\dev\SKILL.md` in full and follow it. It holds the rules for the
   whole repo and the order to work in.

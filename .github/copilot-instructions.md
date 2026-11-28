@@ -1,6 +1,6 @@
 # SimOptix
 
-The instructions for coding agents are eight skills in `.agents\skills\`, as `AGENTS.md` says:
+The instructions for coding agents are the skills in `.agents\skills\`, as `AGENTS.md` says:
 - Before any work, read `.agents\skills\dev\SKILL.md` in full and follow it.
 - Before writing any text, read `.agents\skills\writing\SKILL.md`.
 - Before writing anything that is committed, pushed or posted, read

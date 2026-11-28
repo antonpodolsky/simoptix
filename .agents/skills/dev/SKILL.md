@@ -60,7 +60,7 @@ What stays out of everything public is in `.agents\skills\public-text\SKILL.md`.
 is public, and so are commit messages, branch names and all of GitHub. Read it before you write
 anything that is committed, pushed or posted.
 
-These eight skills in `.agents\skills\` are the instructions for every coding agent. `AGENTS.md`,
+The skills in `.agents\skills\` are the instructions for every coding agent. `AGENTS.md`,
 `CLAUDE.md`, `.github\copilot-instructions.md` and the skills in `.claude\skills\` only point at them,
 for the agents that read those files. Change the rules here, never in those files.
 `.claude\settings.json` points Claude Code at the hooks in `hooks\` beside this file, which block

@@ -11,7 +11,7 @@ with the standard term for each thing. `.agents\skills\docs\SKILL.md` has the ru
 pull requests, commit messages, issues and comments. `.agents\skills\public-text\SKILL.md` says what
 stays out of everything public.
 
-`AGENTS.md` points coding agents at these eight skills. Codex, Cursor, Windsurf, Zed and Cline read it
+`AGENTS.md` points coding agents at these skills. Codex, Cursor, Windsurf, Zed and Cline read it
 on their own. Claude Code reads it through `CLAUDE.md`, and finds the skills through the short ones in
 `.claude\skills\`. GitHub Copilot reads `AGENTS.md` or `.github\copilot-instructions.md`, which points
 at the same skills. Aider reads it when started with `--read AGENTS.md`. Gemini CLI reads it when its
