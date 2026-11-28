@@ -355,15 +355,20 @@ already merged, and settings saved with an older name.
 
 ## Talk in plain words
 
-Everything the user reads (messages, plans, questions, recaps, the root README and the plugin READMEs)
-must be understandable at first read, without decoding. The skills and the docs for contributors use
-the technical terms instead (docs skill, "Docs for contributors use the technical term").
+This section covers what an agent writes to the user in chat (messages, plans, questions, recaps), the
+root `README.md` and the changelog's lines. They must be understandable at first read, without
+decoding. Every other text uses the technical terms instead: the plugin READMEs, every other doc, the
+skills and every code comment (docs skill, "Every text except the root README uses the technical
+term"). This section never applies to names in the code, which follow the code-style skill's "Names".
 
-- Use short, everyday sentences, one idea each. Say what happens, in the user's terms: "the G-meter
-  gets the car's readings from 0.5 s ago", not "consumers get the samples up to the shown moment".
+- Use everyday sentences. Each makes one statement with its reason or condition (docs skill, rule 6).
+  Say what happens, in the user's terms: "the G-meter gets the car's readings from 0.5 s ago", not
+  "consumers get the samples up to the shown moment".
 - Avoid programmer shorthand: "samples", "users", "consumers", "handout", "adapter", "facade",
   "owner", "claim", "lazily", "ring", "block". Say what the thing is ("the car's readings", "a G-meter
-  on screen", "the small memory area both plugins can see").
+  on screen", "the small memory area both plugins can see"). This list applies only to chat, the root
+  `README.md` and the changelog's lines. Everywhere else these words are used where they are the
+  technical term.
 - Keep code names out of prose (functions, classes, files' internals) unless the user needs to open the
   file. Then give the path.
 - If a technical word can't be avoided, explain it in the same sentence.

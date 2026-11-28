@@ -10,8 +10,11 @@ or the Changelog lines of a pull request are written or changed. The maintainer'
 and only what exists.
 
 Legal text is exempt from every rule here: `LICENSE`, `THIRD_PARTY_NOTICES.md`, the notice under
-"Licence" in the root `README.md`, and the files in `third_party\`. Code and code comments are not
-documentation. They follow the dev skill's rules.
+"Licence" in the root `README.md`, and the files in `third_party\`.
+
+Code comments are text too. They follow the technical-term rule ("State the facts, plainly", below) and
+rule 6, as the code-style skill says ("Comments"). The code itself follows none of the rules on wording
+("The rules on wording are for text", below).
 
 ## State the facts, plainly
 
@@ -26,18 +29,31 @@ It doesn't try to sound good.
   would have to work out what is meant.
 - **Use the reader's own terms.** An OBS plugin adds a **source**. Pimax Play's setting is **Render
   Quality**. Never write around a word the reader uses every day.
-- **Docs for contributors use the technical term.** That is every level below the plugin READMEs in
-  "Who reads what" (below), the skills included. They name each thing by its standard term in git,
-  GitHub, Windows, Direct3D, C++ or the tool in question. A figure of speech, an everyday paraphrase or
-  a word of the writer's own never stands in for it:
+- **Every text except the root README uses the technical term.** The root `README.md` and the
+  changelog are written for users, in everyday words (dev skill, "Talk in plain words"). Every other
+  text is technical: the plugin READMEs, every other doc, the skills and every code comment. Each
+  names a thing by its standard term in git, GitHub, Windows, Direct3D, OpenXR, OBS, C++ or the tool
+  in question. A figure of speech, an everyday paraphrase or a word of the writer's own never stands
+  in for it:
   - "the app sends the agent a message", not "the agent hears from the app"
   - "a squash merge", not "GitHub folds the branch into one commit"
   - "the render thread blocks on the mutex", not "the render thread waits its turn"
+  - "the layer intercepts OpenXR calls only in a process named `Le Mans Ultimate.exe`", not "the layer
+    wakes up only in LMU"
+  - "`Pipeline::Update` passes it one record for each output frame", not "the glue hands it one record
+    per output frame"
 
   A term the reader of that level may not know gets a row in a terms table (rule 2). It isn't replaced.
+  In the plugin READMEs a technical term doesn't mean a code name. Settings keep their on-screen names
+  (rule 7).
 - **Keep a professional tone.** State a rule as what the project does or requires, in a neutral
   sentence, with its reason. No slogans or blunt commands as a bold lead ("Never touch the game"),
   and no dismissive asides ("There are no unit tests, and none are wanted").
+- **The rules on wording are for text.** They cover the docs, the skills and code comments, never the
+  code. Names of types, functions, members, variables and parameters, and the code's structure, follow
+  professional C++ practice and the code-style skill's "Names". A callback type is named a callback
+  (`ReaderCallback`), never "news" (`ReaderNews`), and a parameter that says a reader is connected is
+  `connected`, never `there`.
 - **The rules below serve this one.** If applying a rule makes a sentence vaguer, the rule is being
   misapplied. Avoiding jargon never means avoiding a word the reader knows. A product description never
   means adding how the product behaves.
@@ -74,7 +90,7 @@ assumes.
 |---|---|---|
 | Root `README.md` | A VR sim racer who found the repo | VR, headsets, Pimax Play and its Render Quality, OpenXR and API layers, OBS and its sources, Le Mans Ultimate (LMU), Easy Anti-Cheat, frame rates, stabilization. No code names and no design talk |
 | `CHANGELOG.md`, and the Changelog section of each pull request | The same reader, deciding whether to update | The same as the root README ("The changelog", below) |
-| Plugin READMEs (`vr_mirror\obs_plugin\`, `overlays\`) | That reader, setting the plugin up and using it | The same, plus OBS's own settings and log. Settings by their on-screen names. Their diagnostics sections may be technical |
+| Plugin READMEs (`vr_mirror\obs_plugin\`, `overlays\`) | That reader, setting the plugin up and using it | The same, plus OBS's own settings and log. Settings by their on-screen names. Each thing by its technical term ("State the facts, plainly") |
 | Part READMEs (`vr_mirror\core\`, `vr_mirror\frame_sources\`, `shared\telemetry\`, `vr_mirror\e2e\`, ...) | A contributor who reads the code | C++, Windows, Direct3D 11, shaders, quaternions, swapchains, shared memory, threads. Defines the terms coined here |
 | Stage and detail READMEs (`vr_mirror\core\pipeline\<stage>\`, `overlays\gmeter\design\`) | A contributor changing that part | The parent README too |
 | `CONTRIBUTING.md` | A first-time contributor | Git, a C++ toolchain, and the root README |
@@ -137,7 +153,11 @@ assumes.
    parentheses too.
 6. **Concise, never at the cost of readability or nuance.**
    - Full sentences with a verb. No headline style, no item-name phrasing.
-   - One idea per sentence, about 25 words at most.
+   - One statement per sentence, together with its reason, condition or example ("because ...",
+     "when ...", "if ..."). Split a sentence when it makes two statements that stand apart. Never split
+     a fact from its reason or its condition: the reader then has to put them back together.
+   - About 25 words at most. A longer sentence is split where one statement ends and the next begins.
+   - The sentences read as normal technical prose, not as a list of fragments.
    - If a sentence needs reading twice, rewrite it.
    - Say what happens, in the reader's terms, and give an example when a rule is abstract.
    - Shortening keeps the facts that make a statement true: its numbers and units, its conditions
@@ -277,6 +297,17 @@ The dev skill's files are read by people and agents in the middle of work. They 
 | It never makes the game wait. | Describes the code by what it doesn't do | It copies each frame after the game has sent it to the headset. |
 | For now the layer works only offline | A plan word, and a limit | The layer works in LMU started without Easy Anti-Cheat, which means offline |
 
+Code comments follow the same rules. Each bad comment below avoids a term that C++, JSON or the code
+already has:
+
+| Bad | Why | Good |
+|---|---|---|
+| `` // The source named `name` in a saved scene collection, as text: its object in the collection's list of sources, at depth 2. The scene's items have the same names, deeper. Empty if there is none. `` | "As text", "its object", "at depth 2" and "deeper" describe JSON, an object, an array and its nesting without those words. The second sentence doesn't say why the scene items matter | `` // Returns the JSON object of the source named `name` from the scene collection's top-level "sources" array, as a string. It looks only in that array, because scene items in each scene's "items" array can have the same name. Returns "" if no source has that name. `` |
+| `// Who hears the reader's news (the layer's log). Before Start.` | "Hears" and "news" stand in for a callback. "Before Start." is a fragment | `// Sets the callback that the publisher calls when VR Mirror starts or stops reading the frames, or turns its Debug setting on or off. The layer's log uses the callback to decide whether to write its lines. Call it before Start.` |
+| `// With no reader there, the last one's word stands.` | "There" and "word stands" stand in for "connected" and the mode the reader set | `// When no reader is connected, the log keeps the mode that the last reader set.` |
+| `// Debug as told to the telemetry.` | "As told to" hides which call passed the value | `` // The Debug value this meter last passed to `Telemetry::HoldDebug`. `` |
+| `// The news first: the line below is logged as the reader's Debug now says.` | "News" stands in for the callback, and the reason for the order is left to the reader | `// Call the callback before logging, so that the log line below is already written or dropped according to the new Debug setting.` |
+
 ## Checklist before committing docs
 
 Run the check script from the repo's root:
@@ -290,8 +321,8 @@ them)". A clean run is not the end. Read the rest yourself.
 
 - [ ] Each changed sentence states its facts in the plainest words: plain verbs, things named, the
       reader's own terms ("State the facts, plainly")
-- [ ] In the skills and the docs for contributors, each thing has its technical term, never a figure
-      of speech or a paraphrase ("State the facts, plainly")
+- [ ] In every text except the root README and the changelog, each thing has its technical term,
+      never a figure of speech or a paraphrase ("State the facts, plainly")
 - [ ] The tone is professional: no slogans, blunt commands as bold leads, or dismissive asides
 - [ ] Only what the maintainer pointed at changed, and their wording is used as given
 - [ ] No semicolons outside code blocks, inline code and legal text (script)
@@ -307,7 +338,9 @@ them)". A clean run is not the end. Read the rest yourself.
 - [ ] No row or sentence explains what the reader of that level already knows
 - [ ] The root README has no code names and no design talk
 - [ ] No statement of what the code doesn't do. No history. No plans
-- [ ] No sentence over about 25 words, no headline-style fragments
+- [ ] Each sentence makes one statement with its reason or condition, and is understood on the first
+      read. No sentence over about 25 words, no headline-style fragments, no fact split from its
+      reason (rule 6)
 - [ ] No fluff: count words, "just", "simply", restated headings
 - [ ] Every fact of the old text survives, with its numbers, conditions and reasons, and every new
       fact was checked
