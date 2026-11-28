@@ -137,9 +137,9 @@ check) applies, with any stage replaced by its flag, named after the config's fi
 - `--eye L,R,U,D` sets the game's field of view, in degrees from straight ahead, as the OpenXR
   layer's log gives it. The eye is then not turned against the head. Without it, the run uses the
   e2e fake's eye.
-- `--dump FILE` writes one line per output: the input's name, the moment the view stands for, the
+- `--dump FILE` writes one line per output: the input's name, the moment the view shows, the
   followed, view and image poses (x, y, z, w each), the edge stops and plans so far, and how far the
-  view trails the shown image against its room there (degrees each).
+  view trails the shown image compared with the room there (degrees each).
 - The slot check and the cockpit correction are given the replays' true slots' poses (`arrival_slot`:
   the slot each frame arrived for). To replay them on the real thumbnails, use `--stage drawn_pose`.
 

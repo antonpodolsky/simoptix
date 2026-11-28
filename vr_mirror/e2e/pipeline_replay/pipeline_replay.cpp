@@ -16,8 +16,9 @@
 //     slot_check|arrival_slot|cockpit, --frame_picker fixed_delay|newest_frame|held_frame, --smoothing
 //     instant|lookahead, --warp rotation (PipelineConfig's fields and values). As the mirror app's
 //     window, or as OBS ticks at HZ picked by the frame picker. Inputs: four of the five replays
-//     (kReplays) and the two motions, or the replay files named. --eye: the game's field of view in
-//     degrees (the OpenXR layer's log); --dump: every output's poses and room, a line each.
+//     (kReplays) and the two motions, or the files given with --replay instead. --eye sets the game's
+//     field of view in degrees, as the OpenXR layer's log gives it. --dump writes each output to FILE as
+//     one line (DumpOutput in runs_pipeline.cpp).
 //   --stage drawn_pose <replay .csv> [--show FIRST-LAST] [--dump FILE] [--delays A,B,...]
 //     [--drawn_pose K]: the drawn pose alone on a replay's real thumbnails, its poses scored
 // against the true ones as each host asks for them (runs_drawn_pose.cpp; the findings call it lag_sim, its
@@ -226,7 +227,7 @@ namespace {
         PipelineConfig config = ConfigFor(settings);
         PipelineConfig flags = config;
         std::vector<std::string> names;
-        std::vector<std::string> replayFiles;  // --replay: these in place of the fixed inputs
+        std::vector<std::string> replayFiles;  // --replay: run these files instead of the fixed inputs
         std::string dump;
         EyeInfo eye = kEye;
         std::vector<std::pair<std::string, std::string>> traces;
@@ -325,7 +326,8 @@ namespace {
         return RunArrivalTiming(options.config, pimax) == 0 ? 0 : 1;
     }
 
-    // The replay files named, each under its file name without the folder and `.csv`.
+    // Loads the replay files named on the command line. Each input is named by its file name, without the
+    // folder and `.csv`.
     bool LoadReplayFiles(const std::vector<std::string>& paths, std::vector<std::unique_ptr<Input>>* inputs) {
         for (const std::string& path : paths) {
             std::string name = path.substr(path.find_last_of("\\/") + 1);
@@ -396,7 +398,8 @@ namespace {
             "       pipeline_replay.exe --stage drawn_pose <replay .csv> [--show FIRST-LAST] [--dump FILE] "
             "[--delays A,B,...] [--drawn_pose K]\n"
             "       pipeline_replay.exe --stage frame_picker [--frame_picker K] [--trace TICKS FRAMES ...]\n"
-            "       pipeline_replay.exe --stage arrival_timing [--arrival_timing K] [--trace TICKS PIMAX ...]\n"
+            "       pipeline_replay.exe --stage arrival_timing [--arrival_timing K] "
+            "[--trace TICKS PIMAX ...]\n"
         );
     }
 

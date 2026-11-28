@@ -221,12 +221,13 @@ Say in the pull request what you checked, with numbers, and what you couldn't ch
   Format (clang-format and ruff), Docs, Hooks (each hook on its cases), Public text and Pipeline output
   (the pipeline replay's output against `vr_mirror\e2e\pipeline_replay\golden_expected.txt`), in
   `.github\workflows\checks.yml`. A pull request that changes only Markdown files skips Build and
-  Pipeline output, because no build reads them, and runs the other checks. Changelog checks the label and the Changelog section the way a
-  release reads them, and the title's form and type. Description checks the description's public
-  text. Both run each time the title, the description or the label changes
-  (`.github\workflows\pull_request.yml`). The Changelog section ends the description, so nothing goes
-  after it. GitHub's runners have no LMU, no Pimax SDK, no headset and no graphics card, so the e2e
-  suite, the local files test and the auto sync test run only by hand (Test, above). Say in the pull request what you checked by hand.
+  Pipeline output, because no build reads them, and runs the other checks. Changelog checks the label
+  and the Changelog section the way a release reads them, and the title's form and type. Description
+  checks the description's public text. Both run each time the title, the description or the label
+  changes (`.github\workflows\pull_request.yml`). The Changelog section ends the description, so
+  nothing goes after it. GitHub's runners have no LMU, no Pimax SDK, no headset and no graphics card,
+  so the e2e suite, the local files test and the auto sync test run only by hand (Test, above). Say in
+  the pull request what you checked by hand.
 - Give the pull request one label, which decides whether it goes into `CHANGELOG.md` and the types
   its title may start with. Issues take the same labels.
   - If users notice the change, label it `feature`, `change`, `bug`, `deprecation`, `removal` or

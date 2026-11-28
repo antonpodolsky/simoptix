@@ -249,7 +249,7 @@ It runs on the replays, with each frame drawn with its true slot's pose. It also
 motion (`edge_test+heartbeat`, `racing+heartbeat`, with exact pose predictions, about 3% dropped frames
 and a few unsynced ones). It feeds poses and predictions to core's pose history in time order, up to the
 moment a host draws, as the mirror app does live. It is deterministic and takes seconds. It can do
-three things:
+four things:
 
 - **Replay one stage alone on real inputs.** It replays the drawn pose on a replay's real
   thumbnails, slots and pose predictions, and scores it against the poses the frames were really drawn
@@ -257,10 +257,10 @@ three things:
   the OBS plugin's frame traces.
 - **Run the whole pipeline with any mix of stages.** It draws as the mirror app's window or as the OBS
   plugin's ticks, and scores from the pipeline's numbers alone (`scores.*`): black corners, lag, jitter
-  while still and in small moves, edge stops and planning, and frames from the wrong pose. It also runs
-  on a replay file named on the command line, with the game's field of view, and writes every output's
-  poses and its room in the image to a file. That shows what each setting would have shown at a moment
-  of a real session.
+  while still and in small moves, edge stops and planning, and frames from the wrong pose.
+- **Run a moment of a real session.** With a replay exported from a recording and the game's field of
+  view, it writes every output's poses and its room in the image to a file, so each setting can be
+  compared with what the session showed.
 - **Write every output of the pipeline** as a golden file, each float exactly, over a fixed matrix of
   inputs and settings. A change that must not change behaviour can be checked byte for byte against
   the build before it.

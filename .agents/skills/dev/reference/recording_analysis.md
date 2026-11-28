@@ -193,9 +193,9 @@ This runs core's pipeline offline on a moment of a real session, to see what eac
 would have shown there.
 
 1. Export the stretch as a replay, as above, with a few seconds either side. The look-ahead plans half
-   a second either side of each moment. With the OpenXR source's trace, the OpenXR source has no head
-   poses of its own. So each frame's drawn pose is the head pose at its drawn slot and that slot's
-   prediction, as the source feeds the pipeline live.
+   a second either side of each moment. The OpenXR source has no head poses of its own, so a replay
+   from its trace uses each frame's drawn pose as the head pose at the frame's drawn slot and as that
+   slot's prediction, the same way the source feeds the pipeline live.
 2. Run it with the session's settings, and write every output:
    ```
    vr_mirror\e2e\bin\pipeline_replay.exe --pipeline --arrival_timing reported --drawn_pose reported --ticks <OBS fps> --zoom <zoom> --eye <left>,<right>,<up>,<down> --replay <replay>.csv --dump <out>.csv

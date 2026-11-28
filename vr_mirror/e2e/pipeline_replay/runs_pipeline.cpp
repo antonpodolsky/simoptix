@@ -261,9 +261,10 @@ namespace pipeline_replay {
             }
         }
 
-        // One output: the input, the moment its view stands for (source seconds), the followed, view
-        // and image poses (x, y, z, w each), the edge stops and plans so far, and how far the view trails
-        // the shown image against its room there (degrees each; RoomIn, as the smoothings ask).
+        // Writes one output as a line: the input, the moment the view shows (source seconds), the followed,
+        // view and image poses (x, y, z, w each), the edge stops and plans so far, and how far the view
+        // trails the shown image compared with the room there (degrees each, from RoomIn, as the
+        // smoothings use it).
         void DumpOutput(FILE* dump, const std::string& input, const HostOutput& out, const ViewGeometry& g) {
             const Pipeline& p = *out.pipeline;
             fprintf(dump, "%s,%.6f", input.c_str(), out.view.moment);
