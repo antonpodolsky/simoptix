@@ -36,9 +36,9 @@ public:
 
     ~FakeOpenXrLayer() { Stop(); }
 
-    // The layer's own log, started as the layer starts it in LMU (openxr_layer_entry.cpp): in
-    // %LOCALAPPDATA%\simoptix, written while a reader of the frames or of the frame times has Debug on
-    // (openxr_layer_log.h). Once, before Start; false if it couldn't start.
+    // Starts the layer's own log in %LOCALAPPDATA%\simoptix, as the layer starts it in LMU
+    // (openxr_layer_entry.cpp). The log writes while a reader of the frames or of the frame times has Debug
+    // on (openxr_layer_log.h). Call it once, before Start. Returns false if the log couldn't start.
     static bool StartLog();
 
     // The game's session begins: the layer starts publishing. `clock` converts a performance-counter

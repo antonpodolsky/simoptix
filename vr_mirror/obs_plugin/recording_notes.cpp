@@ -31,7 +31,7 @@ namespace {
     struct Source {
         std::string name;
         std::map<std::string, std::string> notes;  // by what they are ("settings", "eye", ...)
-        bool debug = false;                        // its Debug setting is on: only then is it noted
+        bool debug = false;                        // the source is listed in the file only while this is on
     };
 
     // UI thread only.
@@ -43,8 +43,8 @@ namespace {
         uint64_t startNs = 0;  // when that recording started (os_gettime_ns)
     };
 
-    // Never destroyed, like race auto-record's: a change queued to the UI thread may still run while the
-    // DLL unloads.
+    // Never destroyed, like race auto-record's state, because a change queued to the UI thread can still run
+    // while the DLL unloads.
     State& TheState() {
         static State* state = new State();
         return *state;
@@ -125,7 +125,7 @@ namespace {
         return false;
     }
 
-    // A recording started: its notes file, if a source has Debug on.
+    // Called when a recording starts: writes its notes file if a source has Debug on.
     void StartNotes(State& st) {
         st.file.clear();
 
@@ -202,7 +202,7 @@ namespace {
 
     void Queue(std::unique_ptr<Change> change) {
         change->ns = os_gettime_ns();
-        obs_queue_task(OBS_TASK_UI, ApplyChange, change.release(), false);  // ApplyChange takes it back
+        obs_queue_task(OBS_TASK_UI, ApplyChange, change.release(), false);  // ApplyChange frees it
     }
 
 }

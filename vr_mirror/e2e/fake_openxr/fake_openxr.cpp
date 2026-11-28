@@ -38,8 +38,8 @@
 //    `menu_sound_lag_ms` late (fake_openxr_sound.h). Once the event named by `restart_event` is set, the
 //    game restarts: its frames and sound stop for `restart_s`, and the cut plays again from its start.
 //  - The layer's own log (`layer_log=1`), for the local files test: started as the layer starts it in LMU,
-//    in %LOCALAPPDATA%\simoptix, so it follows the Debug of the sources that read the frames and the frame
-//    times. Without it, the layer's lines go to the console.
+//    in %LOCALAPPDATA%\simoptix, so the log writes while a source that reads the frames or the frame times
+//    has Debug on. Without it, the layer's lines go to the console.
 //
 // Configuration: the file named by SIMOPTIX_FAKE_OPENXR_SCENARIO (key=value lines). Its log (key `log`) has
 // the true head motion and every frame drawn, in fake_pvr's format, so the runner measures both fakes
@@ -315,7 +315,7 @@ namespace {
                     GameLoop();
                 }
 
-                LogStats();  // the stretch since the last 10 s
+                LogStats();  // the frames since the last stats line
                 layer_.Stop();
             }
 

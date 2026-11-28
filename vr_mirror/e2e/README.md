@@ -301,10 +301,11 @@ the frame trace, which lines the OBS log has with Debug on and off, and the file
   The Pimax source reads the fake runtime, which sits beside the copy's `obs64.exe`.
 - **The layer** runs in `bin\fake_layer_game\Le Mans Ultimate.exe`. The fake game loads the layer's DLL
   and makes the OpenXR loader's first call to it, without a runtime or a headset. Nothing reads the
-  layer's frames, so no VR Mirror source tells the layer it has Debug on.
+  layer's frames, so no reader with Debug on connects to the layer.
 - **The layer's log with readers** runs in `fake_openxr.exe`, which runs the layer's frame code and
-  starts the layer's own log as the layer does in LMU (`layer_log=1`). Its log shows that VR Mirror
-  copied the frames and the performance overlay had them timed, whatever either logged.
+  starts the layer's own log as the layer does in LMU (`layer_log=1`). The fake game's own log shows
+  that VR Mirror copied the frames and the performance overlay had them timed, so the test knows both
+  sources read the layer even when neither logged anything.
 
 | Case | What runs | Checks |
 |---|---|---|

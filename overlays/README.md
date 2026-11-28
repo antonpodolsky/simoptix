@@ -137,8 +137,8 @@ Rebuilding the four highest values and the live G at once takes 0.3–0.6 ms on 
   The demo works with or without the game running. It isn't saved, so it is off again when OBS
   restarts. Starting or stopping it clears the tail and the highest values, so demo numbers never mix
   with real ones. The lap is in `shared\telemetry\demo_lap.cpp`.
-- **Debug:** the G-meter writes its lines to the OBS log, and the telemetry writes its own while the
-  G-meter is shown (`shared\telemetry\README.md`). With Debug off, the plugin writes its version when
+- **Debug:** the G-meter writes its lines to the OBS log, and the telemetry reader writes its lines
+  while the G-meter is shown (`shared\telemetry\README.md`). With Debug off, the plugin writes its version when
   OBS loads it, and a line only when something fails, such as "overlay image ... couldn't be read
   from the plugin".
 
@@ -238,4 +238,5 @@ while something needs it: a G-meter on screen, or race auto-record switched on.
 
 The plugin that runs the telemetry reader logs the reader's footprint every 10 s while it is connected
 to a game, with that plugin's tag ("footprint: telemetry thread (Le Mans Ultimate) ..."). It does so
-while something that holds the telemetry has Debug on (`shared\telemetry\README.md`).
+while a user of the telemetry has Debug on, such as a G-meter, or a VR Mirror source that records
+races, puts the game's sound in step with the view, or records a lap (`shared\telemetry\README.md`).

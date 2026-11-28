@@ -16,27 +16,28 @@
 
 namespace {
 
-    constexpr int kMaxLines = 64;    // lines waiting; the layer logs a few per minute
-    constexpr int kMaxHeld = 48;     // ...of them held before a reader says: the rest is room for failures
+    constexpr int kMaxLines = 64;    // the buffer's size in lines; the layer logs a few lines per minute
+    constexpr int kMaxHeld = 48;     // lines buffered before a reader connects, so 16 are left for failures
     constexpr int kLineChars = 320;  // with the time of day in front
 
-    // What happens to a line that isn't a failure, set by what the readers say.
+    // What the log does with a line that isn't a failure.
     enum Mode : int {
-        kHold,   // no reader yet: kept in memory until one says
-        kWrite,  // a reader there has Debug on (or the last one had, when none is there)
-        kDrop,   // the readers there have Debug off (or the last one had)
+        kHold,   // no reader has connected yet: the line is buffered until one does
+        kWrite,  // a connected reader has Debug on, or the last reader had it on when it disconnected
+        kDrop,   // every connected reader has Debug off, or the last reader had it off
     };
 
     struct Lines {
         int count = 0;
-        bool failure[kMaxLines] = {};  // written whatever the mode
+        bool failure[kMaxLines] = {};  // a failure is written in every mode
         char text[kMaxLines][kLineChars];
     };
 
-    // The readers' word and the Mode it makes, in one value, so the readers' threads never undo each
-    // other's news: bit 2r says reader r (LayerLogReader) is there, bit 2r + 1 that it has Debug on, and
-    // the bits from kModeShift hold the Mode.
-    constexpr uint32_t kThereBits = 0x5, kDebugBits = 0xA, kModeShift = 4;
+    // The readers' state and the resulting Mode, in one atomic value, so that two readers calling
+    // SetLogReader from different threads can't overwrite each other's update. Bit 2r is set while reader r
+    // (LayerLogReader) is connected, bit 2r + 1 while it has Debug on, and the bits from kModeShift hold the
+    // Mode.
+    constexpr uint32_t kConnectedBits = 0x5, kDebugBits = 0xA, kModeShift = 4;
     std::atomic<uint32_t> g_state{kHold << kModeShift};
 
     int ModeOf(uint32_t state) {
@@ -47,15 +48,15 @@ namespace {
         return ModeOf(g_state.load());
     }
 
-    // Lines waiting to be written or held. The game's threads add with try_lock only; the writer takes
-    // them with a brief lock (a copy of at most 20 KB).
+    // The buffer of lines waiting to be written or held. The game's threads add lines only with try_lock.
+    // The writer thread takes them with a short lock, copying at most 20 KB.
     std::mutex g_pendingMutex;
     Lines g_pending;
-    std::atomic<uint32_t> g_skipped{0};  // lines dropped because the writer was busy or the memory full
-    HANDLE g_wake = nullptr;             // set when there is something to write; the writer sleeps on it
-    bool g_started = false;              // StartLayerLog's work is done
+    std::atomic<uint32_t> g_skipped{0};  // lines skipped because the lock was held or the buffer was full
+    HANDLE g_wake = nullptr;             // set when there is a line to write; the writer thread waits on it
+    bool g_started = false;              // StartLayerLog succeeded
 
-    // This start's log, named once by NoteDllLoaded or the writer.
+    // The path of this game start's log, set once by NoteDllLoaded or the writer thread.
     wchar_t g_path[MAX_PATH] = {};
 
     // The writer thread's own.
@@ -77,7 +78,7 @@ namespace {
         return true;
     }
 
-    // Under g_pendingMutex.
+    // Called with g_pendingMutex locked.
     void Push(bool failure, const char* text) {
         g_pending.failure[g_pending.count] = failure;
         strncpy_s(g_pending.text[g_pending.count], kLineChars, text, _TRUNCATE);
@@ -127,8 +128,8 @@ namespace {
 
     void Discard(const char*) {}
 
-    // Under g_pendingMutex: moves the lines to write now into g_writing, keeps the held ones, and lets go
-    // of the dropped ones.
+    // Called with g_pendingMutex locked. Moves the lines to write now into g_writing, keeps the lines still
+    // held, and discards the rest.
     void TakeLines(int mode) {
         g_writing.count = 0;
         int kept = 0;
@@ -148,7 +149,8 @@ namespace {
         g_pending.count = kept;
     }
 
-    // The file, made at the first line written: then the oldest logs go, and how many is noted.
+    // Opens the log file when the first line is written, deletes the oldest logs, and returns how many it
+    // deleted in `deleted`.
     bool OpenLog(int* deleted) {
         if (g_file) {
             return true;
@@ -211,7 +213,7 @@ namespace {
 }
 
 void NoteDllLoaded() {
-    MakePath();  // named by the load's time
+    MakePath();  // the file name gets the time the DLL was loaded
 
     wchar_t exe[MAX_PATH];
     if (!GetModuleFileNameW(nullptr, exe, MAX_PATH)) {
@@ -219,7 +221,7 @@ void NoteDllLoaded() {
     }
     SYSTEMTIME t;
     GetLocalTime(&t);
-    char line[kLineChars];  // the program's path tells the game from the check program
+    char line[kLineChars];  // with the program's path, which tells the game apart from the check program
     snprintf(
         line,
         sizeof(line),
@@ -259,12 +261,13 @@ bool StartLayerLog() {
         return false;
     }
 
-    g_wake = CreateEventW(nullptr, FALSE, FALSE, nullptr);  // auto-reset; the writer's until the game exits
+    // An auto-reset event, never closed: the writer thread waits on it until the game exits.
+    g_wake = CreateEventW(nullptr, FALSE, FALSE, nullptr);
     if (!g_wake) {
         return false;
     }
 
-    // runs on its own
+    // The handle is closed when this function returns, and the thread keeps running.
     const UniqueHandle thread(CreateThread(nullptr, 0, WriterThread, nullptr, 0, nullptr));
     if (!thread) {
         return false;
@@ -276,21 +279,22 @@ bool StartLayerLog() {
     return true;
 }
 
-void FollowReaderDebug(LayerLogReader reader, bool there, bool debug) {
+void SetLogReader(LayerLogReader reader, bool connected, bool debug) {
     const int shift = 2 * static_cast<int>(reader);
-    const uint32_t mine = 3u << shift;
-    const uint32_t word = ((there ? 1u : 0u) | (there && debug ? 2u : 0u)) << shift;
+    const uint32_t readerMask = 3u << shift;
+    const uint32_t readerBits = ((connected ? 1u : 0u) | (connected && debug ? 2u : 0u)) << shift;
     uint32_t state = g_state.load();
     uint32_t next = 0;
 
-    // With no reader there, the last one's word stands: the end of a session it read goes the same way.
+    // With no reader connected, the mode stays as it was, so the last lines of a session that a reader with
+    // Debug on was reading are still written.
     do {
-        const uint32_t readers = (state & (kThereBits | kDebugBits) & ~mine) | word;
+        const uint32_t readers = (state & (kConnectedBits | kDebugBits) & ~readerMask) | readerBits;
         int mode = ModeOf(state);
 
         if (readers & kDebugBits) {
             mode = kWrite;
-        } else if (readers & kThereBits) {
+        } else if (readers & kConnectedBits) {
             mode = kDrop;
         }
 
@@ -298,6 +302,6 @@ void FollowReaderDebug(LayerLogReader reader, bool there, bool debug) {
     } while (!g_state.compare_exchange_weak(state, next));
 
     if (ModeOf(next) != ModeOf(state)) {
-        SetEvent(g_wake);  // the held lines go now
+        SetEvent(g_wake);  // the writer thread now writes or discards the buffered lines
     }
 }

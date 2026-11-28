@@ -76,7 +76,7 @@ bool OpenXrSource::Start(std::string* error) {
 
     ResetEvent(stop_.Get());
     running_ = true;
-    const std::atomic<bool>* logGate = CurrentLogGate();  // it logs as the thread starting it does
+    const std::atomic<bool>* logGate = CurrentLogGate();  // the new thread uses the same log gate flag
     thread_ = std::thread([this, logGate] {
         const ScopedLogGate gate(logGate);
 
@@ -142,7 +142,7 @@ bool OpenXrSource::OpenShare() {
     }
 
     layerEvent_.Reset(OpenEventW(SYNCHRONIZE, FALSE, openxr_share::kNewImageEvent));
-    header_->readerDebug.store(CoreLogWanted() ? 1 : 0);  // the source's Debug setting, as this thread's gate
+    header_->readerDebug.store(CoreLogWanted() ? 1 : 0);  // the source's Debug setting, from the gate flag
     header_->readerSigned.store(Counter());  // signed before the layer looks: it makes its textures now
     if (UniqueHandle reader(OpenEventW(EVENT_MODIFY_STATE, FALSE, openxr_share::kReaderEvent)); reader) {
         SetEvent(reader.Get());
@@ -379,7 +379,7 @@ void OpenXrSource::Run() {
 
         openxr_share::Header& h = *header_;
         const int64_t counter = Counter();
-        h.readerDebug.store(CoreLogWanted() ? 1 : 0);  // this thread's gate is the source's Debug setting
+        h.readerDebug.store(CoreLogWanted() ? 1 : 0);  // the source's Debug setting, from the gate flag
         h.readerSigned.store(counter);
         const double now = double(counter) / frequency_;
         if (h.state.load() != openxr_share::kRunning) {

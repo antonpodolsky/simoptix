@@ -126,8 +126,9 @@ namespace openxr_share {
         // The reader's side.
         std::atomic<int64_t> readerSigned;  // performance counter of the reader's last sign; 0: no reader
         std::atomic<uint32_t> readerBusy;   // byte k: how many readers are reading texture k (ReaderCount)
-        // 1 while the reader has its Debug setting on, written with each sign: the layer logs only then
-        // (openxr_layer_log.h). With two readers, the last to sign.
+        // 1 while the reader has its Debug setting on, else 0. The reader writes it before each update of
+        // readerSigned. The layer's log writes only while a reader has Debug on (openxr_layer_log.h). With
+        // two readers, it holds the value of the one that wrote last.
         std::atomic<uint32_t> readerDebug;
 
         // The layer's side, besides the frames.

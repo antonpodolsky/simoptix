@@ -25,10 +25,12 @@ are.
   one while it shows the game, for auto sync, and one while it records a lap. The first of these, in
   either plugin, starts the reader in its own plugin. The reader keeps running while the tally is above
   zero and stops by itself when it reaches zero.
-- **When it logs.** The tally also counts which of those have Debug on: a G-meter with its Debug
-  ticked, a VR Mirror source's auto sync or lap with that source's Debug on, and race auto-record
-  while a source that has it ticked has Debug on. Each says so before it starts the reader. The reader writes its lines to the OBS log only while one of them has
-  Debug on. A failure, such as "telemetry: the other plugin is a different build", is always written.
+- **When it logs.** The tally also counts which of those users have Debug on: a G-meter with its
+  Debug ticked, a VR Mirror source's auto sync or lap recording while that source has Debug on, and
+  race auto-record while a source that has it ticked has Debug on. Each user calls
+  `Telemetry::SetDebug` before `Telemetry::Acquire`, so the reader knows about Debug from its first
+  pass. The reader writes its lines to the OBS log only while at least one user has Debug on. A
+  failure, such as "telemetry: the other plugin is a different build", is always written.
 - **When its plugin unloads first** (OBS closing), the reader stops. The other plugin starts it again
   the next time it reads, if it still needs it.
 - **Driving sessions** are numbered by the reader, and the number is kept in the shared block. So a new

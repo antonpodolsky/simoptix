@@ -2,10 +2,11 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Logging for the shared core. The host decides where messages go (console, OBS log).
 //
-// A host can gate a thread's lines on a flag: in the OBS plugin, the Debug setting of the VR Mirror source
-// the thread works for, so a source logs only while it has Debug on. A thread with no gate logs
-// everything (the mirror app, e2e, the tools). Failures go through CoreLogError, which logs whatever the
-// gate says, so a user without Debug still has something to report.
+// A host can give each thread a log gate: a pointer to an atomic flag, stored in a thread-local variable.
+// While the flag is false, CoreLog discards the thread's lines. In the OBS plugins the flag is the Debug
+// setting of the source the thread works for, so a source logs only while it has Debug on. A thread without
+// a gate logs every line, which is what the mirror app, e2e and the tools do. Failures go through
+// CoreLogError, which logs whatever the flag says, so a user without Debug still has something to report.
 #pragma once
 
 #include <atomic>
@@ -14,23 +15,26 @@ using CoreLogFn = void (*)(const char* message);
 
 // nullptr (the default) prints to stdout.
 void SetCoreLog(CoreLogFn fn);
-// Where failures (CoreLogError) go, for a host that treats them apart from its normal lines (the OpenXR
-// layer writes them whatever Debug says). nullptr (the default): where CoreLog's go.
+// Sets where CoreLogError's lines go, for a host that handles failures separately from its other lines, as
+// the OpenXR layer does: it writes failures even while no reader has Debug on. nullptr (the default) sends
+// them to the same function as CoreLog's.
 void SetCoreLogError(CoreLogFn fn);
 
-// printf-style; a trailing newline is added if missing. Nothing while this thread's gate is closed.
+// printf-style; a trailing newline is added if missing. Discards the line while this thread's gate flag is
+// false.
 void CoreLog(const char* fmt, ...);
-// The same for a failure: logged whatever the gate says.
+// The same for a failure, which is logged even while the gate flag is false.
 void CoreLogError(const char* fmt, ...);
 
-// Whether this thread's normal lines are logged now: no gate, or its flag is true.
+// Whether CoreLog writes this thread's lines now: true if the thread has no gate, or its flag is true.
 bool CoreLogWanted();
 
-// This thread's gate (null: none), for a thread that starts another to hand it on (ScopedLogGate).
+// This thread's gate flag, or null if it has none. A thread that starts another thread passes it on, so the
+// new thread logs by the same flag (ScopedLogGate).
 const std::atomic<bool>* CurrentLogGate();
 
-// For its scope, this thread logs normal lines only while `*wanted` is true (null: no gate). It puts back
-// the gate it found when it ends.
+// Sets this thread's gate flag to `wanted` (null: no gate) for the object's lifetime, and restores the
+// previous flag in its destructor.
 class ScopedLogGate {
 public:
     explicit ScopedLogGate(const std::atomic<bool>* wanted);

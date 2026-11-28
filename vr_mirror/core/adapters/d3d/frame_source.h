@@ -30,7 +30,8 @@
 // at the OpenXR layer's full 5084x4168.
 constexpr double kImageMemory = 4.7e9;
 
-// Where a frame source's 10 s stats lines go (FrameSource::TakeStats): one line a call, no newline.
+// The interface FrameSource::TakeStats writes its 10 s stats lines to: one line per call, without a
+// newline.
 class StatsLineSink {
 public:
     virtual void Line(const char* line) = 0;
@@ -145,9 +146,9 @@ public:
     // The host is about to let go of its device: the source lets go of what it opened on it.
     virtual void ReleaseImages() = 0;
 
-    // Footprint and stats (the host's control thread): the source's own thread's timestamp-counter
-    // cycles so far, and its own 10 s stats lines (to `lines`; null: only reset), returning its thread's
-    // wake-ups since the last call.
+    // Footprint and stats, called on the host's control thread: the timestamp-counter cycles of the source's
+    // own thread so far, and its 10 s stats lines. TakeStats writes the lines to `lines`, or only resets the
+    // counts if `lines` is null, and returns its thread's wake-ups since the last call.
     virtual const char* ThreadName() const = 0;
     virtual uint64_t ThreadCycles() = 0;
     virtual uint64_t TakeStats(double seconds, StatsLineSink* lines) = 0;

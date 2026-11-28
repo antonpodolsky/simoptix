@@ -56,8 +56,12 @@ bool FakeOpenXrLayer::StartLog() {
         return false;
     }
 
-    FramesOnReader([](bool there, bool debug) { FollowReaderDebug(kFramesReader, there, debug); });
-    TimingOnReader([](bool there, bool debug) { FollowReaderDebug(kTimingReader, there, debug); });
+    FramesSetReaderCallback([](bool connected, bool debug) {
+        SetLogReader(kFramesReader, connected, debug);
+    });
+    TimingSetReaderCallback([](bool connected, bool debug) {
+        SetLogReader(kTimingReader, connected, debug);
+    });
     return true;
 }
 

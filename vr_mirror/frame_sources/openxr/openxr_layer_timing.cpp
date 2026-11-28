@@ -9,8 +9,8 @@ namespace {
 
 }
 
-void TimingOnReader(OpenXrFrameTiming::ReaderNews news) {
-    g_timing.SetReaderNews(news);
+void TimingSetReaderCallback(OpenXrFrameTiming::ReaderCallback callback) {
+    g_timing.SetReaderCallback(callback);
 }
 
 void TimingSessionCreated(const XrSessionCreateInfo& info) {

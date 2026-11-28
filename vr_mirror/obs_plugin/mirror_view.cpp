@@ -34,8 +34,8 @@ namespace {
 
     std::atomic<int> g_debugViews{0};
 
-    // A report that keeps nothing: the host's copy of the stages' lines, which the pipeline's observer
-    // writes into the frame trace (Pipeline::Report).
+    // A StatsReport that discards every line and value. The pipeline's observer already writes the stages'
+    // lines into the frame trace, so the host passes this to Pipeline::Report only to reset their counts.
     struct DiscardedStats : StatsReport {
         void Line(const char*) override {}
         void Value(const char*, double, int) override {}
@@ -59,8 +59,8 @@ MirrorView::MirrorView(
       demoSource_(std::make_unique<DemoSource>()),
       frameSource_(gameSource_.get()),
       headsetSteps_(std::move(headsetSteps)) {
-    const ScopedLogGate gate(&debug_);  // it logs as its Debug setting says, from its first line
-    SetSettings(settings, debug);       // first: Debug decides its other lines
+    const ScopedLogGate gate(&debug_);  // the view's Debug setting is the log gate flag from the start
+    SetSettings(settings, debug);       // first, because it sets debug_, which the lines below log by
     FollowVideoSettings();
     session_.SetSource(frameSource_);
 
@@ -83,7 +83,7 @@ MirrorView::MirrorView(
 }
 
 MirrorView::~MirrorView() {
-    const ScopedLogGate gate(&debug_);  // the threads it stops log as its Debug setting says
+    const ScopedLogGate gate(&debug_);  // the threads the destructor stops log by the view's Debug setting
 
     if (debug_) {
         g_debugViews--;
@@ -108,15 +108,16 @@ MirrorView::~MirrorView() {
     obs_leave_graphics();
 }
 
-// With Debug on, logs the settings when Debug is turned on and whenever they change after (OBS calls this
-// for every change in the properties, Debug's too), into the frame trace if it is open, and for the file
-// beside a recording. Like the trace, these are debugging output: nothing with Debug off.
+// With Debug on, logs the settings when Debug is turned on and whenever a setting changes after that. OBS
+// calls this for every change in the properties, Debug's included. The settings also go into the frame
+// trace, if it is open, and into the file beside a recording. With Debug off, nothing is logged.
 void MirrorView::SetSettings(const MirrorSettings& settings, bool debug) {
     settings_ = settings;
     stamp_ = debug;
     trace_ = debug;
 
-    // First, so the lines of this call already follow it (the gate reads debug_ at each line).
+    // Set debug_ first, so that the lines this call logs already follow the new Debug setting. The gate
+    // reads debug_ at each line.
     if (debug != debug_.exchange(debug)) {
         g_debugViews += debug ? 1 : -1;
         RecordingNotes::SetDebug(this, frameSource_->Name(), debug);
@@ -146,9 +147,9 @@ bool MirrorView::AnyDebug() {
     return g_debugViews > 0;
 }
 
-// The game's eye, in the log, the frame trace and for the file beside a recording, when the trace opens:
-// with Debug on and the game's frames there, once per start and per time Debug is turned on. The game
-// draws with one eye while it runs. Graphics thread.
+// Logs the game's eye, and writes it into the frame trace and the file beside a recording, when the trace
+// opens. That happens with Debug on once the game's frames arrive, once per start and once each time
+// Debug is turned on. The eye doesn't change while the game runs. Graphics thread.
 void MirrorView::LogEye() {
     char text[160];
     DescribeEye(frameSource_->Eye(), text, sizeof(text));
@@ -235,16 +236,16 @@ void MirrorView::FollowVideoSettings() {
 // warp used: trace_<time>_ticks.csv here (one row per drawn tick) and the frame source's own beside it,
 // if it has one (Pimax: trace_<time>_pimax.csv, head poses, slot predictions, frame arrivals), in
 // %LOCALAPPDATA%\simoptix\traces. LocalFiles names it and keeps the newest traces.
-// Opens with the setting at the game's first frame, once the pipeline's observer is there to write the
-// column header first, and closes with the setting or when the source stops. The settings and the eye
-// follow the header. Graphics thread.
+// The trace opens at the game's first frame while Debug is on, once the pipeline has its observer, so the
+// observer writes the column header as the first line. The settings and the eye follow the header. The
+// trace closes when Debug is turned off or the source stops. Graphics thread.
 void MirrorView::ToggleTrace(bool on) {
     if (on == tickTrace_.IsOpen()) {
         return;
     }
 
     if (on && pipeline_.Config().observer != ObserverKind::kStampTrace) {
-        return;  // Debug was just ticked: the next Prepare adds the observer
+        return;  // Debug was just turned on, and the observer is added at the next Prepare
     }
     if (!on) {
         pipeline_.SetTraceSink(nullptr);  // its last row first
@@ -272,7 +273,7 @@ void MirrorView::ToggleTrace(bool on) {
     }
 
     tickTraceSink_.writer = traceStats_.writer = &tickTrace_;
-    pipeline_.SetTraceSink(&tickTraceSink_);  // its observer writes the column header
+    pipeline_.SetTraceSink(&tickTraceSink_);  // the pipeline's observer writes the column header
     const bool own = frameSource_->StartTrace(prefix);
 
     char settings[200];
@@ -493,14 +494,14 @@ void MirrorView::FollowLap() {
     }
 }
 
-// Tells the telemetry whether the view holds it with Debug on (Telemetry::HoldDebug): before the view asks
-// for it, so the reader's first pass follows it, before it lets go, and when Debug changes. Any thread: each
-// change is told once.
+// Calls Telemetry::SetDebug with true while the view uses the telemetry for the lap recorder with Debug on,
+// and with false otherwise, once for each change. SetRecordLap calls it before Acquire, so the reader thread
+// knows about Debug on its first pass, and it is called before each Release. Any thread.
 void MirrorView::FollowTelemetryDebug() {
     const bool hold = telemetryHeld_ && debug_;
 
     if (telemetryDebug_.exchange(hold) != hold) {
-        Telemetry::HoldDebug(hold);
+        Telemetry::SetDebug(hold);
     }
 }
 
@@ -740,10 +741,10 @@ void MirrorView::StartFootprint() {
     prepareTimes_.Reset();
 }
 
-// The footprint of the last `seconds`, into the frame trace: CPU and wake-ups of this source's threads,
-// the graphics thread's time in Prepare per tick, and the frame source's own lines (Pimax: every call into
-// the runtime by kind). (The Overlays plugin logs its LMU telemetry reader's own.) Graphics thread, every
-// 10 s while the trace is open.
+// Writes the footprint of the last `seconds` into the frame trace: the CPU use and wake-ups of this source's
+// threads, the graphics thread's time in Prepare per tick, and the frame source's own lines, which for the
+// Pimax source count every call into the runtime by kind. The telemetry reader logs its own footprint.
+// Graphics thread, every 10 s while the trace is open.
 void MirrorView::TraceFootprint(double seconds) {
     const uint64_t clockCycles = CpuClock() - footClock_;
     const double poll = CpuPercent(frameSource_->ThreadCycles(), footPoll_, clockCycles);
@@ -766,9 +767,9 @@ void MirrorView::TraceFootprint(double seconds) {
     );
 }
 
-// The 10 s stats, into the frame trace as `#stats,` lines while it is open (Debug), while the source runs
-// (also while no game frame arrives). Every 10 s the counts start afresh, with the trace open or not.
-// Graphics thread, once per tick, after Prepare.
+// Writes the 10 s stats into the frame trace as `#stats,` lines while the trace is open, which is while
+// Debug is on, and while the source runs, even when no game frame arrives. The counts start again every
+// 10 s, whether the trace is open or not. Graphics thread, once per tick, after Prepare.
 void MirrorView::TraceStats(uint64_t tickNs) {
     if (!started_ || !clock_.Valid()) {
         return;
@@ -786,9 +787,9 @@ void MirrorView::TraceStats(uint64_t tickNs) {
         // stall in its first seconds would read 90 fps beside hundreds of repeats).
         const uint64_t frames = frameSource_->FramesArrived();
 
-        // Every stage's own numbers (the drawn pose's: frames judged and re-timed, corrections): the
-        // pipeline's observer writes them into the trace. And the copy thread's time looking at images
-        // with patches.
+        // Each stage's own numbers, such as the drawn pose stage's frames judged, frames re-timed and
+        // corrections. The pipeline's observer writes them into the trace, so they are only reset here. The
+        // copy thread's time spent matching image patches is written below.
         {
             DiscardedStats none;
             pipeline_.Report(none);

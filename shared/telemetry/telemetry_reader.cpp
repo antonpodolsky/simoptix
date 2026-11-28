@@ -31,7 +31,7 @@ namespace {
         std::atomic<bool> done{true};  // the thread has finished (or never started): joining it doesn't wait
 
         // Reader thread only.
-        std::atomic<bool> logging{false};  // a holder has Debug on: the thread's log gate (FollowDebug)
+        std::atomic<bool> logging{false};  // the thread's log gate flag: a user has Debug on (FollowDebug)
         int wakeups = 0;                   // passes since the last footprint line
         double footSince = 0;              // performance-counter seconds; 0: not started
         uint64_t footClock = 0, footCycles = 0;
@@ -39,7 +39,8 @@ namespace {
         // This plugin's mark in the area's `reader`: the address of its Reader, which no other DLL shares.
         int64_t Token() const { return reinterpret_cast<int64_t>(this); }
         bool Wanted(const TelemetryArea* a) const { return !stopped && a->users.load() > 0; }
-        // The thread logs while a holder, in either plugin, has Debug on (Telemetry::HoldDebug). Each pass.
+        // Sets the thread's log gate flag from the area's count of users with Debug on, in either plugin
+        // (Telemetry::SetDebug). Called at the start of each pass.
         void FollowDebug(const TelemetryArea* a) { logging = a->debugUsers.load() > 0; }
 
         void Run(TelemetryArea* a);
@@ -218,7 +219,8 @@ void TelemetryReader::Ensure(bool wait) {
 
         try {
             r.Run(a);
-            CoreLog("telemetry: reader stopped");  // as its last pass logged: its holders have let go
+            // The gate flag still holds the last pass's value, from before the users released the telemetry.
+            CoreLog("telemetry: reader stopped");
         } catch (...) {
             r.stopped = true;
             WriteDisconnected(a);

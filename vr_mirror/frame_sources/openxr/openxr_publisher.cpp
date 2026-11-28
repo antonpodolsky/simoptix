@@ -212,8 +212,8 @@ void OpenXrPublisher::Stop() {
         thread_.join();
     }
 
-    if (news_) {
-        news_(false, false);  // no reader of this session's frames any more
+    if (readerCallback_) {
+        readerCallback_(false, false);  // the session ended, so VR Mirror no longer reads its frames
     }
 
     if (header_) {
@@ -254,9 +254,10 @@ void OpenXrPublisher::Run() {
         const bool there = ReaderThere(now);
         const bool debug = there && header_->readerDebug.load() != 0;
 
-        // The news first: the line below is logged as the reader's Debug now says.
-        if (news_ && (there != readerWas || debug != debugWas)) {
-            news_(there, debug);
+        // Call the callback before logging, so the log line below is written or dropped according to the
+        // reader's new Debug setting.
+        if (readerCallback_ && (there != readerWas || debug != debugWas)) {
+            readerCallback_(there, debug);
         }
 
         if (there != readerWas) {

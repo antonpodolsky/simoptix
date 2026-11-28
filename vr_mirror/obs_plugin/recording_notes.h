@@ -7,23 +7,23 @@
 // one of these changes while it records, with the video time. OBS's recording events come from its frontend
 // API (obs-frontend-api.dll), looked up at run time as race auto-record does.
 //
-// Threads: everything it keeps belongs to OBS's UI thread, where OBS reports recordings. Note, SetDebug
-// and Forget may be called from any thread: they queue the change to the UI thread and never wait. They are
-// called only when something changes, never per frame.
+// Threads: its state is only accessed on OBS's UI thread, where OBS reports recordings. Note, SetDebug and
+// Forget can be called from any thread: each queues the change to the UI thread with obs_queue_task and
+// never blocks. They are called only when something changes, never per frame.
 #pragma once
 
 namespace RecordingNotes {
 
-    // Module load and unload: follow OBS's recording events, and stop following them.
+    // Called on module load and unload: registers, and removes, the callback for OBS's recording events.
     void Start();
     void Stop();
 
-    // What `source` (a key: its MirrorView) now runs with, under `what` ("settings", "eye", "frame trace"),
-    // shown as `name` (its frame source). Any thread.
+    // Records what `source` now runs with, under `what` ("settings", "eye", "frame trace"). `source` is the
+    // MirrorView, used as a key, and `name` is its frame source's name as the file shows it. Any thread.
     void Note(const void* source, const char* name, const char* what, const char* text);
-    // Whether the source's Debug setting is on. Any thread.
+    // Records whether the source's Debug setting is on. Any thread.
     void SetDebug(const void* source, const char* name, bool on);
-    // The source is gone. Any thread.
+    // Removes the source, which is being destroyed. Any thread.
     void Forget(const void* source);
 
 }

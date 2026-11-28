@@ -254,12 +254,12 @@ extern "C" XrResult XRAPI_CALL xrNegotiateLoaderApiLayerInterface(
         if (!g_inGame && ProcessIsGame()) {
             g_inGame = true;
             if (StartLayerLog()) {
-                // The log writes while a reader has Debug on: VR Mirror, or the performance overlay.
-                FramesOnReader([](bool there, bool debug) {
-                    FollowReaderDebug(kFramesReader, there, debug);
+                // The log writes while VR Mirror or the performance overlay reads the layer with Debug on.
+                FramesSetReaderCallback([](bool connected, bool debug) {
+                    SetLogReader(kFramesReader, connected, debug);
                 });
-                TimingOnReader([](bool there, bool debug) {
-                    FollowReaderDebug(kTimingReader, there, debug);
+                TimingSetReaderCallback([](bool connected, bool debug) {
+                    SetLogReader(kTimingReader, connected, debug);
                 });
                 CoreLog(
                     "%s %s loaded into %ls, process %lu (layer built %s %s)",

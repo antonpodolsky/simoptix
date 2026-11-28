@@ -35,7 +35,7 @@ void Telemetry::Release() {
     }
 }
 
-void Telemetry::HoldDebug(bool on) {
+void Telemetry::SetDebug(bool on) {
     std::atomic<int32_t>& debugUsers = TheTelemetryArea()->debugUsers;
 
     if (on) {

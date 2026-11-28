@@ -26,8 +26,8 @@ namespace {
         // Enable and Disable (UI thread).
         std::mutex users;
         int count = 0;
-        bool on = false;                              // the tick callback is added and the reader held
-        std::vector<const std::atomic<bool>*> debug;  // the Debug setting of each source it is on for
+        bool on = false;                              // the tick callback is added and the telemetry acquired
+        std::vector<const std::atomic<bool>*> debug;  // the Debug setting of each source that has it ticked
         // Set before the tick callback is added, then only read.
         VoidFn start = nullptr, stop = nullptr;
         BoolFn active = nullptr;
@@ -38,8 +38,8 @@ namespace {
         bool logged = false;  // loggedKind and loggedPhase hold what was logged last
         SessionKind loggedKind = SessionKind::Other;
         SessionPhase loggedPhase = SessionPhase::Unknown;
-        std::atomic<bool> logging{false};    // one of its sources has Debug on: this thread's log gate
-        std::atomic<bool> heldDebug{false};  // ...as told to the telemetry (Telemetry::HoldDebug)
+        std::atomic<bool> logging{false};    // the tick's log gate flag: one of its sources has Debug on
+        std::atomic<bool> heldDebug{false};  // the value last passed to Telemetry::SetDebug
     };
 
     // Never destroyed, like the telemetry reader.
@@ -55,8 +55,8 @@ namespace {
         TheState().stop();
     }
 
-    // Whether one of the sources it is on for has Debug on. The list is only skipped, never waited for,
-    // while the UI thread changes it: the answer comes again at the next step.
+    // Whether one of the sources that have race auto-record ticked has Debug on. If the UI thread holds the
+    // list's lock, it returns `previous` instead of waiting, and the next step checks again.
     bool AnyDebug(State& st, bool previous) {
         std::unique_lock<std::mutex> lock(st.users, std::try_to_lock);
 
@@ -86,9 +86,9 @@ namespace {
         st.logging = AnyDebug(st, st.logging);
         const ScopedLogGate gate(&st.logging);
 
-        // The telemetry it holds logs while one of its sources has Debug on.
+        // The telemetry reader logs while one of these sources has Debug on.
         if (st.heldDebug.exchange(st.logging) != st.logging) {
-            Telemetry::HoldDebug(st.logging);
+            Telemetry::SetDebug(st.logging);
         }
 
         const SessionState session = Telemetry::SessionAt(now);
@@ -146,12 +146,13 @@ void AutoRecord::Enable(const std::atomic<bool>* debug) {
     st.nextStep = 0;
     st.logged = false;
 
-    // Its source's Debug, before the telemetry's reader starts, so its first pass logs as Debug says. Tick
-    // follows it from then on. This source is the only one in the list.
+    // Call Telemetry::SetDebug with the source's Debug setting before Acquire starts the reader thread, so
+    // the reader knows about Debug on its first pass. From then on, Tick passes on each change. The list
+    // holds only this source here, because the count was 0.
     st.logging = debug->load();
     st.heldDebug = st.logging.load();
     if (st.heldDebug) {
-        Telemetry::HoldDebug(true);
+        Telemetry::SetDebug(true);
     }
 
     Telemetry::Acquire();
@@ -175,7 +176,7 @@ void AutoRecord::Disable(const std::atomic<bool>* debug) {
     obs_remove_tick_callback(Tick, nullptr);
 
     if (st.heldDebug.exchange(false)) {
-        Telemetry::HoldDebug(false);
+        Telemetry::SetDebug(false);
     }
 
     Telemetry::Release();

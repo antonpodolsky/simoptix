@@ -88,8 +88,8 @@ namespace {
         obs_weak_source_release(weak);
     }
 
-    // Race auto-record is on while at least one VR Mirror source has it ticked, and logs while one of
-    // those has Debug on. UI thread.
+    // Race auto-record is on while at least one VR Mirror source has it ticked, and it logs while one of
+    // those sources has Debug on. UI thread.
     void FollowAutoRecord(Source* s, bool on) {
         if (on == s->autoRecord) {
             return;
@@ -456,14 +456,14 @@ namespace {
     void Destroy(void* data) {
         Guarded("destroy", [&] {
             std::unique_ptr<Source> s(static_cast<Source*>(data));  // the one place that frees a Source
-            const ScopedLogGate gate(s->view->DebugFlag());         // ends before the source is freed
+            const ScopedLogGate gate(s->view->DebugFlag());         // destroyed before `s` frees the view
             FollowAutoRecord(s.get(), false);
             obs_weak_source_release(s->weak);
         });
     }
 
-    // Each callback for one source logs as that source's Debug setting says (shared\log.h): OBS's threads
-    // work for every source in turn.
+    // Each callback sets its source's Debug setting as its thread's log gate flag (shared\log.h), because OBS
+    // calls the callbacks of every source on the same threads.
     void Update(void* data, obs_data_t* settings) {
         Guarded("update", [&] {
             Source* s = static_cast<Source*>(data);

@@ -85,10 +85,11 @@ namespace {
 
         // the demo lap instead of the game: set by the properties button, not saved
         std::atomic<bool> demo{false};
-        // The Debug setting (UI thread): its log lines, as the gate of the threads working for it
-        // (ScopedLogGate, shared\log.h), and the telemetry's while it holds it.
+        // The Debug setting, set on the UI thread. It is the log gate flag of the callbacks that work for the
+        // meter (ScopedLogGate, shared\log.h), and it decides whether the telemetry reader logs while the
+        // meter uses the telemetry.
         std::atomic<bool> debug{false};
-        bool heldDebug = false;  // graphics thread: Debug as told to the telemetry (Telemetry::HoldDebug)
+        bool heldDebug = false;  // graphics thread: the value last passed to Telemetry::SetDebug
 
         // Graphics thread.
         int fitTries = 0;  // UI-thread steps left for fitting the Properties preview (FitPreviewTask)
@@ -250,8 +251,8 @@ namespace {
         });
     }
 
-    // UI thread: the theme the settings ask for, which the graphics thread makes on its next tick
-    // (SwitchTheme), and Debug.
+    // UI thread: reads the theme, which the graphics thread switches to on its next tick (SwitchTheme), and
+    // the Debug setting.
     void UpdateSettings(void* data, obs_data_t* settings) {
         Guarded("update", [&] {
             GMeter* m = static_cast<GMeter*>(data);
@@ -273,10 +274,11 @@ namespace {
         });
     }
 
-    // Lets go of the telemetry if it holds it, its Debug first (Telemetry::HoldDebug).
+    // Releases the telemetry if the meter has acquired it, after calling Telemetry::SetDebug(false) if the
+    // meter counted as a user with Debug on.
     void ReleaseTelemetry(GMeter* m) {
         if (m->heldDebug) {
-            Telemetry::HoldDebug(false);
+            Telemetry::SetDebug(false);
             m->heldDebug = false;
         }
 
@@ -286,13 +288,14 @@ namespace {
         }
     }
 
-    // Holds the telemetry while the meter is shown, its Debug first: the reader's first pass, which starts
-    // with Acquire, already logs as Debug says. Graphics thread, each tick.
+    // Acquires the telemetry while the meter is shown, and passes the meter's Debug setting to
+    // Telemetry::SetDebug whenever it changes. SetDebug comes before Acquire, so the reader thread that
+    // Acquire starts already knows about Debug on its first pass. Graphics thread, each tick.
     void HoldTelemetry(GMeter* m) {
         const bool debug = m->debug;
 
         if (debug != m->heldDebug) {
-            Telemetry::HoldDebug(debug);
+            Telemetry::SetDebug(debug);
             m->heldDebug = debug;
         }
 
@@ -305,7 +308,7 @@ namespace {
     void Destroy(void* data) {
         Guarded("destroy", [&] {
             std::unique_ptr<GMeter> m(static_cast<GMeter*>(data));  // the one place that frees a GMeter
-            const ScopedLogGate gate(&m->debug);                    // ends before the meter is freed
+            const ScopedLogGate gate(&m->debug);                    // destroyed before `m` frees the meter
             ReleaseTelemetry(m.get());
             obs_enter_graphics();
             m->theme->Destroy();
@@ -406,8 +409,8 @@ namespace {
         m->fitRestart = false;
     }
 
-    // Each callback logs as the meter's Debug setting says (shared\log.h): OBS's threads work for every
-    // source in turn.
+    // Each callback sets the meter's Debug setting as its thread's log gate flag (shared\log.h), because
+    // OBS calls the callbacks of every source on the same threads.
     void VideoTick(void* data, float) {
         Guarded("tick", [&] {
             GMeter* m = static_cast<GMeter*>(data);

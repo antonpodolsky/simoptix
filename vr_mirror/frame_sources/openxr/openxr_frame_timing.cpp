@@ -131,8 +131,8 @@ void OpenXrFrameTiming::Stop() {
         CoreLog("frame timing: stopped with the session");
     }
 
-    if (news_) {
-        news_(false, false);  // no reader of this session's frame times any more
+    if (readerCallback_) {
+        readerCallback_(false, false);  // the session ended, so the performance overlay no longer reads
     }
 
     active_ = false;
@@ -270,9 +270,10 @@ void OpenXrFrameTiming::FrameEnded(bool succeeded) {
     const bool there = ReaderThere(Counter());
     const bool debug = there && header_->readerDebug.load() != 0;
 
-    // The news first: the line below is logged as the reader's Debug now says.
-    if (news_ && (there != active_.load() || debug != debugWas_)) {
-        news_(there, debug);
+    // Call the callback before logging, so the log line below is written or dropped according to the
+    // reader's new Debug setting.
+    if (readerCallback_ && (there != active_.load() || debug != debugWas_)) {
+        readerCallback_(there, debug);
     }
 
     debugWas_ = debug;

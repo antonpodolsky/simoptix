@@ -39,10 +39,9 @@ const PerformanceReading& PerformanceReader::Read() {
         nextOpen_ = now + kOpenEveryS;
     }
 
+    // This thread's log gate flag is the overlay's Debug setting. The layer's log follows it.
     if (header_) {
-        header_->readerDebug.store(
-            CoreLogWanted() ? 1 : 0
-        );  // the overlay's Debug setting, as this thread's gate
+        header_->readerDebug.store(CoreLogWanted() ? 1 : 0);
         header_->readerSigned.store(counter);
     }
 

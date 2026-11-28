@@ -117,8 +117,8 @@ void FramesSessionCreated(
     g_publisher.Start(device, Clock, nullptr);
 }
 
-void FramesOnReader(OpenXrPublisher::ReaderNews news) {
-    g_publisher.SetReaderNews(news);
+void FramesSetReaderCallback(OpenXrPublisher::ReaderCallback callback) {
+    g_publisher.SetReaderCallback(callback);
 }
 
 void FramesSessionDestroyed() {

@@ -110,7 +110,7 @@ bool PimaxSource::Start(std::string* error) {
     running_ = true;
     clock_.Reset();
     clockValid_ = false;
-    const std::atomic<bool>* logGate = CurrentLogGate();  // it logs as the thread starting it does
+    const std::atomic<bool>* logGate = CurrentLogGate();  // the new thread uses the same log gate flag
     thread_ = std::thread([this, logGate] {
         const ScopedLogGate gate(logGate);
 

@@ -91,11 +91,11 @@ certificate, with SHA-256 and a timestamp, and installed with `install.ps1`.
 - **In LMU, it writes one log per game start,**
   `%LOCALAPPDATA%\simoptix\openxr_frame_source_<date>_<time>.log`, while a source that reads the layer
   has **Debug** on: an OpenXR Mirror source, which reads its frames, or a performance overlay, which
-  reads its frame times. Until a source reads, the layer keeps its lines in memory. It writes them while
-  a source reading has Debug on, and drops them while the sources reading have it off. When the last
-  one stops, its Debug decides until the next one reads. A game start that no source reads leaves no
-  log.
-- **Failures are always written,** whatever Debug says: a refused handshake, a session or swapchain
+  reads its frame times. Until a source reads, the layer buffers its lines in memory. It writes them
+  while at least one reading source has Debug on, and discards them while every reading source has
+  Debug off. When the last source stops reading, the layer keeps writing or discarding as before, until
+  a source reads again. A game start that no source reads leaves no log.
+- **Failures are always written,** even with Debug off: a refused handshake, a session or swapchain
   the runtime didn't make, or shared memory the layer couldn't make.
 - **The newest 10 logs are kept.** When the layer makes a log, it deletes the oldest beyond 10. Its log
   says how many it deleted.

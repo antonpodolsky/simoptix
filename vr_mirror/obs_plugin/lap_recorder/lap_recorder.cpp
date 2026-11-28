@@ -60,7 +60,7 @@ void LapRecorder::Start(FrameRing* ring, FrameSource* source) {
     state_ = static_cast<int>(State::kWaiting);
     running_ = true;
 
-    const std::atomic<bool>* logGate = CurrentLogGate();  // it logs as the thread starting it does
+    const std::atomic<bool>* logGate = CurrentLogGate();  // the new thread uses the same log gate flag
     thread_ = std::thread([this, logGate] {
         const ScopedLogGate gate(logGate);
 
@@ -351,7 +351,7 @@ void LapRecorder::Save() {
 }
 
 void LapRecorder::Fail(const char* why) {
-    CoreLogError("recorded lap: not recorded: %s", why);  // the properties send the user here
+    CoreLogError("recorded lap: not recorded: %s", why);  // the properties dialog tells the user to look here
     video_.Abort();
     DeleteFileW(videoPath_.c_str());
     state_ = static_cast<int>(State::kFailed);

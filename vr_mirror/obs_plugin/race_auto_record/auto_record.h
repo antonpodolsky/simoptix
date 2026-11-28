@@ -20,8 +20,9 @@
 class AutoRecord {
 public:
     // Each VR Mirror source with "Record races automatically" ticked calls Enable, and Disable
-    // when it's unticked or the source is destroyed: on while at least one has it. It logs what it
-    // does while one of those sources has Debug on (`debug`, its Debug setting). UI thread.
+    // when it's unticked or the source is destroyed, so race auto-record is on while at least one source
+    // has it ticked. Race auto-record logs while one of those sources has its Debug setting (`debug`) on.
+    // UI thread.
     static void Enable(const std::atomic<bool>* debug);
     static void Disable(const std::atomic<bool>* debug);
 };

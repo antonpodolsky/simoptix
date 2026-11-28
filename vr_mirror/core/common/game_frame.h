@@ -1,8 +1,8 @@
 // Copyright (C) 2026 Anton Podolsky
 // SPDX-License-Identifier: GPL-2.0-or-later
-// The game eye's geometry and a game frame's record as a frame source (vr_mirror\frame_sources\)
-// hands them out: plain data, shared by the sources and the pipeline, and the eye's description for the
-// log. Knows nothing about PVR, OpenXR, D3D or threads.
+// The game eye's geometry and a game frame's record, as a frame source (vr_mirror\frame_sources\) returns
+// them: plain data, shared by the sources and the pipeline, and the eye's description for the log. Knows
+// nothing about PVR, OpenXR, D3D or threads.
 // Times are source time: seconds on the frame source's clock (the Pimax runtime's, or the
 // performance counter's for the OpenXR layer), which the pipeline and the hosts use throughout.
 #pragma once

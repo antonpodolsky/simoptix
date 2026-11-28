@@ -41,7 +41,7 @@ AutoSync::AutoSync(FrameSource* source, FrameRing* ring, const std::atomic<bool>
       debug_(debug) {
     wake_.Reset(CreateEventW(nullptr, FALSE, FALSE, nullptr));
     thread_ = std::thread([this] {
-        const ScopedLogGate gate(debug_);  // it logs as the view's Debug setting says
+        const ScopedLogGate gate(debug_);  // the view's Debug setting is the thread's log gate flag
 
         // An exception escaping a thread would end OBS on the spot; log it and stop measuring.
         try {
@@ -87,13 +87,14 @@ void AutoSync::ReleaseTelemetry() {
     }
 }
 
-// Tells the telemetry whether it is held with Debug on (Telemetry::HoldDebug): before it is asked for, so the
-// reader's first pass follows it, before it is let go, and when Debug changes. Each change is told once.
+// Calls Telemetry::SetDebug with true while auto sync uses the telemetry with the view's Debug on, and with
+// false otherwise, once for each change. Start calls it before Acquire, so the reader thread knows about
+// Debug on its first pass, and ReleaseTelemetry calls it before Release.
 void AutoSync::FollowDebug() {
     const bool hold = holding_ && debug_->load();
 
     if (telemetryDebug_.exchange(hold) != hold) {
-        ::Telemetry::HoldDebug(hold);
+        ::Telemetry::SetDebug(hold);
     }
 }
 

@@ -61,10 +61,12 @@ public:
     );
     ~MirrorView();
 
-    // Core's settings, and Debug (the frame-number stamp, the frame trace and the source's log lines).
+    // Sets core's settings, and Debug, which turns on the frame-number stamp, the frame trace and the
+    // source's log lines.
     void SetSettings(const MirrorSettings& settings, bool debug);
-    // Its Debug setting, as the gate of the threads working for it (ScopedLogGate, shared\log.h), and
-    // whether any VR Mirror source has Debug on (for what all sources share, such as the audio's delay).
+    // The view's Debug setting, which is the log gate flag of every thread that works for the view
+    // (ScopedLogGate, shared\log.h). AnyDebug says whether any VR Mirror source has Debug on, for what all
+    // sources share, such as the audio's delay.
     const std::atomic<bool>* DebugFlag() const { return &debug_; }
     static bool AnyDebug();
 
@@ -140,16 +142,16 @@ private:
     // OBS's show/hide set `wanted_`; the graphics thread asks the session worker to start and stop
     // (StartStop), never waiting for it.
     SessionWorker session_{nullptr, &ring_};
-    // The Debug setting: set on the UI thread, read by every thread's log gate. Before the members whose
-    // threads log by it.
+    // The Debug setting, set on the UI thread and read as the log gate flag on every thread of the view.
+    // Declared before the members whose threads use it, so it is constructed first and destroyed last.
     std::atomic<bool> debug_{false};
     // Measures how the game's sound lines up with the view, while the game's frames run. Destroyed before the
-    // ring, the frame source it reads and the Debug setting it logs by.
+    // ring, the frame source it reads and the Debug setting its thread uses as the log gate flag.
     AutoSync autoSync_{gameSource_.get(), &ring_, &debug_};
     std::atomic<bool> wanted_{false};
     std::atomic<bool> demoWanted_{false}, lapWanted_{false};
-    std::atomic<bool> telemetryHeld_{false};   // for the lap recorder (Telemetry::Acquire)
-    std::atomic<bool> telemetryDebug_{false};  // ...with Debug on, as told to it (FollowTelemetryDebug)
+    std::atomic<bool> telemetryHeld_{false};   // acquired for the lap recorder (Telemetry::Acquire)
+    std::atomic<bool> telemetryDebug_{false};  // the value last passed to Telemetry::SetDebug
     LapRecorder recorder_;
     std::atomic<bool> lapRecorded_{false};          // a lap is recorded (FindLap)
     EmptyState emptyState_;                         // graphics thread

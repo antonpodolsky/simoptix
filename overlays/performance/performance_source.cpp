@@ -44,8 +44,9 @@ namespace {
         obs_source_t* source = nullptr;
         std::atomic<bool> wanted{false};
         std::atomic<int> choice{static_cast<int>(ThemeChoice::kChrono)};  // set by the UI thread
-        // The Debug setting (UI thread): its log lines, as the gate of the threads working for it
-        // (ScopedLogGate, shared\log.h), and the OpenXR layer's while it reads the layer's frame times.
+        // The Debug setting, set on the UI thread. It is the log gate flag of the callbacks that work for the
+        // overlay (ScopedLogGate, shared\log.h), and it decides whether the OpenXR layer's log writes while
+        // the overlay reads the layer's frame times.
         std::atomic<bool> debug{false};
         OverlayBox box{kLayoutWidth, kLayoutHeight, "Performance Overlay"};
 
@@ -133,7 +134,7 @@ namespace {
         Guarded("destroy", [&] {
             // the one place that frees a PerformanceOverlay
             std::unique_ptr<PerformanceOverlay> o(static_cast<PerformanceOverlay*>(data));
-            const ScopedLogGate gate(&o->debug);  // ends before the overlay is freed
+            const ScopedLogGate gate(&o->debug);  // destroyed before `o` frees the overlay
             obs_enter_graphics();
             o->theme.Destroy();
             o->batch.Destroy();
@@ -154,9 +155,10 @@ namespace {
         static_cast<PerformanceOverlay*>(data)->wanted = false;
     }
 
-    // Reads only while shown: the reader's signing is what makes the layer time the game's frames. Each
-    // callback logs as the overlay's Debug setting says (shared\log.h): OBS's threads work for every source
-    // in turn. The reader tells the layer that Debug with each sign.
+    // Reads only while shown, because the layer times the game's frames only while a reader signs. Each
+    // callback sets the overlay's Debug setting as its thread's log gate flag (shared\log.h), because OBS
+    // calls the callbacks of every source on the same threads. The reader writes the Debug setting into the
+    // layer's shared memory with each sign.
     void VideoTick(void* data, float) {
         Guarded("tick", [&] {
             PerformanceOverlay* o = static_cast<PerformanceOverlay*>(data);
