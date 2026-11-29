@@ -24,6 +24,15 @@ The tools are available as OBS Studio plugins: `VR Mirror` and `Overlays`. Both 
   - **SimOptix: Performance Overlay** shows FPS and GPU/CPU headroom.
     - The SimOptix OpenXR layer is required to measure the performance.
 
+## Installation
+
+1. Download the [latest release](https://github.com/antonpodolsky/simoptix/releases/latest).
+2. Close OBS and LMU, and run the installer.
+3. Click **Install all** or install individual parts. Note that the OpenXR layer is required for the
+   OpenXR Mirror to work.
+
+To uninstall SimOptix, run the installer and click **Uninstall all**.
+
 ## Supported VR headsets and games
 
 ### Games
