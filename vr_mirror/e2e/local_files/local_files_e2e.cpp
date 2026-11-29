@@ -200,6 +200,10 @@ namespace {
         Check(HasLineStarting(lines, "#eye,left "), "it has the game's eye");
     }
 
+    // The lines that each burst thread of the fake OpenXR game logs (`log_burst`). Four threads log 48
+    // lines in all, which fits in the layer log's buffer of 64 lines.
+    constexpr int kBurstLines = 12;
+
     bool HasLine(const std::vector<std::string>& lines, const char* text) {
         for (const std::string& line : lines) {
             if (line.find(text) != std::string::npos) {
@@ -514,7 +518,8 @@ namespace {
         // A quarter of the default image's sides: the test checks files, not speed, and on a machine
         // with no graphics card the full-size image left the layer's copies pending (at about 4 fps).
         const std::string text = "log=" + (c.dir / "fake_openxr.log").string() + "\nstop_event="
-                                 + Narrow(stopEvent) + "\nwidth=1271\nheight=1042\nlayer_log=1\n";
+                                 + Narrow(stopEvent) + "\nwidth=1271\nheight=1042\nlayer_log=1\nlog_burst="
+                                 + std::to_string(kBurstLines) + "\n";
         Touch(scenario, text.c_str());
         FakeGameProcess game;
 
@@ -588,6 +593,20 @@ namespace {
                 HasLine(lines, "frame source: VR Mirror reads the frames"),
                 "...with VR Mirror reading the frames"
             );
+
+            // The fake game logs kBurstLines lines from each of its 4 burst threads at once, when VR
+            // Mirror connects with Debug on (FakeOpenXrLayer::StartLog).
+            int burst = 0;
+            for (const std::string& line : lines) {
+                burst += line.find("log burst: thread ") != std::string::npos ? 1 : 0;
+            }
+
+            Check(
+                burst == 4 * kBurstLines,
+                "...with every line that four threads logged at once (" + std::to_string(burst) + " of "
+                    + std::to_string(4 * kBurstLines) + ")"
+            );
+            Check(!HasLine(lines, "skipped so far"), "...and no line skipped");
         }
 
         if (overlayDebug) {

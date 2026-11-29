@@ -4,13 +4,44 @@
 
 #include <windows.h>
 
+#include <atomic>
 #include <cstdint>
+#include <thread>
+#include <vector>
 
+#include "shared/log.h"
 #include "vr_mirror/frame_sources/openxr/openxr_layer_frames.h"
 #include "vr_mirror/frame_sources/openxr/openxr_layer_log.h"
 #include "vr_mirror/frame_sources/openxr/openxr_layer_timing.h"
 
 namespace {
+
+    int g_burstLines = 0;                  // StartLog's `burstLines`
+    std::atomic<bool> g_burstDone{false};  // set when the burst has been logged
+
+    // Logs g_burstLines lines from each of kBurstThreads threads. The threads wait for each other first,
+    // so that they all log at the same moment, and this function returns when all of them are done.
+    void LogBurst() {
+        std::atomic<int> ready{0};
+        std::vector<std::thread> threads;
+
+        for (int t = 0; t < FakeOpenXrLayer::kBurstThreads; t++) {
+            threads.emplace_back([t, &ready] {
+                ready++;
+                while (ready < FakeOpenXrLayer::kBurstThreads) {
+                    YieldProcessor();
+                }
+
+                for (int i = 0; i < g_burstLines; i++) {
+                    CoreLog("log burst: thread %d, line %d", t, i);
+                }
+            });
+        }
+
+        for (std::thread& thread : threads) {
+            thread.join();
+        }
+    }
 
     // The fake's clock, handed to the layer as the runtime's time conversion.
     bool (*g_clock)(int64_t counter, int64_t* time) = nullptr;
@@ -49,15 +80,20 @@ namespace {
 
 }
 
-bool FakeOpenXrLayer::StartLog() {
+bool FakeOpenXrLayer::StartLog(int burstLines) {
     NoteDllLoaded();
 
     if (!StartLayerLog()) {
         return false;
     }
 
+    g_burstLines = burstLines;
     FramesSetReaderCallback([](bool connected, bool debug) {
         SetLogReader(kFramesReader, connected, debug);
+
+        if (connected && debug && g_burstLines > 0 && !g_burstDone.exchange(true)) {
+            LogBurst();
+        }
     });
     TimingSetReaderCallback([](bool connected, bool debug) {
         SetLogReader(kTimingReader, connected, debug);
