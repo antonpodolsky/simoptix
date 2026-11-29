@@ -7,13 +7,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). While the version starts with 0, a
 new minor version, such as 0.2.0, may also change how you set SimOptix up or what it needs.
 
-## [0.1.0] - 2026-11-29
+## [0.1.1] - 2026-11-29
 
 ### Added
 
-- VR Mirror, an OBS plugin with two sources that show the stabilized headset view: "Pimax Mirror" and "OpenXR Mirror".
-- Overlays, an OBS plugin with two sources: "G-Meter Overlay" and "Performance Overlay".
-- The SimOptix OpenXR layer, signed, which "OpenXR Mirror" and the "Performance Overlay" need.
+- VR Mirror, an OBS plugin with two sources that show the stabilized headset view: Pimax Mirror and OpenXR Mirror.
+- Overlays, an OBS plugin with two sources: G-Meter Overlay and Performance Overlay.
+- The SimOptix OpenXR layer, signed, which the OpenXR Mirror and Performance Overlay sources need.
 - SimOptix Setup, which installs or removes both plugins and the OpenXR layer.
 
-[0.1.0]: https://github.com/antonpodolsky/simoptix/releases/tag/v0.1.0
+[0.1.1]: https://github.com/antonpodolsky/simoptix/releases/tag/v0.1.1
