@@ -25,6 +25,7 @@
 #include "common/settings.h"
 #include "mirror_view.h"
 #include "race_auto_record/auto_record.h"
+#include "recording_notes.h"
 #include "shared/crash_dump.h"
 #include "shared/guarded.h"
 #include "shared/local_files.h"
@@ -57,6 +58,11 @@ namespace {
         blog(LOG_INFO, "[simoptix_vr_mirror] %s", message);
     }
 
+    // Writes CoreLogError's lines to OBS's log as warnings.
+    void LogErrorToObs(const char* message) {
+        blog(LOG_WARNING, "[simoptix_vr_mirror] %s", message);
+    }
+
     // One source as OBS holds it: its view, its race auto-record switch, and what its properties last showed
     // of the demo.
     struct Source {
@@ -87,16 +93,17 @@ namespace {
         obs_weak_source_release(weak);
     }
 
-    // Race auto-record is on while at least one VR Mirror source has it ticked. UI thread.
+    // Race auto-record is on while at least one VR Mirror source has it ticked, and it logs while one of
+    // those sources has Debug on. UI thread.
     void FollowAutoRecord(Source* s, bool on) {
         if (on == s->autoRecord) {
             return;
         }
         s->autoRecord = on;
         if (on) {
-            AutoRecord::Enable();
+            AutoRecord::Enable(s->view->DebugFlag());
         } else {
-            AutoRecord::Disable();
+            AutoRecord::Disable(s->view->DebugFlag());
         }
     }
 
@@ -149,6 +156,7 @@ namespace {
     bool ToggleRecordLap(obs_properties_t*, obs_property_t*, void* data) {
         return Guarded("record lap button", [&]() -> bool {
             MirrorView& view = *static_cast<Source*>(data)->view;
+            const ScopedLogGate gate(view.DebugFlag());
             const bool on = !view.RecordingLap();
             std::wstring stem;
 
@@ -190,6 +198,9 @@ namespace {
     // UI thread: deletes the recorded lap, after asking. Greyed out while it plays or a lap records.
     bool DeleteLap(obs_properties_t*, obs_property_t*, void* data) {
         return Guarded("delete lap button", [&]() -> bool {
+            MirrorView& view = *static_cast<Source*>(data)->view;
+            const ScopedLogGate gate(view.DebugFlag());
+
             if (!Confirm(L"Delete recorded lap", L"Delete the recorded lap? This can't be undone.")) {
                 return false;
             }
@@ -198,8 +209,8 @@ namespace {
                 LocalFileKind::kRecordedLap,
                 LocalFilesKept(LocalFileKind::kRecordedLap)
             );
-            blog(LOG_INFO, "[simoptix_vr_mirror] recorded lap deleted (%d)", deleted);
-            static_cast<Source*>(data)->view->FindLap();
+            CoreLog("recorded lap deleted (%d)", deleted);
+            view.FindLap();
             return false;  // the source's refresh (DemoKey) redraws the buttons, once
         });
     }
@@ -208,6 +219,7 @@ namespace {
     bool ToggleDemo(obs_properties_t*, obs_property_t*, void* data) {
         return Guarded("demo button", [&]() -> bool {
             MirrorView& view = *static_cast<Source*>(data)->view;
+            const ScopedLogGate gate(view.DebugFlag());
             const bool on = !view.DemoOn();
             view.SetDemo(on);
 
@@ -416,7 +428,11 @@ namespace {
     }
 
     obs_properties_t* GetProperties(void* data) {
-        return Guarded("properties", [&] { return MakeProperties(static_cast<Source*>(data)); });
+        return Guarded("properties", [&] {
+            Source* s = static_cast<Source*>(data);
+            const ScopedLogGate gate(s->view->DebugFlag());
+            return MakeProperties(s);
+        });
     }
 
     // A source on frame source `Frames` (PimaxSource, OpenXrSource).
@@ -436,6 +452,7 @@ namespace {
                 st,
                 debug
             );
+            const ScopedLogGate gate(s->view->DebugFlag());
             FollowAutoRecord(s.get(), obs_data_get_bool(settings, "auto_record"));
             return s.release();  // OBS keeps the pointer as a void* until Destroy gives it back
         });
@@ -444,14 +461,18 @@ namespace {
     void Destroy(void* data) {
         Guarded("destroy", [&] {
             std::unique_ptr<Source> s(static_cast<Source*>(data));  // the one place that frees a Source
+            const ScopedLogGate gate(s->view->DebugFlag());         // destroyed before `s` frees the view
             FollowAutoRecord(s.get(), false);
             obs_weak_source_release(s->weak);
         });
     }
 
+    // Each callback sets its source's Debug setting as its thread's log gate flag (shared\log.h), because OBS
+    // calls the callbacks of every source on the same threads.
     void Update(void* data, obs_data_t* settings) {
         Guarded("update", [&] {
             Source* s = static_cast<Source*>(data);
+            const ScopedLogGate gate(s->view->DebugFlag());
             bool debug = false;
             const MirrorSettings st = MirrorSettingsOf(settings, &debug);
             s->view->SetSettings(st, debug);
@@ -482,6 +503,7 @@ namespace {
     void VideoTick(void* data, float) {
         Guarded("tick", [&] {
             Source* s = static_cast<Source*>(data);
+            const ScopedLogGate gate(s->view->DebugFlag());
             s->view->Tick();
 
             // The lap recorder moves on by itself: its buttons follow in the properties, if open.
@@ -496,15 +518,19 @@ namespace {
     }
 
     void VideoRender(void* data, gs_effect_t*) {
-        Guarded("render", [&] { ViewOf(data)->Render(); });
+        Guarded("render", [&] {
+            const ScopedLogGate gate(ViewOf(data)->DebugFlag());
+            ViewOf(data)->Render();
+        });
     }
 
     bool LoadModule() {
         const int dumpsDeleted = InstallCrashDump(L"vr_mirror");
         SetCoreLog(LogToObs);  // before any source: race auto-record and the telemetry log too
+        SetCoreLogError(LogErrorToObs);
 
         if (dumpsDeleted > 0) {
-            blog(LOG_INFO, "[simoptix_vr_mirror] %d older crash dump(s) deleted", dumpsDeleted);
+            CoreLog("%d older crash dump(s) deleted", dumpsDeleted);
         }
 
         obs_source_info info = {};
@@ -535,8 +561,9 @@ namespace {
         info.create = Create<OpenXrSource>;
         obs_register_source(&info);
 
-        AudioSync::Start();
-        blog(LOG_INFO, "[simoptix_vr_mirror] loaded, version %s", SIMOPTIX_VERSION);
+        AudioSync::Start(&MirrorView::AnyDebug);
+        RecordingNotes::Start();
+        CoreLog("loaded, version %s", SIMOPTIX_VERSION);
         return true;
     }
 
@@ -549,6 +576,7 @@ bool obs_module_load(void) {
 void obs_module_unload(void) {
     Guarded("unload", [] {
         AudioSync::Stop();
+        RecordingNotes::Stop();
 
         // The telemetry reader may run in this plugin for Overlays too: stop it before the DLL goes, so
         // Overlays takes it over.

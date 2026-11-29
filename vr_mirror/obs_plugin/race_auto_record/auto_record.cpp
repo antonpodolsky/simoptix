@@ -5,7 +5,10 @@
 #include <windows.h>
 #include <obs-module.h>
 
+#include <algorithm>
+#include <atomic>
 #include <mutex>
+#include <vector>
 
 #include "race_recorder.h"
 #include "shared/log.h"
@@ -23,7 +26,8 @@ namespace {
         // Enable and Disable (UI thread).
         std::mutex users;
         int count = 0;
-        bool on = false;  // the tick callback is added and the reader held
+        bool on = false;  // true while the tick callback is added and the telemetry is acquired
+        std::vector<const std::atomic<bool>*> debug;  // the Debug setting of each source that has it ticked
         // Set before the tick callback is added, then only read.
         VoidFn start = nullptr, stop = nullptr;
         BoolFn active = nullptr;
@@ -34,6 +38,10 @@ namespace {
         bool logged = false;  // loggedKind and loggedPhase hold what was logged last
         SessionKind loggedKind = SessionKind::Other;
         SessionPhase loggedPhase = SessionPhase::Unknown;
+        // The tick's log gate flag, true while one of the sources that have race auto-record ticked has
+        // Debug on.
+        std::atomic<bool> logging{false};
+        std::atomic<bool> heldDebug{false};  // the value last passed to Telemetry::SetDebug
     };
 
     // Never destroyed, like the telemetry reader.
@@ -49,6 +57,24 @@ namespace {
         TheState().stop();
     }
 
+    // Returns whether one of the sources that have race auto-record ticked has Debug on. If the UI thread
+    // holds the list's lock, it returns `previous` instead of waiting, and the next step checks again.
+    bool AnyDebug(State& st, bool previous) {
+        std::unique_lock<std::mutex> lock(st.users, std::try_to_lock);
+
+        if (!lock.owns_lock()) {
+            return previous;
+        }
+
+        for (const std::atomic<bool>* debug : st.debug) {
+            if (debug->load()) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     void Tick(void*, float) {
         State& st = TheState();
 
@@ -59,6 +85,13 @@ namespace {
             return;
         }
         st.nextStep = now + kStepEvery;
+        st.logging = AnyDebug(st, st.logging);
+        const ScopedLogGate gate(&st.logging);
+
+        // The telemetry reader logs while one of these sources has Debug on.
+        if (st.heldDebug.exchange(st.logging) != st.logging) {
+            Telemetry::SetDebug(st.logging);
+        }
 
         const SessionState session = Telemetry::SessionAt(now);
         if (session.connected && session.t > 0
@@ -90,9 +123,10 @@ namespace {
 
 }
 
-void AutoRecord::Enable() {
+void AutoRecord::Enable(const std::atomic<bool>* debug) {
     State& st = TheState();
     std::lock_guard<std::mutex> g(st.users);
+    st.debug.push_back(debug);
     if (st.count++ > 0) {
         return;
     }
@@ -105,7 +139,7 @@ void AutoRecord::Enable() {
 
         if (!st.start || !st.stop || !st.active) {
             st.start = nullptr;
-            CoreLog("LMU race auto-record: OBS's frontend API isn't there, so races can't be recorded");
+            CoreLogError("LMU race auto-record: OBS's frontend API isn't there, so races can't be recorded");
             return;
         }
     }
@@ -113,19 +147,40 @@ void AutoRecord::Enable() {
     st.recorder.Reset();
     st.nextStep = 0;
     st.logged = false;
+
+    // Call Telemetry::SetDebug with the source's Debug setting before Acquire starts the reader thread, so
+    // that the reader knows on its first pass whether to log. After that, Tick passes on each change. The
+    // list holds only this source at this point, because the count was 0.
+    st.logging = debug->load();
+    st.heldDebug = st.logging.load();
+    if (st.heldDebug) {
+        Telemetry::SetDebug(true);
+    }
+
     Telemetry::Acquire();
     obs_add_tick_callback(Tick, nullptr);
     st.on = true;
     CoreLog("LMU race auto-record: on");
 }
 
-void AutoRecord::Disable() {
+void AutoRecord::Disable(const std::atomic<bool>* debug) {
     State& st = TheState();
     std::lock_guard<std::mutex> g(st.users);
+    const auto found = std::find(st.debug.begin(), st.debug.end(), debug);
+
+    if (found != st.debug.end()) {
+        st.debug.erase(found);
+    }
+
     if (st.count == 0 || --st.count > 0 || !st.on) {
         return;
     }
     obs_remove_tick_callback(Tick, nullptr);
+
+    if (st.heldDebug.exchange(false)) {
+        Telemetry::SetDebug(false);
+    }
+
     Telemetry::Release();
     st.on = false;
     CoreLog("LMU race auto-record: off");

@@ -33,6 +33,11 @@ namespace {
     void LogToObs(const char* message) {
         blog(LOG_INFO, "[simoptix_overlays] %s", message);
     }
+
+    // Writes CoreLogError's lines to OBS's log as warnings.
+    void LogErrorToObs(const char* message) {
+        blog(LOG_WARNING, "[simoptix_overlays] %s", message);
+    }
 }
 
 void RegisterGMeterSource();       // ..\gmeter\gmeter_source.cpp
@@ -42,14 +47,15 @@ bool obs_module_load(void) {
     return Guarded("load", [] {
         const int dumpsDeleted = InstallCrashDump(L"overlays");
         SetCoreLog(LogToObs);
+        SetCoreLogError(LogErrorToObs);
 
         if (dumpsDeleted > 0) {
-            blog(LOG_INFO, "[simoptix_overlays] %d older crash dump(s) deleted", dumpsDeleted);
+            CoreLog("%d older crash dump(s) deleted", dumpsDeleted);
         }
 
         RegisterGMeterSource();
         RegisterPerformanceSource();
-        blog(LOG_INFO, "[simoptix_overlays] loaded, version %s", SIMOPTIX_VERSION);
+        CoreLog("loaded, version %s", SIMOPTIX_VERSION);
         return true;
     });
 }

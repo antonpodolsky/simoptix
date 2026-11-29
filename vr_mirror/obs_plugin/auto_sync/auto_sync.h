@@ -40,8 +40,10 @@ class FrameSource;
 
 class AutoSync : private SyncInputs {
 public:
-    // Frames from `source`, copied by `ring`: both live until the AutoSync is destroyed.
-    AutoSync(FrameSource* source, FrameRing* ring);
+    // Measures the frames of `source`, copied by `ring`. `debug` is the view's Debug setting. The auto sync
+    // thread uses it as its log gate flag, and auto sync passes it to Telemetry::SetDebug while it uses the
+    // telemetry. All three must outlive the AutoSync.
+    AutoSync(FrameSource* source, FrameRing* ring, const std::atomic<bool>* debug);
     AutoSync(const AutoSync&) = delete;
     AutoSync& operator=(const AutoSync&) = delete;
     ~AutoSync() override;
@@ -50,6 +52,9 @@ public:
     void Start();
     // The view stopped: measuring pauses until it starts again.
     void Stop();
+    // Passes the view's Debug setting to Telemetry::SetDebug after the setting changed, while auto sync uses
+    // the telemetry. Any thread.
+    void FollowDebug();
 
 private:
     void Run();
@@ -71,10 +76,12 @@ private:
 
     FrameSource* source_;
     FrameRing* ring_;
+    const std::atomic<bool>* debug_;
     UniqueHandle wake_;
     std::atomic<bool> alive_{true};
-    std::atomic<bool> shown_{false};    // Start and Stop
-    std::atomic<bool> holding_{false};  // the telemetry is held (Telemetry::Acquire)
+    std::atomic<bool> shown_{false};           // set by Start and Stop
+    std::atomic<bool> holding_{false};         // true while auto sync has acquired the telemetry
+    std::atomic<bool> telemetryDebug_{false};  // the value last passed to Telemetry::SetDebug (FollowDebug)
 
     // The thread's own.
     bool measuring_ = false;

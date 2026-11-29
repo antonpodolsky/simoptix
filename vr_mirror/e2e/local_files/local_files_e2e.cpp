@@ -4,18 +4,36 @@
 // the real, built OBS plugins in a private copy of OBS (local_files_obs.h) and the real OpenXR layer in a
 // fake game (fake_layer_game), each with %LOCALAPPDATA% pointed at a test folder that holds older files of
 // each kind. Then it checks what each kind left there:
-//  - no_game: OBS with the Pimax and OpenXR sources shown, Debug on, and no game (the fake runtime runs but
-//    sends no frame). No frame trace is written. Of 12 older crash dumps, the newest 8 are left once the
-//    plugins have loaded, which leaves room for the 2 a crash can add.
-//  - pimax_game: the Pimax source with the fake runtime's game. One new trace, _ticks and _pimax, with rows.
-//    Of it and 12 older traces, the newest 10 are left, and each older one's files (_ticks, and _pimax or
-//    _openxr) went together.
-//  - openxr_game: the OpenXR source with fake_openxr.exe's game. One new trace, _ticks and _openxr, with
-//  rows.
-//    Of it and 10 older traces, the newest 10 are left.
-//  - layer: the layer's DLL loaded into "Le Mans Ultimate.exe", with and without the loader's handshake.
-//    Each start has its own log, starting with the load line. Of it and 12 older logs, the newest 10 are
-//    left. The files the layer wrote before under fixed names stay.
+//  - no_game: OBS shows the Pimax and OpenXR sources with Debug on, and no game runs (the fake runtime
+//    runs but sends no frame). No frame trace is written. OBS's log has each source's settings and no eye.
+//    Of 12 older crash dumps, the plugins leave the newest 8 when they load, which leaves room for the 2
+//    that a crash can add.
+//  - pimax_game: the Pimax source runs with the fake runtime's game next to a G-meter, and OBS records
+//    from its start. OBS's log has the settings and the game's eye. One new trace (_ticks and _pimax) is
+//    written with rows, and its _ticks file has the column header first, then the settings and the eye.
+//    Of the new trace and 12 older traces, the newest 10 are left, and the files of each older trace
+//    (_ticks, and _pimax or _openxr) are deleted together. Beside the recording, a notes file has the
+//    version, the settings, the eye and the frame trace. The run lasts more than 10 s, so the 10 s stats
+//    are written into the trace and not into OBS's log. OBS's log has the G-meter's lines, and the
+//    telemetry reader's lines from its first pass.
+//  - no_debug: the same sources as in pimax_game run with Debug off, and OBS records. No notes file is
+//    written beside the recording and no frame trace is written. OBS's log has no VR Mirror, Overlays or
+//    telemetry line except the plugins' versions.
+//  - openxr_game, openxr_no_debug, openxr_overlay_debug and openxr_mirror_debug: the OpenXR source and a
+//    performance overlay run with fake_openxr.exe's game, which runs the layer's own log. The four cases
+//    have Debug on in both sources, in neither, only in the overlay and only in VR Mirror. The fake game's
+//    log shows that both sources read the layer. Each plugin logs according to its own Debug setting, and
+//    logs only its version while Debug is off. When VR Mirror has Debug on, the settings and the eye are
+//    logged, and one new trace (_ticks and _openxr) has rows, as in pimax_game. Of the new trace and 10
+//    older traces, the newest 10 are left. When VR Mirror has Debug off, no trace is written. The layer
+//    writes one log, which has the line of each reader with Debug on, and no log when both readers have
+//    Debug off.
+//  - layer: the layer's DLL is loaded into "Le Mans Ultimate.exe", once with the loader's handshake and
+//    once without. No VR Mirror source reads the layer's frames, so no reader has Debug on, and neither
+//    start leaves a log. Then the fake game makes a handshake for another layer, which the layer refuses.
+//    The layer writes a failure even when no reader has Debug on, so the failure goes into a new log,
+//    without the buffered lines. Of the new log and 12 older logs, the newest 10 are left. The files that
+//    the layer wrote before under fixed names stay.
 // Each run checks that names of any other form stay. OBS and LMU must be closed. Takes about a minute (the
 // first run longer: it copies OBS).
 //
@@ -149,6 +167,153 @@ namespace {
         Check(stay, "files of other names stay");
     }
 
+    bool StartsWith(const std::string& text, const char* start) {
+        return text.compare(0, strlen(start), start) == 0;
+    }
+
+    bool HasLineStarting(const std::vector<std::string>& lines, const char* start) {
+        for (const std::string& line : lines) {
+            if (StartsWith(line, start)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    // Checks that VR Mirror logged what the source runs with (`name` is its frame source's name): the
+    // settings as the scene has them (Instant smoothing), and, if `withEye`, the game's eye once the game's
+    // frames arrived.
+    void CheckSetupLogged(const std::string& log, const std::string& name, bool withEye) {
+        const bool settings = log.find("settings (" + name + "): smoothing=1 ") != std::string::npos;
+        Check(settings, "OBS's log has the settings (" + name + ")");
+
+        const bool eye = log.find("eye (" + name + "): left ") != std::string::npos;
+        Check(eye == withEye, withEye ? "...and the game's eye" : "...and no eye, while no game runs");
+    }
+
+    // Checks that the new trace's _ticks file has the column header first, then the settings and the eye.
+    void CheckTraceSetup(const fs::path& ticks) {
+        const std::vector<std::string> lines = Lines(ticks);
+        Check(!lines.empty() && StartsWith(lines[0], "stamp,"), "its first line is the column header");
+        Check(HasLineStarting(lines, "#settings,smoothing=1 "), "it has the settings");
+        Check(HasLineStarting(lines, "#eye,left "), "it has the game's eye");
+    }
+
+    // The lines that each burst thread of the fake OpenXR game logs (`log_burst`). Four threads log 48
+    // lines in all, which fits in the layer log's buffer of 64 lines.
+    constexpr int kBurstLines = 12;
+
+    bool HasLine(const std::vector<std::string>& lines, const char* text) {
+        for (const std::string& line : lines) {
+            if (line.find(text) != std::string::npos) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    // Checks that a run of more than 10 s with Debug on wrote the 10 s stats into the trace, as `#stats,`
+    // lines, and not into OBS's log.
+    void CheckStatsInTrace(const Case& c, const std::string& log) {
+        const std::vector<std::wstring> stems = StemsOf(TimedFiles(c.traces, L"trace", L".csv"), L"trace");
+        std::vector<std::string> lines;
+
+        for (const std::wstring& stem : stems) {
+            if (stem.compare(0, 14, L"trace_20260101") != 0) {
+                lines = Lines(c.traces / (stem + L"_ticks.csv"));
+            }
+        }
+
+        Check(
+            HasLine(lines, "#stats,") && HasLine(lines, " ticks in 10 s: "),
+            "the trace has the 10 s stats"
+        );
+        Check(HasLine(lines, "#stats,footprint: "), "...and the footprint");
+        Check(log.find("ticks in 10 s") == std::string::npos, "OBS's log has no 10 s stats");
+        Check(log.find("footprint: Pimax") == std::string::npos, "...and no footprint");
+    }
+
+    // Checks that, with Debug off, OBS's log has the plugin's version line and no other line with the
+    // plugin's `tag`, such as "[simoptix_vr_mirror] ". The plugins write every other line only with Debug
+    // on, except failures, and this run has none. The telemetry's lines carry the tag of the plugin that
+    // runs its reader.
+    void CheckOnlyVersionLogged(const std::string& log, const std::string& tag, const std::string& plugin) {
+        std::string others;
+        size_t count = 0;
+
+        for (size_t at = log.find(tag); at != std::string::npos; at = log.find(tag, at + 1)) {
+            const size_t end = log.find('\n', at);
+            const std::string line = log.substr(
+                at + tag.size(),
+                end == std::string::npos ? end : end - at - tag.size()
+            );
+
+            if (!StartsWith(line, "loaded, version ")) {
+                others += (count++ ? "; " : "") + line.substr(0, 60);
+            }
+        }
+
+        Check(
+            count == 0,
+            "OBS's log has no " + plugin + " line but the version, with Debug off"
+                + (count ? " (" + others + ")" : "")
+        );
+    }
+
+    // Checks that, with a G-meter shown with Debug on, OBS's log has the G-meter's lines and the telemetry
+    // reader's lines from its first pass, in which the reader waits for a game because none runs.
+    void CheckMeterLogged(const std::string& log) {
+        Check(
+            log.find("[simoptix_overlays] G-Meter Overlay: drawn at ") != std::string::npos,
+            "OBS's log has the G-meter's lines, with Debug on"
+        );
+        Check(log.find("telemetry: reader started") != std::string::npos, "...and the telemetry's");
+
+        const bool firstPass = log.find("telemetry: waiting for a game") != std::string::npos
+                               || log.find("telemetry: built without any game") != std::string::npos
+                               || log.find("telemetry: connected to ") != std::string::npos;
+        Check(firstPass, "...from the reader's first pass");
+    }
+
+    // Checks that `dir` has the recording and the notes file beside it, and that the notes file has the
+    // version and the source's settings, eye and frame trace (`name` is its frame source's name).
+    void CheckRecordingNotes(const fs::path& dir, const std::string& name) {
+        std::vector<fs::path> recordings;
+        std::error_code ec;
+
+        for (const fs::directory_entry& entry : fs::directory_iterator(dir, ec)) {
+            if (entry.path().extension() == ".mkv") {
+                recordings.push_back(entry.path());
+            }
+        }
+
+        Check(recordings.size() == 1, "one recording (" + std::to_string(recordings.size()) + ")");
+
+        if (recordings.size() != 1) {
+            return;
+        }
+
+        fs::path notesFile = recordings[0];
+        notesFile.replace_extension(".simoptix.txt");
+        const std::vector<std::string> notes = Lines(notesFile);
+        Check(!notes.empty(), "a notes file beside it, " + notesFile.filename().string());
+        Check(!notes.empty() && StartsWith(notes[0], "SimOptix VR Mirror "), "...naming the version first");
+
+        bool settings = false, eye = false, trace = false;
+
+        for (const std::string& line : notes) {
+            settings = settings || line.find(name + ": settings: smoothing=1 ") != std::string::npos;
+            eye = eye || line.find(name + ": eye: left ") != std::string::npos;
+            trace = trace || line.find(name + ": frame trace: ") != std::string::npos;
+        }
+
+        Check(settings, "...with the settings");
+        Check(eye, "...with the game's eye");
+        Check(trace, "...with the frame trace");
+    }
+
     // The new trace: the one stem left that wasn't seeded, with rows in its _ticks file and in its frame
     // source's own file (`sourceEnding`: "_pimax.csv" or "_openxr.csv").
     void CheckNewTrace(const Case& c, const std::string& log, const wchar_t* sourceEnding) {
@@ -172,6 +337,7 @@ namespace {
 
         const size_t ticks = Lines(c.traces / (made[0] + L"_ticks.csv")).size();
         Check(ticks > 50, "its _ticks file has rows (" + std::to_string(ticks) + " lines)");
+        CheckTraceSetup(c.traces / (made[0] + L"_ticks.csv"));
 
         const size_t own = Lines(c.traces / (made[0] + sourceEnding)).size();
         const std::string ending = Narrow(sourceEnding);
@@ -242,6 +408,8 @@ namespace {
 
         Check(TimedFiles(c.traces, L"trace", L".csv").empty(), "no frame trace while no game runs");
         Check(TracesLogged(log).empty(), "OBS's log names no frame trace");
+        CheckSetupLogged(log, "Pimax session", false);
+        CheckSetupLogged(log, "OpenXR layer", false);
 
         const std::vector<std::wstring> dumps = TimedFiles(c.simoptix, L"obs", L".dmp");
         Check(
@@ -262,33 +430,96 @@ namespace {
         SeedTraces(c, kOlder);
 
         ObsRun run;
-        run.sources = {"simoptix_pimax_mirror"};
+        run.sources = {"simoptix_pimax_mirror", "simoptix_gmeter_overlay"};
         run.localAppData = c.appData;
         run.fakePvrScenario = FakePvrScenario(c, 0);
         run.holdUntilLogged = kTraceLogged;
+        run.holdMs = 14000;  // long enough for the first 10 s of stats to be written
+        run.recordTo = c.dir / "recordings";
+        std::error_code ec;
+        fs::remove_all(run.recordTo, ec);
+        fs::create_directories(run.recordTo, ec);
         std::string log;
 
         if (!RunObsCase(obs, c, run, &log)) {
             return;
         }
 
+        CheckSetupLogged(log, "Pimax session", true);
+        CheckStatsInTrace(c, log);
         CheckNewTrace(c, log, L"_pimax.csv");
         CheckTracesKept(c, kOlder);
+        CheckRecordingNotes(run.recordTo, "Pimax session");
+        CheckMeterLogged(log);
     }
 
-    void OpenXrGame(const ObsCopy& obs, const fs::path& repo, const fs::path& out) {
-        printf("openxr_game\n");
-        const Case c = MakeCase(out, "openxr_game");
-        SeedTraces(c, kKept);
+    // Runs the Pimax source and a G-meter with the fake runtime's game and Debug off while OBS records. It
+    // checks that the recording gets no notes file and that no frame trace is written. It also checks that
+    // OBS's log has no settings, no eye and no line of either plugin or the telemetry except the versions,
+    // because the plugins write those lines only with Debug on.
+    void NoDebug(const ObsCopy& obs, const fs::path& out) {
+        printf("no_debug\n");
+        const Case c = MakeCase(out, "no_debug");
 
-        // The fake game runs before OBS starts and until it has closed.
+        ObsRun run;
+        run.sources = {"simoptix_pimax_mirror", "simoptix_gmeter_overlay"};
+        run.debug = false;
+        run.holdMs = 12000;  // long enough for the source to run for more than 10 s
+        run.localAppData = c.appData;
+        run.fakePvrScenario = FakePvrScenario(c, 0);
+        run.recordTo = c.dir / "recordings";
+        std::error_code ec;
+        fs::remove_all(run.recordTo, ec);
+        fs::create_directories(run.recordTo, ec);
+        std::string log;
+
+        if (!RunObsCase(obs, c, run, &log)) {
+            return;
+        }
+
+        std::vector<fs::path> recordings, notes;
+
+        for (const fs::directory_entry& entry : fs::directory_iterator(run.recordTo, ec)) {
+            const std::string name = entry.path().filename().string();
+            const bool isNotes = name.size() > 13 && name.compare(name.size() - 13, 13, ".simoptix.txt") == 0;
+            (isNotes ? notes : recordings).push_back(entry.path());
+        }
+
+        Check(recordings.size() == 1, "one recording (" + std::to_string(recordings.size()) + ")");
+        Check(notes.empty(), "no notes file beside it, with Debug off");
+        Check(TimedFiles(c.traces, L"trace", L".csv").empty(), "no frame trace, with Debug off");
+        Check(log.find("settings (") == std::string::npos, "no settings in OBS's log, with Debug off");
+        Check(log.find("eye (") == std::string::npos, "no eye in OBS's log, with Debug off");
+        CheckOnlyVersionLogged(log, "[simoptix_vr_mirror] ", "VR Mirror");
+        CheckOnlyVersionLogged(log, "[simoptix_overlays] ", "Overlays");
+        Check(log.find("telemetry: ") == std::string::npos, "no telemetry line, with Debug off");
+    }
+
+    // Returns the lines of the newest layer log that the test didn't create beforehand.
+    std::vector<std::string> NewestLayerLog(const Case& c) {
+        const std::vector<std::wstring> logs = TimedFiles(c.simoptix, L"openxr_frame_source", L".log");
+
+        if (logs.empty() || logs.back().compare(0, 28, L"openxr_frame_source_20260101") == 0) {
+            return {};
+        }
+
+        return Lines(c.simoptix / logs.back());
+    }
+
+    // Runs the fake OpenXR game, with the layer's own log in this case's %LOCALAPPDATA%, and OBS with `run`'s
+    // sources meanwhile. The fake game starts before OBS and runs until OBS has closed. Returns false if OBS
+    // didn't run, and records the reason as a failed check.
+    bool
+    RunOpenXrCase(const ObsCopy& obs, const fs::path& repo, const Case& c, ObsRun run, std::string* log) {
         const fs::path scenario = c.dir / "fake_openxr.cfg";
         const std::wstring stopEvent = L"Local\\SimOptix.LocalFilesE2E.Stop."
-                                       + std::to_wstring(GetCurrentProcessId());
+                                       + std::to_wstring(GetCurrentProcessId()) + L"."
+                                       + c.dir.filename().wstring();
         // A quarter of the default image's sides: the test checks files, not speed, and on a machine
         // with no graphics card the full-size image left the layer's copies pending (at about 4 fps).
-        const std::string text = "log=" + (c.dir / "fake_openxr.log").string()
-                                 + "\nstop_event=" + Narrow(stopEvent) + "\nwidth=1271\nheight=1042\n";
+        const std::string text = "log=" + (c.dir / "fake_openxr.log").string() + "\nstop_event="
+                                 + Narrow(stopEvent) + "\nwidth=1271\nheight=1042\nlayer_log=1\nlog_burst="
+                                 + std::to_string(kBurstLines) + "\n";
         Touch(scenario, text.c_str());
         FakeGameProcess game;
 
@@ -297,38 +528,178 @@ namespace {
                 repo / "vr_mirror" / "e2e" / "bin" / "fake_openxr.exe",
                 scenario,
                 stopEvent,
-                &game
+                &game,
+                {L"LOCALAPPDATA=" + c.appData.wstring()}
             )) {
             Check(false, "the fake game (fake_openxr.exe) started");
             StopFakeGame(game);
+            return false;
+        }
+
+        run.localAppData = c.appData;
+        run.fakePvrScenario = FakePvrScenario(c, 1e6);
+        const bool ran = RunObsCase(obs, c, run, log);
+        StopFakeGame(game);
+        return ran;
+    }
+
+    // Checks in the fake OpenXR game's log that VR Mirror copied the layer's frames and that the layer timed
+    // the frames for the performance overlay, which shows that both sources read the layer even when
+    // neither of them logged anything.
+    void CheckSourcesRead(const Case& c) {
+        size_t copied = 0, timed = 0;
+
+        for (const std::string& line : Lines(c.dir / "fake_openxr.log")) {
+            unsigned frames = 0, n = 0;
+
+            if (sscanf_s(line.c_str(), "# frame source: %u frames, %u copied", &frames, &n) == 2) {
+                copied += n;
+            }
+
+            if (sscanf_s(line.c_str(), "# frame timing: %u frames timed", &n) == 1) {
+                timed += n;
+            }
+        }
+
+        Check(copied > 0, "VR Mirror read the layer's frames (" + std::to_string(copied) + " copied)");
+        Check(timed > 0, "the performance overlay read their times (" + std::to_string(timed) + " timed)");
+    }
+
+    // Checks the layer's log after VR Mirror (with Debug `mirrorDebug`) and the performance overlay (with
+    // Debug `overlayDebug`) read the layer. With both Debug settings off, there is no log. Otherwise there is
+    // one log, with the line that each reader with Debug on logs when it connects. The layer discards its
+    // lines while only readers with Debug off are connected, and the order in which the readers connect
+    // varies, so the load line is certain to be the first line only when both have Debug on.
+    void CheckLayerLog(const Case& c, bool mirrorDebug, bool overlayDebug) {
+        const size_t logs = TimedFiles(c.simoptix, L"openxr_frame_source", L".log").size();
+
+        if (!mirrorDebug && !overlayDebug) {
+            Check(logs == 0, "no layer log, with both readers' Debug off (" + std::to_string(logs) + ")");
             return;
+        }
+
+        const std::vector<std::string> lines = NewestLayerLog(c);
+        Check(logs == 1 && !lines.empty(), "one layer log (" + std::to_string(logs) + ")");
+
+        if (mirrorDebug && overlayDebug) {
+            Check(
+                !lines.empty() && lines[0].find("loaded into process") != std::string::npos,
+                "...starting with the load line"
+            );
+        }
+
+        if (mirrorDebug) {
+            Check(
+                HasLine(lines, "frame source: VR Mirror reads the frames"),
+                "...with VR Mirror reading the frames"
+            );
+
+            // The fake game logs kBurstLines lines from each of its 4 burst threads at once, when VR
+            // Mirror connects with Debug on (FakeOpenXrLayer::StartLog).
+            int burst = 0;
+            for (const std::string& line : lines) {
+                burst += line.find("log burst: thread ") != std::string::npos ? 1 : 0;
+            }
+
+            Check(
+                burst == 4 * kBurstLines,
+                "...with every line that four threads logged at once (" + std::to_string(burst) + " of "
+                    + std::to_string(4 * kBurstLines) + ")"
+            );
+            Check(!HasLine(lines, "skipped so far"), "...and no line skipped");
+        }
+
+        if (overlayDebug) {
+            Check(
+                HasLine(lines, "frame timing: SimOptix reads the game's frame times"),
+                "...with the performance overlay reading their times"
+            );
+        }
+    }
+
+    // Checks that OBS's log has the performance overlay's lines when `debug` is true, and only its version
+    // line when `debug` is false.
+    void CheckPerformanceLogged(const std::string& log, bool debug) {
+        if (!debug) {
+            CheckOnlyVersionLogged(log, "[simoptix_overlays] ", "Overlays");
+            return;
+        }
+
+        Check(
+            log.find("[simoptix_overlays] Performance Overlay: drawn at ") != std::string::npos
+                && log.find("[simoptix_overlays] performance: reading the game's frame times")
+                       != std::string::npos,
+            "OBS's log has the performance overlay's lines, with Debug on"
+        );
+    }
+
+    // Runs the OpenXR source and a performance overlay with the fake OpenXR game, with VR Mirror's Debug set
+    // to `mirrorDebug` and the overlay's to `overlayDebug`. It checks that each plugin logs according to its
+    // own Debug setting, and that the layer writes its log while either source has Debug on. When VR Mirror
+    // has Debug on, the settings and the eye are logged, and one new trace (_ticks and _openxr) has rows, as
+    // in pimax_game. Of the new trace and 10 older traces, the newest 10 are left. When VR Mirror has Debug
+    // off, no trace is written.
+    void OpenXrCase(
+        const ObsCopy& obs,
+        const fs::path& repo,
+        const fs::path& out,
+        const char* name,
+        bool mirrorDebug,
+        bool overlayDebug
+    ) {
+        printf("%s\n", name);
+        const Case c = MakeCase(out, name);
+
+        if (mirrorDebug) {
+            SeedTraces(c, kKept);
         }
 
         ObsRun run;
-        run.sources = {"simoptix_openxr_mirror"};
-        run.localAppData = c.appData;
-        run.fakePvrScenario = FakePvrScenario(c, 1e6);
-        run.holdUntilLogged = kTraceLogged;
-        std::string log;
-        const bool ran = RunObsCase(obs, c, run, &log);
-        StopFakeGame(game);
+        run.sources = {"simoptix_openxr_mirror", "simoptix_performance_overlay"};
+        run.debug = mirrorDebug || overlayDebug;
 
-        if (!ran) {
+        if (!mirrorDebug) {
+            run.debugOff.push_back("simoptix_openxr_mirror");
+        }
+
+        if (!overlayDebug) {
+            run.debugOff.push_back("simoptix_performance_overlay");
+        }
+
+        if (mirrorDebug) {
+            run.holdUntilLogged = kTraceLogged;
+        } else {
+            run.holdMs = 8000;  // long enough for both sources to read the layer
+        }
+
+        std::string log;
+
+        if (!RunOpenXrCase(obs, repo, c, run, &log)) {
             return;
         }
 
-        CheckNewTrace(c, log, L"_openxr.csv");
-        CheckTracesKept(c, kKept);
+        if (mirrorDebug) {
+            CheckSetupLogged(log, "OpenXR layer", true);
+            CheckNewTrace(c, log, L"_openxr.csv");
+            CheckTracesKept(c, kKept);
+        } else {
+            Check(TimedFiles(c.traces, L"trace", L".csv").empty(), "no frame trace, with Debug off");
+            CheckOnlyVersionLogged(log, "[simoptix_vr_mirror] ", "VR Mirror");
+        }
+
+        CheckPerformanceLogged(log, overlayDebug);
+        CheckSourcesRead(c);
+        CheckLayerLog(c, mirrorDebug, overlayDebug);
     }
 
-    // Runs the fake game with the layer in it, with `appData` as its %LOCALAPPDATA%.
-    bool RunLayerGame(const fs::path& repo, const fs::path& appData, bool handshake) {
+    // Runs the fake game with the layer in it, with `appData` as its %LOCALAPPDATA% and the game's `option`
+    // (L"--handshake", L"--wrong-name" or L"" for none).
+    bool RunLayerGame(const fs::path& repo, const fs::path& appData, const wchar_t* option) {
         const fs::path exe = repo / "vr_mirror" / "e2e" / "bin" / "fake_layer_game" / "Le Mans Ultimate.exe";
         const fs::path layer = repo / "vr_mirror" / "frame_sources" / "openxr" / "bin"
                                / "XR_APILAYER_SIMOPTIX_frame_source.dll";
         std::wstring environment = EnvironmentWith({L"LOCALAPPDATA=" + appData.wstring()});
-        std::wstring command = L"\"" + exe.wstring() + L"\" \"" + layer.wstring() + L"\""
-                               + (handshake ? L" --handshake" : L"");
+        std::wstring command = L"\"" + exe.wstring() + L"\" \"" + layer.wstring() + L"\" " + option;
         STARTUPINFOW startup = {sizeof(startup)};
         PROCESS_INFORMATION process = {};
 
@@ -362,27 +733,6 @@ namespace {
         return code == 0;
     }
 
-    // The lines of the newest layer log that wasn't seeded.
-    std::vector<std::string> NewestLayerLog(const Case& c) {
-        const std::vector<std::wstring> logs = TimedFiles(c.simoptix, L"openxr_frame_source", L".log");
-
-        if (logs.empty() || logs.back().compare(0, 28, L"openxr_frame_source_20260101") == 0) {
-            return {};
-        }
-
-        return Lines(c.simoptix / logs.back());
-    }
-
-    bool HasLine(const std::vector<std::string>& lines, const char* text) {
-        for (const std::string& line : lines) {
-            if (line.find(text) != std::string::npos) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
     void Layer(const fs::path& repo, const fs::path& out) {
         printf("layer\n");
         const Case c = MakeCase(out, "layer");
@@ -400,14 +750,34 @@ namespace {
             Touch(c.simoptix / name);
         }
 
-        Check(RunLayerGame(repo, c.appData, true), "the layer loaded and accepted the handshake");
-        std::vector<std::string> lines = NewestLayerLog(c);
-        Check(
-            !lines.empty() && lines[0].find("loaded into process") != std::string::npos,
-            "a new log, starting with the load line"
-        );
-        Check(HasLine(lines, "loader offers layer interface"), "...then the handshake");
+        // No VR Mirror source reads the frames, so no reader has Debug on, and the layer keeps its lines
+        // buffered.
+        Check(RunLayerGame(repo, c.appData, L"--handshake"), "the layer loaded and accepted the handshake");
         size_t logs = TimedFiles(c.simoptix, L"openxr_frame_source", L".log").size();
+        Check(
+            logs == kOlder,
+            "no new log and none deleted, with no VR Mirror's Debug (" + std::to_string(logs) + " logs)"
+        );
+
+        Sleep(kNewSecondMs);
+        Check(RunLayerGame(repo, c.appData, L""), "the layer loaded (no handshake)");
+        logs = TimedFiles(c.simoptix, L"openxr_frame_source", L".log").size();
+        Check(logs == kOlder, "...nor with no handshake (" + std::to_string(logs) + " logs)");
+
+        // The layer writes a failure even when no reader has Debug on, and creates the log file for it.
+        Sleep(kNewSecondMs);
+        Check(
+            RunLayerGame(repo, c.appData, L"--wrong-name"),
+            "the layer refused a handshake for another layer"
+        );
+        const std::vector<std::string> lines = NewestLayerLog(c);
+        Check(
+            !lines.empty()
+                && lines[0].find("handshake refused: the layer name doesn't match") != std::string::npos,
+            "a new log, starting with the refusal"
+        );
+        Check(!HasLine(lines, "loaded into process"), "...and without the lines Debug holds back");
+        logs = TimedFiles(c.simoptix, L"openxr_frame_source", L".log").size();
         Check(logs == kKept, std::to_string(kKept) + " logs left (" + std::to_string(logs) + ")");
         Check(
             !Exists(c.simoptix / (SeedStem(L"openxr_frame_source", kOlder - kKept) + L".log"))
@@ -415,23 +785,6 @@ namespace {
             "the oldest are the ones gone"
         );
         CheckOthersStay(c.simoptix, fixedNames);
-
-        Sleep(kNewSecondMs);
-        Check(RunLayerGame(repo, c.appData, false), "the layer loaded (no handshake)");
-        lines = NewestLayerLog(c);
-        Check(
-            lines.size() == 1 && lines[0].find("loaded into process") != std::string::npos,
-            "a new log with the load line alone"
-        );
-
-        Sleep(kNewSecondMs);
-        Check(RunLayerGame(repo, c.appData, true), "the layer loaded and accepted the handshake again");
-        logs = TimedFiles(c.simoptix, L"openxr_frame_source", L".log").size();
-        Check(
-            logs == kKept,
-            "the next start with a handshake leaves " + std::to_string(kKept) + " logs ("
-                + std::to_string(logs) + ")"
-        );
     }
 
 }
@@ -465,7 +818,11 @@ int wmain() {
 
     NoGame(obs, out);
     PimaxGame(obs, out);
-    OpenXrGame(obs, repo, out);
+    NoDebug(obs, out);
+    OpenXrCase(obs, repo, out, "openxr_game", true, true);
+    OpenXrCase(obs, repo, out, "openxr_no_debug", false, false);
+    OpenXrCase(obs, repo, out, "openxr_overlay_debug", false, true);
+    OpenXrCase(obs, repo, out, "openxr_mirror_debug", true, false);
     Layer(repo, out);
 
     printf(

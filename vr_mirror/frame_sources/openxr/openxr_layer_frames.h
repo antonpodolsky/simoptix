@@ -25,6 +25,9 @@ void FramesSessionCreated(
 );
 
 void FramesSessionDestroyed();
+// Sets the publisher's reader callback (OpenXrPublisher::ReaderCallback), which the layer's log uses to
+// decide whether to write. Call it before the first session.
+void FramesSetReaderCallback(OpenXrPublisher::ReaderCallback callback);
 void FramesSwapchainCreated(XrSwapchain swapchain, const XrSwapchainCreateInfo& info);
 void FramesSwapchainDestroyed(XrSwapchain swapchain);
 // What xrEnumerateSwapchainImages filled in (`count` images of the type in `images`).

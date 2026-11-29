@@ -37,7 +37,14 @@ struct OpenXrFrameTimingStats {
 
 class OpenXrFrameTiming {
 public:
+    // Called on the thread that ends frames when the performance overlay connects or disconnects as a reader
+    // (`connected`), or turns its Debug setting on or off (`debug`). Stop calls it with false, false.
+    using ReaderCallback = void (*)(bool connected, bool debug);
+
     ~OpenXrFrameTiming() { Stop(); }
+
+    // Sets the reader callback, which the layer's log uses to decide whether to write. Call it before Start.
+    void SetReaderCallback(ReaderCallback callback) { readerCallback_ = callback; }
 
     // The game's D3D11 session started (the game's thread): makes the shared memory and the GPU queries.
     // False, with nothing made, if the memory can't be made.
@@ -86,6 +93,8 @@ private:
     UniqueHandle mapping_;
     MappedView<performance_share::Header> header_;
     int64_t frequency_ = 1;  // performance-counter ticks per second
+    ReaderCallback readerCallback_ = nullptr;
+    bool debugWas_ = false;  // the Debug value last passed to readerCallback_, on the thread that ends frames
 
     // Set by the thread that ends frames, read by the others.
     std::atomic<bool> active_{false};     // a reader is there: time the frames

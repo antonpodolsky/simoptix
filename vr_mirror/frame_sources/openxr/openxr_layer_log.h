@@ -1,21 +1,40 @@
 // Copyright (C) 2026 Anton Podolsky
 // SPDX-License-Identifier: GPL-2.0-or-later
 // The layer's log: %LOCALAPPDATA%\simoptix\openxr_frame_source_<date>_<time>.log, one per game start, named
-// by LocalFiles (shared\local_files.h), which keeps the newest. Its first line says that Windows loaded the
-// DLL into the game, before any OpenXR step. Once started, CoreLog (shared\log.h) writes the rest there, with
-// the time of day to the millisecond, from any thread. The game's threads never wait for it: a line is copied
-// into memory (skipped, and counted, if a writer is busy or the memory is full), and a thread of its own
-// writes it to disk. That thread deletes the oldest logs first, then sleeps until there is a line. It keeps
-// the layer's DLL loaded until the game exits, so it can never run after the DLL is unloaded. It doesn't know
-// what the layer logs or why.
+// by LocalFiles (shared\local_files.h), which keeps the newest. Like all of SimOptix's logs, it is written
+// only while Debug is on. Here that is the Debug setting of the sources that read the layer: VR Mirror's
+// OpenXR source, which reads the frames, and the performance overlay, which reads the frame times.
+//
+// Until a reader connects, the lines are buffered in memory. While at least one connected reader has Debug
+// on, the buffered lines and every new line are written to the file. While every connected reader has Debug
+// off, they are discarded. When the last reader disconnects, the log keeps the mode it had until a reader
+// connects again. If no reader ever connects, nothing is written. Failures (CoreLogError) are always written.
+// The file is created when the first line is written, and the oldest logs are deleted at that point.
+//
+// The first line says that Windows loaded the DLL into the game, before any OpenXR call. After StartLayerLog,
+// CoreLog and CoreLogError (shared\log.h) add the other lines, with the time of day to the millisecond, from
+// any thread. The game's threads never wait for the disk. A line is copied into a buffer, and the writer
+// thread writes it to disk. A game thread waits at most 0.2 ms for the buffer's lock. If the lock is still
+// held then, or the buffer is full, the line is skipped and counted. The writer thread keeps the layer's DLL
+// loaded until the game exits, so it can't run after the DLL is unloaded. This file doesn't know what the
+// layer logs or why.
 #pragma once
 
-// Makes this start's log with its first line: the date, the process id and the program's path. If the game
-// starts and no new log appears, the DLL was never loaded (blocked by anti-cheat, say). A log with this
-// line alone means OpenXR never called the layer. Safe inside DllMain: Windows' own calls only, no
-// threads, no other DLLs.
+// Buffers the log's first line: the date, the process id and the program's path. The log's file name gets
+// the same time. Safe to call from DllMain: it calls only Windows functions, and starts no thread and loads
+// no DLL.
 void NoteDllLoaded();
 
-// Opens this start's log (made by NoteDllLoaded, or here if it didn't run), starts the writing thread and
-// points CoreLog at it. False if either fails; CoreLog then writes nowhere.
+// Starts the writer thread and routes CoreLog and CoreLogError to the log. Returns false if that fails, and
+// CoreLog and CoreLogError then discard every line.
 bool StartLayerLog();
+
+// Identifies the two readers of the layer, whose state SetLogReader keeps separately.
+enum LayerLogReader : int {
+    kFramesReader,  // VR Mirror's OpenXR source (OpenXrPublisher::ReaderCallback)
+    kTimingReader,  // the performance overlay (OpenXrFrameTiming::ReaderCallback)
+};
+
+// Records whether `reader` is connected and has Debug on, which decides whether the layer writes or discards
+// its lines, the buffered ones included. Safe to call from any thread, and never blocks.
+void SetLogReader(LayerLogReader reader, bool connected, bool debug);

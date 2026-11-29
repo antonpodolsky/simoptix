@@ -9,6 +9,10 @@ namespace {
 
 }
 
+void TimingSetReaderCallback(OpenXrFrameTiming::ReaderCallback callback) {
+    g_timing.SetReaderCallback(callback);
+}
+
 void TimingSessionCreated(const XrSessionCreateInfo& info) {
     ID3D11Device* device = nullptr;
 

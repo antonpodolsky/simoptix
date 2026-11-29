@@ -26,6 +26,11 @@ public:
     // itself. Neither waits for the reader's thread.
     static void Acquire();
     static void Release();
+    // Counts the caller as a telemetry user with Debug on (`on` true) or not (false). A user calls it with
+    // true before Acquire if its Debug setting is on, again whenever its Debug setting changes, and with
+    // false before Release. The reader thread, in either plugin, writes its log lines only while at least
+    // one user has Debug on.
+    static void SetDebug(bool on);
     // This plugin is unloading: stops its reader if it runs (the other plugin then takes over).
     static void Shutdown();
 

@@ -37,6 +37,11 @@
 //    sample `menu_sound_after` seconds after the plan's start) plays through Windows' default output device
 //    `menu_sound_lag_ms` late (fake_openxr_sound.h). Once the event named by `restart_event` is set, the
 //    game restarts: its frames and sound stop for `restart_s`, and the cut plays again from its start.
+//  - With `layer_log=1`, for the local files test, the fake game starts the layer's own log in
+//    %LOCALAPPDATA%\simoptix, as the layer does in LMU. The layer then writes its log while a source that
+//    reads the frames or the frame times has Debug on. Without `layer_log=1`, the layer's lines go to the
+//    console. With `log_burst=N` as well, four threads each log N lines at the same moment when VR
+//    Mirror first connects with Debug on, so that the test can check that the layer loses none of them.
 //
 // Configuration: the file named by SIMOPTIX_FAKE_OPENXR_SCENARIO (key=value lines). Its log (key `log`) has
 // the true head motion and every frame drawn, in fake_pvr's format, so the runner measures both fakes
@@ -131,6 +136,9 @@ namespace {
         std::string menuSound;                  // empty: silent
         double menuSoundAfter = 0, menuSoundLagMs = 0, menuSoundRate = 48000;
         double restartS = 3;
+        bool layerLog = false;
+        int logBurst = 0;  // lines that each of the layer log's burst threads logs
+                           // (FakeOpenXrLayer::StartLog)
 
         bool Load() {
             char path[MAX_PATH] = {};
@@ -194,6 +202,8 @@ namespace {
             restartS = num("restart_s", restartS);
             menuSoundLagMs = num("menu_sound_lag_ms", 0);
             menuSoundRate = num("menu_sound_rate", menuSoundRate);
+            layerLog = num("layer_log", 0) != 0;
+            logBurst = static_cast<int>(num("log_burst", 0));
             return true;
         }
     };
@@ -241,6 +251,11 @@ namespace {
 
             if (!config_.restartEvent.empty()) {
                 restart_.Reset(OpenEventA(SYNCHRONIZE, FALSE, config_.restartEvent.c_str()));
+            }
+
+            if (config_.layerLog && !FakeOpenXrLayer::StartLog(config_.logBurst)) {
+                fprintf(stderr, "fake_openxr: the layer's log didn't start\n");
+                return false;
             }
 
             period_ = 1.0 / config_.refreshHz;
@@ -305,6 +320,7 @@ namespace {
                     GameLoop();
                 }
 
+                LogStats();  // logs the frames since the last stats line
                 layer_.Stop();
             }
 
@@ -501,6 +517,7 @@ namespace {
 
         void LogStats() {
             const OpenXrPublisherStats s = layer_.TakeStats();
+            const OpenXrFrameTimingStats t = layer_.TakeTimingStats();
             std::lock_guard<std::mutex> lock(logMutex_);
 
             if (log_) {
@@ -512,6 +529,7 @@ namespace {
                     s.readerBusy,
                     s.copyPending
                 );
+                fprintf(log_, "# frame timing: %u frames timed\n", t.frames);
             }
         }
 

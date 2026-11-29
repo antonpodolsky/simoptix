@@ -30,6 +30,16 @@
 // at the OpenXR layer's full 5084x4168.
 constexpr double kImageMemory = 4.7e9;
 
+// The interface that FrameSource::TakeStats writes its 10 s stats lines to. Each call to Line passes one
+// line, without a newline.
+class StatsLineSink {
+public:
+    virtual void Line(const char* line) = 0;
+
+protected:
+    ~StatsLineSink() = default;
+};
+
 // What a source's runtime tells of the headset with no game running: the image its frames will have, and
 // what else it can tell then.
 struct HeadsetReport {
@@ -136,12 +146,13 @@ public:
     // The host is about to let go of its device: the source lets go of what it opened on it.
     virtual void ReleaseImages() = 0;
 
-    // Footprint and stats (the host's control thread): the source's own thread's timestamp-counter
-    // cycles so far, and its own 10 s log lines (`line`; null: only reset), returning its thread's
-    // wake-ups since the last call.
+    // The host calls these on its control thread for the footprint and the stats. ThreadCycles returns the
+    // timestamp-counter cycles of the source's own thread so far. TakeStats writes the 10 s stats lines to
+    // `lines`, or only resets the counts if `lines` is null, and returns its thread's wake-ups since the
+    // last call.
     virtual const char* ThreadName() const = 0;
     virtual uint64_t ThreadCycles() = 0;
-    virtual uint64_t TakeStats(double seconds, void (*line)(const char*)) = 0;
+    virtual uint64_t TakeStats(double seconds, StatsLineSink* lines) = 0;
     // A debug trace of the source's own (poses, frames), to a file named `prefix` plus its own ending
     // (Pimax: `_pimax.csv`); false if it has none.
     virtual bool StartTrace(const wchar_t* /*prefix*/) { return false; }

@@ -28,7 +28,20 @@ namespace {
             return "SimOptix: OpenXR Mirror";
         }
 
+        if (id == "simoptix_gmeter_overlay") {
+            return "SimOptix: G-Meter Overlay";
+        }
+
+        if (id == "simoptix_performance_overlay") {
+            return "SimOptix: Performance Overlay";
+        }
+
         return id.c_str();
+    }
+
+    // Returns whether source `id` has Debug on in `run`.
+    bool DebugOf(const ObsRun& run, const std::string& id) {
+        return run.debug && std::find(run.debugOff.begin(), run.debugOff.end(), id) == run.debugOff.end();
     }
 
     std::string Uuid(int i) {
@@ -71,8 +84,9 @@ namespace {
                  + std::to_string(source.syncNs) + ",\"settings\":" + source.settings + "}";
     }
 
-    // A scene that shows each source in `sources` at the canvas's top left, with Debug on, Instant
-    // smoothing (no output delay) and race auto-record off, and Desktop Audio if asked.
+    // Returns a scene collection that shows each source of `run` at the canvas's top left, with Debug on or
+    // off as `run` says, Instant smoothing (no output delay) and race auto-record off. It adds Desktop Audio
+    // if `run` asks for it.
     std::string SceneCollection(const ObsRun& run) {
         std::string items, list;
         int id = 0;
@@ -81,7 +95,8 @@ namespace {
             const SceneSource mirror = {
                 DisplayName(source),
                 source,
-                "{\"debug\":true,\"smoothing\":1,\"auto_record\":false}"
+                std::string("{\"debug\":") + (DebugOf(run, source) ? "true" : "false")
+                    + ",\"smoothing\":1,\"auto_record\":false}"
             };
             AddSource(++id, mirror, &items, &list);
         }
@@ -106,7 +121,21 @@ namespace {
                + list + "]}";
     }
 
-    // OBS's settings for one run: no first-run questions, a 1280x720 canvas at 60 fps, and the scene.
+    // Returns OBS's recording settings: a short MKV in `recordTo`, if set, with the software encoder, which
+    // every machine has.
+    std::string RecordingSettings(const fs::path& recordTo) {
+        if (recordTo.empty()) {
+            return "";
+        }
+
+        // Forward slashes, as in the paths that OBS writes, because OBS's settings file reads a backslash
+        // as an escape character.
+        return "[SimpleOutput]\r\nFilePath=" + recordTo.generic_string()
+               + "\r\nRecFormat2=mkv\r\nRecQuality=Stream\r\nStreamEncoder=x264\r\n";
+    }
+
+    // Writes OBS's settings for one run: no first-run questions, no question on closing while OBS records, a
+    // 1280x720 canvas at 60 fps, the recording settings and the scene.
     bool WriteSettings(const fs::path& dir, const ObsRun& run) {
         const fs::path config = dir / "config" / "obs-studio";
         const fs::path profile = config / "basic" / "profiles" / kName;
@@ -123,8 +152,8 @@ namespace {
                              )  // 32.2.2: no "what's new"
                              && Write(
                                  config / "user.ini",
-                                 "[General]\r\nFirstRun=true\r\n[Basic]\r\nProfile=" + name
-                                     + "\r\nProfileDir=" + name + "\r\nSceneCollection=" + name
+                                 "[General]\r\nFirstRun=true\r\nConfirmOnExit=false\r\n[Basic]\r\nProfile="
+                                     + name + "\r\nProfileDir=" + name + "\r\nSceneCollection=" + name
                                      + "\r\nSceneCollectionFile=" + name + ".json\r\n"
                              )
                              && Write(
@@ -133,6 +162,7 @@ namespace {
                                      + "\r\n[Video]\r\nBaseCX=1280\r\nBaseCY=720\r\nOutputCX="
                                        "1280\r\nOutputCY=720\r\nFPSType=0\r\n"
                                        "FPSCommon=60\r\n[Output]\r\nMode=Simple\r\n"
+                                     + RecordingSettings(run.recordTo)
                              )
                              && Write(SceneCollectionPath(dir), SceneCollection(run));
 
@@ -273,8 +303,20 @@ bool PrepareObs(const fs::path& repo, const fs::path& out, ObsCopy* obs, std::st
     }
 
     fs::create_directories(obs->plugins, ec);
-    fs::create_directories(obs->pluginData / "simoptix_vr_mirror", ec);
-    fs::create_directories(obs->pluginData / "simoptix_overlays", ec);
+
+    // Copies each plugin's data folder, which holds its sources' icons, as an install has it.
+    for (const char* plugin : {"simoptix_vr_mirror", "simoptix_overlays"}) {
+        const fs::path from = repo / (plugin == std::string("simoptix_vr_mirror") ? "vr_mirror" : "overlays")
+                              / "obs_plugin" / "data";
+        fs::remove_all(obs->pluginData / plugin, ec);
+        fs::create_directories(obs->pluginData / plugin, ec);
+        fs::copy(from, obs->pluginData / plugin, fs::copy_options::recursive, ec);
+
+        if (ec) {
+            *error = "could not copy " + from.string() + ": " + ec.message();
+            return false;
+        }
+    }
 
     const fs::path e2eBin = repo / "vr_mirror" / "e2e" / "bin";
 
@@ -309,6 +351,10 @@ bool RunObs(const ObsCopy& obs, const ObsRun& run, std::string* log, std::string
     std::wstring
         command = L"\"" + exe.wstring()
                   + L"\" --portable --disable-shutdown-check --disable-updater --disable-missing-files-check";
+
+    if (!run.recordTo.empty()) {
+        command += L" --startrecording";
+    }
     STARTUPINFOW startup = {sizeof(startup)};
     PROCESS_INFORMATION process = {};
 
@@ -333,12 +379,22 @@ bool RunObs(const ObsCopy& obs, const ObsRun& run, std::string* log, std::string
     const UniqueHandle processHandle(process.hProcess);
     const UniqueHandle threadHandle(process.hThread);
 
-    // Each source logs "started (source shown)" once its frame source runs.
+    // Each VR Mirror source with Debug on logs "started (source shown)" once its frame source runs (an
+    // overlay has no such line). With Debug off, the source logs nothing, so the test can only wait for
+    // OBS's window to appear.
+    size_t mirrors = 0;
+
+    for (const std::string& id : run.sources) {
+        const bool mirror = id == "simoptix_pimax_mirror" || id == "simoptix_openxr_mirror";
+        mirrors += mirror && DebugOf(run, id) ? 1 : 0;
+    }
+
     bool sourcesStarted = false;
 
     for (DWORD waited = 0; waited < kStartMs && !sourcesStarted; waited += 250) {
         Sleep(250);
-        sourcesStarted = Count(NewestLog(obs.dir), "started (source shown)") >= run.sources.size();
+        sourcesStarted = MainWindowOf(process.dwProcessId) != nullptr
+                         && Count(NewestLog(obs.dir), "started (source shown)") >= mirrors;
     }
 
     if (sourcesStarted && !run.holdUntilLogged.empty()) {

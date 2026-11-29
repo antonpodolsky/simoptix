@@ -133,21 +133,25 @@ OBS or the game. The examples come from this repo.
       Guarded("tick", [&] { ViewOf(data)->Tick(); });
   }
   ```
-- **A thread's entry point is a lambda with `try` and `catch (...)`:**
+- **A thread's entry point is a lambda with `try` and `catch (...)`.** It takes the log gate flag of the
+  thread that starts it, and logs the failure with `CoreLogError` (dev skill, "Logging"):
 
   ```cpp
-  thread_ = std::thread([this] {
+  const std::atomic<bool>* logGate = CurrentLogGate();  // the new thread uses the same log gate flag
+  thread_ = std::thread([this, logGate] {
+      const ScopedLogGate gate(logGate);
+
       // An exception escaping a thread would end OBS on the spot; log it and stop copying.
       try {
           Run();
       } catch (...) {
-          CoreLog("copy thread stopped by an unexpected error");
+          CoreLogError("copy thread stopped by an unexpected error");
       }
   });
   ```
 - **Release what the failed step acquired.** With owners (above) a failure path needs no cleanup code.
 - **Text goes through `snprintf` with the buffer's `sizeof`,** never `sprintf` or `strcpy`. Logs use
-  `CoreLog` (dev skill, "Logging").
+  `CoreLog`, and failures `CoreLogError` (dev skill, "Logging").
 - **Sizes and counts** are `size_t` or `uint64_t`. A comparison between signed and unsigned values is cast
   on purpose, because `/W3` warns about it.
 

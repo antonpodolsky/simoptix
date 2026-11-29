@@ -21,7 +21,7 @@ namespace fs = std::filesystem;
 struct ObsCopy {
     fs::path dir;         // the portable OBS: bin\64bit\obs64.exe and its config folder
     fs::path plugins;     // the plugins of this build, copied for the run
-    fs::path pluginData;  // their (empty) data folders
+    fs::path pluginData;  // the plugins' data folders, with the sources' icons, as an install has them
 };
 
 // Copies the installed OBS (OBS_DIR, else C:\Program Files\obs-studio) into `repo`'s
@@ -30,7 +30,9 @@ struct ObsCopy {
 bool PrepareObs(const fs::path& repo, const fs::path& out, ObsCopy* obs, std::string* error);
 
 struct ObsRun {
-    std::vector<std::string> sources;  // the source ids the scene shows, each with Debug on
+    std::vector<std::string> sources;   // the source ids the scene shows
+    bool debug = true;                  // whether the sources have Debug on, apart from those in debugOff
+    std::vector<std::string> debugOff;  // the source ids that have Debug off even when `debug` is true
     // Also a Desktop Audio source (the default output device's sound), which logs no start.
     bool desktopAudio = false;
     int64_t desktopAudioSyncNs = 0;
@@ -48,11 +50,14 @@ struct ObsRun {
         std::function<void()> then;
     };
     std::vector<LogCue> cues;
+    // When set, OBS records into this folder from its start (--startrecording) until it closes.
+    fs::path recordTo;
 };
 
 // Runs OBS once with fresh settings and a scene that shows `run.sources`, then closes it as its close
 // button does. `log` gets OBS's log. False, with the reason, if OBS didn't start, the sources didn't start
-// within 30 s, or OBS didn't close within 30 s (then it is ended).
+// within 30 s, or OBS didn't close within 30 s, in which case the test ends OBS. With Debug off, the sources
+// log nothing, so "didn't start" then means that OBS's window didn't appear.
 bool RunObs(const ObsCopy& obs, const ObsRun& run, std::string* log, std::string* error);
 
 // Returns the scene collection JSON that OBS saved at exit, after RunObs closed it.

@@ -89,13 +89,19 @@ certificate, with SHA-256 and a timestamp, and installed with `install.ps1`.
     unknown.
   - With nobody reading, the layer only checks at the end of each frame whether the overlay signed.
 - **In LMU, it writes one log per game start,**
-  `%LOCALAPPDATA%\simoptix\openxr_frame_source_<date>_<time>.log`. The newest 10 logs are kept. When a
-  game start reaches OpenXR, the layer deletes the oldest beyond 10. Its log says how many it deleted.
-- **The log's first line says that Windows loaded the DLL into LMU,** before any OpenXR step. In LMU
-  started without Easy Anti-Cheat, a game start with no new log means the DLL was never loaded. A log
-  with this line alone means OpenXR never called the layer. With Easy Anti-Cheat, the signed layer
-  loaded and worked but wrote no log. Why is not known. There, VR Mirror's OBS log shows that the layer
-  runs in the game.
+  `%LOCALAPPDATA%\simoptix\openxr_frame_source_<date>_<time>.log`, while a source that reads the layer
+  has **Debug** on: an OpenXR Mirror source, which reads its frames, or a performance overlay, which
+  reads its frame times. Until a source reads, the layer buffers its lines in memory. It writes them
+  while at least one reading source has Debug on, and discards them while every reading source has
+  Debug off. When the last source stops reading, the layer keeps writing or discarding as before, until
+  a source reads again. A game start that no source reads leaves no log.
+- **Failures are always written,** even with Debug off: a refused handshake, a session or swapchain
+  the runtime didn't make, or shared memory the layer couldn't make.
+- **The newest 10 logs are kept.** When the layer creates a log, it deletes the oldest logs beyond 10,
+  and writes in the new log how many it deleted.
+- **The log's first line says that Windows loaded the DLL into LMU,** before any OpenXR step. With Easy
+  Anti-Cheat, the signed layer loaded and worked but wrote no log, and the reason is not known. In that
+  case, VR Mirror's OBS log, with Debug on, shows that the layer runs in the game.
 - **After that line, the log holds:**
   - the layer's version, when OpenXR first calls it
     (`XR_APILAYER_SIMOPTIX_frame_source 0.1.0 loaded into Le Mans Ultimate.exe, ...`)
@@ -122,8 +128,9 @@ certificate, with SHA-256 and a timestamp, and installed with `install.ps1`.
   - It makes the textures on a thread of its own. It makes them on the game's thread only if the
     game's graphics device can't be used from another one.
   - A log line is copied into memory, and a thread of the layer's own writes it to the file. The
-    game's threads never wait for the disk. That thread sleeps until there is a line. If it is busy,
-    the line is skipped and the log says how many were.
+    game's threads never wait for the disk. That thread sleeps until there is a line. A game thread
+    waits at most 0.2 ms for the memory's lock, which is otherwise held for microseconds. If the lock
+    is still held then, or the memory is full, the line is skipped and the log says how many were.
   - Because the log thread runs until the game exits, the layer's DLL stays loaded in LMU until then.
 - **It is one file.** The DLL has the C runtime built in and depends on nothing but Windows. It is the
   only file the install copies, besides its manifest.

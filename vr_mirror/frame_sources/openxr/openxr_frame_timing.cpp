@@ -57,7 +57,7 @@ bool OpenXrFrameTiming::Start(ID3D11Device* device) {
     }
 
     if (!header_) {
-        CoreLog("frame timing: shared memory not made (%lu): no performance overlay", GetLastError());
+        CoreLogError("frame timing: shared memory not made (%lu): no performance overlay", GetLastError());
         mapping_.Reset();
         return false;
     }
@@ -131,7 +131,12 @@ void OpenXrFrameTiming::Stop() {
         CoreLog("frame timing: stopped with the session");
     }
 
+    if (readerCallback_) {
+        readerCallback_(false, false);  // the session ended, so the performance overlay no longer reads
+    }
+
     active_ = false;
+    debugWas_ = false;
 
     for (Slot& s : slots_) {
         s = Slot();
@@ -263,6 +268,15 @@ void OpenXrFrameTiming::FrameEnded(bool succeeded) {
     FinishSlots();
 
     const bool there = ReaderThere(Counter());
+    const bool debug = there && header_->readerDebug.load() != 0;
+
+    // Call the callback before logging, so the log line below is written or dropped according to the
+    // reader's new Debug setting.
+    if (readerCallback_ && (there != active_.load() || debug != debugWas_)) {
+        readerCallback_(there, debug);
+    }
+
+    debugWas_ = debug;
 
     if (there != active_.load()) {
         CoreLog(

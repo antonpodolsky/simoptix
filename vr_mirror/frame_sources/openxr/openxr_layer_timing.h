@@ -12,6 +12,10 @@
 #include "openxr_d3d11.h"
 #include "openxr_frame_timing.h"
 
+// Sets the frame timing's reader callback (OpenXrFrameTiming::ReaderCallback), which the layer's log uses to
+// decide whether to write. Call it before the first session.
+void TimingSetReaderCallback(OpenXrFrameTiming::ReaderCallback callback);
+
 // The game's thread.
 void TimingSessionCreated(const XrSessionCreateInfo& info);
 void TimingSessionDestroyed();

@@ -85,6 +85,11 @@ namespace {
 
         // the demo lap instead of the game: set by the properties button, not saved
         std::atomic<bool> demo{false};
+        // The meter's Debug setting, which the UI thread sets. The meter's callbacks use it as their log gate
+        // flag (ScopedLogGate, shared\log.h). While the meter uses the telemetry, the telemetry reader logs
+        // if this is true.
+        std::atomic<bool> debug{false};
+        bool heldDebug = false;  // the value that the graphics thread last passed to Telemetry::SetDebug
 
         // Graphics thread.
         int fitTries = 0;  // UI-thread steps left for fitting the Properties preview (FitPreviewTask)
@@ -241,13 +246,19 @@ namespace {
                 data
             );
 
+            obs_properties_add_bool(p, "debug", "Debug");
             return p;
         });
     }
 
-    // UI thread: the theme the settings ask for. The graphics thread makes it on its next tick (SwitchTheme).
+    // Reads the theme and the Debug setting on the UI thread. The graphics thread switches to the new theme
+    // on its next tick (SwitchTheme).
     void UpdateSettings(void* data, obs_data_t* settings) {
-        Guarded("update", [&] { static_cast<GMeter*>(data)->wantedChoice = ThemeOf(settings); });
+        Guarded("update", [&] {
+            GMeter* m = static_cast<GMeter*>(data);
+            m->wantedChoice = ThemeOf(settings);
+            m->debug = obs_data_get_bool(settings, "debug");
+        });
     }
 
     void* Create(obs_data_t* settings, obs_source_t* source) {
@@ -258,16 +269,48 @@ namespace {
             m->source = source;
             m->wantedChoice = m->choice = ThemeOf(settings);
             m->theme = MakeTheme(m->choice);
+            m->debug = obs_data_get_bool(settings, "debug");
             return m.release();  // OBS keeps the pointer as a void* until Destroy gives it back
         });
+    }
+
+    // Releases the telemetry if the meter has acquired it, after calling Telemetry::SetDebug(false) if the
+    // meter counted as a user with Debug on.
+    void ReleaseTelemetry(GMeter* m) {
+        if (m->heldDebug) {
+            Telemetry::SetDebug(false);
+            m->heldDebug = false;
+        }
+
+        if (m->started) {
+            Telemetry::Release();
+            m->started = false;
+        }
+    }
+
+    // Acquires the telemetry while the meter is shown, and passes the meter's Debug setting to
+    // Telemetry::SetDebug whenever it changes. It calls SetDebug before Acquire, so that the reader thread
+    // that Acquire starts knows on its first pass whether to log. Called on the graphics thread on each
+    // tick.
+    void HoldTelemetry(GMeter* m) {
+        const bool debug = m->debug;
+
+        if (debug != m->heldDebug) {
+            Telemetry::SetDebug(debug);
+            m->heldDebug = debug;
+        }
+
+        if (!m->started) {
+            Telemetry::Acquire();
+            m->started = true;
+        }
     }
 
     void Destroy(void* data) {
         Guarded("destroy", [&] {
             std::unique_ptr<GMeter> m(static_cast<GMeter*>(data));  // the one place that frees a GMeter
-            if (m->started) {
-                Telemetry::Release();
-            }
+            const ScopedLogGate gate(&m->debug);                    // destroyed before `m` frees the meter
+            ReleaseTelemetry(m.get());
             obs_enter_graphics();
             m->theme->Destroy();
             m->batch.Destroy();
@@ -317,6 +360,8 @@ namespace {
         std::unique_ptr<FitTask> t(static_cast<FitTask*>(param));  // queued by StepPreviewFit: freed here
         Guarded("preview fit", [&] {
             GMeter* m = t->m;
+            const ScopedLogGate gate(&m->debug);
+
             if (t->restart) {
                 RestartPreviewFit(m->fit);
             }
@@ -365,15 +410,17 @@ namespace {
         m->fitRestart = false;
     }
 
+    // Each callback sets the meter's Debug setting as its thread's log gate flag (shared\log.h), because
+    // OBS calls the callbacks of every source on the same threads.
     void VideoTick(void* data, float) {
         Guarded("tick", [&] {
             GMeter* m = static_cast<GMeter*>(data);
-            if (m->wanted && !m->started) {
-                Telemetry::Acquire();
-                m->started = true;
-            } else if (!m->wanted && m->started) {
-                Telemetry::Release();
-                m->started = false;
+            const ScopedLogGate gate(&m->debug);
+
+            if (m->wanted) {
+                HoldTelemetry(m);
+            } else {
+                ReleaseTelemetry(m);
             }
 
             const double now = QpcNow();
@@ -395,6 +442,7 @@ namespace {
     void VideoRender(void* data, gs_effect_t*) {
         Guarded("render", [&] {
             GMeter* m = static_cast<GMeter*>(data);
+            const ScopedLogGate gate(&m->debug);
             Update(m);
             if (!m->box.Fit()) {
                 return;

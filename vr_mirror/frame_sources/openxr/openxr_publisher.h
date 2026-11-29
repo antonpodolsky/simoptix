@@ -53,8 +53,14 @@ class OpenXrPublisher {
 public:
     // The runtime's time (XrTime, ns) for performance-counter moment `counter`; false if it can't say.
     using ClockReading = bool (*)(void* context, int64_t counter, int64_t* time);
+    // Called on the publisher's thread when VR Mirror connects or disconnects as a reader (`connected`), or
+    // turns its Debug setting on or off (`debug`). Stop calls it with false, false.
+    using ReaderCallback = void (*)(bool connected, bool debug);
 
     ~OpenXrPublisher() { Stop(); }
+
+    // Sets the reader callback, which the layer's log uses to decide whether to write. Call it before Start.
+    void SetReaderCallback(ReaderCallback callback) { readerCallback_ = callback; }
 
     // The game's D3D11 session started (the game's thread): makes the shared memory and starts the
     // publisher's own thread. `clock` reads the runtime's clock (any thread). False, with nothing made,
@@ -117,6 +123,7 @@ private:
     bool multithreaded_ = true;  // the device may be used from the publisher's thread
     ClockReading clock_ = nullptr;
     void* clockContext_ = nullptr;
+    ReaderCallback readerCallback_ = nullptr;
     UniqueHandle mapping_, event_, stop_, reader_;
     MappedView<openxr_share::Header> header_;
     int64_t frequency_ = 1;  // performance-counter ticks per second

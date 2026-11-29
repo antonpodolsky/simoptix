@@ -44,6 +44,10 @@ namespace {
         obs_source_t* source = nullptr;
         std::atomic<bool> wanted{false};
         std::atomic<int> choice{static_cast<int>(ThemeChoice::kChrono)};  // set by the UI thread
+        // The overlay's Debug setting, which the UI thread sets. The overlay's callbacks use it as their log
+        // gate flag (ScopedLogGate, shared\log.h). While the overlay reads the layer's frame times, the
+        // OpenXR layer writes its log if this is true.
+        std::atomic<bool> debug{false};
         OverlayBox box{kLayoutWidth, kLayoutHeight, "Performance Overlay"};
 
         // Graphics thread.
@@ -101,13 +105,17 @@ namespace {
 
             obs_property_list_add_string(theme, "Chrono", "chrono");
             obs_property_list_add_string(theme, "OLED", "oled");
+            obs_properties_add_bool(p, "debug", "Debug");
             return p;
         });
     }
 
+    // Reads the theme and the Debug setting on the UI thread.
     void Update(void* data, obs_data_t* settings) {
         Guarded("update", [&] {
-            static_cast<PerformanceOverlay*>(data)->choice = static_cast<int>(ThemeOf(settings));
+            PerformanceOverlay* o = static_cast<PerformanceOverlay*>(data);
+            o->choice = static_cast<int>(ThemeOf(settings));
+            o->debug = obs_data_get_bool(settings, "debug");
         });
     }
 
@@ -116,6 +124,7 @@ namespace {
             auto o = std::make_unique<PerformanceOverlay>();
             o->source = source;
             o->choice = static_cast<int>(ThemeOf(settings));
+            o->debug = obs_data_get_bool(settings, "debug");
             o->shapes.reserve(1 << 12);
             return o.release();  // OBS keeps the pointer as a void* until Destroy gives it back
         });
@@ -125,6 +134,7 @@ namespace {
         Guarded("destroy", [&] {
             // the one place that frees a PerformanceOverlay
             std::unique_ptr<PerformanceOverlay> o(static_cast<PerformanceOverlay*>(data));
+            const ScopedLogGate gate(&o->debug);  // destroyed before `o` frees the overlay
             obs_enter_graphics();
             o->theme.Destroy();
             o->batch.Destroy();
@@ -145,10 +155,14 @@ namespace {
         static_cast<PerformanceOverlay*>(data)->wanted = false;
     }
 
-    // Reads only while shown: the reader's signing is what makes the layer time the game's frames.
+    // The overlay reads only while it is shown, because the layer times the game's frames only while a
+    // reader updates its heartbeat (readerSigned). Each callback sets the overlay's Debug setting as its
+    // thread's log gate flag (shared\log.h), because OBS calls the callbacks of every source on the same
+    // threads. The reader writes the Debug setting into the layer's shared memory with each heartbeat.
     void VideoTick(void* data, float) {
         Guarded("tick", [&] {
             PerformanceOverlay* o = static_cast<PerformanceOverlay*>(data);
+            const ScopedLogGate gate(&o->debug);
             const double now = QpcNow();
             o->box.Tick(now);
             o->box.Place(o->source, now, DefaultPosition);
@@ -169,6 +183,7 @@ namespace {
     void VideoRender(void* data, gs_effect_t*) {
         Guarded("render", [&] {
             PerformanceOverlay* o = static_cast<PerformanceOverlay*>(data);
+            const ScopedLogGate gate(&o->debug);
 
             if (!o->box.Fit()) {
                 return;
