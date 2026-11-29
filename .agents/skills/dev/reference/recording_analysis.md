@@ -122,7 +122,7 @@ python -I replica.py "<OBS log>" "<recording>.mp4" 18:30 4 --gate --show 1.6-2.8
 It rebuilds the plugin's thumbnails from the recording, and runs the slot check's logic on them. That
 logic is a Python copy of the slot check's helpers,
 `vr_mirror\core\pipeline\2_drawn_pose\slot_check_drawn_pose_lag.cpp`: keep the two in step. Core's
-own code runs on a replay's exported thumbnails with `vr_mirror\e2e\bin\stage_replay.exe --stage
+own code runs on a replay's exported thumbnails with `vr_mirror\e2e\bin\pipeline_replay.exe --stage
 drawn_pose`.
 
 | Option | What it does |
@@ -192,6 +192,26 @@ over the items, with Debug on, from the main menu on.
    the wrong pose, and the lag the mirror app used.
 
 `reference\e2e.md`, "Adding a replay of a real session", has the rest of the steps and the file format.
+
+## A real moment through the pipeline
+
+These steps run core's pipeline offline over a stretch of a real session, to see what another
+smoothing or setting would have shown in that stretch.
+
+1. Export the stretch as a replay, as above, with a few seconds before and after it. Look-ahead
+   smoothing plans the view half a second before and after each moment, so it needs those seconds.
+   The OpenXR source gets no head poses from the runtime, so a replay exported from its trace uses the
+   pose that each frame was drawn from as the head pose and the prediction for the frame's slot. The
+   OpenXR source gives the pipeline the same poses during the session.
+2. Run the replay with the session's settings, and write every output frame to a CSV file:
+   ```
+   vr_mirror\e2e\bin\pipeline_replay.exe --pipeline --arrival_timing reported --drawn_pose reported --ticks <OBS fps> --zoom <zoom> --eye <left>,<right>,<up>,<down> --replay <replay>.csv --dump <out>.csv
+   ```
+   For `--eye`, copy the four angles after `fov` in the `view 0` line of the OpenXR layer's log. For a
+   Pimax session, leave out `--arrival_timing` and `--drawn_pose`.
+3. Compare the run at the session's own settings with the frame trace first. Its view poses should
+   match the trace's `view` column at the same moments (`view_time`). Then run the replay with other
+   settings, and compare those runs with the run at the session's own settings.
 
 ## Older traces
 
