@@ -77,66 +77,6 @@ native resolution") has more canvases and zooms.
 SimOptix's development is AI-assisted, using a strict workflow to ensure code and product quality (read more in `HOW_SIMOPTIX_IS_BUILT.md`).  
 Author is a software engineer with over 15 years of experience.
 
-## Requirements
-
-To run:
-- 64-bit Windows (developed on Windows 11)
-- OBS Studio 32 (built against 32.2.2)
-- For Pimax Mirror: a Pimax headset with Pimax Play running
-- For OpenXR Mirror: a headset whose VR software is the active OpenXR runtime, such as Pimax Play or
-  Meta Horizon Link, and the API layer installed. If unsigned, LMU needs to be started without EAC
-  (with a `+XR` flag).
-
-To build:
-- Visual Studio 2019 or later, or its Build Tools, with the C++ tools. Only 2019 has been tried.
-- For reading telemetry: LMU's telemetry headers. The build finds them in the game's folder, in any Steam
-  library, and `LMU_SDK` can name their folder instead. Without them, the build says so, and both
-  plugins build and read no game.
-- For a signed API layer: a code signing certificate of your own that Windows trusts.
-
-## Install
-
-1. Close OBS.
-2. Run `vr_mirror\obs_plugin\build.bat install` and `overlays\obs_plugin\build.bat install`. Each
-   builds its plugin and copies it to OBS's plugin folder
-   (`C:\ProgramData\obs-studio\plugins\<its name>`): the DLL to `bin\64bit`, `manifest.json` with the
-   plugin's name and version to `data`, and its sources' icons to `data\icons`. OBS 32.2 and later show
-   those icons beside the sources. Install both from one build, because they share the game's
-   data and check that they match. If SimOptix Setup installed the plugins, run it from a command prompt
-   opened as administrator.
-4. For OpenXR Mirror, also install the API layer. Close LMU and run
-   `vr_mirror\frame_sources\openxr\install.bat`. It builds the layer and installs it with
-   administrator rights, which Windows asks for. That layer is unsigned. For a signed layer, run
-   `vr_mirror\frame_sources\openxr\build.bat`, sign
-   `vr_mirror\frame_sources\openxr\bin\XR_APILAYER_SIMOPTIX_frame_source.dll` with your certificate,
-   and run `vr_mirror\frame_sources\openxr\install.ps1` as administrator. `install.bat` would build
-   it again, unsigned.
-5. Start OBS and add the **SimOptix** mirror and overlay sources. Each plugin's README describes its settings: `vr_mirror\obs_plugin\README.md`
-   and `overlays\README.md`.
-
-To remove a plugin, close OBS and delete the plugin's folder in `C:\ProgramData\obs-studio\plugins\`.
-
-**SimOptix Setup** installs and removes both plugins and the OpenXR layer in one executable. 
-`setup\build.bat` builds `setup\bin\simoptix_setup.exe`, which carries the plugins (that it builds itself) and the prebuilt (and optionally signed) Open XR layer.
-Read more in `setup\README.md`.
-
-## Folders
-
-| Folder | What |
-|---|---|
-| `vr_mirror\` | SimOptix: VR Mirror |
-| `vr_mirror\obs_plugin\` | The OBS sources Pimax Mirror and OpenXR Mirror, race auto-record (`race_auto_record\`), and the lap recorder for the demo (`lap_recorder\`) |
-| `vr_mirror\frame_sources\` | Where the game's frames and head poses come from: `pimax\` through Pimax Play, and `openxr\` through the API layer and its reader, each with a check program. `demo\` plays a lap you recorded, in their place |
-| `vr_mirror\core\` | The stabilization itself, the same in OBS and in the desktop window |
-| `vr_mirror\mirror_app\` | VR Mirror in a desktop window, which the end-to-end tests run |
-| `vr_mirror\e2e\` | End-to-end tests: the desktop window against a simulated Pimax headset and game, or a simulated game with the API layer |
-| `vr_mirror\recording_analysis\` | Scripts that check a recording frame by frame, and turn a moment of it into a test |
-| `game\` | A test game for the headset with a grid for judging sharpness, to try ways of drawing each eye without LMU |
-| `overlays\` | SimOptix: Overlays: the G-meter (`gmeter\`, its image layers in `gmeter\design\`) and what any overlay can reuse (`common\`) |
-| `shared\` | Code shared between all plugins |
-| `setup\` | SimOptix Setup: one program that installs and removes both plugins and the layer |
-| `third_party\` | libobs 32.2.2 and the OpenXR headers, as published |
-
 ## Contributing
 
 `CONTRIBUTING.md` explains how to build, test and send a change. `.agents\skills\dev\` holds the rules
