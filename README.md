@@ -28,15 +28,11 @@ The tools are available as OBS Studio plugins: `VR Mirror` and `Overlays`. Both 
 
 1. Download `SimOptixSetup-<version>.exe` from the
    [latest release](https://github.com/antonpodolsky/simoptix/releases/latest).
-2. Close OBS and LMU.
-3. Run the file. Windows asks for administrator rights, because the OpenXR layer is installed for
-   every user.
-4. Click **Install all**, or **Install** on the row of each part you want. The OpenXR layer is needed
-   only for OpenXR Mirror and the Performance Overlay.
-5. In OBS, add the SimOptix sources.
+2. Close OBS and LMU, and run it.
+3. Click **Install all** or install individual parts. Note that the OpenXR layer is required for the
+   OpenXR Mirror to work.
 
-To remove SimOptix, run setup again and click **Uninstall all**, or uninstall SimOptix in Windows'
-Settings, under Apps, Installed apps.
+**Uninstall all** in setup removes SimOptix.
 
 ## Supported VR headsets and games
 
