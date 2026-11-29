@@ -31,7 +31,7 @@ The tools are available as OBS Studio plugins: `VR Mirror` and `Overlays`. Both 
 3. Click **Install all** or install individual parts. Note that the OpenXR layer is required for the
    OpenXR Mirror to work.
 
-**Uninstall all** in SimOptix Setup removes SimOptix.
+To uninstall SimOptix, run SimOptix Setup and click **Uninstall all**.
 
 ## Supported VR headsets and games
 
