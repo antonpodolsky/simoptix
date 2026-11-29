@@ -163,8 +163,3 @@ Work in a worktree from `main` (`SKILL.md`, step 0), named `release_v<version>`.
    `uninstall.ps1` and `uninstall.bat`. It refuses when a file's version isn't exactly the release's,
    or when the layer or setup isn't validly signed. `--generate-notes` adds GitHub's list of the
    merged pull requests under the notes, without the `documentation` and `maintenance` ones.
-
-The first release, 0.1.0, is the exception to steps 1 and 2. The pull requests before it carry no
-labels, and `version.txt` already says 0.1.0. Label them first, or write its section of `CHANGELOG.md` by
-hand in step 2, saying what SimOptix 0.1.0 is. A section written by hand has the script's form,
-with its link line at the end of the file, and `check_docs.py` checks it.
