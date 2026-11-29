@@ -11,14 +11,17 @@
 //     stabilization switched off and on. A refactor that must not change behaviour reproduces the
 //     file byte for byte.
 //   --pipeline [stage flags] [--zoom Z] [--strength S] [--ticks HZ] [--input NAME ...] [--replay FILE ...]
-//     [--eye L,R,U,D] [--dump FILE]: the pipeline with the settings' configuration (Look-ahead, the slot
-//     check), each stage overridden by its flag: --arrival_timing grid, --drawn_pose
-//     slot_check|arrival_slot|cockpit, --frame_picker fixed_delay|newest_frame|held_frame, --smoothing
-//     instant|lookahead, --warp rotation (PipelineConfig's fields and values). As the mirror app's
-//     window, or as OBS ticks at HZ picked by the frame picker. Inputs: four of the five replays
-//     (kReplays) and the two motions, or the files given with --replay instead. --eye sets the game's
-//     field of view in degrees, as the OpenXR layer's log gives it. --dump writes each output to FILE as
-//     one line (DumpOutput in runs_pipeline.cpp).
+//     [--eye L,R,U,D] [--dump FILE]
+//     Runs the whole pipeline with the configuration that the default settings choose: Look-ahead
+//     smoothing and the slot check. A stage flag replaces one stage: --arrival_timing grid,
+//     --drawn_pose slot_check|arrival_slot|cockpit, --frame_picker fixed_delay|newest_frame|held_frame,
+//     --smoothing instant|lookahead or --warp rotation. The flags have the names of PipelineConfig's
+//     fields and values. Without --ticks, the pipeline draws the way the mirror app's window does. With
+//     --ticks HZ, it draws the way the OBS plugin does at HZ ticks per second, and the frame picker picks
+//     the frame for each tick. The inputs are four of the five replays in kReplays and the two synthetic
+//     motions, or only the replay files given with --replay. --eye sets the game's field of view (see
+//     ParseEye). --dump writes one CSV line for each output frame to FILE (see DumpOutput in
+//     runs_pipeline.cpp).
 //   --stage drawn_pose <replay .csv> [--show FIRST-LAST] [--dump FILE] [--delays A,B,...]
 //     [--drawn_pose K]: the drawn pose alone on a replay's real thumbnails, its poses scored
 // against the true ones as each host asks for them (runs_drawn_pose.cpp; the findings call it lag_sim, its
@@ -227,14 +230,15 @@ namespace {
         PipelineConfig config = ConfigFor(settings);
         PipelineConfig flags = config;
         std::vector<std::string> names;
-        std::vector<std::string> replayFiles;  // --replay: run these files instead of the fixed inputs
+        std::vector<std::string> replayFiles;  // given with --replay, in place of the fixed inputs
         std::string dump;
         EyeInfo eye = kEye;
         std::vector<std::pair<std::string, std::string>> traces;
     };
 
-    // --eye LEFT,RIGHT,UP,DOWN: the game's field of view in degrees from straight ahead, as the OpenXR
-    // layer's log gives it (its view's fov), and not turned against the head.
+    // Parses the value of --eye LEFT,RIGHT,UP,DOWN: the game's field of view in degrees from straight
+    // ahead. The OpenXR layer's log writes these four angles after `fov` in its `view 0` line, and their
+    // signs are ignored. The eye that this sets isn't turned against the head.
     bool ParseEye(const char* value, EyeInfo* eye) {
         float deg[4];
 
@@ -298,7 +302,7 @@ namespace {
                 i++;
             } else if (!strcmp(option, "--eye")) {
                 if (!ParseEye(value, &options->eye)) {
-                    printf("--eye wants LEFT,RIGHT,UP,DOWN in degrees: %s\n", value);
+                    printf("--eye needs four angles in degrees, as LEFT,RIGHT,UP,DOWN, not \"%s\"\n", value);
                     options->bad = true;
                 }
 
@@ -326,8 +330,8 @@ namespace {
         return RunArrivalTiming(options.config, pimax) == 0 ? 0 : 1;
     }
 
-    // Loads the replay files named on the command line. Each input is named by its file name, without the
-    // folder and `.csv`.
+    // Loads the replay files given with --replay. Each input gets its file's name, without the folder and
+    // without `.csv`.
     bool LoadReplayFiles(const std::vector<std::string>& paths, std::vector<std::unique_ptr<Input>>* inputs) {
         for (const std::string& path : paths) {
             std::string name = path.substr(path.find_last_of("\\/") + 1);

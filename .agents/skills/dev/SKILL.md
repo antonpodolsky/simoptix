@@ -716,10 +716,10 @@ are the G-meter's, and apply to it the same way.
     frames. A repeated game frame shows as the scenery moving exactly with the cockpit. The **frame
     trace** and **frame-number stamp** debug options (`vr_mirror\obs_plugin\README.md`, "Debug: stamp
     and frame trace") match a recording to the poses frame by frame.
-  - **What another setting would have shown:** export a moment of the recording as a replay and run it
-    through the pipeline offline, at the session's own settings first, then at others
-    (`reference\recording_analysis.md`, "A real moment through the pipeline"). Its views at the
-    session's own settings should match the trace before the others are compared.
+  - **What another setting would have shown:** export a stretch of the recording as a replay, and run
+    the pipeline offline over it, first with the session's own settings and then with others
+    (`reference\recording_analysis.md`, "A real moment through the pipeline"). The run with the
+    session's own settings has to match the frame trace before the other runs are compared with it.
 - Report numbers, and say what wasn't checked (headset, live telemetry, a real recording).
 
 ## 5a. Replay tests from real sessions

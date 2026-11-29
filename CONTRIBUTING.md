@@ -135,7 +135,7 @@ It takes about half a minute, and its sound is heard. Play no other sound meanwh
 
 The pipeline replay (`vr_mirror\e2e\bin\pipeline_replay.exe`) runs in about a second. Use it to find out why
 a scenario fails, to check that a refactor changes nothing, and to see what another setting would have
-shown at a moment of a real recording (`.agents\skills\dev\reference\e2e.md`).
+shown in a stretch of a real recording (`.agents\skills\dev\reference\e2e.md`).
 `vr_mirror\e2e\pipeline_replay\golden_expected.txt` holds its expected output, as GitHub builds it, and the
 Pipeline output check fails on any change to it. When your change is meant to change the output, the
 failed check uploads the new `golden_expected.txt`. Commit it with your change. A build with another

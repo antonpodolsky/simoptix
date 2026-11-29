@@ -130,16 +130,16 @@ check) applies, with any stage replaced by its flag, named after the config's fi
 - The run draws as the mirror app's window, or with `--ticks HZ` as the OBS plugin's ticks, with the
   frames picked by the frame picker.
 - It runs over the replays and motions. `--input NAME` picks some.
-- `--replay FILE` runs over that replay file instead, named by its file name. It may be given more
-  than once. A replay exported from an OpenXR session runs with `--arrival_timing reported
-  --drawn_pose reported`, as the OpenXR source does (`reference\recording_analysis.md`, "A real moment
-  through the pipeline").
-- `--eye L,R,U,D` sets the game's field of view, in degrees from straight ahead, as the OpenXR
-  layer's log gives it. The eye is then not turned against the head. Without it, the run uses the
-  e2e fake's eye.
-- `--dump FILE` writes one line per output: the input's name, the moment the view shows, the
-  followed, view and image poses (x, y, z, w each), the edge stops and plans so far, and how far the
-  view trails the shown image compared with the room there (degrees each).
+- `--replay FILE` runs the pipeline over the replay in FILE instead of the fixed inputs, and names the
+  input after the file. It can be given more than once. Run a replay exported from an OpenXR session
+  with `--arrival_timing reported --drawn_pose reported`, because the OpenXR source uses those two
+  stages (`reference\recording_analysis.md`, "A real moment through the pipeline").
+- `--eye L,R,U,D` sets the game's field of view, in degrees from straight ahead. The OpenXR layer's
+  log writes these four angles after `fov` in its `view 0` line, and their signs are ignored. The eye
+  that this sets isn't turned against the head. Without `--eye`, the run uses the eye that the e2e
+  fake runtime reports.
+- `--dump FILE` writes a CSV file with one line for each output frame of the pipeline. The comment on
+  `DumpOutput` in `runs_pipeline.cpp` lists its columns.
 - The slot check and the cockpit correction are given the replays' true slots' poses (`arrival_slot`:
   the slot each frame arrived for). To replay them on the real thumbnails, use `--stage drawn_pose`.
 

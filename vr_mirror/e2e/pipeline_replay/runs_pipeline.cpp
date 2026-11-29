@@ -261,10 +261,16 @@ namespace pipeline_replay {
             }
         }
 
-        // Writes one output as a line: the input, the moment the view shows (source seconds), the followed,
-        // view and image poses (x, y, z, w each), the edge stops and plans so far, and how far the view
-        // trails the shown image compared with the room there (degrees each, from RoomIn, as the
-        // smoothings use it).
+        // Writes a CSV line to `dump` for one output frame of the pipeline. The columns are:
+        //  - the name of the input
+        //  - the moment that the view shows, in source seconds
+        //  - the pose that the view follows (Pipeline::LastRaw), the view's pose, and the pose that the shown
+        //    image was drawn from, each as x, y, z, w
+        //  - how many frames so far the smoothing stopped the view at an edge, and how many it steered away
+        //    from an edge (Pipeline::EdgeStops and EdgePlanned)
+        //  - the angle between the view's pose and the pose that the shown image was drawn from, and the
+        //    largest angle that the view could reach in that direction before the output shows past the
+        //    image's edge, both in degrees (RoomIn)
         void DumpOutput(FILE* dump, const std::string& input, const HostOutput& out, const ViewGeometry& g) {
             const Pipeline& p = *out.pipeline;
             fprintf(dump, "%s,%.6f", input.c_str(), out.view.moment);

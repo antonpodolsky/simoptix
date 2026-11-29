@@ -49,9 +49,10 @@ namespace pipeline_replay {
 
     void RunHost(const HostRun& run, const std::function<void(const HostOutput&)>& output);
 
-    // --pipeline: any mix of stages (flags named after PipelineConfig's fields and values) over the
-    // replays or a motion spec, as the window or OBS ticks at `tickHz` (with the frame picker), with
-    // `eye` as the game's eye. With `dump`, it also writes each output to that file as one line
+    // Runs --pipeline: the pipeline that `config` describes, over each of `inputs`. If `tickHz` is 0, it
+    // draws the way the mirror app's window does. Otherwise it draws the way the OBS plugin does at
+    // `tickHz` ticks per second, and the frame picker picks the frame for each tick. `eye` is the game's
+    // eye. If `dump` isn't null, it also writes one CSV line to `dump` for each output frame
     // (DumpOutput).
     int RunPipeline(
         const PipelineConfig& config,

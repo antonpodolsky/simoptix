@@ -195,21 +195,23 @@ over the items, with Debug on, from the main menu on.
 
 ## A real moment through the pipeline
 
-This runs core's pipeline offline on a moment of a real session, to see what each smoothing or setting
-would have shown there.
+These steps run core's pipeline offline over a stretch of a real session, to see what another
+smoothing or setting would have shown in that stretch.
 
-1. Export the stretch as a replay, as above, with a few seconds either side. The look-ahead plans half
-   a second either side of each moment. The OpenXR source has no head poses of its own, so a replay
-   from its trace uses each frame's drawn pose as the head pose at the frame's drawn slot and as that
-   slot's prediction, the same way the source feeds the pipeline live.
-2. Run it with the session's settings, and write every output:
+1. Export the stretch as a replay, as above, with a few seconds before and after it. Look-ahead
+   smoothing plans the view half a second before and after each moment, so it needs those seconds.
+   The OpenXR source gets no head poses from the runtime, so a replay exported from its trace uses the
+   pose that each frame was drawn from as the head pose and the prediction for the frame's slot. The
+   OpenXR source gives the pipeline the same poses during the session.
+2. Run the replay with the session's settings, and write every output frame to a CSV file:
    ```
    vr_mirror\e2e\bin\pipeline_replay.exe --pipeline --arrival_timing reported --drawn_pose reported --ticks <OBS fps> --zoom <zoom> --eye <left>,<right>,<up>,<down> --replay <replay>.csv --dump <out>.csv
    ```
-   `--eye` takes the left view's field of view from the OpenXR layer's log (its `fov` line). Drop
-   `--arrival_timing` and `--drawn_pose` for a Pimax session.
-3. Check the run at the session's own settings against the trace first: its views should match the
-   trace's `view` at the same moments (`view_time`). Then compare other settings with it.
+   For `--eye`, copy the four angles after `fov` in the `view 0` line of the OpenXR layer's log. For a
+   Pimax session, leave out `--arrival_timing` and `--drawn_pose`.
+3. Compare the run at the session's own settings with the frame trace first. Its view poses should
+   match the trace's `view` column at the same moments (`view_time`). Then run the replay with other
+   settings, and compare those runs with the run at the session's own settings.
 
 ## Older traces
 

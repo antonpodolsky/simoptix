@@ -4,10 +4,12 @@ r"""Exports a stretch of a session's frame trace as an e2e replay file (vr_mirro
 .agents\skills\dev\reference\e2e.md "Adding a replay of a real session"): the head poses, the runtime's predictions and every game frame
 with the lag it was really rendered with, times in seconds from the file's start.
 
-With the Pimax source's trace (_pimax.csv) the poses are the runtime's. With the OpenXR source's
-(_openxr.csv) the head is known only through the frames, as the source knows it (openxr_source.cpp):
-each frame's drawn pose, from the ticks trace, is the head pose at its drawn slot and that slot's
-prediction, and the frame's slot is the one it was drawn for.
+From a Pimax source's trace (_pimax.csv), the replay's head poses and predictions are the ones that the
+Pimax runtime reported. The OpenXR source gets no head poses from the runtime, only the pose that each
+frame was drawn from (openxr_source.cpp). So from an OpenXR source's trace (_openxr.csv), the script
+reads each frame's drawn pose from the _ticks.csv trace, and writes it as the head pose at the display
+slot that the frame was drawn for and as that slot's prediction. The frame's slot in the replay is the
+slot that it was drawn for.
 
 usage: python -I export_replay.py <OBS log> <recording .mp4> <start mm:ss> <secs> <out.csv>
            --about "what happened" [--lags "first-last:lag,..."] [--offset S]
@@ -34,17 +36,19 @@ PIMAX_HEADER = (
 )
 
 OPENXR_HEADER = (
-    "# Times in seconds from the start of this file. From the OpenXR source, which knows the head only\n"
-    "# through the frames: each frame's drawn pose is the head pose at its slot and that slot's prediction.\n"
-    "# P,time,qx,qy,qz,qw: the drawn pose of the frame drawn for the slot at `time`\n"
-    "# S,time,slot,qx,qy,qz,qw: the same pose for display slot `slot`, given at the frame's arrival `time`\n"
-    "# F,serial,arrival,slot,lag: a game frame arriving at `arrival`, drawn for display slot `slot` (as the\n"
-    "#   game reported it); it was rendered for slot + lag display periods\n"
+    "# Times in seconds from the start of this file. This replay was exported from an OpenXR source's\n"
+    "# trace. The OpenXR source gets no head poses from the runtime, so each pose below is the pose\n"
+    "# that a game frame was drawn from.\n"
+    "# P,time,qx,qy,qz,qw: the drawn pose of the frame that was drawn for the display slot at `time`\n"
+    "# S,time,slot,qx,qy,qz,qw: the same pose as the prediction for display slot `slot`, given at\n"
+    "#   `time`, when the frame arrived\n"
+    "# F,serial,arrival,slot,lag: a game frame that arrived at `arrival` and was drawn for display slot\n"
+    "#   `slot`, as the game reported it. It was rendered for slot + lag display periods\n"
 )
 
 
 def parse_lags(text):
-    """--lags as (first serial, last serial, lag) spans."""
+    """Parses the value of --lags into a list of (first serial, last serial, lag) tuples."""
     lags = []
 
     for part in filter(None, text.split(",")):
@@ -56,7 +60,10 @@ def parse_lags(text):
 
 
 def pimax_rows(path, begin, end, lag_of):
-    """(source time, row with %.6f for its time) of the Pimax source's P, S and F rows in begin..end."""
+    """Returns the P, S and F rows of a Pimax source's trace from `begin` to `end`.
+
+    Each is a (source time, row) tuple. The row has a %.6f placeholder, which the caller replaces with the
+    time from the start of the replay."""
     rows = []
 
     with open(path, encoding="utf-8") as f:
@@ -80,8 +87,11 @@ def pimax_rows(path, begin, end, lag_of):
 
 
 def openxr_rows(ticks_path, begin, end, lag_of):
-    """The same rows from the ticks trace of an OpenXR session: per game frame arriving in begin..end
-    (its first tick), P at its drawn slot, S at its arrival for that slot, F with its drawn slot."""
+    """Returns P, S and F rows like pimax_rows, made from the _ticks.csv trace of an OpenXR session.
+
+    For each game frame that arrived from `begin` to `end`, it reads the frame's first tick and makes
+    three rows: a P row at the slot that the frame was drawn for, an S row at the frame's arrival with
+    the prediction for that slot, and an F row with that slot."""
     rows = []
     seen = set()
 
@@ -95,7 +105,7 @@ def openxr_rows(ticks_path, begin, end, lag_of):
 
             v = line.split(",")
             if float(v[col["tick"]]) > end + 2:
-                break  # ticks show frames up to the output delay after they arrive
+                break  # a tick shows a frame at most the output delay after it arrived
 
             serial, arrival = int(v[col["serial"]]), float(v[col["arrival"]])
             if serial in seen or not begin <= arrival <= end:
