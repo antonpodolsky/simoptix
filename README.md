@@ -28,7 +28,7 @@ The tools are available as OBS Studio plugins: `VR Mirror` and `Overlays`. Both 
 ## Supported VR headsets and games
 
 ### Games
-| Game | VR Mirror | G-meter and race auto-record |
+| Game | VR Mirror | Overlays and race auto-record |
 |---|---|---|
 | Le Mans Ultimate | Supported, with both sources | Supported |
 | Other games | Pimax Mirror should work, not tested. OpenXR Mirror's API layer currently loads only in LMU by design. | Not supported |
@@ -43,7 +43,7 @@ The tools are available as OBS Studio plugins: `VR Mirror` and `Overlays`. Both 
 
 ## Recording in OBS
 To record at the source's native resolution, set OBS's canvas and output to the suggested size
-(Settings → Video), and its frame rate to the headset's refresh rate. "Max zoom for native" is the
+(Settings → Video). "Max zoom for native" is the
 highest Zoom setting at which the recording stays native. Above it, the image is enlarged, and the
 video gets softer.
 
@@ -55,16 +55,14 @@ video gets softer.
 | Meta Quest 3 | OpenXR Mirror | Pixels Per Display Pixel Override 0 (the default) | 2720×2976 | 1920×1080 | 1.37 |
 | Meta Quest 3 | OpenXR Mirror | Pixels Per Display Pixel Override 1.5 | 4080×4448 | 2560×1440 | 1.54 |
 
-The Meta Quest 3's setting is in the Oculus Debug Tool.
-
 `vr_mirror\obs_plugin\README.md` ("Recording at the source's
 native resolution") has more canvases and zooms.
 
 ## SimOptix and EAC
 
-- **Pimax Mirror, the G-meter and race auto-record** run in OBS, outside the game, and are unaffected by EAC.
+- **Pimax Mirror, the overlays and race auto-record** run in OBS, outside the game, and are unaffected by EAC.
   Pimax Mirror asks Pimax Play for its copy of the game's left eye, a signal for each new frame, and the head
-  poses. The G-meter and race auto-record read the telemetry that LMU publishes for outside tools.
+  poses. The overlays and race auto-record read the telemetry that LMU publishes for outside tools.
 - **OpenXR Mirror** needs an API layer that OpenXR loads into LMU when the game starts. The layer
   copies the left eye image after each frame has gone to the headset, and only while an OpenXR Mirror
   source is shown in OBS. While a Performance Overlay source is shown, it also times the game's frames
@@ -92,9 +90,9 @@ To run:
 
 To build:
 - Visual Studio 2019 or later, or its Build Tools, with the C++ tools. Only 2019 has been tried.
-- For reading LMU: LMU's telemetry headers. The build finds them in the game's folder, in any Steam
+- For reading telemetry: LMU's telemetry headers. The build finds them in the game's folder, in any Steam
   library, and `LMU_SDK` can name their folder instead. Without them, the build says so, and both
-  plugins build and read no game. The G-meter's demo lap still plays.
+  plugins build and read no game.
 - For a signed API layer: a code signing certificate of your own that Windows trusts.
 
 ## Install
@@ -105,27 +103,23 @@ To build:
    (`C:\ProgramData\obs-studio\plugins\<its name>`): the DLL to `bin\64bit`, `manifest.json` with the
    plugin's name and version to `data`, and its sources' icons to `data\icons`. OBS 32.2 and later show
    those icons beside the sources. Install both from one build, because they share the game's
-   data and check that they match. If SimOptix Setup installed the plugins, their files belong to the
-   administrators, and the script stops with "cannot install": run it from a command prompt opened as
-   administrator.
-3. For OpenXR Mirror, also install the API layer. Read the warning above first, close LMU, and run
+   data and check that they match. If SimOptix Setup installed the plugins, run it from a command prompt
+   opened as administrator.
+4. For OpenXR Mirror, also install the API layer. Close LMU and run
    `vr_mirror\frame_sources\openxr\install.bat`. It builds the layer and installs it with
    administrator rights, which Windows asks for. That layer is unsigned. For a signed layer, run
    `vr_mirror\frame_sources\openxr\build.bat`, sign
    `vr_mirror\frame_sources\openxr\bin\XR_APILAYER_SIMOPTIX_frame_source.dll` with your certificate,
    and run `vr_mirror\frame_sources\openxr\install.ps1` as administrator. `install.bat` would build
    it again, unsigned.
-4. Start OBS and add a **SimOptix: Pimax Mirror**, **SimOptix: OpenXR Mirror** or **SimOptix: G-Meter
-   Overlay** source. Each plugin's README describes its settings: `vr_mirror\obs_plugin\README.md`
+5. Start OBS and add the **SimOptix** mirror and overlay sources. Each plugin's README describes its settings: `vr_mirror\obs_plugin\README.md`
    and `overlays\README.md`.
 
 To remove a plugin, close OBS and delete the plugin's folder in `C:\ProgramData\obs-studio\plugins\`.
 
-**SimOptix Setup** installs and removes both plugins and the layer in one program, and shows what is
-installed. `setup\build.bat` builds both plugins and then setup, `setup\bin\simoptix_setup.exe`, one
-file that carries all three. It takes the layer as it was last built, so build the layer first, and
-sign it for a signed layer. While anything is installed, Windows' installed apps list SimOptix, and
-its Uninstall removes everything. `setup\README.md` describes setup.
+**SimOptix Setup** installs and removes both plugins and the OpenXR layer in one executable. 
+`setup\build.bat` builds `setup\bin\simoptix_setup.exe`, which carries the plugins (that it builds itself) and the prebuilt (and optionally signed) Open XR layer.
+Read more in `setup\README.md`.
 
 ## Folders
 
