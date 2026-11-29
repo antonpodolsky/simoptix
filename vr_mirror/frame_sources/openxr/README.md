@@ -128,8 +128,9 @@ certificate, with SHA-256 and a timestamp, and installed with `install.ps1`.
   - It makes the textures on a thread of its own. It makes them on the game's thread only if the
     game's graphics device can't be used from another one.
   - A log line is copied into memory, and a thread of the layer's own writes it to the file. The
-    game's threads never wait for the disk. That thread sleeps until there is a line. If it is busy,
-    the line is skipped and the log says how many were.
+    game's threads never wait for the disk. That thread sleeps until there is a line. A game thread
+    waits at most 0.2 ms for the memory's lock, which is otherwise held for microseconds. If the lock
+    is still held then, or the memory is full, the line is skipped and the log says how many were.
   - Because the log thread runs until the game exits, the layer's DLL stays loaded in LMU until then.
 - **It is one file.** The DLL has the C runtime built in and depends on nothing but Windows. It is the
   only file the install copies, besides its manifest.

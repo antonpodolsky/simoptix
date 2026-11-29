@@ -22,6 +22,12 @@ namespace {
     constexpr int kMaxHeld = 48;
     constexpr int kLineChars = 320;  // with the time of day in front
 
+    // How long a game thread tries the buffer's lock before it skips its line. The lock is held only
+    // while a line is copied into the buffer or while the writer thread copies the buffer out (at most 20
+    // KB), which takes microseconds. A line is skipped only if the lock stays held longer, for example
+    // because Windows preempted the thread that holds it.
+    constexpr int64_t kLockWaitUs = 200;
+
     // The mode decides what the log does with a line that isn't a failure.
     enum Mode : int {
         kHold,   // no reader has connected yet: the line is buffered until one does
@@ -51,8 +57,8 @@ namespace {
     }
 
     // The buffer of lines that wait to be written, or that are held until a reader connects. The game's
-    // threads add lines only with try_lock. The writer thread takes them with a short lock, and copies at
-    // most 20 KB while it holds the lock.
+    // threads add lines with TryLockBriefly, so they never wait longer than kLockWaitUs. The writer thread
+    // takes the lines with a short lock, and copies at most 20 KB while it holds the lock.
     std::mutex g_pendingMutex;
     Lines g_pending;
     std::atomic<uint32_t> g_skipped{0};  // lines skipped because the lock was held or the buffer was full
@@ -79,6 +85,31 @@ namespace {
         }
 
         return true;
+    }
+
+    // Takes `lock` if it becomes free within kLockWaitUs, and returns whether it did. It spins rather than
+    // waits, so that the game's thread doesn't sleep.
+    bool TryLockBriefly(std::unique_lock<std::mutex>& lock) {
+        if (lock.try_lock()) {
+            return true;
+        }
+
+        LARGE_INTEGER frequency, start, now;
+        QueryPerformanceFrequency(&frequency);
+        QueryPerformanceCounter(&start);
+        const int64_t limit = frequency.QuadPart * kLockWaitUs / 1000000;
+
+        do {
+            YieldProcessor();
+
+            if (lock.try_lock()) {
+                return true;
+            }
+
+            QueryPerformanceCounter(&now);
+        } while (now.QuadPart - start.QuadPart < limit);
+
+        return false;
     }
 
     // The caller holds g_pendingMutex.
@@ -108,8 +139,8 @@ namespace {
         );
 
         const int room = failure || mode == kWrite ? kMaxLines : kMaxHeld;
-        std::unique_lock<std::mutex> lock(g_pendingMutex, std::try_to_lock);
-        if (!lock.owns_lock() || g_pending.count >= room) {
+        std::unique_lock<std::mutex> lock(g_pendingMutex, std::defer_lock);
+        if (!TryLockBriefly(lock) || g_pending.count >= room) {
             g_skipped++;
             return;
         }
@@ -197,7 +228,7 @@ namespace {
                 if (skipped != skippedReported) {
                     fprintf(
                         g_file,
-                        "(%u log line(s) skipped so far: the writer was busy or the memory full)\n",
+                        "(%u log line(s) skipped so far: the buffer was locked for too long, or full)\n",
                         skipped
                     );
                     skippedReported = skipped;

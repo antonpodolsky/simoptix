@@ -13,10 +13,11 @@
 //
 // The first line says that Windows loaded the DLL into the game, before any OpenXR call. After StartLayerLog,
 // CoreLog and CoreLogError (shared\log.h) add the other lines, with the time of day to the millisecond, from
-// any thread. The game's threads never block on the log: a line is copied into a buffer (or skipped and
-// counted, if the writer thread holds the lock or the buffer is full), and the writer thread writes it to
-// disk. The writer thread keeps the layer's DLL loaded until the game exits, so it can't run after the DLL is
-// unloaded. This file doesn't know what the layer logs or why.
+// any thread. The game's threads never wait for the disk. A line is copied into a buffer, and the writer
+// thread writes it to disk. A game thread waits at most 0.2 ms for the buffer's lock. If the lock is still
+// held then, or the buffer is full, the line is skipped and counted. The writer thread keeps the layer's DLL
+// loaded until the game exits, so it can't run after the DLL is unloaded. This file doesn't know what the
+// layer logs or why.
 #pragma once
 
 // Buffers the log's first line: the date, the process id and the program's path. The log's file name gets
