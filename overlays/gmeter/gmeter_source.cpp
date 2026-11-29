@@ -85,11 +85,11 @@ namespace {
 
         // the demo lap instead of the game: set by the properties button, not saved
         std::atomic<bool> demo{false};
-        // The Debug setting, set on the UI thread. It is the log gate flag of the callbacks that work for the
-        // meter (ScopedLogGate, shared\log.h), and it decides whether the telemetry reader logs while the
-        // meter uses the telemetry.
+        // The meter's Debug setting, which the UI thread sets. The meter's callbacks use it as their log gate
+        // flag (ScopedLogGate, shared\log.h). While the meter uses the telemetry, the telemetry reader logs
+        // if this is true.
         std::atomic<bool> debug{false};
-        bool heldDebug = false;  // graphics thread: the value last passed to Telemetry::SetDebug
+        bool heldDebug = false;  // the value that the graphics thread last passed to Telemetry::SetDebug
 
         // Graphics thread.
         int fitTries = 0;  // UI-thread steps left for fitting the Properties preview (FitPreviewTask)
@@ -289,8 +289,9 @@ namespace {
     }
 
     // Acquires the telemetry while the meter is shown, and passes the meter's Debug setting to
-    // Telemetry::SetDebug whenever it changes. SetDebug comes before Acquire, so the reader thread that
-    // Acquire starts already knows about Debug on its first pass. Graphics thread, each tick.
+    // Telemetry::SetDebug whenever it changes. It calls SetDebug before Acquire, so that the reader thread
+    // that Acquire starts knows on its first pass whether to log. Called on the graphics thread on each
+    // tick.
     void HoldTelemetry(GMeter* m) {
         const bool debug = m->debug;
 
@@ -308,7 +309,7 @@ namespace {
     void Destroy(void* data) {
         Guarded("destroy", [&] {
             std::unique_ptr<GMeter> m(static_cast<GMeter*>(data));  // the one place that frees a GMeter
-            const ScopedLogGate gate(&m->debug);                    // declared after `m`, so it ends first
+            const ScopedLogGate gate(&m->debug);                    // destroyed before `m` frees the meter
             ReleaseTelemetry(m.get());
             obs_enter_graphics();
             m->theme->Destroy();

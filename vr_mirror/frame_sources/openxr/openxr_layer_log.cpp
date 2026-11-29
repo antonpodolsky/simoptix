@@ -16,8 +16,10 @@
 
 namespace {
 
-    constexpr int kMaxLines = 64;    // the buffer's size in lines; the layer logs a few lines per minute
-    constexpr int kMaxHeld = 48;     // lines buffered before a reader connects, so 16 are left for failures
+    // The buffer holds 64 lines, which is plenty, because the layer logs a few lines per minute. At most 48
+    // of them are held until a reader connects, so that 16 stay free for failures.
+    constexpr int kMaxLines = 64;
+    constexpr int kMaxHeld = 48;
     constexpr int kLineChars = 320;  // with the time of day in front
 
     // The mode decides what the log does with a line that isn't a failure.
@@ -48,12 +50,13 @@ namespace {
         return ModeOf(g_state.load());
     }
 
-    // The buffer of lines waiting to be written or held. The game's threads add lines only with try_lock.
-    // The writer thread takes them with a short lock, copying at most 20 KB.
+    // The buffer of lines that wait to be written, or that are held until a reader connects. The game's
+    // threads add lines only with try_lock. The writer thread takes them with a short lock, and copies at
+    // most 20 KB while it holds the lock.
     std::mutex g_pendingMutex;
     Lines g_pending;
     std::atomic<uint32_t> g_skipped{0};  // lines skipped because the lock was held or the buffer was full
-    HANDLE g_wake = nullptr;             // set when there is a line to write; the writer thread waits on it
+    HANDLE g_wake = nullptr;             // set when a line is ready, and the writer thread waits on it
     bool g_started = false;              // StartLayerLog succeeded
 
     // The path of this game start's log, set once by NoteDllLoaded or the writer thread.

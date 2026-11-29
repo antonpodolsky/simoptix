@@ -430,7 +430,7 @@ namespace {
         run.localAppData = c.appData;
         run.fakePvrScenario = FakePvrScenario(c, 0);
         run.holdUntilLogged = kTraceLogged;
-        run.holdMs = 14000;  // past the first 10 s of stats
+        run.holdMs = 14000;  // long enough for the first 10 s of stats to be written
         run.recordTo = c.dir / "recordings";
         std::error_code ec;
         fs::remove_all(run.recordTo, ec);
@@ -460,7 +460,7 @@ namespace {
         ObsRun run;
         run.sources = {"simoptix_pimax_mirror", "simoptix_gmeter_overlay"};
         run.debug = false;
-        run.holdMs = 12000;  // from OBS's window: the source starts, and runs past 10 s of stats
+        run.holdMs = 12000;  // long enough for the source to run for more than 10 s
         run.localAppData = c.appData;
         run.fakePvrScenario = FakePvrScenario(c, 0);
         run.recordTo = c.dir / "recordings";
@@ -539,8 +539,8 @@ namespace {
     }
 
     // Checks in the fake OpenXR game's log that VR Mirror copied the layer's frames and that the layer timed
-    // the frames for the performance overlay. Both sources then read the layer, even when neither of them
-    // logged anything.
+    // the frames for the performance overlay, which shows that both sources read the layer even when
+    // neither of them logged anything.
     void CheckSourcesRead(const Case& c) {
         size_t copied = 0, timed = 0;
 
@@ -650,7 +650,7 @@ namespace {
         if (mirrorDebug) {
             run.holdUntilLogged = kTraceLogged;
         } else {
-            run.holdMs = 8000;  // from OBS's window: both sources start and read
+            run.holdMs = 8000;  // long enough for both sources to read the layer
         }
 
         std::string log;
@@ -745,7 +745,7 @@ namespace {
         logs = TimedFiles(c.simoptix, L"openxr_frame_source", L".log").size();
         Check(logs == kOlder, "...nor with no handshake (" + std::to_string(logs) + " logs)");
 
-        // A failure is written even with no reader's Debug on, and the log file is created for it.
+        // The layer writes a failure even when no reader has Debug on, and creates the log file for it.
         Sleep(kNewSecondMs);
         Check(
             RunLayerGame(repo, c.appData, L"--wrong-name"),

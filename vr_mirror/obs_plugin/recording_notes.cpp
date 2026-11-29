@@ -19,8 +19,8 @@
 
 namespace {
 
-    // OBS's frontend API (obs-frontend-api.h in OBS 32): its events, by their place in
-    // `enum obs_frontend_event`, and the calls used here.
+    // OBS's frontend API (obs-frontend-api.h in OBS 32). Each event's number is its place in
+    // `enum obs_frontend_event`, and the function types are those of the calls used here.
     constexpr int kRecordingStarted = 5;  // OBS_FRONTEND_EVENT_RECORDING_STARTED
     constexpr int kRecordingStopped = 7;  // OBS_FRONTEND_EVENT_RECORDING_STOPPED
     constexpr int kExit = 17;             // OBS_FRONTEND_EVENT_EXIT
@@ -56,7 +56,7 @@ namespace {
         Kind kind = Kind::kNote;
         const void* source = nullptr;
         std::string name, what, text;
-        bool debug = false;  // kDebug's value
+        bool debug = false;  // the new Debug setting, for a kDebug change
         uint64_t ns = 0;     // when it was noted (os_gettime_ns)
     };
 
@@ -68,7 +68,8 @@ namespace {
         return std::string(time) + " " + name + ": " + what + ": " + text + "\n";
     }
 
-    // Writes `text` to the notes file: a new file (`mode` L"wb") or at its end (L"ab").
+    // Writes `text` to the notes file, either as a new file (`mode` L"wb") or at the end of the file
+    // (L"ab").
     void Write(const std::wstring& file, const wchar_t* mode, const std::string& text) {
         const std::unique_ptr<FILE, decltype(&fclose)> f(_wfopen(file.c_str(), mode), &fclose);
 

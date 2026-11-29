@@ -34,6 +34,6 @@ enum LayerLogReader : int {
     kTimingReader,  // the performance overlay (OpenXrFrameTiming::ReaderCallback)
 };
 
-// Records whether `reader` is connected and has Debug on, which decides whether the log writes or discards
+// Records whether `reader` is connected and has Debug on, which decides whether the layer writes or discards
 // its lines, the buffered ones included. Safe to call from any thread, and never blocks.
 void SetLogReader(LayerLogReader reader, bool connected, bool debug);

@@ -44,7 +44,8 @@ then: the plugin's last `frame trace:` line before that start.
 1. It decodes the video once, on the GPU, for two things: how 88 patches of the image moved from frame
    to frame (`grid_shift.exe`, on a 960x540 grey copy), and each frame's number stamp.
 2. It fits the cockpit's motion and its jumps (`shake.py`), and sets them against the plugin's 10 s
-   stats (`shake_causes.py`): from the frame trace's `#stats,` lines, or from OBS's log in older builds.
+   stats (`shake_causes.py`). It reads the stats from the frame trace's `#stats,` lines, or from OBS's
+   log for older builds.
 3. With a trace:
    - it lines the video up with the trace (`lineup.py`, the README's "Lining up with the trace")
    - it says which cause each jump had (`shake_traced.py`)
@@ -98,9 +99,10 @@ python -I frozen_check.py "<output folder>"
 python -I episodes.py "<OBS log>" "<recording>.mp4" [--context 6]
 ```
 
-It lists the "game behind" lines of the 10 s stats (the trace's, or OBS's log's in older builds), and
-every stretch of frames the plugin drew from an earlier slot's pose, with video times. `--context` adds
-the frame timing around each: the arrival gap, the slot step and the slot lead.
+It lists the "game behind" lines of the 10 s stats, from the frame trace or, for older builds, from
+OBS's log. It also lists every stretch of frames that the plugin drew from an earlier slot's pose,
+with video times. `--context` adds the frame timing around each stretch: the arrival gap, the slot
+step and the slot lead.
 
 ## Which lag the video supports
 

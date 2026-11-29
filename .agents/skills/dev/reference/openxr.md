@@ -33,8 +33,8 @@ near the game.
   file.
 - It needs the headset on, with its VR software running as the active OpenXR runtime.
   - Measured with Pimax's runtime and no headset: it stopped at `xrGetSystem` (−35,
-    `XR_ERROR_FORM_FACTOR_UNAVAILABLE`) and said so (`findings\openxr.md`, "The check program"). Then
-    nothing reads the layer's frames, so the layer writes no log.
+    `XR_ERROR_FORM_FACTOR_UNAVAILABLE`) and said so (`findings\openxr.md`, "The check program"). When
+    the check stops there, it never reads the layer's frames, so the layer writes no log.
   - Measured with Meta's runtime and a Quest 3 connected but not worn, through the same OpenXR calls in
     VR Mirror's headset test: `xrGetSystem` found the headset, and the session then stayed idle for
     30 s (`findings\obs_plugin.md`, "The empty state's facts"). The check program itself hasn't been
@@ -126,9 +126,10 @@ Test a signed DLL cheapest first, and stop at the first step where the game does
 
 Where to look after each start:
 - **VR Mirror's OBS log** (`%APPDATA%\obs-studio\logs`), with an OpenXR Mirror source shown with
-  **Debug** on: "the layer runs in the game" and the layer's textures opened. Its frames per 10 s are in
-  the source's frame trace. With Easy Anti-Cheat the layer wrote no log of its own, so this is the
-  evidence that it loaded. The layer writes its log only while that source has Debug on.
+  **Debug** on. It has the line "the layer runs in the game" and a line for each of the layer's
+  textures that VR Mirror opened. The source's frame trace has the number of frames in each 10 s. With
+  Easy Anti-Cheat, the layer wrote no log of its own, so VR Mirror's log was the only evidence that the
+  layer loaded. The layer writes its log only while that source has Debug on.
 - **Easy Anti-Cheat's launcher log**, in `%APPDATA%\EasyAntiCheat\` under the game's folder:
   "Easy Anti-Cheat successfully loaded in-game".
 - **Windows' System log**, event 26: an "Untrusted system file" popup names a refused DLL.

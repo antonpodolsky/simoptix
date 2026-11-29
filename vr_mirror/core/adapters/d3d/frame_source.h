@@ -30,8 +30,8 @@
 // at the OpenXR layer's full 5084x4168.
 constexpr double kImageMemory = 4.7e9;
 
-// The interface FrameSource::TakeStats writes its 10 s stats lines to: one line per call, without a
-// newline.
+// The interface that FrameSource::TakeStats writes its 10 s stats lines to. Each call to Line passes one
+// line, without a newline.
 class StatsLineSink {
 public:
     virtual void Line(const char* line) = 0;

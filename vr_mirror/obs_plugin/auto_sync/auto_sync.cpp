@@ -88,8 +88,8 @@ void AutoSync::ReleaseTelemetry() {
 }
 
 // Calls Telemetry::SetDebug with true while auto sync uses the telemetry with the view's Debug on, and with
-// false otherwise, once for each change. Start calls it before Acquire, so the reader thread knows about
-// Debug on its first pass, and ReleaseTelemetry calls it before Release.
+// false otherwise, once for each change. Start calls it before Acquire, so that the reader thread knows on
+// its first pass whether to log, and ReleaseTelemetry calls it before Release.
 void AutoSync::FollowDebug() {
     const bool hold = holding_ && debug_->load();
 

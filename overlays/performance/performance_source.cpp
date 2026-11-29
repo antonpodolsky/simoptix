@@ -44,9 +44,9 @@ namespace {
         obs_source_t* source = nullptr;
         std::atomic<bool> wanted{false};
         std::atomic<int> choice{static_cast<int>(ThemeChoice::kChrono)};  // set by the UI thread
-        // The Debug setting, set on the UI thread. It is the log gate flag of the callbacks that work for the
-        // overlay (ScopedLogGate, shared\log.h), and it decides whether the OpenXR layer's log writes while
-        // the overlay reads the layer's frame times.
+        // The overlay's Debug setting, which the UI thread sets. The overlay's callbacks use it as their log
+        // gate flag (ScopedLogGate, shared\log.h). While the overlay reads the layer's frame times, the
+        // OpenXR layer writes its log if this is true.
         std::atomic<bool> debug{false};
         OverlayBox box{kLayoutWidth, kLayoutHeight, "Performance Overlay"};
 
@@ -134,7 +134,7 @@ namespace {
         Guarded("destroy", [&] {
             // the one place that frees a PerformanceOverlay
             std::unique_ptr<PerformanceOverlay> o(static_cast<PerformanceOverlay*>(data));
-            const ScopedLogGate gate(&o->debug);  // declared after `o`, so it ends first
+            const ScopedLogGate gate(&o->debug);  // destroyed before `o` frees the overlay
             obs_enter_graphics();
             o->theme.Destroy();
             o->batch.Destroy();

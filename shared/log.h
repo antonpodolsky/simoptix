@@ -6,7 +6,8 @@
 // While the flag is false, CoreLog discards the thread's lines. In the OBS plugins the flag is the Debug
 // setting of the source the thread works for, so a source logs only while it has Debug on. A thread without
 // a gate logs every line, which is what the mirror app, e2e and the tools do. Failures go through
-// CoreLogError, which logs whatever the flag says, so a user without Debug still has something to report.
+// CoreLogError, which logs even while the flag is false, so a user without Debug still has something to
+// report.
 #pragma once
 
 #include <atomic>
@@ -34,8 +35,8 @@ bool CoreLogWanted();
 // flag to it, so that the new thread logs according to the same flag (ScopedLogGate).
 const std::atomic<bool>* CurrentLogGate();
 
-// Sets this thread's gate flag to `wanted` (null: no gate) for the object's lifetime, and restores the
-// previous flag in its destructor.
+// Sets this thread's gate flag to `wanted` for the object's lifetime, and restores the previous flag in its
+// destructor. A null `wanted` removes the gate.
 class ScopedLogGate {
 public:
     explicit ScopedLogGate(const std::atomic<bool>* wanted);

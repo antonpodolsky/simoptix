@@ -4,7 +4,7 @@
 // each VR Mirror source with Debug on ran with: the plugin's version, and for each such source its
 // settings, the game's eye and its frame trace. Like the frame trace, it is debugging output. It is written
 // only when a source has Debug on as the recording starts, and lists only those sources. A line is added
-// whenever one of these changes while it records, with the video time. OBS's recording events come from its
+// whenever one of these changes while OBS records, with the video time. OBS's recording events come from its
 // frontend API (obs-frontend-api.dll), looked up at run time as race auto-record does.
 //
 // Threads: its state is only accessed on OBS's UI thread, where OBS reports recordings. Note, SetDebug and

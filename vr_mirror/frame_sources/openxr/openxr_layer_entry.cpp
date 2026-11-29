@@ -254,7 +254,8 @@ extern "C" XrResult XRAPI_CALL xrNegotiateLoaderApiLayerInterface(
         if (!g_inGame && ProcessIsGame()) {
             g_inGame = true;
             if (StartLayerLog()) {
-                // The log writes while VR Mirror or the performance overlay reads the layer with Debug on.
+                // The layer writes its log while VR Mirror or the performance overlay reads the layer with
+                // Debug on.
                 FramesSetReaderCallback([](bool connected, bool debug) {
                     SetLogReader(kFramesReader, connected, debug);
                 });

@@ -65,8 +65,8 @@ public:
     // source's log lines.
     void SetSettings(const MirrorSettings& settings, bool debug);
     // The view's Debug setting, which is the log gate flag of every thread that works for the view
-    // (ScopedLogGate, shared\log.h). AnyDebug says whether any VR Mirror source has Debug on, for what all
-    // sources share, such as the audio's delay.
+    // (ScopedLogGate, shared\log.h). AnyDebug returns whether any VR Mirror source has Debug on. Audio sync
+    // uses it, because it works for every source at once.
     const std::atomic<bool>* DebugFlag() const { return &debug_; }
     static bool AnyDebug();
 

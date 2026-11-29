@@ -56,8 +56,8 @@ namespace performance_share {
 
         std::atomic<int64_t> readerSigned;  // performance counter of a reader's last sign; 0: no reader
         // 1 while the reader has its Debug setting on, else 0. The reader writes it before each update of
-        // readerSigned. The layer's log writes only while a reader has Debug on (openxr_layer_log.h). With
-        // two readers, it holds the value of the one that wrote last.
+        // readerSigned. The layer writes its log only while a reader has Debug on (openxr_layer_log.h). With
+        // two readers, it holds the value from the reader that wrote it last.
         std::atomic<uint32_t> readerDebug;
         std::atomic<uint64_t> written;  // records written: the newest is records[(written - 1) % kRecords]
         Record records[kRecords];

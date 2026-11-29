@@ -59,7 +59,7 @@ MirrorView::MirrorView(
       demoSource_(std::make_unique<DemoSource>()),
       frameSource_(gameSource_.get()),
       headsetSteps_(std::move(headsetSteps)) {
-    const ScopedLogGate gate(&debug_);  // the view's Debug setting is the log gate flag from the start
+    const ScopedLogGate gate(&debug_);  // the view's Debug setting gates the constructor's lines too
     SetSettings(settings, debug);       // first, because it sets debug_, which gates the lines below
     FollowVideoSettings();
     session_.SetSource(frameSource_);
@@ -83,7 +83,7 @@ MirrorView::MirrorView(
 }
 
 MirrorView::~MirrorView() {
-    const ScopedLogGate gate(&debug_);  // the threads the destructor stops log by the view's Debug setting
+    const ScopedLogGate gate(&debug_);  // the destructor's lines follow the view's Debug setting
 
     if (debug_) {
         g_debugViews--;
@@ -495,8 +495,8 @@ void MirrorView::FollowLap() {
 }
 
 // Calls Telemetry::SetDebug with true while the view uses the telemetry for the lap recorder with Debug on,
-// and with false otherwise, once for each change. SetRecordLap calls it before Acquire, so the reader thread
-// knows about Debug on its first pass, and it is called before each Release. Any thread.
+// and with false otherwise, once for each change. SetRecordLap calls it before Acquire, so that the reader
+// thread knows on its first pass whether to log, and it is called before each Release. Any thread.
 void MirrorView::FollowTelemetryDebug() {
     const bool hold = telemetryHeld_ && debug_;
 

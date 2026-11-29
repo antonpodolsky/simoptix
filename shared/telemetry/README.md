@@ -28,8 +28,8 @@ are.
 - **When it logs.** The tally also counts which of those users have Debug on: a G-meter with its
   Debug ticked, a VR Mirror source's auto sync or lap recording while that source has Debug on, and
   race auto-record while a source that has it ticked has Debug on. Each user calls
-  `Telemetry::SetDebug` before `Telemetry::Acquire`, so the reader knows about Debug from its first
-  pass. The reader writes its lines to the OBS log only while at least one user has Debug on. A
+  `Telemetry::SetDebug` before `Telemetry::Acquire`, so that the reader knows on its first pass
+  whether to log. The reader writes its lines to the OBS log only while at least one user has Debug on. A
   failure, such as "telemetry: the other plugin is a different build", is always written.
 - **When its plugin unloads first** (OBS closing), the reader stops. The other plugin starts it again
   the next time it reads, if it still needs it.

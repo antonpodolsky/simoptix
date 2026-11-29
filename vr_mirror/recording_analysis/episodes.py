@@ -51,7 +51,7 @@ def main():
         return tick - t0 + log["trace_start"] - rec_start + args.offset
 
     print(f"trace {log['trace']}, recording {VideoTime(rec_stop - rec_start)} long")
-    # The 10 s stats: from OBS's log, or from the frame trace (StatsLines).
+    # Reads the 10 s stats from OBS's log, or from the frame trace (StatsLines).
     for t, text in StatsLines(log["lines"], log["trace"], log["trace_start"], rec_start, rec_stop):
         # "game behind: X frames rendered for an earlier slot ..., Y frames judged by image" (older
         # builds: "... judged by picture", or "game behind: X of Y frames judged by picture ...").

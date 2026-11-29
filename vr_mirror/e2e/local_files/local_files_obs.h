@@ -21,7 +21,7 @@ namespace fs = std::filesystem;
 struct ObsCopy {
     fs::path dir;         // the portable OBS: bin\64bit\obs64.exe and its config folder
     fs::path plugins;     // the plugins of this build, copied for the run
-    fs::path pluginData;  // their data folders, with the sources' icons as installed
+    fs::path pluginData;  // the plugins' data folders, with the sources' icons, as an install has them
 };
 
 // Copies the installed OBS (OBS_DIR, else C:\Program Files\obs-studio) into `repo`'s
@@ -56,8 +56,8 @@ struct ObsRun {
 
 // Runs OBS once with fresh settings and a scene that shows `run.sources`, then closes it as its close
 // button does. `log` gets OBS's log. False, with the reason, if OBS didn't start, the sources didn't start
-// within 30 s (with Debug off the sources log nothing, so this means that OBS's window didn't appear), or OBS
-// didn't close within 30 s (then it is ended).
+// within 30 s, or OBS didn't close within 30 s, in which case the test ends OBS. With Debug off, the sources
+// log nothing, so "didn't start" then means that OBS's window didn't appear.
 bool RunObs(const ObsCopy& obs, const ObsRun& run, std::string* log, std::string* error);
 
 // Returns the scene collection JSON that OBS saved at exit, after RunObs closed it.

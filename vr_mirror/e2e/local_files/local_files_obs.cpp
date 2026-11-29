@@ -128,7 +128,8 @@ namespace {
             return "";
         }
 
-        // With forward slashes, as OBS writes its own: its settings file reads a backslash as an escape.
+        // Forward slashes, as in the paths that OBS writes, because OBS's settings file reads a backslash
+        // as an escape character.
         return "[SimpleOutput]\r\nFilePath=" + recordTo.generic_string()
                + "\r\nRecFormat2=mkv\r\nRecQuality=Stream\r\nStreamEncoder=x264\r\n";
     }
@@ -379,8 +380,8 @@ bool RunObs(const ObsCopy& obs, const ObsRun& run, std::string* log, std::string
     const UniqueHandle threadHandle(process.hThread);
 
     // Each VR Mirror source with Debug on logs "started (source shown)" once its frame source runs (an
-    // overlay has no such line). With Debug off it logs nothing, so OBS's window showing up is all there is
-    // to wait for.
+    // overlay has no such line). With Debug off, the source logs nothing, so the test can only wait for
+    // OBS's window to appear.
     size_t mirrors = 0;
 
     for (const std::string& id : run.sources) {

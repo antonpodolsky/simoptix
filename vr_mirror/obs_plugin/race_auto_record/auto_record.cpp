@@ -38,9 +38,9 @@ namespace {
         bool logged = false;  // loggedKind and loggedPhase hold what was logged last
         SessionKind loggedKind = SessionKind::Other;
         SessionPhase loggedPhase = SessionPhase::Unknown;
-        std::atomic<bool> logging{
-            false
-        };  // the tick's log gate flag, true while one of its sources has Debug on
+        // The tick's log gate flag, true while one of the sources that have race auto-record ticked has
+        // Debug on.
+        std::atomic<bool> logging{false};
         std::atomic<bool> heldDebug{false};  // the value last passed to Telemetry::SetDebug
     };
 
@@ -149,8 +149,8 @@ void AutoRecord::Enable(const std::atomic<bool>* debug) {
     st.logged = false;
 
     // Call Telemetry::SetDebug with the source's Debug setting before Acquire starts the reader thread, so
-    // the reader knows about Debug on its first pass. From then on, Tick passes on each change. The list
-    // holds only this source here, because the count was 0.
+    // that the reader knows on its first pass whether to log. After that, Tick passes on each change. The
+    // list holds only this source at this point, because the count was 0.
     st.logging = debug->load();
     st.heldDebug = st.logging.load();
     if (st.heldDebug) {

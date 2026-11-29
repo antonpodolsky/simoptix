@@ -97,11 +97,11 @@ certificate, with SHA-256 and a timestamp, and installed with `install.ps1`.
   a source reads again. A game start that no source reads leaves no log.
 - **Failures are always written,** even with Debug off: a refused handshake, a session or swapchain
   the runtime didn't make, or shared memory the layer couldn't make.
-- **The newest 10 logs are kept.** When the layer makes a log, it deletes the oldest beyond 10. Its log
-  says how many it deleted.
+- **The newest 10 logs are kept.** When the layer creates a log, it deletes the oldest logs beyond 10,
+  and writes in the new log how many it deleted.
 - **The log's first line says that Windows loaded the DLL into LMU,** before any OpenXR step. With Easy
-  Anti-Cheat, the signed layer loaded and worked but wrote no log, and the reason is not known. There,
-  VR Mirror's OBS log, with Debug on, shows that the layer runs in the game.
+  Anti-Cheat, the signed layer loaded and worked but wrote no log, and the reason is not known. In that
+  case, VR Mirror's OBS log, with Debug on, shows that the layer runs in the game.
 - **After that line, the log holds:**
   - the layer's version, when OpenXR first calls it
     (`XR_APILAYER_SIMOPTIX_frame_source 0.1.0 loaded into Le Mans Ultimate.exe, ...`)

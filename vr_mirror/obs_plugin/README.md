@@ -318,9 +318,9 @@ size and refresh rate, until OBS closes. Nothing is saved with the scene.
 2. In an LMU practice session, leave the pits and drive. The recording starts when the car crosses the
    start/finish line, and stops when it crosses it again. So it holds one full lap, which ends where it
    starts.
-3. With Debug on, the OBS log says where it stands, in lines that start "recorded lap:": waiting for
-   the start/finish line, recording, saved, or why it wasn't recorded. Why a lap wasn't recorded is
-   written with Debug off too.
+3. With Debug on, the OBS log says how the recording of the lap stands, in lines that start
+   "recorded lap:": waiting for the start/finish line, recording, saved, or why it wasn't recorded.
+   Why a lap wasn't recorded is written with Debug off too.
 
 The lap is thrown away if, before the start/finish line, the car goes into the pits, the player leaves
 the car, the game pauses or a new session starts. The recording then waits for the next crossing. **Cancel lap
@@ -473,14 +473,14 @@ the trace and not to the OBS log:
     thread.
   - how long OBS's graphics thread spends each tick choosing the frame and computing the warp (99th
     percentile and longest)
-  - The plugin that runs the telemetry reader logs the reader's footprint to the OBS log every 10 s
-    while it is connected to a game, with that plugin's tag ("footprint: telemetry thread (Le Mans
-    Ultimate) ..."). It does so while a user of the telemetry has Debug on, such as a G-meter, or a
-    VR Mirror source that records races, measures auto sync or records a lap
+  - The plugin that runs the telemetry reader logs the reader's footprint to the OBS log every 10 s,
+    with that plugin's tag ("footprint: telemetry thread (Le Mans Ultimate) ..."). It logs the
+    footprint while the reader is connected to a game and a user of the telemetry has Debug on. Such a
+    user is a G-meter, or a VR Mirror source that records races, measures auto sync or records a lap
     (`shared\telemetry\README.md`).
 - for the OpenXR source, the frames read and the frames that were gone before they were copied
-  ("OpenXR frames: ..."). The layer logs its own side while the source has Debug on, including the
-  copy's time on the graphics card (`vr_mirror\frame_sources\openxr\README.md`).
+  ("OpenXR frames: ..."). While the source has Debug on, the layer logs its own numbers for the same
+  frames, including the copy's time on the graphics card (`vr_mirror\frame_sources\openxr\README.md`).
 - for the Pimax source, every call into the Pimax runtime ("Pimax calls: ..."), by kind, per second,
   with its average and longest time. Each is a call into Pimax's compositor (`pi_server`), so this is
   the load the source puts on it.
@@ -502,14 +502,14 @@ CPU is counted in cycles (`QueryThreadCycleTime` against the processor's timesta
 
 When OBS starts a recording while a VR Mirror source has **Debug** on, VR Mirror writes a text file
 beside it, with the recording's name and `.simoptix.txt` in place of its extension. Without Debug on,
-no file is written. It says what each source with Debug on ran with while it recorded, in the OBS log's
-words:
+no file is written. The file says what each source with Debug on ran with while OBS recorded, in the
+same words as the OBS log:
 - the plugin's version, on its first line
-- for each source, its settings, the game's eye and its frame trace, if Debug is on
+- for each source with Debug on, its settings, the game's eye and its frame trace
 
 Each line starts with its time in the video. The lines at `0:00.000` hold what the sources ran with
-when the recording started. A line is added when one of these changes while it records, such as a
-setting, or the eye and the trace at the game's first frame.
+when the recording started. VR Mirror adds a line when one of these changes while OBS records, such as
+a setting, or the eye and the trace at the game's first frame.
 
 ```
 0:00.000 OpenXR layer: settings: smoothing=2 zoom=1.32 drawn_pose=1

@@ -3,10 +3,10 @@
 // TelemetryArea: the telemetry both plugins share, in one block of memory per OBS process
 // ("Local\simoptix_telemetry_<pid>"): the game's recent updates (telemetry_ring.h), how many
 // users need telemetry right now (a G-meter on screen, race auto-record switched on), how many of those
-// have Debug on, because the reader writes its log lines only while at least one has, which plugin runs
-// the one reader that fills it (telemetry_reader.h), and the count of driving sessions, which carries on
-// when the reader moves from one plugin to the other. The first plugin to ask creates it (zeroed), the
-// other opens the same block; a plugin installed alone has it to itself.
+// users have Debug on, which plugin runs the one reader that fills it (telemetry_reader.h), and the count
+// of driving sessions, which carries on when the reader moves from one plugin to the other. The reader
+// writes its log lines only while at least one user has Debug on. The first plugin to ask creates it
+// (zeroed), the other opens the same block; a plugin installed alone has it to itself.
 //
 // Each plugin compiles its own copy of this code, so the block may be read by a build other than the one
 // that made it: it starts with a version and its size, and a plugin that finds another version or size
