@@ -13,7 +13,7 @@ new minor version, such as 0.2.0, may also change how you set SimOptix up or wha
 
 - VR Mirror, an OBS plugin with two sources that show the stabilized headset view: Pimax Mirror and OpenXR Mirror.
 - Overlays, an OBS plugin with two sources: G-Meter Overlay and Performance Overlay.
-- The SimOptix OpenXR layer, signed, which the OpenXR Mirror and Performance Overlay sources need.
+- The signed SimOptix OpenXR layer, which the OpenXR Mirror and Performance Overlay sources need.
 - SimOptix Setup, which installs or removes both plugins and the OpenXR layer.
 
 [0.1.1]: https://github.com/antonpodolsky/simoptix/releases/tag/v0.1.1
