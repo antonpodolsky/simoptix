@@ -1,7 +1,9 @@
 # SimOptix
 
-SimOptix is a suite of sim racing tools for capturing stabilized VR footage (plus some overlays).  
-The tools are available as OBS Studio plugins: `VR Mirror` and `Overlays`. Both currently work with `Le Mans Ultimate`, `Pimax` headsets and the `Meta Quest 3`.
+SimOptix is a suite of sim racing tools for capturing stabilized VR footage (plus some overlays).
+
+- The tools are available as OBS Studio plugins: `VR Mirror` and `Overlays`.
+- Both currently work with `Le Mans Ultimate`, `Pimax` headsets and the `Meta Quest 3`.
 
 ## What's included
 
