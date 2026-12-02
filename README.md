@@ -28,7 +28,7 @@ SimOptix is a suite of sim racing tools for capturing stabilized VR footage (plu
 
 ## Installation
 
-1. Download the [latest release](https://github.com/antonpodolsky/simoptix/releases/latest).
+1. Download the [latest release](https://github.com/antonpodolsky/simoptix/releases/latest) (this includes the signed OpenXR layer).
 2. Close OBS and LMU, and run the installer.
 3. Click **Install all** or install individual parts. Note that the OpenXR layer is required for 
    OpenXR Mirror to work.
