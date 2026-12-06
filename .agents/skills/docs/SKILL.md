@@ -1,316 +1,305 @@
 ---
 name: docs
-description: Writing SimOptix's documentation. Use whenever a README, CONTRIBUTING.md, AGENTS.md, a file of the skills in .agents\skills\, or a pull request's Changelog lines are written or changed.
+description: The contents and the layout of SimOptix's docs. The docs are a README, CONTRIBUTING.md, AGENTS.md, the files of the skills in .agents\skills\, and the Changelog lines of a pull request. Use this skill when you write or change one of these docs.
 ---
 
-# Writing SimOptix's documentation
+# SimOptix's docs
 
-Use this whenever a README, `CONTRIBUTING.md`, `AGENTS.md`, a file of the skills (`.agents\skills\`),
-or the Changelog lines of a pull request are written or changed. The maintainer's priorities: plain English at the reader's level, short, precise,
-and only what exists.
+This skill gives the contents and the layout of each doc of SimOptix. Use this skill when you write
+or change one of these docs:
+- A README
+- `CONTRIBUTING.md`
+- `AGENTS.md`
+- A file of a skill in `.agents\skills\`
+- The Changelog lines of a pull request.
 
-Legal text is exempt from every rule here: `LICENSE`, `THIRD_PARTY_NOTICES.md`, the notice under
-"Licence" in the root `README.md`, and the files in `third_party\`.
+The writing skill (`.agents\skills\writing\SKILL.md`) gives the language of each doc.
 
-Write every doc as the writing skill says (`.agents\skills\writing\SKILL.md`). This skill says what
-each doc holds and how it is laid out.
+The rules of this skill and of the writing skill are not applicable to legal text. The legal text of
+SimOptix is:
+- `LICENSE`
+- `THIRD_PARTY_NOTICES.md`
+- The notice in the section "Licence" of the root `README.md`
+- The files in `third_party\`.
 
-## State the facts, plainly
+## The text of the maintainer
 
-This comes before every other rule. A sentence states facts in the plainest words that state them.
-It doesn't try to sound good.
-- **List the facts first, then write them down.** For the root README's opening the facts are: what
-  SimOptix is, who it is for, that it comes as OBS Studio plugins, what each plugin adds, and what
-  they work with. The sentence holds those and nothing else.
-- **Use the plain verb.** "VR Mirror adds sources", not "brings the headset view into OBS". "The tools
-  are available as OBS Studio plugins", not "it comes as". No metaphors, no smoother synonyms.
-- **Name things.** Say "the tools", "VR Mirror", "the G-meter", not "it" or "this" when the reader
-  would have to work out what is meant.
-- **Use the reader's own terms.** An OBS plugin adds a **source**. Pimax Play's setting is **Render
-  Quality**. Never write around a word the reader uses every day.
-- **Keep a professional tone.** State a rule as what the project does or requires, in a neutral
-  sentence, with its reason. No slogans or blunt commands as a bold lead ("Never touch the game"),
-  and no dismissive asides ("There are no unit tests, and none are wanted").
-- **The rules below serve this one.** If applying a rule makes a sentence vaguer, the rule is being
-  misapplied. Avoiding jargon never means avoiding a word the reader knows. A product description never
-  means adding how the product behaves.
+- If the maintainer gives text for a doc, use that text without changes. You can correct only a
+  typing error. Then tell the maintainer which error you corrected.
+- If the maintainer identifies some words, change only these words. Do not change the sentence or the
+  paragraph around them. Show the result to the maintainer before you change other text.
+- Before you change text that the maintainer changed, read its history (`git log -p`). Do not add
+  again the text that the maintainer removed.
+- You must find the correct text. Do not tell the maintainer to write the text, and do not give
+  alternatives for the maintainer to select. Make a list of the facts. Find each fact in the code
+  and in the history. Then write the text. Speak to the maintainer only about a fact that the repo
+  and its history do not give.
 
-The root README's opening, as the maintainer wrote it, is the model:
+## The readers of each doc
 
-> SimOptix is a set of sim racing tools for capturing stabilized VR footage and overlays.
-> The tools are available as OBS Studio plugins: VR Mirror adds sources with the stabilized headset
-> view, and Overlays adds a G-meter source. Both work with Le Mans Ultimate (LMU) and Pimax headsets.
+The persons that come to this repo are sim racers who use VR headsets. They know VR, their headset
+and its software, and OBS. They know footage with stabilization, and they know that stabilization is
+necessary for footage from a headset. Many of them used OpenXR tools and API layers, for example
+OpenXR Toolkit. Do not tell this reader the facts that they know.
 
-## The maintainer's wording and edits
+A doc that is deeper in the folders is for a reader who knows more. The reader of each level knows
+the items that the reader of the level above knows.
 
-- **Wording the maintainer gives is used as it is.** Fix only a plain typo, and say which.
-- **When the maintainer points at a phrase, change that phrase only.** Don't rewrite the sentence or
-  the paragraph around it. Show the result before changing anything else.
-- **Before changing a passage the maintainer has edited, read its history** (`git log -p`). Don't put
-  back what the maintainer took out.
-- **Getting it right is the writer's job, not the maintainer's.** Don't hand the work back by asking
-  for wording, or by offering versions to pick from. List the facts, check them in the code and the
-  history, and write the plain sentence. Ask only about a fact that the repo and its history can't
-  answer.
-
-## Who reads what
-
-People come to this repo because they play VR sim racing games. They know VR, their headset and its
-software, OBS, and what stabilized footage is and why raw headset footage needs it. Many have used
-OpenXR tools and API layers such as OpenXR Toolkit. Write for that reader. Plain doesn't mean dumbed
-down: never explain what this reader already knows, and never talk down to them.
-
-Docs get more technical the deeper they sit. Each level may assume everything the level above it
-assumes.
-
-| Level | Reader | What it may assume, without explaining |
+| Level | Reader | Items that the reader knows |
 |---|---|---|
-| Root `README.md` | A VR sim racer who found the repo | VR, headsets, Pimax Play and its Render Quality, OpenXR and API layers, OBS and its sources, Le Mans Ultimate (LMU), Easy Anti-Cheat, frame rates, stabilization. No code names and no design talk |
-| `CHANGELOG.md`, and the Changelog section of each pull request | The same reader, deciding whether to update | The same as the root README ("The changelog", below) |
-| Plugin READMEs (`vr_mirror\obs_plugin\`, `overlays\`) | That reader, setting the plugin up and using it | The same, plus OBS's own settings and log. Settings by their on-screen names |
-| Part READMEs (`vr_mirror\core\`, `vr_mirror\frame_sources\`, `shared\telemetry\`, `vr_mirror\e2e\`, ...) | A contributor who reads the code | C++, Windows, Direct3D 11, shaders, quaternions, swapchains, shared memory, threads. Defines the terms coined here |
-| Stage and detail READMEs (`vr_mirror\core\pipeline\<stage>\`, `overlays\gmeter\design\`) | A contributor changing that part | The parent README too |
-| `CONTRIBUTING.md` | A first-time contributor | Git, a C++ toolchain, and the root README |
-| `HOW_SIMOPTIX_IS_BUILT.md` | Anyone who wants to know how SimOptix is built | The same as `CONTRIBUTING.md` |
-| Skills (`.agents\skills\`: each `SKILL.md`, the dev skill's `reference\` and `findings\`) | The maintainer, contributors and AI agents working on the repo | Everything above, and the terms in `reference\terms.md`. Technical, but still clear and structured |
+| Root `README.md` | A VR sim racer who found the repo | VR, headsets, Pimax Play and its Render Quality, OpenXR and API layers, OBS and its sources, Le Mans Ultimate (LMU), Easy Anti-Cheat, frame rates, stabilization. The root README contains no code names and no text about the design |
+| `CHANGELOG.md`, and the Changelog section of each pull request | The same reader, before they update SimOptix | The same items as for the root README ("The changelog") |
+| Plugin READMEs (`vr_mirror\obs_plugin\`, `overlays\`) | A contributor who installs and uses the plugin | The items of the root README, and the settings and the log of OBS |
+| Part READMEs (`vr_mirror\core\`, `vr_mirror\frame_sources\`, `shared\telemetry\`, `vr_mirror\e2e\`, and other parts) | A contributor who reads the code | C++, Windows, Direct3D 11, shaders, quaternions, swapchains, shared memory, threads |
+| Stage READMEs and detail READMEs (`vr_mirror\core\pipeline\<stage>\`, `overlays\gmeter\design\`) | A contributor who changes that part | The items of the parent README |
+| `CONTRIBUTING.md` | A new contributor | Git, a C++ toolchain, and the root README |
+| `HOW_SIMOPTIX_IS_BUILT.md` | A person who wants to know about the development of SimOptix | The same items as for `CONTRIBUTING.md` |
+| Skills (`.agents\skills\`: each `SKILL.md`, and the `reference\` and `findings\` folders of the dev skill) | The maintainer, the contributors and the AI agents that do work on the repo | The items of all the levels above, and the terms in `reference\terms.md` |
 
-## Rules
+## 1. The first paragraph
 
-1. **Start with what the thing is and does.** The first paragraph of every README says what the part
-   is for, to the reader of that level. The root README starts with a product description with almost
-   no technical jargon. No tagline, no noun stack.
-   - The root README's opening says what SimOptix is and what its parts are, and nothing more ("State
-     the facts, plainly", above). How a part behaves (the horizon held level, the G-meter in step with
-     the video) goes under "What you get" or in that part's README.
-2. **Define a term before its first use, in a terms table, when the reader may not know it.**
-   - Every term coined in this repo counts: "arrival slot", "display slot", "drawn pose", "display
-     grid", "slot check" and the like. They are in `.agents\skills\dev\reference\terms.md`, "Terms
-     coined in this repo".
-   - An outside term counts when the reader of that level may not know it ("client mirror", "PVR",
-     "performance counter" in a part README). `terms.md`, "Outside terms", lists them.
-   - Never define what the reader of that level knows: VR, headset, OpenXR, OBS, LMU, Easy Anti-Cheat
-     and Render Quality for everyone, and C++, shaders and quaternions for contributors. A table of
-     basics reads as if the reader had never heard of VR.
-   - A coined term that is also a name OBS shows, such as Look-ahead (a choice of VR Mirror's
-     Smoothing), needs no table where the text uses it as that name. The root README and
-     `CHANGELOG.md` describe it as a setting, in the sentence that names it. A table there would be
-     too low level for their reader. `check_docs.py` lists these names in `ON_SCREEN_NAMES`.
-   - The table is `| Term | Meaning |`, after the opening paragraph and before the first use. It
-     holds only the terms that document uses. Every README defines the coined terms it uses, even if
-     a parent README defines them too. Dev skill files link to `reference\terms.md` in their first
-     lines instead.
-   - The opening paragraph may use a term only if it explains it in the same sentence.
-   - Once a table defines a term, the text doesn't explain it again.
-   - A new term goes into `reference\terms.md` and into the table of every README that uses it.
-   - One word, one meaning, everywhere. Never two names for one thing.
-3. **Describe only what exists.**
-   - When describing the code, say what it does, not what it doesn't do: no "doesn't do X", "never
-     does Y", "no longer", "unlike before". Those are leftovers of development decisions.
-   - These are not such leftovers, and stay:
-     - rules and prohibitions for contributors ("Don't inject code into the game", "Never rename a
-       setting key")
-     - a stage's "Must not know" line, which the dev skill asks every stage README for
-     - warnings ("The unsigned API layer is blocked by Easy Anti-Cheat")
-     - facts about other software that the reader needs ("The Pimax runtime has no size option for
-       its mirrors")
-     - measured limits that matter to the reader, said as plain facts ("VR Mirror stabilizes the
-       head's rotation. Leaning stays in the view as the game drew it")
-     - what was not checked ("Not checked in a recording"). Never leave it out to sound sure
-   - If the reader needs to know what the software works with, say it as a plain fact: "Works with
-     Pimax headsets and Le Mans Ultimate". Don't say it as a limit: "Only Pimax is supported".
-   - No history in READMEs: no dates of changes, no "was replaced", "used to". History lives in
-     commit messages, and for users in `CHANGELOG.md` ("The changelog", below). Findings files keep
-     measurements and dead ends, because those are measured facts, with no dates (public-text
-     skill).
-   - No plans, roadmap codes, "for now", "yet" or "being obtained".
-4. **Cut what gives the reader nothing.** Count words ("two plugins", "in one repo"), "simply",
-   "just", "note that", "as you can see", a sentence that restates its heading, and any statement
-   that stays true for every project.
-5. **No semicolons.** Split the sentence, or use a bullet list. Avoid colon chains and nested
-   parentheses too.
-6. **Concise, never at the cost of readability or nuance.**
-   - Write each sentence as the writing skill says.
-   - About 25 words at most. A longer sentence is split where one statement ends and the next begins.
-   - Say what happens, in the reader's terms, and give an example when a rule is abstract.
-   - Shortening keeps the facts that make a statement true: its numbers and units, its conditions
-     ("at Render Quality 1.0", "with Look-ahead"), its reasons ("because ..."), and its exceptions.
-     Remove words, never these.
-7. **No code names in text for non-programmers.** A code name is the name of a class, function,
-   file or setting key, such as `PimaxSource` or `kDrawnPose`. In the root README and the
-   plugin READMEs, say what the thing is instead: "the Pimax source", "the Stabilization Method setting". Give a
-   file path only where the reader has to open that file. In READMEs for contributors, code names
-   go in tables, next to a plain description.
-8. **Avoid "picture" as a technical word.** Use the precise one:
-   - **frame**: what the game draws for the headset, and its record
-   - **eye image**, or **image**: the image of one eye in a frame, or any other image
-   - **view**: what VR Mirror shows
-   - **video**, **recording**, **stream**: what OBS outputs
+The first paragraph of each README tells the reader of that level the function of the part.
 
-   The code uses the same words (dev skill, "Words"). Log lines are quoted as the code writes them.
-9. **Facts first.**
-   - Check a claim against the code or a measurement before writing it. Say what was not
-     verified.
-   - A number carries its unit and, in findings, its conditions (headset, scenario, build). A build
-     is named by its commit hash or pull request, never by a date.
-   - Docs are public. Nothing personal goes in them: no secrets, tokens or values of environment
-     variables, no local paths or machine names, no dates or clock times, and no recording names,
-     tracks or cars. The public-text skill (`.agents\skills\public-text\SKILL.md`) has the full list
-     and the check.
-   - Keep every fact when rewriting. Remove fluff, not information.
+The first paragraph of the root README gives a description of SimOptix. It gives these facts, and
+no other facts:
+- The type of software that SimOptix is, and its users
+- SimOptix is available as OBS Studio plugins
+- The sources that each plugin adds
+- The games and the headsets that SimOptix operates with.
 
-10. **The same fact in the same words, for every variation.** Wherever the repo has more than one
-    variation of something, a fact that holds for more than one of them is written the same way for
-    each. Examples are the two plugins, the two sources, the frame sources, a stage's implementations,
-    and the kinds of file in `%LOCALAPPDATA%\simoptix`.
-    - Only the variation's own name or value changes ("The OBS log marks this plugin's lines
-      `[simoptix_vr_mirror]`" and "... `[simoptix_overlays]`").
-    - When one variation's doc states such a fact, the others' docs state it too, in the matching
-      place (the Install section of each plugin README, say).
-    - Change all of them in the same commit.
-11. **What holds for one headset or one game goes in one place.** The size of the eye image, the
-    canvases that are native and their zoom differ by headset, Render Quality and game. So do the
-    field of view, the room at a zoom, the refresh rate the user sets for the headset, and how a game
-    behaves (its sound's delay, when it picks its render size).
-    - The root README's "Headsets and games" holds them in short tables: the games, the headsets, and
-      for each measured headset its eye image sizes and suggested canvases. Each headset and game is a
-      row, never a section of its own. The tables say what was measured, and nothing more.
-    - Every other README, `CONTRIBUTING.md` and the dev skill's `SKILL.md` describe the sources in
-      words that hold for every headset and every game ("a half-size copy of the left eye", "the left
-      eye at full size", "the game queues up to two frames", "the headset's refresh rate"). They hold
-      no number of one headset or one game, not even one that names its headset ("On a Pimax Dream Air
-      in LMU, ..."). They point to that section where the reader needs the numbers.
-    - The measurements behind those tables, and every other number of one headset or game, go in the
-      findings files (`findings\<part>.md`), which name their conditions.
-    - What only one game has stays named for that game: LMU's telemetry, race auto-record, Easy
-      Anti-Cheat, and the API layer, which loads only in LMU. So does what a test simulates: the e2e
-      fakes copy a measured headset and game.
-    - A new headset or game gets its rows in those tables.
+A description of how a part operates goes in the section "What you get", or in the README of that
+part. Examples are the horizon that stays level, and the G-meter that moves at the same time as the
+video.
 
-## Formatting
+## 2. The terms table
 
-- **Headings:** sentence case, naming the content ("Settings", "Files"), not a teaser.
-- **Tables** for reference: terms, files, settings, measures, options. A cell holds a phrase or
-  two sentences. Longer explanations go in the text under the table.
-- **Bullets** for parallel items, requirements, and what-it-checks lists. **Numbered lists** only
-  for steps in order.
-- **Prose** for explanations that have a cause and an effect.
-- **Code blocks** for commands, file contents and log lines. Paths and names in backticks.
-  One command per block when the reader will run it.
-- Paths use backslashes, as the repo does. Relative links resolve from the repo's root.
-- Write units with a space (`0.5 s`, `90 fps`, `2 GB`). Name the setting, not the key, when the
-  reader sees it in OBS. Give the key in a table when the reader edits a file.
-- Order inside a README: description, status or limits, terms, what it does or how to use it,
-  settings, files.
+It is possible that the reader of a doc does not know a term. Then give the meaning of the term in a
+terms table, before the first sentence that uses the term.
+- Each coined term is in this group, for example "arrival slot", "display slot", "drawn pose",
+  "display grid" and "slot check". The section "Terms coined in this repo" of
+  `.agents\skills\dev\reference\terms.md` contains them.
+- An outside term is in this group if it is possible that the reader of that level does not know it.
+  Examples are "client mirror", "PVR" and "performance counter" in a part README. The section
+  "Outside terms" of `terms.md` contains them.
+- Do not give the meaning of a term that the reader of that level knows. All readers know VR,
+  headset, OpenXR, OBS, LMU, Easy Anti-Cheat and Render Quality. Contributors also know C++, shaders
+  and quaternions. A table with these terms is for a reader who does not know VR.
+- Some coined terms are also names that OBS shows. An example is Look-ahead, an alternative of the
+  Smoothing setting of VR Mirror. Where the text uses such a term as the name in OBS, a table row
+  is not necessary for the term.
+- The root README and `CHANGELOG.md` give such a term as the name of a setting, in the sentence that
+  gives the name. A table row is at too low a level for their reader. `check_docs.py` keeps these
+  names in `ON_SCREEN_NAMES`.
+- The terms table has the columns `| Term | Meaning |`. Put it after the first paragraph, and before
+  the first sentence that uses one of its terms. It contains only the terms that the doc uses.
+- Each README gives the meaning of the coined terms that it uses, also when a parent README gives
+  their meaning. The files of the dev skill have no table. They have a link to `reference\terms.md`
+  in their first lines.
+- The first paragraph can use a term only if the same sentence gives the meaning of the term.
+- After a table gives the meaning of a term, the text does not give the meaning again.
+- Add each new term to `reference\terms.md` and to the table of each README that uses it.
+
+## 3. Only the functions that the code has
+
+- Write about the functions of the code. Do not write about functions that the code does not have,
+  for example with "does not do X", "never does Y", "no longer" or "unlike before". This text comes
+  from decisions during the development.
+- These items do not come from decisions during the development. Keep them in the docs:
+  - Rules and prohibitions for contributors ("Do not put code into the game", "Do not change the
+    name of a setting key")
+  - The "Must not know" line of a stage. The dev skill tells you to write this line in each stage
+    README.
+  - Warnings ("Easy Anti-Cheat does not let an API layer without a signature load")
+  - Facts about other software that are necessary for the reader ("The Pimax runtime has no size
+    alternative for its mirrors")
+  - Measured limits that are important to the reader, as facts ("VR Mirror makes the rotation of the
+    head stable. Movement of the head to the side stays in the view")
+  - The checks that you did not do ("We did not examine this in a recording"). Always keep these.
+- If the reader must know the games and the headsets that SimOptix operates with, give them as a
+  fact: "VR Mirror operates with Pimax headsets and Le Mans Ultimate". Do not give them as a limit,
+  with the word "only".
+- A README contains no history: no dates of changes, and no "was replaced" or "used to". The history
+  is in the commit messages. For users, the history is in `CHANGELOG.md` ("The changelog").
+- The findings files keep measurements, and the methods that did not give the necessary result,
+  because these are measured facts. They contain no dates (public-text skill).
+- A doc contains no plans, no roadmap codes, and no "for now", "yet" or "being obtained".
+
+## 4. Code names
+
+A code name is the name of a class, function, file or setting key, for example `PimaxSource` or
+`kDrawnPose`.
+- The root README and the changelog are for readers who are not programmers. In these docs, do not
+  use code names. Give a description of the item, for example "the Pimax source" or "the
+  Stabilization Method setting".
+- Give a file path only where the reader must open that file.
+- In the READMEs for contributors, put code names in tables, adjacent to a description.
+
+## 5. Facts
+
+- Before you write a fact, make sure that the code or a measurement agrees with it. Write which facts
+  you did not examine.
+- Give each number with its unit. In the findings, also give its conditions: the headset, the
+  scenario and the build. Identify a build by its commit hash or its pull request, not by a date.
+- All persons can read the docs. Do not put personal data in them:
+  - No secrets, tokens or values of environment variables
+  - No local paths or names of computers
+  - No dates and no times
+  - No names of recordings, tracks or cars.
+- The public-text skill (`.agents\skills\public-text\SKILL.md`) has the full list and the check.
+- When you change a doc, keep all the facts. The facts include the numbers and their units, the
+  conditions ("at Render Quality 1.0", "with Look-ahead") and the causes ("because ..."). They also
+  include the conditions where a fact is not applicable. Remove only text that gives no information.
+
+## 6. The same fact in the same text for each variation
+
+Some items of SimOptix have more than one variation. Examples are the two plugins, the two sources,
+the frame sources, the implementations of a stage, and the types of file in
+`%LOCALAPPDATA%\simoptix`. If a fact is applicable to more than one variation, write the same text
+for each variation.
+- Change only the name or the value of the variation ("The OBS log marks the lines of this plugin
+  with `[simoptix_vr_mirror]`" and "... `[simoptix_overlays]`").
+- If the doc of one variation gives such a fact, the docs of the other variations also give it, at
+  the same location. An example is the Install section of each plugin README.
+- Change all of them in the same commit.
+
+## 7. The facts of one headset or one game in one location
+
+Some values are different for each headset, each Render Quality and each game. These values are the
+dimensions of the eye image, the native canvases and their zoom, the field of view, and the space at
+a zoom. The refresh rate that the user sets for the headset is also different. How a game operates
+is different too, for example the delay of its sound, and the time when it selects its render
+resolution.
+- The section "Headsets and games" of the root README contains these values in short tables. The
+  tables give the games and the headsets. For each measured headset, they give the dimensions of its
+  eye images and its recommended canvases.
+- Each headset and each game is a row, not a section. The tables give only the measured values.
+- The other READMEs, `CONTRIBUTING.md` and the `SKILL.md` of the dev skill also give information
+  about the sources. That text is applicable to all headsets and all games. Examples are "a
+  half-size copy of the left eye", "the left eye at full size", "the game puts a maximum of two
+  frames in a queue" and "the refresh rate of the headset".
+- These docs contain no number of one headset or one game, also not with the name of its headset
+  ("On a Pimax Dream Air in LMU, ..."). Where the numbers are necessary for the reader, these docs
+  refer to the section "Headsets and games".
+- The measurements for these tables, and all the other numbers of one headset or one game, go in the
+  findings files (`findings\<part>.md`). The findings files give the conditions of each number.
+- Items that only one game has keep the name of that game. These items are the telemetry of LMU, race
+  auto-record, Easy Anti-Cheat, and the API layer, which is active only in LMU. The items that a test
+  simulates also keep the name: the e2e fakes copy a measured headset and game.
+- Add the rows for a new headset or game to these tables.
+
+## Layout
+
+- Headings: use sentence case. A heading gives the name of the contents, for example "Settings" or
+  "Files".
+- Tables: use them for lists of terms, files, settings, measurements and alternatives. A cell
+  contains some words or a maximum of two sentences. Put longer text below the table.
+- Bullets: use them for parallel items, rules, and lists of checks. Use numbered lists only
+  for steps in a sequence.
+- Paragraphs: use them for text that gives a cause and an effect.
+- Code blocks: use them for commands, file contents and log lines. Put paths and names in backticks.
+  When the reader will run a command, put only that command in the code block.
+- Paths have backslashes, because the repo uses backslashes. The path of a relative link goes from
+  the root of the repo.
+- Write a space between a number and its unit (`0.5 s`, `90 fps`, `2 GB`). When the reader sees a
+  setting in OBS, give the name of the setting, not its key. When the reader changes a file, give
+  the key in a table.
+- The sequence in a README: description, status or limits, terms, functions or the procedure to use
+  the part, settings, files.
 
 ## The changelog
 
-`CHANGELOG.md` is the one document that holds history. It is written for users: the root README's
-reader. It has one section per release, newest first, in the Keep a Changelog format.
+`CHANGELOG.md` is the only doc that contains history. Its reader is the user, the reader of the root
+README. It has one section for each release, with the newest section first, in the Keep a Changelog
+format.
 
-- **Its lines are written in the pull request,** in the Changelog section of its description, with
-  one label for their heading: `feature` (Added), `change` (Changed), `bug` (Fixed), `deprecation`
-  (Deprecated), `removal` (Removed) or `security` (Security). The release
-  script copies them into `CHANGELOG.md` at a release. Don't edit `CHANGELOG.md` in any other pull
-  request.
-- **Every change users notice gets lines, in the same pull request,** the way a README moves with the
-  code. Users notice what they see, set, install or run, and how well it works. A pull request whose
-  change only contributors notice is labelled `documentation` or `maintenance` and has none: tests,
-  refactors, contributors' docs, the skills, the build, findings.
-- **One to three lines per pull request,** each a bullet (`- `) with one change. Say what changed for
-  the user, with its numbers and conditions, in the words of the root README. Use the names the user
-  sees: the sources, the settings, the files they run or open.
-- **The rules above apply,** with three changes. A line says what is new or different, because that
-  is its job. It never says how the code did it. It gives no pull request numbers or commit names.
+A change for users changes an item that users see, set, install or start. It can also change the
+quality of the operation of SimOptix.
 
-| Bad | Why | Good |
-|---|---|---|
-| Build: each DLL carries the version in its version resource | A commit subject, for developers | Windows shows SimOptix's version in each plugin's Properties, under Details |
-| Fixed the install | Doesn't say what was wrong, or for whom | `build.bat install` makes the plugin's folders on a PC that has none |
-| Refactored the frame ring into its own file | Users notice nothing. Label it `maintenance`, with no lines | (no line) |
+- Write the changelog lines in the pull request, in the Changelog section of its description. One
+  label gives their heading in `CHANGELOG.md`:
+  - `feature`: `Added`
+  - `change`: `Changed`
+  - `bug`: `Fixed`
+  - `deprecation`: `Deprecated`
+  - `removal`: `Removed`
+  - `security`: `Security`.
+- At a release, the release script copies the lines into `CHANGELOG.md`. Do not edit `CHANGELOG.md`
+  in other pull requests.
+- Each change for users gets lines in the same pull request. A README also changes in the same pull
+  request as the code.
+- A pull request with only changes for contributors gets the label `documentation` or `maintenance`,
+  and no lines. Examples are tests, refactors, docs for contributors, the skills, the build and the
+  findings.
+- Each pull request has one to three lines. Each line is a bullet (`- `) with one change.
+- Give the change for the user, with its numbers and conditions, in the terms of the root README.
+  Use the names that the user sees: the sources, the settings, and the files that the user starts or
+  opens.
+- The rules above are applicable, with three differences. A line gives the new or changed item. It
+  does not tell how the code made the change. It gives no pull request numbers or commit names.
 
 ## Findings and reference files
 
-The dev skill's files are read by people and agents in the middle of work. They need the facts fast.
-- **Findings** (`findings\<part>.md`): one section per subject. Inside it, one bullet or short
-  paragraph per finding, with what was measured or tried, the numbers with their conditions, the
-  build (a commit hash or pull request), and the conclusion. No dates: a recording or a driving
-  session is named by what it shows or by a letter, never by its file name, date, track or car, and
-  a run by its number (public-text skill). A dead end says why it was dropped, with the measured reason. Keep the
-  history a measurement needs ("before the fix: 1.6 %, after: 0 %"), and nothing else.
-- **Reference** (`reference\*.md`): procedures as numbered steps, options and file formats as
-  tables, and the reasons a step exists.
+Persons and agents read the files of the dev skill during their work. They must get the facts
+quickly.
+- The findings files (`findings\<part>.md`) have one section for each subject. In the section, each
+  finding has a bullet or a short paragraph. The finding gives:
+  - The measurement or the test
+  - The numbers and their conditions
+  - The build (a commit hash or a pull request)
+  - The result.
+- The findings files contain no dates. Identify a recording or a driving session by the items that
+  it shows, or by a letter. Do not identify it by its file name, date, track or car. Identify a run
+  by its number (public-text skill).
+- For a method that did not give the necessary result, give the measured cause that made you stop it.
+- Keep the history that is necessary for a measurement ("before the fix: 1.6 %, after: 0 %"), and no
+  other history.
+- The reference files (`reference\*.md`) contain procedures as steps with numbers, alternatives and
+  file formats as tables, and the cause for each step.
 
-## Examples
+## Checks before you commit a doc
 
-| Bad | Why | Good |
-|---|---|---|
-| Two OBS plugins, in one repo. | "Two" and "in one repo" tell the reader nothing | SimOptix adds sources to OBS Studio |
-| Neither needs the other: each builds, installs and runs alone. | States a design decision, and what the code doesn't do | (delete) |
-| **Never touch the game.** | A slogan, not a professional statement of the rule | **The game is accessed only through official interfaces.** |
-| There are no unit tests, and none are wanted. | A dismissive aside | SimOptix is tested by an end-to-end suite rather than by unit tests. |
-| Stabilized VR footage of sim racing for recording and streaming | Reads like an item name | SimOptix is a set of sim racing tools for capturing stabilized VR footage and overlays |
-| It works as plugins for OBS Studio, the free program for recording and streaming video | Explains OBS to people who use it | It works as plugins for OBS Studio |
-| Its Overlays plugin draws a G-meter over the video, in step with it (in the root README's opening) | A detail of how a part behaves, in the opening | The tools are available as OBS Studio plugins: VR Mirror adds sources with the stabilized headset view, and Overlays adds a G-meter source |
-| It comes as OBS Studio plugins | "It" and "comes as" leave the reader to work out what is meant | The tools are available as OBS Studio plugins |
-| Its VR Mirror plugin brings the headset view into OBS Studio | Writes around the OBS term the reader knows | VR Mirror adds a source with the stabilized headset view |
-| A terms table with "LMU: Le Mans Ultimate" and "OpenXR: the open standard that a VR game uses to talk to the headset's software" | Defines what every VR sim racer knows | (no row) |
-| OpenXR calls this kind of add-on an "API layer": it sits between the game and the runtime | Explains what the reader knows | An API layer that OpenXR loads into LMU |
-| Then Gauss-Newton fitting, which refines the move step by step, runs on both patches | Explains a standard method to a contributor | Then a Gauss-Newton fit runs on both patches |
-| Pimax Mirror takes the game's view from Pimax's software | Loses the fact that matters: the size | Pimax Mirror takes the half-size copy of the left eye that Pimax Play makes |
-| OpenXR Mirror shows the left eye the game draws, 5084×4168 in LMU | One headset's number, in a description of every headset (rule 11) | OpenXR Mirror shows the left eye the game draws, at full size |
-| Raise Render Quality: LMU draws 1.56× the pixels at 1.25 | One game, in advice for every game (rule 11) | Raise Render Quality: the game draws 1.56× the pixels at 1.25 |
-| Record at 90 fps, the game's own rate | The rate is the headset's, which the user sets (rule 11) | Set OBS's frame rate to the headset's refresh rate |
-| On a Pimax Dream Air in LMU, a copy takes 84.8 MB (in the OBS plugin README) | A labelled number of one headset and game, outside the root tables (rule 11) | A copy takes 4 bytes per pixel. The 84.8 MB goes in the findings |
-| Depends on: plain data | Replaced the stage's "Must not know" rule, which the dev skill asks for | **Must not know:** PVR calls, threads, the frame's image, or anything later in the pipeline |
-| Two sources, the same but for where their picture comes from | Confusing | Two sources show the same view. They differ in where the game's image comes from |
-| Both read the game's telemetry through one reader for the whole of OBS | Internal design in the root README | The G-meter and race auto-record read the same game data |
-| `The delay costs memory; Look-ahead needs 1.1 GB.` | Semicolon | The delay costs video memory. Look-ahead needs 1.1 GB. |
-| The slot check re-times a frame to its arrival slot | Coined terms undefined | Define "slot check" and "arrival slot" in the terms table first, then use them |
-| It never makes the game wait. | Describes the code by what it doesn't do | It copies each frame after the game has sent it to the headset. |
-| For now the layer works only offline | A plan word, and a limit | The layer works in LMU started without Easy Anti-Cheat, which means offline |
-
-## Checklist before committing docs
-
-Run the check script from the repo's root:
+Run the check script from the root of the repo:
 
 ```
 python -I .agents\skills\docs\check_docs.py
 ```
 
-It checks the items marked "(script)" and lists the lines to review for those marked "(script lists
-them)". A clean run is not the end. Read the rest yourself.
+The script examines the items with "(script)". For the items with "(script shows them)", it shows
+the lines that you must read. `check_docs.py` finds semicolons and em dashes. Read the other items.
+A result without errors does not tell you that the doc is correct.
 
-- [ ] Each changed sentence states its facts in the plainest words: plain verbs, things named, the
-      reader's own terms ("State the facts, plainly")
-- [ ] Every sentence is written as the writing skill says
-- [ ] The tone is professional: no slogans, blunt commands as bold leads, or dismissive asides
-- [ ] Only what the maintainer pointed at changed, and their wording is used as given
-- [ ] No semicolons outside code blocks, inline code and legal text (script)
-- [ ] Every relative link and every repo path in backticks resolves (script)
-- [ ] Every coined term of `reference\terms.md` has a row in a terms table at or before its first
-      use (script)
-- [ ] `CHANGELOG.md` has the release script's form: each section `## [x.y.z] - YYYY-MM-DD`, newest
-      first, with its link, and only the groups Added, Changed, Fixed, Deprecated, Removed and Security (script)
-- [ ] Outside terms used without a table row: needed at this level? (script lists them)
-- [ ] "doesn't", "never", "no longer", "not yet", "for now" lines reviewed against rule 3 (script
-      lists them)
-- [ ] The first paragraph says what the thing is, for the reader of that level
-- [ ] No row or sentence explains what the reader of that level already knows
-- [ ] The root README has no code names and no design talk
-- [ ] No statement of what the code doesn't do. No history. No plans
-- [ ] No sentence over about 25 words (rule 6)
-- [ ] No fluff: count words, "just", "simply", restated headings
-- [ ] Every fact of the old text survives, with its numbers, conditions and reasons, and every new
-      fact was checked
-- [ ] Nothing personal: `check_public_text.py --staged` run, and its lines read (public-text skill)
-- [ ] A new term is in `reference\terms.md` and in each README's table that uses it
-- [ ] A fact shared by several variations (both plugins, both sources, the kinds of file) reads the
-      same for each, and every variation's doc states it
-- [ ] No README outside the root README's "Headsets and games" holds a number of one headset or one
-      game, labelled or not. Those numbers are in the findings (rule 11)
-- [ ] The matching README, `CONTRIBUTING.md` and the dev skill changed together (dev skill, "Docs move
-      with the code")
-- [ ] A change users notice has one to three lines in its pull request's Changelog section and one
-      type label. Any other pull request is labelled `documentation` or `maintenance` ("The
+- [ ] Each sentence is in STE (writing skill)
+- [ ] Only the text that the maintainer identified changed, and the text of the maintainer has no
+      changes
+- [ ] No semicolons and no em dashes in the text. Code blocks, inline code and legal text can contain
+      them (script)
+- [ ] Each relative link and each repo path in backticks goes to a file or folder of the repo
+      (script)
+- [ ] Each coined term of `reference\terms.md` has a row in a terms table, at or before the first
+      sentence that uses the term (script)
+- [ ] `CHANGELOG.md` has the format of the release script (script):
+  - Each section is `## [x.y.z] - YYYY-MM-DD`, with its link
+  - The newest section is first
+  - The groups are only `Added`, `Changed`, `Fixed`, `Deprecated`, `Removed` and `Security`
+- [ ] Each outside term without a table row is necessary at this level (script shows them)
+- [ ] The lines with "does not", "do not", "never", "no longer", "nothing", "without", "for now",
+      "yet" and the other words of this type agree with section 3 (script shows them)
+- [ ] The first paragraph tells the reader of that level the function of the part
+- [ ] No row or sentence gives a fact that the reader of that level knows
+- [ ] The root README has no code names and no text about the design
+- [ ] No sentence tells about a function that the code does not have. No history. No plans
+- [ ] All the facts of the previous text are in the new text, with their numbers, conditions and
+      causes. You examined each new fact
+- [ ] No personal data: you used `check_public_text.py --staged` and read its lines (public-text
+      skill)
+- [ ] Each new term is in `reference\terms.md` and in the table of each README that uses it
+- [ ] A fact of more than one variation has the same text for each variation, and the doc of each
+      variation gives it
+- [ ] Only the section "Headsets and games" of the root README has numbers of one headset or one
+      game. The findings files have the other numbers (section 7)
+- [ ] The README, `CONTRIBUTING.md` and the dev skill changed together (dev skill, "Docs move with
+      the code")
+- [ ] A change for users has one to three lines in the Changelog section of its pull request, and
+      one type label. Other pull requests have the label `documentation` or `maintenance` ("The
       changelog")
 - [ ] The commit subject is `docs(<scope>): what changed`

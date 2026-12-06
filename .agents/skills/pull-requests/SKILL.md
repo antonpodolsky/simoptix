@@ -1,134 +1,165 @@
 ---
 name: pull-requests
-description: Writing SimOptix's pull requests and commit messages. The title, the description from the template, the label, and what stays out (personal information, the maintainer's PC, how the work went, plans), with the check before posting. Use whenever a commit message is written, or a pull request is opened or its title or description edited.
+description: The commit messages and the pull requests of SimOptix. The title, the description from the template, the label, and the issues that a pull request closes. The text that must not be in them, and the checks before you post. Use this skill when you write a commit message. Also use it when you open a pull request, or edit its title or description.
 ---
 
-# Writing SimOptix's pull requests and commit messages
+# SimOptix's pull requests and commit messages
 
-Use this whenever a commit message is written, or a pull request is opened or edited. The terms of
-this repo are in `.agents\skills\dev\reference\terms.md`. Write every sentence as the writing
-skill says (`.agents\skills\writing\SKILL.md`). Commit messages and pull requests are public,
-and they stay. What stays out of everything public, and the check before posting, are in the
-public-text skill (`.agents\skills\public-text\SKILL.md`). Read it too. The dev skill
-(`.agents\skills\dev\SKILL.md`) says when to commit (step 6) and how a change reaches `main` (step 7).
+Use this skill when you write a commit message, or when you open or edit a pull request.
+- The terms of this repo are in `.agents\skills\dev\reference\terms.md`.
+- All persons can read the commit messages and the pull requests, and they stay available. The
+  public-text skill (`.agents\skills\public-text\SKILL.md`) gives the text that must not be in such
+  text, and the check before you post. Read that skill too.
+- The dev skill (`.agents\skills\dev\SKILL.md`) tells when to commit (step 6) and how a change goes
+  to `main` (step 7).
 
-A pull request is read by a reviewer who sees only its diff, and later by anyone reading the history.
-Write for them.
+A reviewer reads a pull request and sees only its diff. After that, persons who read the history
+read it. Write for these readers.
 
 ## Only this change
 
-A pull request's description and its commit messages cover the change and nothing else. They say what
-the branch changes against `main`, why, what was verified and what wasn't. These stay out:
-- **How the work went:** who asked for what, a plan or an earlier request the change differs from,
-  what was "found along the way".
-- **The maintainer's PC:** its folders, their owners and permissions, what is installed, errors met
-  there. A check that wasn't run is named as not run, with a reason about the change ("not run,
-  because nothing in `vr_mirror\core\` changed"), never about the PC.
-- **The agent's work:** its notes, its memory, and other sessions.
-- **What comes next:** plans, next steps, follow-ups, and work that isn't on `main` or in this branch.
-  An agent tells the maintainer in chat. A plan worth keeping becomes an issue
-  (`.agents\skills\issues\SKILL.md`), when the maintainer asks for one.
-- **Personal information** (public-text skill, "Personal information stays out").
+The description of a pull request and its commit messages are only about the change. They give the
+changes of the branch against `main`, and the cause of the changes. They also give the checks that
+you did, and the checks that you did not do.
+
+Do not put these items in them:
+- The history of the work. Examples are the person who told you to make the change, and a plan or an
+  instruction that is different from the change. Other examples are the items that you found during
+  the work.
+- The PC of the maintainer: its folders, their owners and permissions, the installed software, and
+  the errors that occurred on it
+- The work of the agent: its notes, its memory, and other sessions
+- The next work: plans, next steps, follow-ups, and the work that is not on `main` or in this branch
+- Personal information (public-text skill, "Personal information stays out").
+
+Give a check that you did not do as "not run", with a cause in the change: "not run, because
+nothing in `vr_mirror\core\` changed". Do not give a cause on the PC of the maintainer.
+
+An agent tells the next work to the maintainer in the chat. If the maintainer tells the agent to keep
+a plan, the agent writes an issue for it (`.agents\skills\issues\SKILL.md`).
 
 ## Commit messages
 
-- **The subject** is `type(scope): what changed`, in the form of the pull request's title ("The
-  title", below), written for developers: `fix(overlays): the G-meter's live G moved up 1 px`. Each
-  commit takes the type of its own change.
-- **The body** says why: the problem, why the change solves it this way, and what was checked, with
-  numbers. Wrap it at about 72 columns.
-- **The sign-off and the attribution** are in the dev skill, step 6: `git commit -s`, and the
-  attribution line the agent's own instructions give, if any.
-- **Commit from a file:** `git commit -s -F <file>`. Windows PowerShell 5.1 splits a quoted argument
-  that holds double quotes, so `-m "..."` breaks on such text.
-- **Check before each commit,** both what is staged and the message, because every line of a commit
-  is public: `check_public_text.py --staged` and `check_public_text.py --pr-text <file>`.
+- The subject is `type(scope): what changed`, in the format of the title of the pull request ("The
+  title"). The subject is for developers: `fix(overlays): the G-meter's live G moved up 1 px`.
+  Each commit gets the type of its change.
+- The body gives the problem and its solution. It also gives the cause for this solution, and the
+  checks that you did, with numbers. Each line of the body has approximately 72 columns or less.
+- The sign-off and the attribution are in step 6 of the dev skill. The sign-off is `git commit -s`.
+  The attribution is the attribution line that the instructions of the agent give, if they give one.
+- Commit from a file: `git commit -s -F <file>`. Windows PowerShell 5.1 divides an argument in quotes
+  if the argument contains double quotes. Thus `-m "..."` does not operate correctly with such text.
+- All persons can read each line of a commit. Thus, before each commit, examine the staged changes
+  and the commit message. Use `check_public_text.py --staged` and
+  `check_public_text.py --pr-text <file>`.
 
-## The pull request
+## The title
 
-- **The title** is `type(scope): what changed`, in the form of Conventional Commits. GitHub makes it
-  the subject of the pull request's commit on `main`.
-  - **The type** is one of those its label allows ("The label", below): `feat`, `fix`, `perf`,
-    `docs`, `refactor`, `test`, `build`, `ci`, `chore` or `style`.
-  - **The scope** is the part the change is about, by its folder's name: a part's (`vr_mirror`,
-    `overlays`, `pipeline`, `openxr`, `e2e`, `pipeline_replay`, `telemetry`, `setup`) or a skill's
-    (`dev`, `pull-requests`). The READMEs, `CONTRIBUTING.md` and the skills that change with it
-    leave the scope as it is. A change to the folders of one name in several parts takes that name
-    (`obs_plugin`). A release's pull request takes `release`.
-  - **No scope stands for the whole repo,** because it would say nothing. A change about several
-    parts takes the one it is mostly about, or is split in two.
-  - **What changed** starts in lower case, unless it starts with a name (`G-meter`, `OBS`).
-  - With one commit, the title is that commit's subject. With several, it says what they do
-    together: `feat(shared): one place names SimOptix's files and keeps the newest 10 of each kind`.
-  - The Changelog check on GitHub fails a title of another form, or with a type its label doesn't
-    allow (`release.py --check-pr`).
-- **The description** follows the template (`.github\pull_request_template.md`):
-  - **What changed and why:** first the issues it closes and works on, one line each ("The issues it
-    closes", below). Then the problem in a sentence or two, and a bullet per change, each with a bold
-    lead.
-  - **What was verified:** the builds, the e2e results if `vr_mirror\core\` or
-    `vr_mirror\mirror_app\` changed (compared with `reference\e2e_results.md`), and what was checked by
-    hand, with numbers. Then **Not verified:** each check that wasn't run or couldn't be, with its
-    reason.
-  - **Changelog:** the lines users read, written by the docs skill ("The changelog").
-  - The Changelog section ends the description. The release script reads every line after its
-    heading as a changelog line, so nothing follows it. A description holds no line that names the
-    tool or agent that wrote it ("Generated with ..."), even where the agent's own instructions ask
-    for one.
-- **Plain words.** Short sentences with one idea each, and no semicolons. Code names and paths are
-  fine where the reviewer needs them.
-- **The label.** Every pull request takes exactly one type label. Issues take the same labels
-  (issues skill, "Labels"). The label decides whether the pull request goes into `CHANGELOG.md`, and
-  under which heading (`reference\release.md`, "The changelog, from each pull request"). It also
-  decides the types its title may start with:
+- The title is `type(scope): what changed`, in the format of Conventional Commits. GitHub uses the
+  title as the subject of the commit that the pull request adds to `main`.
+- The type is one of the types that its label lets you use ("The label"): `feat`, `fix`,
+  `perf`, `docs`, `refactor`, `test`, `build`, `ci`, `chore` or `style`.
+- The scope is the part that the change is about. Use the name of its folder:
+  - The name of a part: `vr_mirror`, `overlays`, `pipeline`, `openxr`, `e2e`, `pipeline_replay`,
+    `telemetry` or `setup`
+  - The name of a skill: `dev` or `pull-requests`.
+- The READMEs, `CONTRIBUTING.md` and the skills that change together with the part do not change the
+  scope.
+- If the change is to the folders with one name in many parts, the scope is that name (`obs_plugin`).
+  The pull request of a release has the scope `release`.
+- No scope is for the full repo, because such a scope gives no information. A change to many parts
+  gets the part that most of the change is about. Or, divide the change into two pull requests.
+- The text after the scope starts with a lowercase letter. If it starts with a name (`G-meter`,
+  `OBS`), it keeps the name.
+- With one commit, the title is the subject of that commit. With many commits, the title gives the
+  result of all the commits:
+  `feat(shared): one place names SimOptix's files and keeps the newest 10 of each kind`.
+- The Changelog check on GitHub (`release.py --check-pr`) gives a failure if the title has a
+  different format. It also gives a failure if the label does not let the title use its type.
 
-  | Label | The pull request | Title types | Changelog |
-  |---|---|---|---|
-  | `feature` | Adds something users notice: a source, a setting, a game, a headset | `feat` | Added |
-  | `change` | Changes what users see, set or install, or how well it works | `feat`, `perf`, `docs` | Changed |
-  | `bug` | Fixes something users noticed | `fix` | Fixed |
-  | `deprecation` | Marks something users have to be removed in a later release. It still works | `feat` | Deprecated |
-  | `removal` | Removes something users had | `feat`, `refactor` | Removed |
-  | `security` | Fixes a security problem | `fix` | Security |
-  | `documentation` | Changes only contributors' docs, the skills or findings | `docs` | None |
-  | `maintenance` | Changes nothing users notice: tests, refactors, the build, the checks, a release | `refactor`, `test`, `build`, `ci`, `chore`, `perf`, `style` | None |
+## The description
 
-  - A change users notice gets one to three lines in the description's Changelog section.
-  - A pull request labelled `documentation` or `maintenance` has an empty Changelog section.
+The description has the sections of the template (`.github\pull_request_template.md`):
+- `What changed and why`: first, the issues that the pull request closes, and the issues that it does
+  a part of. Each issue has one line ("The issues that a pull request closes"). Then the
+  problem in one or two sentences. Then a bullet for each change, each with a bold lead.
+- `What was verified`: the builds, and the e2e results if `vr_mirror\core\` or
+  `vr_mirror\mirror_app\` changed. Compare the e2e results with `reference\e2e_results.md`. Then the
+  manual checks that you did, with numbers. Then `Not verified:` with each check that you did not do
+  or could not do, and its cause.
+- `Changelog`: the lines for users. The docs skill ("The changelog") gives these lines.
 
-## The issues it closes
+The Changelog section is the last section of the description. The release script reads each line
+after its heading as a changelog line. Thus no text comes after this section.
 
-GitHub closes an issue by itself when a pull request that names it with a closing keyword is merged
-into `main`. A pull request that names its issues this way leaves no issue open after its work is
-done.
+The description contains no line that gives the name of the tool or agent that wrote it ("Generated
+with ..."). This rule is also applicable when the instructions of the agent tell it to write such a
+line.
 
-- **Find them first.** List the open issues (`gh issue list --state open`). Read the "Done when" of
-  each one the change touches, and check each of its items against the branch.
-- **`Fixes #<number>`** for each issue whose "Done when" is fully met once the pull request is
-  merged. One line per issue, each with its own keyword: `Fixes #12` and `Fixes #27` on two lines.
-  In `Fixes #12, #27`, GitHub closes only #12.
-- **`Part of #<number>`** for each issue the change works on and leaves open, with what of it this
-  change does: `Part of #34: every part builds on each pull request`. GitHub links it without
-  closing it.
-- **These lines start the description,** under "What changed and why", before the problem.
-- **A closing keyword closes the issue wherever it stands.** GitHub reads `fix`, `fixes`, `fixed`,
-  `close`, `closes`, `closed`, `resolve`, `resolves` and `resolved` followed by an issue number, in
-  any case, anywhere in the description. A sentence about an issue that stays open never puts one of
-  these words right before its number: "the fault in #12" instead of "fixes #12 partly".
-- **Commit messages name no issue with a closing keyword.** The pull request's description does. A
-  keyword in a commit message also closes the issue once the commit reaches `main`, but GitHub then
-  doesn't list the pull request as linked to the issue.
-- **Check it after posting.** `gh pr view <number> --json closingIssuesReferences` lists the issues
-  GitHub will close. It must list exactly the `Fixes` lines.
+The description can contain code names and paths where they are necessary for the reviewer.
 
-## Opening a pull request
+## The label
 
-1. Find the issues the change closes and works on ("The issues it closes"). Write the description
-   from the template into a file outside the repo, such as the agent's scratch folder.
-2. Read each sentence as a reviewer who sees only `git diff main...<branch>`. Delete each one that
-   reviewer doesn't need ("Only this change").
-3. Check the description and the branch's commit messages (public-text skill, "Check before committing
-   or posting"):
+Each pull request gets one type label. Issues get the same labels (issues skill, "Labels"). The
+label sets these items:
+- If the pull request goes into `CHANGELOG.md`, and below which heading (`reference\release.md`, "The
+  changelog, from each pull request")
+- The types that the title can start with.
+
+| Label | The pull request | Title types | Changelog |
+|---|---|---|---|
+| `feature` | Adds an item for users: a source, a setting, a game, a headset | `feat` | `Added` |
+| `change` | Changes an item that users see, set or install, or changes the quality of the operation of SimOptix | `feat`, `perf`, `docs` | `Changed` |
+| `bug` | Repairs a problem that users found | `fix` | `Fixed` |
+| `deprecation` | Identifies an item for users that a subsequent release will remove. The item continues to operate | `feat` | `Deprecated` |
+| `removal` | Removes an item that users had | `feat`, `refactor` | `Removed` |
+| `security` | Repairs a security problem | `fix` | `Security` |
+| `documentation` | Changes only docs for contributors, the skills or the findings files | `docs` | None |
+| `maintenance` | Has no change for users: tests, refactors, the build, the checks, a release | `refactor`, `test`, `build`, `ci`, `chore`, `perf`, `style` | None |
+
+- A change for users gets one to three lines in the Changelog section of the description.
+- A pull request with the label `documentation` or `maintenance` has an empty Changelog section.
+
+## The issues that a pull request closes
+
+GitHub closes an issue when a pull request merges into `main`, if the pull request refers to the
+issue with a closing keyword. When a pull request refers to its issues with closing keywords, no
+issue stays open after the work is completed.
+
+- Find the issues first:
+  1. Make a list of the open issues (`gh issue list --state open`).
+  2. Read the "Done when" of each issue that the change is about.
+  3. Compare each item of the "Done when" with the branch.
+- Write `Fixes #<number>` for each issue when the merge completes all of its "Done when".
+  Write one line for each issue, each with its keyword: `Fixes #12` and `Fixes #27` on two lines.
+  With `Fixes #12, #27`, GitHub closes only #12.
+- Write `Part of #<number>` for each issue that the change does only a part of. Also give the part of
+  the issue that this change does: `Part of #34: every part builds on each pull request`. GitHub
+  makes a link to the issue, but does not close the issue.
+- Put these lines at the start of the description, in the section `What changed and why`, before the
+  problem.
+- A closing keyword closes the issue at all locations in the description. GitHub reads `fix`,
+  `fixes`, `fixed`, `close`, `closes`, `closed`, `resolve`, `resolves` and `resolved` before an issue
+  number, in uppercase or lowercase.
+- In a sentence about an issue that stays open, do not put one of these words immediately before its
+  number. Write "the fault in #12", not "fixes #12 partly".
+- Do not refer to an issue with a closing keyword in a commit message. Use the description of the
+  pull request. A keyword in a commit message also closes the issue when the commit goes into `main`.
+  But then GitHub does not show a link between the pull request and the issue.
+- After you post the pull request, examine the issues that GitHub will close. The command
+  `gh pr view <number> --json closingIssuesReferences` shows them. The list must contain the issues
+  of the `Fixes` lines, and no other issues.
+
+## The procedure to open a pull request
+
+1. Find the issues that the change closes or does a part of ("The issues that a pull request
+   closes").
+2. Write the description from the template into a file that is not in the repo. An example is the
+   scratch folder of the agent.
+3. Read each sentence as a reviewer who sees only `git diff main...<branch>`.
+4. Remove each sentence that is not necessary for this reviewer ("Only this change").
+5. Examine the description and the commit messages of the branch (public-text skill, "Check before
+   committing or posting"):
 
    ```
    python -I .agents\skills\public-text\check_public_text.py --pr-text <file>
@@ -138,58 +169,52 @@ done.
    python -I .agents\skills\public-text\check_public_text.py --commits main..<branch>
    ```
 
-4. Open it from the file:
+6. Open the pull request from the file:
 
    ```
    gh pr create --base main --title "<title>" --label <label> --body-file <file>
    ```
 
-5. Check what was posted: `check_public_text.py --pr <number>`, and the issues GitHub will close:
-   `gh pr view <number> --json closingIssuesReferences`.
-6. An agent in Claude Code's desktop app turns on Auto-fix for the pull request. The app then wakes
-   the agent when a check fails, the branch conflicts with `main`, or a review comment arrives. The
-   agent fixes the branch, checks the fix and pushes it. A review comment's request waits for the
-   maintainer.
+7. Examine the text on GitHub with `check_public_text.py --pr <number>`.
+8. Examine the issues that GitHub will close:
 
-## Editing a pull request
+   ```
+   gh pr view <number> --json closingIssuesReferences
+   ```
 
-- Change the file, repeat steps 2 and 3, and post it with `gh pr edit <number> --body-file <file>`.
-  Then check what was posted (step 5).
-- When the branch changes, the description changes with it: a new commit, `main` merged in, a check
-  run again.
-- GitHub keeps every earlier version of a description, and anyone can open it. Get it right before
-  posting, and don't rely on an edit to take something out.
-- Ask the maintainer before editing a pull request that is merged, or that someone else opened.
+9. If you are an agent in the desktop app of Claude Code, set Auto-fix to on for the pull request.
 
-## Examples
+   The app then tells the agent when a check gives a failure, or when the branch has a conflict with
+   `main`. It also tells the agent when a review comment comes. The agent repairs the branch,
+   examines the repair and pushes it. A change that a review comment tells the agent to make
+   waits for the maintainer.
 
-| Bad | Why | Good |
-|---|---|---|
-| At the maintainer's request this uses the PR description, not fragment files. | How the work went | (delete) |
-| **Install fix, found along the way** | How the work went | **Install fix:** `build.bat install` makes the plugin's folders on a PC that has none |
-| `build.bat install` failed with "Access is denied", because the plugin folders belong to Administrators now | The state of the maintainer's PC | **`build.bat install` into OBS's plugin folder:** not run. The plugins were checked in the local files test's private copy of OBS instead |
-| **Next step:** once the installer is on `main`, it should show the version | A plan, and work on another branch | (delete, and tell the maintainer in chat) |
-| I've left a note in the shared notes folder | The agent's notes | (delete) |
-| Tested on a recording from last night at Spa | A session's date, a track | Tested on one recording, OpenXR Mirror on Look-ahead |
-| `Fix stuff` | No type, no scope, says nothing | `fix(telemetry): the reader keeps LMU while the game is in its menus` |
-| `feat(repo): auto sync puts the game's sound in step with the view` | `repo` says nothing. The change is about VR Mirror, and its docs changed with it | `feat(vr_mirror): auto sync puts the game's sound in step with the view` |
-| `Telemetry: the reader keeps LMU while the game is in its menus` | No type | `fix(telemetry): the reader keeps LMU while the game is in its menus` |
-| `feat(telemetry): the reader keeps LMU while the game is in its menus`, labelled `bug` | The label `bug` takes the type `fix` | `fix(telemetry): ...` |
+## Changes to a pull request
 
-## Checklist before posting
+- To change the description, change the file and do steps 3 to 5 again. Then post the file with
+  `gh pr edit <number> --body-file <file>`. Then do steps 7 and 8 again.
+- When the branch changes, change the description too. Examples are a new commit, a merge of `main`,
+  and a check that you did again.
+- GitHub keeps each previous version of a description, and all persons can open it. Make the
+  description correct before you post it. Do not use an edit to remove text.
+- Before you edit a pull request after its merge, or a pull request that a different person opened,
+  speak to the maintainer.
 
-- [ ] The title is `type(scope): what changed`, with a type its label allows, and each commit
-      subject has the same form
-- [ ] The open issues were checked. Each one the change closes has its own `Fixes #<number>` line,
-      and each it works on a `Part of #<number>` line. `closingIssuesReferences` lists exactly the
-      `Fixes` lines once it is posted
-- [ ] Every sentence is about this change, and a reviewer who sees only the diff needs it
-- [ ] No personal information, nothing about the maintainer's PC, nothing of how the work went, no
-      plans
-- [ ] What was verified has numbers. What wasn't is named, with a reason about the change
-- [ ] One type label, and Changelog lines only with a label that has a Changelog heading
-- [ ] The Changelog section ends the description, and no line names the tool or agent that wrote it.
-      `python -I .agents\skills\dev\release.py --check-pr <number>` passes once it is posted
-- [ ] `check_public_text.py` run on what each commit staged, on the description and on the branch's
-      commits, and its lines read
-- [ ] Posted from a file, and checked again on GitHub
+## Checks before you post
+
+- [ ] The title has the format `type(scope): what changed`, with a type that its label lets you use.
+      Each commit subject has the same format
+- [ ] You examined the open issues. Each issue that the change closes has a `Fixes #<number>` line.
+      Each issue that the change does a part of has a `Part of #<number>` line. After you post,
+      `closingIssuesReferences` shows the issues of the `Fixes` lines, and no other issues
+- [ ] Each sentence is about this change, and is necessary for a reviewer who sees only the diff
+- [ ] No personal information, no information about the PC of the maintainer, no history of the work,
+      and no plans
+- [ ] The checks that you did have numbers. Each check that you did not do has a cause in the change
+- [ ] One type label. Changelog lines only with a label that has a Changelog heading
+- [ ] The Changelog section is the last section, and no line gives the name of the tool or agent that
+      wrote the description. After you post,
+      `python -I .agents\skills\dev\release.py --check-pr <number>` gives no failure
+- [ ] You used `check_public_text.py` on the staged changes of each commit, on the description and on
+      the commits of the branch, and you read its lines
+- [ ] You used a file to post the pull request, and you examined the text again on GitHub

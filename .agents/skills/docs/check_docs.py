@@ -3,7 +3,7 @@
 r"""Checks SimOptix's Markdown docs against the rules in .agents\skills\docs\SKILL.md.
 
 Hard checks (the exit code is 1 if one fails):
-  - no semicolons outside code blocks and inline code
+  - no semicolons and no em dashes outside code blocks and inline code
   - every relative link and every repo path in backticks resolves
   - every term in the "Terms coined in this repo" table of .agents\skills\dev\reference\terms.md
     has a row in a terms table at or before its first use (dev skill files may link to terms.md in
@@ -31,7 +31,7 @@ TERMS_FILE = os.path.join(SKILL_DIR, "reference", "terms.md")
 EXEMPT_NAMES = {"LICENSE", "THIRD_PARTY_NOTICES.md"}
 
 # Files that talk about terms and rules themselves, or that are legal text.
-NO_TERM_CHECK = {".agents/skills/docs/SKILL.md"}
+NO_TERM_CHECK = {".agents/skills/docs/SKILL.md", ".agents/skills/writing/SKILL.md"}
 
 # Coined terms that a document uses only as a name OBS shows (Look-ahead, a choice of VR Mirror's
 # Smoothing). Its reader sees them on screen, so they need no table row there.
@@ -80,6 +80,10 @@ def ProseLines(lines):
 
 def CheckSemicolons(path, lines):
     return [(n, t) for n, t in ProseLines(lines) if ";" in t]
+
+
+def CheckEmDashes(path, lines):
+    return [(n, t) for n, t in ProseLines(lines) if "—" in t]
 
 
 def PathCandidates(lines):
@@ -332,6 +336,10 @@ def main():
         words.append((doc, len(" ".join(lines).split())))
         for n, t in CheckSemicolons(doc, lines):
             print(f"SEMICOLON  {doc}:{n}: {t.strip()[:100]}")
+            failed += 1
+
+        for n, t in CheckEmDashes(doc, lines):
+            print(f"EM DASH    {doc}:{n}: {t.strip()[:100]}")
             failed += 1
 
         for n, target in CheckPaths(doc, lines):

@@ -1,0 +1,248 @@
+agent
+AI agent
+API layer
+app
+argument
+ASD-STE100 Simplified Technical English
+attribution
+attribution line
+Auto-fix
+auto-record
+backslash
+backtick
+body
+bold lead
+branch
+build
+bullet
+C++
+C++ toolchain
+canvas
+car
+cell
+changelog
+changelog line
+chat
+class
+Claude Code
+closing keyword
+code
+code block
+code name
+coined term
+column
+command
+commit
+commit hash
+commit message
+computer
+concept
+conflict
+contraction
+contributor
+Conventional Commits
+delay
+description
+design
+desktop app
+detail README
+dev skill
+developer
+development
+dictionary
+diff
+Direct3D
+Direct3D 11
+doc
+docs skill
+double quote
+driving session
+e2e
+e2e fake
+e2e result
+Easy Anti-Cheat
+em dash
+English
+environment variable
+eye image
+failure
+field
+field of view
+file
+file name
+file path
+finding
+findings file
+folder
+follow-up
+footage
+format
+frame
+frame rate
+frame source
+function
+G-meter
+game
+git
+GitHub
+heading
+headset
+history
+horizon
+implementation
+inline code
+issue
+issues skill
+key
+keyword
+label
+language
+layout
+Le Mans Ultimate
+legal text
+letter
+level
+line
+link
+list
+LMU
+local path
+log
+Look-ahead
+lowercase
+maintainer
+meaning
+measurement
+memory
+merge
+mirror
+mutex
+native canvas
+note
+notice
+noun
+numbered list
+OBS
+OBS Studio
+OpenXR
+OpenXR Toolkit
+outside term
+owner
+paragraph
+parent README
+part README
+path
+PC
+performance counter
+permission
+personal data
+personal information
+Pimax
+Pimax Dream Air
+Pimax Play
+plan
+plugin
+plugin README
+programmer
+prohibition
+public-text skill
+pull request
+PVR
+quaternion
+quote
+race auto-record
+reader
+README
+recording
+refactor
+reference file
+refresh rate
+relative link
+release
+release script
+Render Quality
+render resolution
+repo
+review comment
+reviewer
+roadmap code
+root
+rotation
+rule
+runtime
+scenario
+scope
+scratch folder
+script
+secret
+section
+security
+semicolon
+sentence
+sentence case
+session
+setting
+setting key
+shader
+shared memory
+sign-off
+signature
+sim racer
+SimOptix
+skill
+Smoothing
+software
+source
+stabilization
+stage
+stage README
+staged change
+status
+STE
+STE dictionary
+subject
+swapchain
+table
+technical noun
+technical verb
+telemetry
+template
+term
+terms file
+terms table
+text
+thread
+title
+token
+toolchain
+track
+type label
+typing error
+uppercase
+user
+variation
+verb
+version
+video
+view
+VR
+VR Mirror
+warning
+Windows
+Windows PowerShell
+word
+writing skill
+zoom
+verb:build
+verb:close
+verb:commit
+verb:copy
+verb:edit
+verb:install
+verb:load
+verb:merge
+verb:open
+verb:post
+verb:push
+verb:run
+verb:update
