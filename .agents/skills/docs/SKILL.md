@@ -17,8 +17,9 @@ The rules of this skill are not for the legal text. The legal text is `LICENSE`,
 `THIRD_PARTY_NOTICES.md`, the files in `third_party\`, and the notice below the heading "Licence"
 in the root `README.md`.
 
-This skill gives the readers, the contents and the layout of each doc. The writing skill
-(`.agents\skills\writing\SKILL.md`) gives the language of the docs.
+This skill tells you who reads each doc, the contents of each doc and the layout of each doc. The
+writing skill (`.agents\skills\writing\SKILL.md`) tells you to write the docs in ASD-STE100
+Simplified Technical English (STE).
 
 ## The readers of each doc
 
@@ -93,8 +94,9 @@ shaders and quaternions.
 Some terms that SimOptix made are also names that OBS shows. An example is Look-ahead, a selection
 of the Smoothing setting of VR Mirror. When the text uses such a term as the name in OBS, the term
 does not go in a table. The root README and `CHANGELOG.md` tell the reader that the term is a
-setting, in the sentence that contains the term. A terms table is at a level that is too low for
-the readers of these two docs. The list `ON_SCREEN_NAMES` in `check_docs.py` contains these names.
+setting, in the sentence that contains the term. For the readers of these two docs, that sentence
+is sufficient, and a terms table is not necessary. The list `ON_SCREEN_NAMES` in `check_docs.py`
+contains these names.
 
 The terms table has the columns `| Term | Meaning |`. The table is after the first paragraph, and
 above the first sentence that uses one of its terms. It contains only the terms that its doc uses.
@@ -117,8 +119,8 @@ and `kDrawnPose`.
 The root README contains no code names. It gives the item that the code name identifies, for
 example "the Pimax source" or "the Stabilization Method setting".
 
-In the READMEs for contributors, put the code names in tables. Put a short text about the item
-adjacent to each code name.
+In the READMEs for contributors, put the code names in a table. Adjacent to each code name, give a
+short description of the item.
 
 Give the path of a file only when the reader must open that file.
 
@@ -154,10 +156,10 @@ The public-text skill (`.agents\skills\public-text\SKILL.md`) has the full list 
 ## Only the functions that the code has
 
 When a doc tells about the code, it gives the functions that the code has. It does not give the
-functions that the code does not have. Some statements come from decisions during the
-development.
+functions that the code does not have. Such a statement usually comes from a decision during the
+development, and it does not help the reader.
 
-These statements do not come from such decisions, and they stay in the docs:
+These statements are different, and they stay in the docs:
 
 - Rules and prohibitions for contributors. An example is the rule that contributors must not
   inject code into the game. A different example is the rule that a setting key must not get a new
@@ -300,7 +302,7 @@ the user sees: the sources, the settings, and the files that the user runs or op
 
 The other rules of this skill are also for the changelog lines, with three differences:
 
-- A line gives the new item or the different item, because that is its function.
+- A line tells the user about the new item or the changed item, because that is its function.
 - A line does not tell how the code made the change.
 - A line contains no pull request numbers and no commit names.
 
@@ -348,13 +350,10 @@ In the format of the release script, the title of each section is `## [x.y.z] - 
 newest section is first, and each section has its link. The only groups are `Added`, `Changed`,
 `Fixed`, `Deprecated`, `Removed` and `Security`.
 
-The script also shows these lines for you to examine:
+The script also shows the terms from a different source that have no row in a terms table. Examine
+if a row is necessary at this level.
 
-- The terms from a different source that have no row in a terms table. Examine if a row is
-  necessary at this level.
-
-A result without errors does not complete the check. Examine the other items. Before you commit a
-doc, make sure that:
+A result without errors does not complete the check. Before you commit a doc, also make sure that:
 
 - The first paragraph tells the reader of that level the function of the item.
 - No row and no sentence tells the reader about an item that the reader of that level knows.

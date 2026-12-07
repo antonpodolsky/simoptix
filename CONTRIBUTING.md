@@ -4,7 +4,7 @@ Thank you for helping. This page is the short version of how to build, test and 
 `.agents\skills\dev\SKILL.md` has the full rules for the code and the same way of working, written for
 AI coding agents and people alike. Beside it are longer procedures (`reference\`) and what was
 measured and tried so far (`findings\`). They are plain Markdown and worth reading before a larger
-change. `.agents\skills\writing\SKILL.md` gives the language of the docs. `.agents\skills\docs\SKILL.md`
+change. `.agents\skills\writing\SKILL.md` tells you to write the docs in ASD-STE100 Simplified Technical English (STE). `.agents\skills\docs\SKILL.md`
 has the rules for writing docs, and
 `.agents\skills\code-style\SKILL.md` and `.agents\skills\code-practices\SKILL.md` the rules for writing code.
 `.agents\skills\pull-requests\SKILL.md` and `.agents\skills\issues\SKILL.md` have the rules for writing

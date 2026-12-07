@@ -8,8 +8,7 @@ description: The title, the label and the description of SimOptix's pull request
 Use this skill when you write a commit message. Also use it when you open a pull request, or
 change its title or its description.
 
-All persons can read the commit messages and the pull requests, and the commit messages and the
-pull requests stay permanently.
+All persons can read the commit messages and the pull requests. They stay permanently.
 
 Also use these skills and files:
 
@@ -21,8 +20,8 @@ Also use these skills and files:
 
 ## The readers of a pull request
 
-A reviewer who sees only the diff of a pull request reads the pull request. Subsequently, each
-person who reads the history reads it.
+The readers of a pull request are a reviewer who sees only its diff, and each subsequent reader of
+the history.
 
 ## The contents of the description and the commit messages
 
@@ -75,7 +74,7 @@ These rules are also for the scope:
 - If the change is to folders with the same name in different parts, the scope is that name, for
   example `obs_plugin`.
 - The pull request of a release has the scope `release`.
-- No scope is for the full repo, because such a scope gives no information.
+- Do not use a scope for the full repo, because such a scope gives no information.
 - If a change is about different parts, use the primary part of the change. You can also divide
   the change into two pull requests.
 
@@ -104,7 +103,7 @@ from each pull request").
 | `feature` | Adds an item for users: a source, a setting, a game or a headset | `feat` | `Added` |
 | `change` | Changes an item that users see, set or install, or changes the performance of SimOptix | `feat`, `perf`, `docs` | `Changed` |
 | `bug` | Repairs a problem that users found | `fix` | `Fixed` |
-| `deprecation` | Identifies an item of the users for removal in a subsequent release. The item continues to operate | `feat` | `Deprecated` |
+| `deprecation` | Identifies an item that users have, for removal in a subsequent release. The item continues to operate until that release | `feat` | `Deprecated` |
 | `removal` | Removes an item that users had | `feat`, `refactor` | `Removed` |
 | `security` | Repairs a security problem | `fix` | `Security` |
 | `documentation` | Changes only the docs for contributors, the skills or the findings | `docs` | None |
