@@ -352,8 +352,6 @@ The script also shows these lines for you to examine:
 
 - The terms from a different source that have no row in a terms table. Examine if a row is
   necessary at this level.
-- The lines with `doesn't`, `never`, `no longer`, `not yet` or `for now`. Compare them with the
-  section "Only the functions that the code has".
 
 A result without errors does not complete the check. Examine the other items. Before you commit a
 doc, make sure that:
