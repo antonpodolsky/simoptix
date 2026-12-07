@@ -201,6 +201,7 @@ source
 frame
 frame source
 frame rate
+eye
 eye image
 image
 canvas
@@ -212,6 +213,7 @@ render size
 horizon
 G-meter
 video
+stream
 telemetry
 race auto-record
 recording
@@ -245,6 +247,7 @@ verb:close
 verb:commit
 verb:copy
 verb:delete
+verb:draw
 verb:edit
 verb:enable
 verb:inject

@@ -129,6 +129,19 @@ edits a file, give the key in a table.
 
 Give each line of the log with the same text that the code writes.
 
+## The words for frames, images and video
+
+The docs use these words. They do not use the word "picture".
+
+| Word | Meaning |
+|---|---|
+| frame | Each output that the game draws for the headset, and its record |
+| eye image, or image | The image of one eye in a frame, or a different image |
+| view | The image that VR Mirror shows |
+| video, recording, stream | The output of OBS |
+
+The code uses the same words (dev skill, "Words").
+
 ## The facts in a doc
 
 Before you write a fact, compare it with the code or with a measurement. If you did not examine a
