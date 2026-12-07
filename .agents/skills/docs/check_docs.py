@@ -31,7 +31,7 @@ TERMS_FILE = os.path.join(SKILL_DIR, "reference", "terms.md")
 EXEMPT_NAMES = {"LICENSE", "THIRD_PARTY_NOTICES.md"}
 
 # Files that talk about terms and rules themselves, or that are legal text.
-NO_TERM_CHECK = {".agents/skills/docs/SKILL.md", ".agents/skills/writing/SKILL.md"}
+NO_TERM_CHECK = {".agents/skills/docs/SKILL.md"}
 
 # Coined terms that a document uses only as a name OBS shows (Look-ahead, a choice of VR Mirror's
 # Smoothing). Its reader sees them on screen, so they need no table row there.

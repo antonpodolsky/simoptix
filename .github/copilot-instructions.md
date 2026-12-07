@@ -4,7 +4,7 @@ The instructions for coding agents are the skills in `.agents\skills\`, as `AGEN
 - Before any work, read `.agents\skills\dev\SKILL.md` in full and follow it.
 - Read `.agents\skills\thorough-work\SKILL.md` when a task starts, after each correction from the user,
   and before you show the user any result.
-- Before writing any text, read `.agents\skills\writing\SKILL.md`.
+- Before you write or change a doc, read `.agents\skills\writing\SKILL.md`.
 - Before writing anything that is committed, pushed or posted, read
   `.agents\skills\public-text\SKILL.md`.
 - Before writing or changing docs, read `.agents\skills\docs\SKILL.md`.

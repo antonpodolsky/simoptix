@@ -44,8 +44,8 @@ it is here, with the details in files beside this one. Paths below are relative 
 Read `.agents\skills\thorough-work\SKILL.md` when a task starts, after each correction from the user,
 and before you show the user any result. It says how to work so that a task is complete the first time.
 
-Read `.agents\skills\writing\SKILL.md` before you write any text. It says how to write every text in
-the repo and on GitHub.
+Read `.agents\skills\writing\SKILL.md` before you write or change a doc. It gives the language of the
+docs.
 
 The rules for writing docs are in `.agents\skills\docs\SKILL.md`. Read that skill whenever you write or
 change a README, `CONTRIBUTING.md` or a file of the skills.
@@ -63,8 +63,8 @@ is public, and so are commit messages, branch names and all of GitHub. Read it b
 anything that is committed, pushed or posted.
 
 The skills in `.agents\skills\` are the instructions for every coding agent. `AGENTS.md`,
-`CLAUDE.md`, `.github\copilot-instructions.md` and the skills in `.claude\skills\` only point at them,
-for the agents that read those files. Change the rules here, never in those files.
+`CLAUDE.md` and `.github\copilot-instructions.md` only point at them, for the agents that read those
+files. Change the rules here, never in those files.
 `.claude\settings.json` points Claude Code at the hooks in `hooks\` beside this file, which block
 commands that break a rule here (`reference\hooks.md`).
 
@@ -921,11 +921,11 @@ Record what each start of the game showed in `findings\openxr.md`.
     closes that issue at the merge.
   - `Part of #<number>` for each issue it works on and leaves open.
 
-  The pull-requests skill ("The issues it closes") has the form GitHub needs, and the check after
+  The pull-requests skill ("The issues that a pull request closes") has the form GitHub needs, and the check after
   posting.
 - **After the merge, the agent that opened the pull request cleans up.** Claude Code's desktop app
   sends the agent no message when a pull request is merged. Auto-fix sends one only for a failed
-  check, a merge conflict or a review comment (pull-requests skill, "Opening a pull request", step 6),
+  check, a merge conflict or a review comment (pull-requests skill, "The procedure to open a pull request", step 11),
   and the app turns Auto-fix off at the merge. So the cleanup starts in one of two ways:
   - The user says the pull request is merged.
   - The user tells the agent to merge it. The agent merges it with `gh pr merge <number> --squash`
