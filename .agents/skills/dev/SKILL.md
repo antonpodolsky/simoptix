@@ -44,8 +44,7 @@ it is here, with the details in files beside this one. Paths below are relative 
 Read `.agents\skills\thorough-work\SKILL.md` when a task starts, after each correction from the user,
 and before you show the user any result. It says how to work so that a task is complete the first time.
 
-Read `.agents\skills\writing\SKILL.md` before you write or change a doc. It tells you to write the
-docs in ASD-STE100 Simplified Technical English (STE).
+Read `.agents\skills\writing\SKILL.md` before you write or change a doc.
 
 The rules for writing docs are in `.agents\skills\docs\SKILL.md`. Read that skill whenever you write or
 change a README, `CONTRIBUTING.md` or a file of the skills.

@@ -17,9 +17,7 @@ The rules of this skill are not for the legal text. The legal text is `LICENSE`,
 `THIRD_PARTY_NOTICES.md`, the files in `third_party\`, and the notice below the heading "Licence"
 in the root `README.md`.
 
-This skill tells you who reads each doc, the contents of each doc and the layout of each doc. The
-writing skill (`.agents\skills\writing\SKILL.md`) tells you to write the docs in ASD-STE100
-Simplified Technical English (STE).
+Also read the writing skill (`.agents\skills\writing\SKILL.md`).
 
 ## The readers of each doc
 
