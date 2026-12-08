@@ -5,7 +5,7 @@ terms table. `.agents\skills\docs\check_docs.py` reads the first column of the f
 - **Terms coined in this repo.** A README that uses one has a row for it in its own terms table,
   before the first use. The script fails otherwise.
 - **Outside terms.** Terms from Pimax, OpenXR or Windows that a reader may not know. A README defines
-  one when its reader may not know it (the docs skill, "Who reads what"). The script lists the uses
+  one when its reader may not know it (the docs skill, "The readers of each doc"). The script lists the uses
   without a row, for review.
 
 The last table holds everyday words that this repo uses in one narrow sense. They need no row in a

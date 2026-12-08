@@ -3,7 +3,7 @@
 r"""Checks SimOptix's Markdown docs against the rules in .agents\skills\docs\SKILL.md.
 
 Hard checks (the exit code is 1 if one fails):
-  - no semicolons outside code blocks and inline code
+  - no semicolons outside code blocks and inline code, and no em dashes anywhere
   - every relative link and every repo path in backticks resolves
   - every term in the "Terms coined in this repo" table of .agents\skills\dev\reference\terms.md
     has a row in a terms table at or before its first use (dev skill files may link to terms.md in
@@ -80,6 +80,10 @@ def ProseLines(lines):
 
 def CheckSemicolons(path, lines):
     return [(n, t) for n, t in ProseLines(lines) if ";" in t]
+
+
+def CheckEmDashes(path, lines):
+    return [(n, t) for n, t in enumerate(lines, 1) if "\u2014" in t]
 
 
 def PathCandidates(lines):
@@ -332,6 +336,10 @@ def main():
         words.append((doc, len(" ".join(lines).split())))
         for n, t in CheckSemicolons(doc, lines):
             print(f"SEMICOLON  {doc}:{n}: {t.strip()[:100]}")
+            failed += 1
+
+        for n, t in CheckEmDashes(doc, lines):
+            print(f"EM DASH    {doc}:{n}: {t.strip()[:100]}")
             failed += 1
 
         for n, target in CheckPaths(doc, lines):

@@ -1,0 +1,260 @@
+# Technical nouns and technical verbs of SimOptix's docs.
+# One term on each line. "verb:" before a technical verb.
+
+# The language of the docs
+ASD-STE100 Simplified Technical English
+STE
+language
+term
+terms file
+terms table
+meaning
+field
+rule
+
+# Docs and their parts
+doc
+README
+skill
+writing skill
+docs skill
+dev skill
+public-text skill
+issues skill
+section
+heading
+title
+paragraph
+sentence
+phrase
+text
+legal text
+line
+word
+letter
+uppercase
+lowercase
+sentence case
+table
+row
+column
+cell
+list
+bullet
+bullet list
+numbered list
+prose
+layout
+format
+colon
+semicolon
+em dash
+backtick
+backslash
+double quotes
+inline code
+code block
+bold phrase
+notice
+statement
+example
+requirement
+prohibition
+warning
+topic
+status
+version
+day
+time of day
+template
+changelog
+changelog line
+release
+history
+plan
+roadmap code
+follow-up
+note
+findings
+findings file
+finding
+reference file
+measurement
+scenario
+
+# Persons
+reader
+writer
+user
+contributor
+maintainer
+reviewer
+developer
+AI agent
+VR sim racer
+owner
+
+# Code, git and GitHub
+repo
+root
+folder
+parent folder
+subfolder
+file
+path
+local path
+relative link
+link
+code
+code name
+class
+setting
+setting key
+key
+log
+script
+check script
+release script
+command
+argument
+character
+branch
+commit
+commit message
+staged change
+commit hash
+hash
+subject
+body
+sign-off
+attribution
+diff
+merge
+conflict
+pull request
+issue
+label
+type label
+closing keyword
+keyword
+scope
+description
+review comment
+comment
+Conventional Commits
+Auto-fix
+build
+test
+refactor
+e2e
+fake
+stage
+implementation
+variation
+design
+development
+secret
+token
+environment variable
+personal information
+permission
+memory
+session
+chat
+scratch folder
+desktop app
+app
+PC
+computer
+software
+signature
+C++
+Direct3D
+Windows
+PowerShell
+toolchain
+thread
+shared memory
+swapchain
+shader
+quaternion
+git
+GitHub
+Claude Code
+SimOptix
+
+# VR, OBS and the games
+VR
+headset
+game
+sim racing
+footage
+raw footage
+stabilization
+API layer
+OpenXR
+OpenXR Toolkit
+OBS
+OBS Studio
+plugin
+source
+frame
+frame source
+frame rate
+eye
+eye image
+image
+canvas
+native canvas
+zoom
+field of view
+refresh rate
+render size
+horizon
+G-meter
+video
+stream
+telemetry
+race auto-record
+recording
+driving session
+track
+car
+run
+runtime
+mirror
+client mirror
+PVR
+performance counter
+Pimax
+Pimax Play
+Render Quality
+Le Mans Ultimate
+LMU
+Easy Anti-Cheat
+Look-ahead
+Smoothing
+VR Mirror
+rotation
+option
+security
+update
+fix
+
+# Technical verbs
+verb:build
+verb:close
+verb:commit
+verb:copy
+verb:delete
+verb:draw
+verb:edit
+verb:enable
+verb:inject
+verb:load
+verb:merge
+verb:open
+verb:post
+verb:push
+verb:run
+verb:stabilize

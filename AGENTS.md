@@ -10,8 +10,7 @@ Markdown:
 - Read `.agents\skills\thorough-work\SKILL.md` when a task starts, after each correction from the user,
   and before you show the user any result. It says how to work so that a task is complete the first
   time.
-- Before writing any text, read `.agents\skills\writing\SKILL.md`. It says how to write every text in
-  the repo and on GitHub.
+- Before you write or change a doc, read `.agents\skills\writing\SKILL.md`.
 - Before writing anything that is committed, pushed or posted, read
   `.agents\skills\public-text\SKILL.md`. It says what stays out of everything public: every file in
   the repo, commit messages, branch names, and all of GitHub.
