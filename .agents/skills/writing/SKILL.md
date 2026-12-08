@@ -11,4 +11,4 @@ Write the docs in ASD-STE100 Simplified Technical English (STE), with the terms 
 Do not use em dashes.
 
 Make each sentence correct and clear by the rules of STE. A script result without errors does not
-show this.
+show this. Do not change a sentence only to remove an error from a script result.
