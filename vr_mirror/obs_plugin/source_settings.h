@@ -1,8 +1,8 @@
 // Copyright (C) 2026 Anton Podolsky
 // SPDX-License-Identifier: GPL-2.0-or-later
 // The settings of a VR Mirror source as OBS saves them in the scene: their keys, their defaults, the
-// keys of scenes saved by older builds, and the core's MirrorSettings they give. Knows nothing about the
-// properties dialog, the view or threads.
+// keys of scenes saved by older builds, the core's MirrorSettings they give, and the OpenXR source's own
+// Eye. Knows nothing about the properties dialog, the view or threads.
 #pragma once
 
 #include <obs-data.h>
@@ -34,6 +34,11 @@ namespace source_settings {
     constexpr const char* kMethodKey = "stabilization_method";
     constexpr const char* kStrengthKey = "stabilization_strength";
 
+    // The OpenXR source's own setting, Eye: the headset eye whose images it shows (OpenXrSource::SetEye).
+    // Left by default.
+    constexpr const char* kEyeKey = "eye";
+    constexpr int kLeftEye = 0, kRightEye = 1;
+
     // A scene saved before the method was renamed keeps it: "smoothing" moves to kMethodKey. One saved with
     // the dropped Smoothest (3) shows Look-ahead in the list, not an empty choice.
     void UpgradeSavedSettings(obs_data_t* s);
@@ -43,6 +48,11 @@ namespace source_settings {
     MirrorSettings MirrorSettingsOf(obs_data_t* s, bool* debug);
 
     void SetDefaults(obs_data_t* s);
+    // The OpenXR source's: SetDefaults and its Eye.
+    void SetOpenXrDefaults(obs_data_t* s);
+
+    // The Eye setting: kLeftEye or kRightEye.
+    int EyeOf(obs_data_t* s);
 
     // Whether the method in the dialog (`settings`) stabilizes; true without settings (the default does).
     bool MethodOn(obs_data_t* settings);

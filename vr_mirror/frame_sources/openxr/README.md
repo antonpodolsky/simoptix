@@ -1,8 +1,8 @@
 # OpenXR frame source
 
-This frame source gives VR Mirror the game's full-size left eye, with the exact head pose each frame
-was drawn with. It has two halves: an OpenXR API layer in LMU, and the reader in VR Mirror that opens
-what the layer shares.
+This frame source gives VR Mirror the game's full-size left eye or right eye, with the exact head pose
+each frame was drawn with. It has two halves: an OpenXR API layer in LMU, and the reader in VR Mirror
+that opens what the layer shares.
 
 **The unsigned layer is blocked by Easy Anti-Cheat,** which LMU runs. With the unsigned layer
 installed, LMU started the usual way showed an "Untrusted system file" warning, and online play was
@@ -60,19 +60,20 @@ certificate, with SHA-256 and a timestamp, and installed with `install.ps1`.
   `vr_mirror\obs_plugin\README.md`). After the frame has gone on to the headset, the layer provides:
   - A record of the frame in a small piece of shared memory. It holds the moment the game drew the
     frame for, and the pose and field of view of each eye. It also holds how the game handed over the
-    left eye's image: which swapchain image, how many images the game held, how many it released while
+    image of each eye: which swapchain image, how many images the game held, how many it released while
     the frame was in xrEndFrame, and which threads released the image and ended the frame.
-  - While VR Mirror is reading, one copy of the left eye image into one of three textures that VR
-    Mirror can open. The copy runs on the game's graphics card after the frame's own work and takes
-    about 0.2 ms of it (the layer measures it). The frame has already gone to the headset, so the
-    headset gets it no later.
+  - For each eye that VR Mirror reads, a copy of the eye's image. The copy goes into one of the three
+    textures of that eye, which VR Mirror can open. It runs on the game's graphics card after the
+    frame's own work and takes about 0.2 ms of it (the layer measures it). The frame has already gone
+    to the headset, so the headset gets it no later.
 
   The layer knows a copy is finished by a marker it checks at the next frame without waiting, and
   then tells VR Mirror. If VR Mirror is still reading the texture that is next in turn, the layer
   skips that frame's copy, so the game is not held up.
-- **It copies only while VR Mirror reads.** The three textures are the size of the game's left eye
-  image, at 4 bytes per pixel. The layer makes them when VR Mirror starts reading and lets them go 10 s
-  after it stopped. With nobody reading, the layer only writes each frame's record.
+- **It copies only the eyes that VR Mirror reads.** Each eye has three textures of its own, the size
+  of the eye's image, at 4 bytes per pixel. The layer makes them when VR Mirror starts to read that
+  eye and lets them go 10 s after it stopped. With two sources that show different eyes, the layer
+  copies two images per frame. With nobody reading, the layer only writes each frame's record.
 - **It times the game's frames, only while the performance overlay reads them.** The SimOptix:
   Performance Overlay source in OBS (`overlays\README.md`) signs in a second piece of shared memory
   (`shared\performance\performance_share.h`). While it signs, the layer writes each frame's times
@@ -111,9 +112,10 @@ certificate, with SHA-256 and a timestamp, and installed with `install.ps1`.
   - the swapchains the game makes: the image buffers it draws into, with their size and format
   - the layout of the frames it hands the headset: which buffer, which part of it, and the field of
     view. This is logged once, and again only if it changes.
-  - when VR Mirror starts and stops reading, and when the textures are made and let go
-  - every 10 seconds: the game's frame rate, how many frames were copied and why others weren't, and
-    the copy's time on the graphics card (median, 99th percentile, longest)
+  - when VR Mirror starts and stops reading each eye, and when the textures of each eye are made and
+    let go
+  - every 10 seconds: the game's frame rate, how many frames of each eye were copied and why others
+    were not, and the copy's time on the graphics card (median, 99th percentile, longest)
   - when the performance overlay starts and stops reading the frame times, and every 10 seconds while
     it reads, how many frames were timed and their average CPU and GPU times
 - **Its footprint in the game is small.** Each call goes on to the runtime first, unchanged. The layer
@@ -121,9 +123,9 @@ certificate, with SHA-256 and a timestamp, and installed with `install.ps1`.
   - At the end of a frame it first notes which image the frame shows. OpenXR shows the image the game
     released last when it ends the frame, and a thread of the game may release the next one while the
     call is in the runtime.
-  - Per frame, it does a few comparisons, writes the record, and copies while VR Mirror reads. While
-    the performance overlay reads, it also reads the clock at three calls and puts in two GPU
-    timestamps.
+  - Per frame, it does a few comparisons, writes the record, and copies each eye that VR Mirror
+    reads. While the performance overlay reads, it also reads the clock at three calls and puts in
+    two GPU timestamps.
   - It uses no locks, no waits on the graphics card, no flushes and no allocations per frame.
   - It makes the textures on a thread of its own. It makes them on the game's thread only if the
     game's graphics device can't be used from another one.
@@ -137,6 +139,9 @@ certificate, with SHA-256 and a timestamp, and installed with `install.ps1`.
 
 ## The reader
 
+- **It reads one eye.** The host sets the eye: the source's Eye setting in OBS, or the left eye in the
+  mirror app. The reader signs for that eye only, so the layer copies only that eye's image for it.
+  When the Eye setting changes, the OBS plugin stops the source and starts it again with the new eye.
 - **It waits for the layer.** With no game running, the reader looks for the layer's memory once a
   second. With the game running, it sleeps until the layer says a copy is finished, and it signs twice a
   second so the layer keeps copying.
@@ -159,18 +164,18 @@ certificate, with SHA-256 and a timestamp, and installed with `install.ps1`.
     and lets go as soon as the read is done.
 - **It reads only the memory layout of its own build.** A layer from another build is logged as "the
   layer's memory has another layout: install the layer from this build", and gives no frames.
-- **Log lines** start with "OpenXR:". They report the layer found, the clock read, frames coming, and
-  going idle after 2 s without a frame, and the game's session ending. Every 10 s they report the
-  frames read and the images that were gone before they were copied, and every 12 s the timing noise
-  that stage 1 removed.
+- **Log lines** start with "OpenXR:". They report the layer found, the eye read and the clock read.
+  They also report frames coming, going idle after 2 s without a frame, and the game's session
+  ending. Every 10 s they report the frames read and the images that were gone before they were
+  copied, and every 12 s the timing noise that stage 1 removed.
   - Once a session, they say whether the game's device context is protected for use from several
     threads. The layer copies on that context from the thread that ends the frame.
   - The first time it happens in a session, they say that the game releases its images on another
     thread than it ends its frames on, and that it released an image while a frame was in xrEndFrame.
 - **Its trace** (the source's Debug setting in OBS) is `trace_<time>_openxr.csv`, beside the frame
   trace. It has a row for every frame the layer published: when the game ended it, the moment it was
-  drawn for, and how the game handed its image over (as in the record above). A second row says when
-  its copy was seen finished, and which game frame of the frame trace it became.
+  drawn for, and how the game handed over the image of the eye read (as in the record above). A
+  second row says when its copy was seen finished, and which game frame of the frame trace it became.
 
 ## Files
 
@@ -179,7 +184,7 @@ certificate, with SHA-256 and a timestamp, and installed with `install.ps1`.
 | `openxr_layer_entry.cpp` | What the OpenXR loader calls: joins the chain of layers, decides whether this is LMU, and asks for the time conversion |
 | `openxr_layer_calls.*` | The calls the layer looks at in LMU, what it logs from each, and what it hands on to the frame source |
 | `openxr_layer_frames.*` | The game's swapchain images and the frame each end of frame shows, handed to the publisher |
-| `openxr_publisher.*` | The frame records, the copies of the left eye image and the layer's own thread. It is plain D3D11 with no OpenXR calls. The e2e tests' fake game publishes with it too |
+| `openxr_publisher.*` | The frame records, the copies of each eye's image and the layer's own thread. It is plain D3D11 with no OpenXR calls. The e2e tests' fake game publishes with it too |
 | `openxr_layer_timing.*` | The frame calls handed to the frame timing, for a D3D11 session |
 | `openxr_frame_timing.*` | `OpenXrFrameTiming`: the game's CPU and GPU time per frame, written into `shared\performance\performance_share.h` while the performance overlay reads. It is plain D3D11 with no OpenXR calls. The e2e tests' fake game times its frames with it too |
 | `openxr_share.h` | The memory the layer shares with VR Mirror: its layout, and the rules for reading it |
@@ -194,9 +199,9 @@ certificate, with SHA-256 and a timestamp, and installed with `install.ps1`.
 | `install.ps1`, `uninstall.ps1` | Install or remove the layer for every user (as administrator). `install.ps1` shows the installed DLL's signature |
 | `openxr_source.*` | `OpenXrSource`: the reader, a frame source for the hosts (`vr_mirror\core\adapters\d3d\frame_source.h`) |
 | `openxr_images.*` | `OpenXrImages`: the layer's textures opened on a host's device, and the copy of an eye image into the host's store at the size it needs |
-| `openxr_headset_test.*` | The headset test: with no game in VR, the source is an OpenXR app for about a second, showing "Collecting headset info" on black, and reads the eye image size, the field of view, the eye's turn and the refresh rate a game would get. The runtime is loaded directly, without the OpenXR loader or any layer. Only the OBS plugin runs it, each time a source's properties window opens with no game in VR |
+| `openxr_headset_test.*` | The headset test: with no game in VR, the source is an OpenXR app for about a second, showing "Collecting headset info" on black. It reads the image size, the field of view and the turn of the source's eye, and the refresh rate a game would get. The runtime is loaded directly, without the OpenXR loader or any layer. Only the OBS plugin runs it, each time a source's properties window opens with no game in VR |
 | `openxr.rsp` | The reader's `.cpp` files, as a `cl` response file that the hosts' build scripts list |
-| `check\` | The check program. It runs the built layer the way the game will, before the layer goes anywhere near the game: with LMU's name, a D3D11 session, one image buffer per eye in the game's format, and five seconds of frames, through a real OpenXR loader. It reads what the layer publishes as VR Mirror would, and the frame times as the performance overlay would |
+| `check\` | The check program. It runs the built layer the way the game will, before the layer goes anywhere near the game: with LMU's name, a D3D11 session, one image buffer per eye in the game's format, and five seconds of frames, through a real OpenXR loader. It reads what the layer publishes, as two VR Mirror sources for the two eyes would. It reads the frame times as the performance overlay would |
 
 Installed, the DLL and its manifest are in `C:\Program Files\simoptix\openxr_frame_source\`. They are
 registered in `HKLM\SOFTWARE\Khronos\OpenXR\1\ApiLayers\Implicit` (value 0 = on, 1 = off).

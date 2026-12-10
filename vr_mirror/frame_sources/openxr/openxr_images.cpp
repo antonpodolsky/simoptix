@@ -180,7 +180,7 @@ bool OpenXrImages::MakeShaders(ID3D11Device* device) {
 void OpenXrImages::CloseTextures() {
     for (int k = 0; k < openxr_share::kTextures; k++) {
         if (reading_[k] && header_) {
-            openxr_share::ReleaseTexture(*header_, k);
+            openxr_share::ReleaseTexture(header_->copies[eye_], k);
         }
         reading_[k] = false;
         textures_[k].Reset();
@@ -202,10 +202,15 @@ void OpenXrImages::Release() {
     mapping_.Reset();
 }
 
-void OpenXrImages::Open(ID3D11Device* device) {
+void OpenXrImages::Open(ID3D11Device* device, int eye) {
     if (device != device_) {
         Release();
         device_ = device;
+    }
+
+    if (eye != eye_) {
+        CloseTextures();  // the other eye's
+        eye_ = eye;
     }
 
     if (header_ && header_->state.load() == openxr_share::kEnded) {
@@ -232,7 +237,8 @@ void OpenXrImages::Open(ID3D11Device* device) {
         }
     }
 
-    const uint32_t generation = header_->textureGeneration.load();
+    const openxr_share::EyeCopies& copies = header_->copies[eye_];
+    const uint32_t generation = copies.generation.load();
     if (generation == generation_) {
         return;
     }
@@ -240,9 +246,9 @@ void OpenXrImages::Open(ID3D11Device* device) {
     if (generation == 0 || !MakeShaders(device)) {
         return;
     }
-    const DXGI_FORMAT format = DXGI_FORMAT(header_->textureFormat), game = DXGI_FORMAT(header_->gameFormat);
+    const DXGI_FORMAT format = DXGI_FORMAT(copies.format), game = DXGI_FORMAT(copies.gameFormat);
     for (int k = 0; k < openxr_share::kTextures; k++) {
-        HANDLE h = reinterpret_cast<HANDLE>(header_->textureHandle[k]);
+        HANDLE h = reinterpret_cast<HANDLE>(copies.handle[k]);
         if (FAILED(device->OpenSharedResource(h, IID_PPV_ARGS(&textures_[k])))) {
             CoreLogError("OpenXR images: the layer's texture %d not opened (another graphics adapter?)", k);
             CloseTextures();
@@ -261,10 +267,11 @@ void OpenXrImages::Open(ID3D11Device* device) {
     }
 
     generation_ = generation;
-    width_ = header_->textureWidth, height_ = header_->textureHeight;
+    width_ = copies.width, height_ = copies.height;
     sameFamily_ = R8G8B8A8(format);
     CoreLog(
-        "OpenXR images: the layer's textures opened, %ux%u, format %u (the game's %u)",
+        "OpenXR images: the layer's textures of the %s eye opened, %ux%u, format %u (the game's %u)",
+        openxr_share::EyeName(eye_),
         width_,
         height_,
         unsigned(format),
@@ -284,8 +291,8 @@ bool OpenXrImages::Copy(
 ) {
     // The layer makes its textures when a reader first signs, a moment before its first frames: open them
     // now rather than at the host's next call to Open (every 2 s), or those frames would be gone.
-    if (!header_ || header_->textureGeneration.load() != generation_) {
-        Open(device);
+    if (!header_ || header_->copies[eye_].generation.load() != generation_) {
+        Open(device, eye_);
     }
     if (!header_ || texture < 0 || texture >= openxr_share::kTextures || !views_[texture] || reading_[texture]
         || width <= 0 || height <= 0 || uint32_t(width) > width_ || uint32_t(height) > height_) {
@@ -298,7 +305,9 @@ bool OpenXrImages::Copy(
 
     const bool asIs = sw == UINT(width) && sh == UINT(height) && sameFamily_;
 
-    if (!openxr_share::ClaimTexture(*header_, texture, layerFrame)) {
+    openxr_share::EyeCopies& copies = header_->copies[eye_];
+
+    if (!openxr_share::ClaimTexture(copies, texture, layerFrame)) {
         gone_++;
         return false;
     }
@@ -308,7 +317,7 @@ bool OpenXrImages::Copy(
     shape.shared = shared, shape.drawn = !asIs;
     into->Fit(device, shape);
     if (!into->Texture() || (!asIs && !into->Target())) {
-        openxr_share::ReleaseTexture(*header_, texture);
+        openxr_share::ReleaseTexture(copies, texture);
         return false;
     }
 
@@ -359,7 +368,7 @@ void OpenXrImages::Poll(ID3D11DeviceContext* context) {
 
         reading_[k] = false;
         if (header_) {
-            openxr_share::ReleaseTexture(*header_, k);
+            openxr_share::ReleaseTexture(header_->copies[eye_], k);
         }
     }
 }

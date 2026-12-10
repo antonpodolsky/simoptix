@@ -29,7 +29,7 @@ namespace {
         return text;
     }
 
-    // The source's left eye image and the headset's refresh rate if known, and whether the image is the
+    // The source's eye image and the headset's refresh rate if known, and whether the image is the
     // game's own size: "2508 x 2084 at 90 Hz (half resolution)".
     std::wstring Source(const MemoryFacts& f, const FrameSource& game) {
         const std::wstring size = Size(f.imageWidth, f.imageHeight);

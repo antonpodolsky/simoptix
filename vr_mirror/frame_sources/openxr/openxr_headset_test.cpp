@@ -204,7 +204,7 @@ namespace {
         }
 
         bool Open();
-        bool Run(HeadsetReport* out);
+        bool Run(int eye, HeadsetReport* out);
 
     private:
         bool CreateInstance(PFN_xrGetInstanceProcAddr gipa);
@@ -221,7 +221,10 @@ namespace {
         Calls xr_;
         XrInstance instance_ = XR_NULL_HANDLE;
         XrSystemId system_ = XR_NULL_SYSTEM_ID;
-        XrViewConfigurationView eyeImage_ = {XR_TYPE_VIEW_CONFIGURATION_VIEW};
+        XrViewConfigurationView eyeImages_[2] = {
+            {XR_TYPE_VIEW_CONFIGURATION_VIEW},
+            {XR_TYPE_VIEW_CONFIGURATION_VIEW},
+        };
         ComPtr<ID3D11Device> device_;
         ComPtr<ID3D11DeviceContext> context_;
         XrSession session_ = XR_NULL_HANDLE;
@@ -365,7 +368,7 @@ namespace {
             return false;
         }
 
-        eyeImage_ = eyes[0];
+        eyeImages_[0] = eyes[0], eyeImages_[1] = eyes[1];
         constexpr int32_t kBlack = 16;  // scaled up to fill each eye
         TextStyle style;
         style.weight = 600;
@@ -540,7 +543,7 @@ namespace {
 
     // Shows the frames and reads the headset from them: the text for kShowMs once the views are read, all
     // within kTimeoutMs. A refused frame or the time running out ends it.
-    bool Test::Run(HeadsetReport* out) {
+    bool Test::Run(int eye, HeadsetReport* out) {
         const ULONGLONG deadline = GetTickCount64() + kTimeoutMs;
         XrSessionBeginInfo begin = {XR_TYPE_SESSION_BEGIN_INFO};
         begin.primaryViewConfigurationType = XR_VIEW_CONFIGURATION_TYPE_PRIMARY_STEREO;
@@ -578,18 +581,18 @@ namespace {
         }
 
         // As the frame source reads the game's eye (openxr_source.cpp): OpenXR's head is halfway between
-        // the eyes, and the left eye's turn from it is its cant.
+        // the eyes, and the eye's turn from it is its cant.
         const auto quat = [](const XrQuaternionf& q) { return Normalize(Quat{q.x, q.y, q.z, q.w}); };
         const Quat left = quat(seen[0].pose.orientation), right = quat(seen[1].pose.orientation);
         const Quat head = Normalize(Slerp(left, right, 0.5f));
-        const XrFovf& fov = seen[0].fov;
+        const XrFovf& fov = seen[eye].fov;
 
-        out->imageWidth = eyeImage_.recommendedImageRectWidth;
-        out->imageHeight = eyeImage_.recommendedImageRectHeight;
+        out->imageWidth = eyeImages_[eye].recommendedImageRectWidth;
+        out->imageHeight = eyeImages_[eye].recommendedImageRectHeight;
         out->hasEye = true;
         out->eye.leftTan = std::tan(-fov.angleLeft), out->eye.rightTan = std::tan(fov.angleRight);
         out->eye.upTan = std::tan(fov.angleUp), out->eye.downTan = std::tan(-fov.angleDown);
-        out->eye.hmdToEye = Normalize(Mul(Conj(head), left));
+        out->eye.hmdToEye = Normalize(Mul(Conj(head), eye == 0 ? left : right));
         out->eye.encodedTwice = false;
         out->period = period;
         return true;
@@ -597,7 +600,7 @@ namespace {
 
 }
 
-bool RunHeadsetTest(HeadsetReport* out) {
+bool RunHeadsetTest(int eye, HeadsetReport* out) {
     Test test;
-    return test.Open() && test.Run(out);
+    return test.Open() && test.Run(eye, out);
 }

@@ -9,6 +9,8 @@
 #include <cstring>
 
 using Microsoft::WRL::ComPtr;
+using openxr_share::EyeName;
+using openxr_share::kEyes;
 
 namespace {
 
@@ -36,12 +38,18 @@ namespace {
         return a.angleLeft == b.left && a.angleRight == b.right && a.angleUp == b.up && a.angleDown == b.down;
     }
 
+    // The 12 bits CheckColour encodes for frame `index` of eye `eye`.
+    int ColourCode(int index, int eye) {
+        return (index & 0x7FF) | (eye << 11);
+    }
+
 }
 
-void CheckColour(int index, float rgba[4]) {
-    rgba[0] = float(index & 15) / 15;
-    rgba[1] = float((index >> 4) & 15) / 15;
-    rgba[2] = float((index >> 8) & 15) / 15;
+void CheckColour(int index, int eye, float rgba[4]) {
+    const int code = ColourCode(index, eye);
+    rgba[0] = float(code & 15) / 15;
+    rgba[1] = float((code >> 4) & 15) / 15;
+    rgba[2] = float((code >> 8) & 15) / 15;
     rgba[3] = 1;
 }
 
@@ -112,14 +120,22 @@ void OpenXrCheckCopies::Poll() {
     if (!header_ || !device_) {
         return;
     }
+
     // Reads as VR Mirror with Debug on, so that the layer writes the log that the check names at the end.
     header_->readerDebug.store(1);
-    header_->readerSigned.store(Counter());
+    const int64_t now = Counter();
+
+    for (openxr_share::EyeCopies& c : header_->copies) {
+        c.readerSigned.store(now);
+    }
 
     CheckClock();
-    OpenTextures();
     ReadRecords();
-    ReadWaiting();
+
+    for (int e = 0; e < kEyes; e++) {
+        OpenTextures(e);
+        ReadWaiting(e);
+    }
 }
 
 void OpenXrCheckCopies::CheckClock() {
@@ -136,40 +152,45 @@ void OpenXrCheckCopies::CheckClock() {
     }
 }
 
-void OpenXrCheckCopies::OpenTextures() {
-    openxr_share::Header& h = *header_;
-    const uint32_t generation = h.textureGeneration.load();
-    if (generation != generation_) {
-        generation_ = generation;
-        for (auto& t : textures_) {
-            t.Reset();
-        }
-        staging_.Reset();
-        if (generation) {
-            for (int k = 0; k < openxr_share::kTextures; k++) {
-                device_->OpenSharedResource(
-                    reinterpret_cast<HANDLE>(h.textureHandle[k]),
-                    IID_PPV_ARGS(&textures_[k])
-                );
-            }
+void OpenXrCheckCopies::OpenTextures(int eye) {
+    const openxr_share::EyeCopies& c = header_->copies[eye];
+    Eye& s = eyes_[eye];
+    const uint32_t generation = c.generation.load();
 
-            D3D11_TEXTURE2D_DESC sd = {};
-            sd.Width = sd.Height = 1;
-            sd.MipLevels = sd.ArraySize = 1;
-            sd.Format = DXGI_FORMAT(h.textureFormat);
-            sd.SampleDesc.Count = 1;
-            sd.Usage = D3D11_USAGE_STAGING;
-            sd.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
-            device_->CreateTexture2D(&sd, nullptr, &staging_);
-            printf(
-                "  the layer's textures: %ux%u, format %u%s\n",
-                h.textureWidth,
-                h.textureHeight,
-                h.textureFormat,
-                textures_[0] && staging_ ? "" : " (not opened here)"
-            );
-        }
+    if (generation == s.generation) {
+        return;
     }
+
+    s.generation = generation;
+    for (auto& t : s.textures) {
+        t.Reset();
+    }
+    s.staging.Reset();
+
+    if (!generation) {
+        return;
+    }
+
+    for (int k = 0; k < openxr_share::kTextures; k++) {
+        device_->OpenSharedResource(reinterpret_cast<HANDLE>(c.handle[k]), IID_PPV_ARGS(&s.textures[k]));
+    }
+
+    D3D11_TEXTURE2D_DESC sd = {};
+    sd.Width = sd.Height = 1;
+    sd.MipLevels = sd.ArraySize = 1;
+    sd.Format = DXGI_FORMAT(c.format);
+    sd.SampleDesc.Count = 1;
+    sd.Usage = D3D11_USAGE_STAGING;
+    sd.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
+    device_->CreateTexture2D(&sd, nullptr, &s.staging);
+    printf(
+        "  the layer's textures of the %s eye: %ux%u, format %u%s\n",
+        EyeName(eye),
+        c.width,
+        c.height,
+        c.format,
+        s.textures[0] && s.staging ? "" : " (not opened here)"
+    );
 }
 
 void OpenXrCheckCopies::ReadRecords() {
@@ -207,79 +228,128 @@ void OpenXrCheckCopies::ReadRecords() {
             continue;
         }
 
-        if (r.texture >= 0 && r.texture < openxr_share::kTextures) {
-            withImage_++;
-            if (!firstCopied_) {
-                firstCopied_ = r.frame;
+        for (int e = 0; e < kEyes; e++) {
+            const int texture = r.image[e].texture;
+
+            if (texture < 0 || texture >= openxr_share::kTextures) {
+                continue;
             }
-            waiting_.push_back({r.frame, r.texture, s->index});
+
+            Eye& eye = eyes_[e];
+            eye.withImage++;
+            if (!eye.firstCopied) {
+                eye.firstCopied = r.frame;
+            }
+            eye.waiting.push_back({r.frame, texture, s->index});
         }
     }
 }
 
-void OpenXrCheckCopies::ReadWaiting() {
-    openxr_share::Header& h = *header_;
-    for (size_t i = 0; i < waiting_.size();) {
-        const Waiting w = waiting_[i];
-        const uint64_t held = h.textureFrame[w.texture].load();
+void OpenXrCheckCopies::ReadWaiting(int eye) {
+    const openxr_share::EyeCopies& c = header_->copies[eye];
+    std::vector<Waiting>& waiting = eyes_[eye].waiting;
+
+    for (size_t i = 0; i < waiting.size();) {
+        const Waiting w = waiting[i];
+        const uint64_t held = c.frame[w.texture].load();
         if (held == w.frame) {
-            ReadImage(w);
-        } else if (held < w.frame && waiting_.size() < 8) {
+            ReadImage(eye, w);
+        } else if (held < w.frame && waiting.size() < 8) {
             i++;  // its copy isn't finished yet
             continue;
         } else {
-            imagesMissed_++;  // written over before it was read
+            eyes_[eye].imagesMissed++;  // written over before it was read
         }
 
-        waiting_.erase(waiting_.begin() + i);
+        waiting.erase(waiting.begin() + i);
     }
 }
 
-void OpenXrCheckCopies::ReadImage(const Waiting& w) {
-    openxr_share::Header& h = *header_;
-    if (!images_ || !textures_[w.texture] || !staging_
-        || !openxr_share::ClaimTexture(h, w.texture, w.frame)) {
-        imagesMissed_++;
+void OpenXrCheckCopies::ReadImage(int eye, const Waiting& w) {
+    openxr_share::EyeCopies& c = header_->copies[eye];
+    Eye& s = eyes_[eye];
+
+    if (!images_ || !s.textures[w.texture] || !s.staging
+        || !openxr_share::ClaimTexture(c, w.texture, w.frame)) {
+        s.imagesMissed++;
         return;
     }
 
     D3D11_BOX box = {
-        h.textureWidth / 2,
-        h.textureHeight / 2,
+        c.width / 2,
+        c.height / 2,
         0,
-        h.textureWidth / 2 + 1,
-        h.textureHeight / 2 + 1,
+        c.width / 2 + 1,
+        c.height / 2 + 1,
         1,
     };
 
-    context_->CopySubresourceRegion(staging_.Get(), 0, 0, 0, 0, textures_[w.texture].Get(), 0, &box);
+    context_->CopySubresourceRegion(s.staging.Get(), 0, 0, 0, 0, s.textures[w.texture].Get(), 0, &box);
     D3D11_MAPPED_SUBRESOURCE m;
 
     // waits: the check, not the game
-    const HRESULT hr = context_->Map(staging_.Get(), 0, D3D11_MAP_READ, 0, &m);
-    openxr_share::ReleaseTexture(h, w.texture);
+    const HRESULT hr = context_->Map(s.staging.Get(), 0, D3D11_MAP_READ, 0, &m);
+    openxr_share::ReleaseTexture(c, w.texture);
     if (FAILED(hr)) {
-        imagesMissed_++;
+        s.imagesMissed++;
         return;
     }
 
     const uint8_t* p = static_cast<const uint8_t*>(m.pData);
     int levels[3];
-    for (int c = 0; c < 3; c++) {
-        levels[c] = int(std::lround(Linear(p[c], srgb_) * 15));
+    for (int i = 0; i < 3; i++) {
+        levels[i] = int(std::lround(Linear(p[i], srgb_) * 15));
     }
-    context_->Unmap(staging_.Get(), 0);
+    context_->Unmap(s.staging.Get(), 0);
     const int shown = levels[0] | levels[1] << 4 | levels[2] << 8;
-    if (shown == (w.index & 0xFFF)) {
-        imagesRight_++;
-    } else if (imagesWrong_++ < 5) {
+    const int expected = ColourCode(w.index, eye);
+
+    if (shown == expected) {
+        s.imagesRight++;
+    } else if (s.imagesWrong++ < 5) {
         printf(
-            "  frame %llu: the copy shows frame %d's image, not frame %d's\n",
+            "  frame %llu: the %s eye's copy shows frame %d of the %s eye, not frame %d\n",
             static_cast<unsigned long long>(w.frame),
-            shown,
-            w.index & 0xFFF
+            EyeName(eye),
+            shown & 0x7FF,
+            EyeName(shown >> 11),
+            w.index & 0x7FF
         );
     }
+}
+
+// One eye's images: printed, and the number of failures.
+int OpenXrCheckCopies::ReportEye(int eye) const {
+    const Eye& s = eyes_[eye];
+    const uint64_t since = s.firstCopied ? nextFrame_ - s.firstCopied : 0;
+    printf(
+        "images of the %s eye: %d copied of %llu frames since the first copy; read back %d right, %d wrong, "
+        "%d missed\n",
+        EyeName(eye),
+        s.withImage,
+        static_cast<unsigned long long>(since),
+        s.imagesRight,
+        s.imagesWrong,
+        s.imagesMissed
+    );
+
+    if (!images_) {
+        return 0;
+    }
+
+    int failures = s.imagesWrong;
+
+    if (s.imagesRight == 0) {
+        printf("  no image of the %s eye was read back right\n", EyeName(eye));
+        failures++;
+    }
+
+    if (since > 0 && s.withImage < 0.9 * double(since)) {
+        printf("  fewer than 90%% of the frames' %s eye was copied\n", EyeName(eye));
+        failures++;
+    }
+
+    return failures;
 }
 
 int OpenXrCheckCopies::Report() const {
@@ -292,30 +362,13 @@ int OpenXrCheckCopies::Report() const {
     );
 
     failures += recordsWrong_ + recordsLost_ + (records_ == 0);
-    const uint64_t since = firstCopied_ ? nextFrame_ - firstCopied_ : 0;
-    printf(
-        "images: %d copied of %llu frames since the first copy; read back %d right, %d wrong, %d "
-        "missed\n",
-        withImage_,
-        static_cast<unsigned long long>(since),
-        imagesRight_,
-        imagesWrong_,
-        imagesMissed_
-    );
 
-    if (images_) {
-        failures += imagesWrong_;
-        if (imagesRight_ == 0) {
-            printf("  no image was read back right\n");
-            failures++;
-        }
+    for (int e = 0; e < kEyes; e++) {
+        failures += ReportEye(e);
+    }
 
-        if (since > 0 && withImage_ < 0.9 * double(since)) {
-            printf("  fewer than 90%% of the frames were copied\n");
-            failures++;
-        }
-    } else {
-        printf("  (the swapchain isn't R8G8B8A8: images not compared)\n");
+    if (!images_) {
+        printf("  (the swapchains aren't R8G8B8A8: images not compared)\n");
     }
 
     if (counterToTime_) {

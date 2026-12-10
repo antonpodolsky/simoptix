@@ -18,9 +18,9 @@
 //
 // It runs only while shown anywhere (program, preview, a projector): otherwise no frame source running and
 // no threads. Knows nothing about OBS's settings or properties (plugin.cpp reads them). Threads: the
-// constructor, the destructor, SetSettings, SetDemo and SetRecordLap on OBS's UI thread; Show
-// and Hide on any; Tick and Render on OBS's graphics thread; Width, Height, the demo's and lap's states and
-// EmptyStateViewers on any.
+// constructor, the destructor, SetSettings, SetDemo and SetRecordLap on OBS's UI thread; Show,
+// Hide and RestartGameSource on any; Tick and Render on OBS's graphics thread; Width, Height, the demo's and
+// lap's states and EmptyStateViewers on any.
 //
 // The demo: the view plays the newest recorded lap (DemoSource) in place of the game, through the same
 // pipeline. Switching stops one frame source and starts the other, as hiding and showing the source does.
@@ -90,6 +90,9 @@ public:
     // The properties dialog opened: the game source reads the headset again, if no game frames come. Any
     // thread.
     void DialogOpened() { dialogOpened_ = true; }
+    // A setting that the game source reads as it starts changed (OpenXR Mirror's Eye): the game source
+    // starts again if it runs, and its next start reads it otherwise. Any thread.
+    void RestartGameSource() { gameRestart_ = true; }
     // The headset is found: the size of the game's eye image is known, as the source's runtime reported it
     // or as the game's frames showed it. Kept once found. Any thread.
     bool HeadsetFound() const { return headsetFound_; }
@@ -116,6 +119,7 @@ private:
     void KeepMemoryFacts(const FramePicker& picker);
     void KeepReportedFacts();
     void FollowDialogOpened();
+    void FollowGameRestart();
     void ToggleTrace(bool on);
     void LogEye();
     PipelineConfig ConfigOf() const;
@@ -158,6 +162,7 @@ private:
     const std::vector<std::wstring> headsetSteps_;  // the constructor's
     std::shared_ptr<std::atomic<int>> emptyViewers_ = std::make_shared<std::atomic<int>>(0);
     std::atomic<bool> dialogOpened_{false};  // DialogOpened
+    std::atomic<bool> gameRestart_{false};   // RestartGameSource
     std::atomic<bool> headsetFound_{false};  // HeadsetFound: set on the graphics thread with facts_
     bool headsetUnread_ = false;  // graphics thread: the game source couldn't read the headset (or start)
     bool lapStarted_ = false;     // graphics thread: the recorder was started for this run of the source

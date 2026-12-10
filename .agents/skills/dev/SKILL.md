@@ -81,8 +81,8 @@ commands that break a rule here (`reference\hooks.md`).
     asks for the time conversion extension (`XR_KHR_win32_convert_performance_counter_time`) if the game
     didn't and the runtime offers it.
   - It reads only what the game hands the headset, and when the game makes its frame calls. It copies
-    the left eye's image, and only while VR Mirror reads it. It times the game's frames, and only while
-    the performance overlay reads them. For that it puts two GPU timestamps per frame in the game's
+    the image of each eye that VR Mirror reads, and only while it reads it. It times the game's
+    frames, and only while the performance overlay reads them. For that it puts two GPU timestamps per frame in the game's
     immediate context, on the thread its copies use. It never makes the game wait, and the footprint
     rules below apply to it twice over.
   - Nothing else goes into the game process. Every build of the layer that goes into the game is

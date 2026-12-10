@@ -123,11 +123,14 @@ namespace {
             OpenXrPublisherStats p;
             if (FramesTakeStats(&p) && p.frames) {
                 CoreLog(
-                    "frame source: %u frames, %u copied, not copied: %u (VR Mirror reading the texture), %u "
-                    "(copy before not finished); copy on the GPU p50 %.3f ms, p99 %.3f ms, max %.3f ms (%u "
-                    "timed)",
+                    "frame source: %u frames, copied: %u of the left eye, %u of the right, not copied: %u "
+                    "(VR "
+                    "Mirror reading the texture), %u (copy before not finished); copy on the GPU p50 %.3f "
+                    "ms, "
+                    "p99 %.3f ms, max %.3f ms (%u timed)",
                     p.frames,
-                    p.copied,
+                    p.copied[0],
+                    p.copied[1],
                     p.readerBusy,
                     p.copyPending,
                     p.gpuP50,
