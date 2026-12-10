@@ -724,9 +724,9 @@ void MirrorView::SetImageNeed() {
     const float
         native = NativeImageWidth(frameSource_->Eye(), settings_, static_cast<int>(width_.load()), aspect);
 
-    // While a lap is asked for, the images are at least as wide as the lap's video (a source keeps them no
-    // larger than its own).
-    const float need = lapWanted_ ? std::max(native, static_cast<float>(LapRecorder::kWidth)) : native;
+    // While a lap is asked for, the source keeps its images at their own size (a need of 0), within the
+    // memory allowed: the lap is recorded at the size the ring stores them.
+    const float need = lapWanted_ ? 0.0f : native;
     frameSource_->SetImageNeed(need, kImageMemory / ring_.SlotCount());
 }
 

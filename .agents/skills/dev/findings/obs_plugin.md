@@ -473,8 +473,8 @@ graphics card.
 - **The lap finder** gave the right decision in nine made-up sessions: no start when the lap counter
   moves at the pit exit, a start and an end at the two crossings, and a lap thrown away in the pits.
   Where LMU's lap counter moves when the car leaves the pits was not checked in the game.
-- **Tried and dropped: recording at the game's own size, holding copies before the lap.** One real lap in
-  LMU practice, OpenXR source, 5084×4168 at 90 Hz, the first build of the demo:
+- **Tried and dropped: holding copies before the lap.** One lap in LMU practice, OpenXR source,
+  5084×4168 at 90 Hz, the first build of the demo, which recorded at the game's own size:
   - While a lap was asked for, the source kept its 52 to 55 stored images at the game's own size (4.4 GB),
     and the recorder copied every frame into the encoder's images to hold the last 12, from the press of
     the button on. Those 24 images took about 2 GB more.
@@ -485,12 +485,26 @@ graphics card.
     it. The encoder never ran out of images.
   - Its last 3 frames lay past the closing crossing (up to 25 ms), which reached the telemetry after them.
     The demo refused the lap for it.
-  - Since then the lap is at most 2560 wide (`LapRecorder::kWidth`, a quarter of the pixels), nothing is
-    copied before the first crossing (the ring keeps 24 frames, and the recorder takes the lap's frames
-    from it once the crossing is known), and the last 12 frames stay held until the closing crossing is
-    known. The harness scaled 5084×4168 test images into a 2560×2098 video at 0.2 ms per frame, 1.6
-    levels of 255 off on average.
-- **Not measured:** the encoder's cost beside a running game since the change, and the demo in OBS.
+  - After this lap, the recorder copies nothing before the first crossing (the ring keeps 24 frames, and
+    the recorder takes the lap's frames from it when the crossing is known). The last 12 frames stay held
+    until the closing crossing is known. The lap was also at most 2560 wide (`LapRecorder::kWidth`, a
+    quarter of the pixels) until the lap at the dimensions of the game's eye image below. The harness
+    scaled 5084×4168 test images into a 2560×2098 video at 0.2 ms per frame, 1.6 levels of 255 off on
+    average.
+- **A lap at the dimensions of the game's eye image, with no copies before the lap.** One lap in LMU
+  practice, OpenXR source, 5084×4168 at 90 Hz, OBS at 90 fps, Stabilization Method Off. The build was
+  `5bbab31` with `LapRecorder::kWidth` set to 8192. That build records the same video as the build
+  without the limit, because a source never stores an image larger than its own.
+  - The ring had 24 slots (2034 MB). The 12 held frames also have the dimensions of the game's eye image.
+  - In each 10 s of the out-lap and of the lap, the game ran at 90.0 fps, and one time at 89.9 fps. The
+    lap had all frames of the game, and no two frames are more than 1.5 refresh periods apart. The
+    encoder had room for all frames.
+  - The video used 150 Mbit/s, the limit of `LapVideo`, which is approximately 0.08 bit for each pixel.
+    That is approximately 19 MB for each second of the lap.
+  - In OBS at 90 fps, the demo played the lap with Off and with Instant. In each 10 s, 0 or 1 of 901
+    ticks showed the same game frame again.
+- **Not measured:** a lap at these dimensions with Look-ahead (53 slots, approximately 4.5 GB, and the
+  encoder), a lap from the Pimax source, and a headset at more than 90 Hz.
 
 ## Strength
 
