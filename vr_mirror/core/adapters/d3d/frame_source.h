@@ -102,8 +102,8 @@ public:
 
     // How wide (pixels) a stored image of the eye needs to be for the output to be shown 1:1 in its
     // middle, and the most memory one may take (bytes): a source that can scale its images keeps them
-    // that size, or its own when that is near it, never above its own; one that can't ignores it. Any
-    // thread, before Start too.
+    // that size, or its own when that is near it, never above its own (a width of 0: its own); one that
+    // can't ignores it. Any thread, before Start too.
     virtual void SetImageNeed(float width, double maxBytes) = 0;
     // The size (pixels) a copy of the newest frame's image takes with the needs SetImageNeed would get;
     // false until the source has had an image. Any thread.

@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "lap_recorder.h"
 
-#include <algorithm>
 #include <cmath>
+#include <utility>
 
 #include "shared/local_files.h"
 #include "shared/log.h"
@@ -27,12 +27,11 @@ namespace {
         return f.slotTime > 0 ? f.slotTime : f.time;
     }
 
-    // The video's size for images `width` x `height`: theirs, or LapRecorder::kWidth wide at their shape,
-    // both even (the encoder takes even sizes). The whole image is drawn into it, so its field of view stays.
+    // The video's size for images `width` x `height`: theirs, rounded to even sizes (the encoder takes even
+    // sizes). The whole image is drawn into it, so its field of view stays.
     void VideoSize(UINT width, UINT height, int* videoWidth, int* videoHeight) {
-        const double scale = std::min(1.0, static_cast<double>(LapRecorder::kWidth) / width);
-        *videoWidth = static_cast<int>(std::lround(width * scale / 2)) * 2;
-        *videoHeight = static_cast<int>(std::lround(height * scale / 2)) * 2;
+        *videoWidth = static_cast<int>(std::lround(width / 2.0)) * 2;
+        *videoHeight = static_cast<int>(std::lround(height / 2.0)) * 2;
     }
 
     // The folder recorded laps are kept in, and the video's path while it is recorded: a name the kept laps'
