@@ -4,7 +4,7 @@
 // its thread wakes for each game frame the source's ring has copied (FrameRing) and asks the telemetry where
 // the car is (LapFinder). Before the lap it copies nothing: the ring keeps the frames since a crossing
 // (kRingFrames) until the crossing reaches the telemetry. From the lap's start it draws each frame's image
-// into Windows' HEVC encoder (LapVideo), at most kWidth wide, holds the newest few until the closing crossing
+// into Windows' HEVC encoder (LapVideo) at its stored size, holds the newest few until the closing crossing
 // is known, and saves the video with each frame's moment and head pose (RecordedLap), where the demo source
 // plays it from. A lap the player leaves (the pits, the menus) is thrown away, and it waits for the next.
 //
@@ -36,12 +36,6 @@ class LapRecorder {
 public:
     enum class State { kOff, kWaiting, kRecording, kSaving, kSaved, kFailed };
 
-    // The widest video a lap is recorded at (pixels); a wider image is scaled down to it. At the game's own
-    // 5084x4168 from the OpenXR layer, a lap held 4.4 GB of stored images and 2 GB in the encoder, and the
-    // game dropped 4.7 frames per 10 s against about 1 without it. The video took 150 Mbit/s, which a video
-    // player struggled to play. At this width it is a quarter of the pixels, and the demo's view still has
-    // about one stored pixel per pixel of a 1920x1080 canvas at Zoom 1.25.
-    static constexpr int kWidth = 2560;
     // The frames the source's ring keeps while a lap is asked for (MirrorView), at least: the lap's frames
     // since a crossing are still there when the crossing reaches the telemetry (kHeld says how late).
     static constexpr int kRingFrames = 24;

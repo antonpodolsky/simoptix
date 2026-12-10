@@ -337,11 +337,14 @@ lap** deletes it, after asking. It is greyed out while the lap plays or
 a lap records.
 
 What a recorded lap holds:
-- the raw game eye of each game frame the source copied, at most 2560 pixels wide, encoded as HEVC video
+- the raw game eye of each game frame the source copied, encoded as HEVC video
   on the graphics card by Windows' own encoder. The Pimax source, and Instant, copy every frame. The
   OpenXR source with Look-ahead copies only the frames OBS will show ("Video memory", below), so with OBS
-  slower than the headset the lap misses the frames OBS skips. A wider eye image is scaled down to 2560 on the graphics card. While a
-  lap is asked for, the OpenXR source keeps its images at least 2560 wide, whatever the canvas.
+  slower than the headset the lap misses the frames OBS skips. The video has the dimensions of the
+  images that the source stores. While a lap is asked for, the OpenXR source stores its images at the
+  dimensions of the game's eye image. The canvas has no effect on these dimensions. If the video memory
+  for the stored images is not sufficient, the source stores each image smaller ("Recording at the
+  source's native resolution", below).
 - each frame's moment in the lap, and the head pose the game drew it with. From the OpenXR source that
   pose is exact. From the Pimax source it is the pose Pimax predicted for the display slot the frame
   arrived for, which is right while the game keeps up.
@@ -350,8 +353,10 @@ Before the first crossing, the recording only waits. The source keeps its last 2
 crossing is known the recording takes the lap's frames from there, so the out-lap costs the game next to
 nothing.
 
-The video takes about 0.1 bit per pixel and frame: about 50 Mbit/s at 2560 wide and 90 fps, so a
-two-minute lap takes about 0.7 GB. The lap is kept in `%LOCALAPPDATA%\simoptix\recorded_laps`. Only one
+The video uses approximately 0.1 bit for each pixel of each frame, but not more than 150 Mbit/s. At
+90 fps, an eye image with more than approximately 16.7 million pixels gets the limit of 150 Mbit/s. Each
+pixel of such an image gets less than 0.1 bit. At 150 Mbit/s, a lap of two minutes uses approximately
+2.2 GB. The lap is kept in `%LOCALAPPDATA%\simoptix\recorded_laps`. Only one
 is kept: the one before is deleted when a new one is saved.
 
 **Play recorded lap** plays the lap in a loop, in place of the game:
