@@ -51,7 +51,7 @@ namespace source_settings {
     // The OpenXR source's: SetDefaults and its Eye.
     void SetOpenXrDefaults(obs_data_t* s);
 
-    // The Eye setting: kLeftEye or kRightEye.
+    // The Headset Eye setting: kLeftEye or kRightEye.
     int EyeOf(obs_data_t* s);
 
     // Whether the method in the dialog (`settings`) stabilizes; true without settings (the default does).

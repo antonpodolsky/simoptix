@@ -368,17 +368,21 @@ namespace {
     }
 
     // `s`: the source, or null for OBS's defaults (no demo buttons then). `picksEye`: the source shows the
-    // eye its Eye setting picks (OpenXR Mirror).
+    // eye its Headset Eye setting picks (OpenXR Mirror).
     obs_properties_t* MakeProperties(Source* s, bool picksEye) {
         obs_properties_t* p = obs_properties_create();
 
         if (picksEye) {
-            obs_property_t*
-                eye = obs_properties_add_list(p, kEyeKey, "Eye", OBS_COMBO_TYPE_LIST, OBS_COMBO_FORMAT_INT);
+            obs_property_t* eye = obs_properties_add_list(
+                p,
+                kEyeKey,
+                "Headset Eye",
+                OBS_COMBO_TYPE_LIST,
+                OBS_COMBO_FORMAT_INT
+            );
 
             obs_property_list_add_int(eye, "Left", kLeftEye);
             obs_property_list_add_int(eye, "Right", kRightEye);
-            obs_property_set_long_description(eye, "Which headset eye to show.");
         }
 
         // Look-ahead (vr_mirror\core\pipeline\4_smoothing\): the view runs half a second behind the game,
@@ -401,12 +405,6 @@ namespace {
             method,
             "Look-ahead (0.5s delay, higher VRAM usage)",
             MirrorSettings::kSmoothingLookahead
-        );
-
-        obs_property_set_long_description(
-            method,
-            "Instant: no delay, for live streaming.\n"
-            "Look-ahead: half a second behind the game, for recording."
         );
 
         obs_data_t* settings = s ? obs_source_get_settings(s->source) : nullptr;
@@ -445,7 +443,13 @@ namespace {
             "Recordings you start yourself are left alone."
         );
 
-        obs_properties_add_bool(p, "debug", "Debug");
+        obs_property_t* debug = obs_properties_add_bool(p, "debug", "Debug");
+
+        obs_property_set_long_description(
+            debug,
+            "Stamps the current frame number in the top-left corner.\n"
+            "Saves each frame's head position and timing to a file (100-300 MB per hour)"
+        );
 
         if (s) {
             AddDemoProperties(p, s);

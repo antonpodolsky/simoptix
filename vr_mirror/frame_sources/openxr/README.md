@@ -139,9 +139,10 @@ certificate, with SHA-256 and a timestamp, and installed with `install.ps1`.
 
 ## The reader
 
-- **It reads one eye.** The host sets the eye: the source's Eye setting in OBS, or the left eye in the
-  mirror app. The reader signs for that eye only, so the layer copies only that eye's image for it.
-  When the Eye setting changes, the OBS plugin stops the source and starts it again with the new eye.
+- **It reads one eye.** The host sets the eye: the source's Headset Eye setting in OBS, or the left
+  eye in the mirror app. The reader signs for that eye only, so the layer copies only that eye's image
+  for it. When the Headset Eye setting changes, the OBS plugin stops the source and starts it again
+  with the new eye.
 - **It waits for the layer.** With no game running, the reader looks for the layer's memory once a
   second. With the game running, it sleeps until the layer says a copy is finished, and it signs twice a
   second so the layer keeps copying.
