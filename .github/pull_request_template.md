@@ -8,8 +8,8 @@ how the work went, plans, next steps and work on other branches stay out
 
 ## What was verified
 
-<!-- The builds, the e2e results if `vr_mirror\core\` or `vr_mirror\mirror_app\` changed, and what was
-checked by hand, with numbers. Say what wasn't checked. -->
+<!-- The builds, the e2e results if the code in `vr_mirror\core\` or `vr_mirror\mirror_app\` changed
+(not only its comments), and what was checked by hand, with numbers. Say what wasn't checked. -->
 
 ## Changelog
 

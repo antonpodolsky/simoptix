@@ -1,11 +1,12 @@
 ---
 name: docs-review
-description: The review of each change to SimOptix's docs by a separate AI agent, before the commit. The prompt for the review agent, and how to answer its findings. Use this skill after you write or change a doc, before you commit it.
+description: The review of the changes to SimOptix's docs by a separate AI agent, before the push. The prompt for the review agent, and how to answer its findings. Use this skill before you push changes to docs.
 ---
 
 # The review of a change to the docs
 
-A separate AI agent reviews each change to a doc before you commit it. The docs are the READMEs,
+A separate AI agent reviews the changes to docs before you push them. One review covers all the
+changes to docs since the last push. Do not start a review for each commit. The docs are the READMEs,
 `CONTRIBUTING.md`, `AGENTS.md`, the files in `.agents\skills\` and the Changelog section of a pull
 request (docs skill). The review agent reads only the rules and the change. Thus it finds the errors
 that the writer cannot see in their own text.
@@ -23,7 +24,7 @@ that the writer cannot see in their own text.
    each corrected paragraph, list or section again as a whole, and make sure that it reads
    naturally (writing skill). A word that STE does not approve is not a problem when it is the
    precise, natural word. Add it to the terms file.
-5. Show the user the findings and your answers before you commit.
+5. Show the user the findings and your answers before you push.
 
 If you cannot start a separate AI agent, tell the user that the review did not run.
 

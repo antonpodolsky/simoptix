@@ -16,7 +16,7 @@ Markdown:
   the repo, commit messages, branch names, and all of GitHub.
 - Before writing or changing a README, `CONTRIBUTING.md`, this file, a file in `.agents\skills\` or the
   Changelog section of a pull request, read `.agents\skills\docs\SKILL.md`.
-- Before committing a change to a doc, have a separate agent review it, as
+- Before pushing changes to docs, have a separate agent review them, as
   `.agents\skills\docs-review\SKILL.md` says.
 - Before writing, changing or reviewing code, read `.agents\skills\code-style\SKILL.md` (how it looks) and
   `.agents\skills\code-practices\SKILL.md` (how it is built).
