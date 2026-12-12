@@ -1,10 +1,10 @@
 // Copyright (C) 2026 Anton Podolsky
 // SPDX-License-Identifier: GPL-2.0-or-later
-// OpenXrImages: the OpenXR layer's three shared textures, opened on a host's device, and the copy of a
-// frame's image from one of them into the host's store (FrameCopy): as it is when the host needs nearly
-// its own size and the memory holds it, else drawn at the size the host needs, averaged over each stored
-// pixel's area in linear light. Stored sRGB-encoded once, as the game drew it (EyeInfo::encodedTwice
-// false).
+// OpenXrImages: the OpenXR layer's three shared textures of one eye, opened on a host's device, and the
+// copy of a frame's image from one of them into the host's store (FrameCopy): as it is when the host
+// needs nearly its own size and the memory holds it, else drawn at the size the host needs, averaged over
+// each stored pixel's area in linear light. Stored sRGB-encoded once, as the game drew it
+// (EyeInfo::encodedTwice false).
 //
 // While its GPU reads a texture the host holds the layer off it (openxr_share.h: its reader count), and lets
 // go once a query after the read says it is done, checked without waiting or flushing (Poll).
@@ -46,9 +46,9 @@ public:
         maxBytes_ = maxBytes;
     }
 
-    // On `device` (every 2 s): maps the layer's memory if it is there, and opens its textures (again
-    // when the layer made new ones, or on another device).
-    void Open(ID3D11Device* device);
+    // On `device` (every 2 s): maps the layer's memory if it is there, and opens the textures of eye `eye`
+    // (openxr_share::kEyes; again when the layer made new ones, on another device, or for another eye).
+    void Open(ID3D11Device* device, int eye);
     // Copies frame `layerFrame`'s image (`width` x `height` at 0, 0 of texture `texture`) into `into`;
     // false if it is gone (the layer wrote another frame into the texture) or can't be opened.
     bool Copy(
@@ -80,6 +80,7 @@ private:
     UniqueHandle mapping_;
     MappedView<openxr_share::Header> header_;
     ID3D11Device* device_ = nullptr;   // the device the below were made on (not held)
+    int eye_ = 0;                      // the eye whose textures are opened
     uint32_t generation_ = 0;          // of the textures opened
     uint32_t width_ = 0, height_ = 0;  // the textures' size
     Microsoft::WRL::ComPtr<ID3D11Texture2D> textures_[openxr_share::kTextures];

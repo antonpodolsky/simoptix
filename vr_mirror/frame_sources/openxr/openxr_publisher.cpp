@@ -11,6 +11,8 @@
 #include "shared/log.h"
 
 using Microsoft::WRL::ComPtr;
+using openxr_share::EyeName;
+using openxr_share::kEyes;
 
 namespace {
 
@@ -161,9 +163,11 @@ uint32_t OpenXrPublisher::ResetHeader() {
 
     h.state.store(0);
     h.frames.store(0);
-    h.textureGeneration.store(0);
-    for (auto& t : h.textureFrame) {
-        t.store(0);
+    for (openxr_share::EyeCopies& c : h.copies) {
+        c.generation.store(0);
+        for (auto& t : c.frame) {
+            t.store(0);
+        }
     }
     for (openxr_share::Record& r : h.records) {
         r.seq.store(0);
@@ -195,13 +199,18 @@ uint32_t OpenXrPublisher::ResetHeader() {
 
 void OpenXrPublisher::ResetCounters() {
     frame_ = 0;
-    next_ = 0;
-    std::fill(pending_, pending_ + openxr_share::kTextures, 0);
-    std::fill(held_, held_ + openxr_share::kTextures, 0);
     stats_ = {};
     timeCount_ = 0;
-    loggedCopying_ = false;
-    state_ = kNone;
+
+    for (EyeState& eye : eyes_) {
+        eye.next = 0;
+        std::fill(eye.pending, eye.pending + openxr_share::kTextures, 0);
+        std::fill(eye.held, eye.held + openxr_share::kTextures, 0);
+        eye.loggedCopying = false;
+        eye.readerSeen = 0;
+        eye.readerWas = false;
+        eye.state = kNone;
+    }
 }
 
 void OpenXrPublisher::Stop() {
@@ -218,17 +227,22 @@ void OpenXrPublisher::Stop() {
 
     if (header_) {
         header_->state.store(openxr_share::kEnded);
-        header_->textureGeneration.store(0);
-        for (auto& t : header_->textureFrame) {
-            t.store(0);
+        for (openxr_share::EyeCopies& c : header_->copies) {
+            c.generation.store(0);
+            for (auto& t : c.frame) {
+                t.store(0);
+            }
         }
         if (event_) {
-            SetEvent(event_.Get());  // the reader looks at once
+            SetEvent(event_.Get());  // the readers look at once
         }
     }
 
-    ReleaseTextures();
-    state_ = kNone;
+    for (int e = 0; e < kEyes; e++) {
+        ReleaseTextures(e);
+        eyes_[e].state = kNone;
+    }
+
     context_.Reset();
     device_.Reset();
     header_.Reset();
@@ -237,65 +251,93 @@ void OpenXrPublisher::Stop() {
     }
 }
 
-bool OpenXrPublisher::ReaderThere(int64_t now) const {
-    const int64_t signed_ = header_->readerSigned.load();
+bool OpenXrPublisher::ReaderThere(int eye, int64_t now) const {
+    const int64_t signed_ = header_->copies[eye].readerSigned.load();
     return signed_ != 0 && now - signed_ < static_cast<int64_t>(openxr_share::kReaderTimeoutS * frequency_);
 }
 
-// The publisher's thread: twice a second, and at once when a reader starts, it signs, reads the clock for
-// a reader that is there, and makes or lets go of the textures.
+// The publisher's thread: twice a second, and at once when a reader starts, it signs, reads the clock while a
+// reader is there, and makes or lets go of each eye's textures.
 void OpenXrPublisher::Run() {
-    int64_t readerSeen = 0;
     bool readerWas = false, debugWas = false;
     const HANDLE wake[2] = {stop_.Get(), reader_.Get()};
     while (WaitForMultipleObjects(2, wake, FALSE, 500) != WAIT_OBJECT_0) {
         const int64_t now = Counter();
         header_->layerSigned.store(now);
-        const bool there = ReaderThere(now);
-        const bool debug = there && header_->readerDebug.load() != 0;
 
-        // Call the callback before logging, so the log line below is written or dropped according to the
+        bool there[kEyes] = {};
+        bool anyThere = false;
+
+        for (int e = 0; e < kEyes; e++) {
+            there[e] = ReaderThere(e, now);
+            anyThere = anyThere || there[e];
+        }
+
+        const bool debug = anyThere && header_->readerDebug.load() != 0;
+
+        // Call the callback before logging, so the log lines below are written or dropped according to the
         // reader's new Debug setting.
-        if (readerCallback_ && (there != readerWas || debug != debugWas)) {
-            readerCallback_(there, debug);
+        if (readerCallback_ && (anyThere != readerWas || debug != debugWas)) {
+            readerCallback_(anyThere, debug);
         }
 
-        if (there != readerWas) {
-            CoreLog("frame source: VR Mirror %s", there ? "reads the frames" : "stopped reading");
+        for (int e = 0; e < kEyes; e++) {
+            if (there[e] != eyes_[e].readerWas) {
+                CoreLog(
+                    "frame source: VR Mirror %s the %s eye",
+                    there[e] ? "reads" : "stopped reading",
+                    EyeName(e)
+                );
+            }
+
+            eyes_[e].readerWas = there[e];
         }
 
-        readerWas = there;
+        readerWas = anyThere;
         debugWas = debug;
 
-        if (!there) {
-            if (state_ == kReady && readerSeen
-                && now - readerSeen > openxr_share::kReleaseAfterS * frequency_) {
-                state_ = kRetiring;  // the game's thread lets go of them at its next frame
-            }
-        } else {
-            readerSeen = now;
+        if (anyThere) {
             ReadClock();
         }
 
-        const uint32_t w = wantedWidth_, h = wantedHeight_, f = wantedFormat_;
-        if (state_ == kReady
-            && (w != textures_.width || h != textures_.height
-                || Typed(DXGI_FORMAT(f)) != Typed(DXGI_FORMAT(textures_.format)))) {
-            state_ = kRetiring;  // the game's image changed size: made again once let go
+        for (int e = 0; e < kEyes; e++) {
+            TendTextures(e, now, there[e]);
         }
+    }
+}
 
-        if (!multithreaded_) {
-            continue;  // the game's thread does the rest itself
-        }
-        if (state_ == kRetired) {
-            ReleaseTextures();
-            state_ = kNone;
-        }
+// Makes the eye's textures for a reader that is there, and lets them go 10 s after the last one left, or
+// when the game's image changed size. The publisher's thread.
+void OpenXrPublisher::TendTextures(int eye, int64_t now, bool there) {
+    EyeState& s = eyes_[eye];
 
-        if (state_ == kNone && there && w && h) {
-            if (MakeTextures()) {
-                state_ = kReady;
-            }
+    if (!there) {
+        if (s.state == kReady && s.readerSeen
+            && now - s.readerSeen > openxr_share::kReleaseAfterS * frequency_) {
+            s.state = kRetiring;  // the game's thread lets go of them at its next frame
+        }
+    } else {
+        s.readerSeen = now;
+    }
+
+    const uint32_t w = s.wantedWidth, h = s.wantedHeight, f = s.wantedFormat;
+    if (s.state == kReady
+        && (w != s.textures.width || h != s.textures.height
+            || Typed(DXGI_FORMAT(f)) != Typed(DXGI_FORMAT(s.textures.format)))) {
+        s.state = kRetiring;  // the game's image changed size: made again once let go
+    }
+
+    if (!multithreaded_) {
+        return;  // the game's thread does the rest itself
+    }
+    if (s.state == kRetired) {
+        ReleaseTextures(eye);
+        s.state = kNone;
+    }
+
+    if (s.state == kNone && there && w && h) {
+        if (MakeTextures(eye)) {
+            s.state = kReady;
         }
     }
 }
@@ -315,9 +357,10 @@ void OpenXrPublisher::ReadClock() {
     h.clockSeq.store(s + 2);
 }
 
-bool OpenXrPublisher::MakeTextures() {
-    const uint32_t w = wantedWidth_, h = wantedHeight_;
-    const DXGI_FORMAT game = DXGI_FORMAT(wantedFormat_.load());
+bool OpenXrPublisher::MakeTextures(int eye) {
+    EyeState& s = eyes_[eye];
+    const uint32_t w = s.wantedWidth, h = s.wantedHeight;
+    const DXGI_FORMAT game = DXGI_FORMAT(s.wantedFormat.load());
     const int64_t t0 = Counter();
     Textures t;
 
@@ -345,7 +388,14 @@ bool OpenXrPublisher::MakeTextures() {
     }
 
     if (!t.texture[0]) {
-        CoreLogError("frame source: shared textures %ux%u (format %u) not made", w, h, unsigned(game));
+        CoreLogError(
+            "frame source: shared textures of the %s eye %ux%u (format %u) not made",
+            EyeName(eye),
+            w,
+            h,
+            unsigned(game)
+        );
+
         return false;
     }
 
@@ -369,23 +419,24 @@ bool OpenXrPublisher::MakeTextures() {
         handles[k] = reinterpret_cast<uint64_t>(shared);
     }
 
-    textures_ = t;
-    openxr_share::Header& hd = *header_;
-    hd.textureWidth = w;
-    hd.textureHeight = h;
-    hd.textureFormat = td.Format;
-    hd.gameFormat = gameFormat_;
+    s.textures = t;
+    openxr_share::EyeCopies& c = header_->copies[eye];
+    c.width = w;
+    c.height = h;
+    c.format = td.Format;
+    c.gameFormat = s.gameFormat;
     for (int k = 0; k < openxr_share::kTextures; k++) {
-        hd.textureHandle[k] = handles[k];
-        hd.textureFrame[k].store(0);
+        c.handle[k] = handles[k];
+        c.frame[k].store(0);
     }
 
-    if (++generation_ == 0) {
-        generation_ = 1;  // 0 means none
+    if (++s.generation == 0) {
+        s.generation = 1;  // 0 means none
     }
-    hd.textureGeneration.store(generation_);
+    c.generation.store(s.generation);
     CoreLog(
-        "frame source: 3 shared textures %ux%u, format %u, %.0f MB, made in %.1f ms",
+        "frame source: 3 shared textures of the %s eye %ux%u, format %u, %.0f MB, made in %.1f ms",
+        EyeName(eye),
         w,
         h,
         unsigned(td.Format),
@@ -396,45 +447,48 @@ bool OpenXrPublisher::MakeTextures() {
     return true;
 }
 
-void OpenXrPublisher::ReleaseTextures() {
-    if (!textures_.texture[0]) {
+void OpenXrPublisher::ReleaseTextures(int eye) {
+    EyeState& s = eyes_[eye];
+
+    if (!s.textures.texture[0]) {
         return;
     }
     if (header_) {
-        header_->textureGeneration.store(0);
-        for (auto& t : header_->textureFrame) {
+        openxr_share::EyeCopies& c = header_->copies[eye];
+        c.generation.store(0);
+        for (auto& t : c.frame) {
             t.store(0);
         }
     }
 
-    textures_ = {};
-    CoreLog("frame source: shared textures let go");
+    s.textures = {};
+    CoreLog("frame source: shared textures of the %s eye let go", EyeName(eye));
 }
 
-void OpenXrPublisher::CheckCopies() {
+void OpenXrPublisher::CheckCopies(int eye) {
+    EyeState& s = eyes_[eye];
+    Textures& t = s.textures;
     bool finished = false;
+
     for (int k = 0; k < openxr_share::kTextures; k++) {
-        if (!pending_[k]) {
+        if (!s.pending[k]) {
             continue;
         }
-        if (context_->GetData(textures_.done[k].Get(), nullptr, 0, D3D11_ASYNC_GETDATA_DONOTFLUSH) != S_OK) {
+        if (context_->GetData(t.done[k].Get(), nullptr, 0, D3D11_ASYNC_GETDATA_DONOTFLUSH) != S_OK) {
             continue;
         }
 
-        header_->textureFrame[k].store(pending_[k]);
-        held_[k] = pending_[k];
-        pending_[k] = 0;
+        header_->copies[eye].frame[k].store(s.pending[k]);
+        s.held[k] = s.pending[k];
+        s.pending[k] = 0;
         finished = true;
 
         D3D11_QUERY_DATA_TIMESTAMP_DISJOINT dj;
         UINT64 b = 0, a = 0;
-        if (textures_.disjoint[k] && textures_.before[k] && textures_.after[k]
-            && context_->GetData(textures_.disjoint[k].Get(), &dj, sizeof(dj), D3D11_ASYNC_GETDATA_DONOTFLUSH)
-                   == S_OK
-            && context_->GetData(textures_.before[k].Get(), &b, sizeof(b), D3D11_ASYNC_GETDATA_DONOTFLUSH)
-                   == S_OK
-            && context_->GetData(textures_.after[k].Get(), &a, sizeof(a), D3D11_ASYNC_GETDATA_DONOTFLUSH)
-                   == S_OK
+        if (t.disjoint[k] && t.before[k] && t.after[k]
+            && context_->GetData(t.disjoint[k].Get(), &dj, sizeof(dj), D3D11_ASYNC_GETDATA_DONOTFLUSH) == S_OK
+            && context_->GetData(t.before[k].Get(), &b, sizeof(b), D3D11_ASYNC_GETDATA_DONOTFLUSH) == S_OK
+            && context_->GetData(t.after[k].Get(), &a, sizeof(a), D3D11_ASYNC_GETDATA_DONOTFLUSH) == S_OK
             && !dj.Disjoint && dj.Frequency && a >= b && timeCount_ < kTimes) {
             times_[timeCount_++] = double(a - b) * 1000 / double(dj.Frequency);
         }
@@ -445,13 +499,7 @@ void OpenXrPublisher::CheckCopies() {
     }
 }
 
-void OpenXrPublisher::Publish(
-    const OpenXrPublishedFrame& f,
-    ID3D11Texture2D* src,
-    UINT subresource,
-    const D3D11_BOX& box,
-    uint32_t gameFormat
-) {
+void OpenXrPublisher::Publish(const OpenXrPublishedFrame& f) {
     if (!header_) {
         return;
     }
@@ -459,78 +507,71 @@ void OpenXrPublisher::Publish(
     const int64_t now = Counter();
     stats_.frames++;
 
-    int state = UpdateTextureState();
-
-    const bool reader = ReaderThere(now);
-    const uint32_t w = box.right - box.left, ht = box.bottom - box.top;
-
-    NoteSource(src, w, ht, gameFormat, reader);
-
-    if (!multithreaded_ && state == kNone && reader && src && MakeTextures()) {
-        state_ = state = kReady;
-    }
-    if (state == kReady) {
-        CheckCopies();
+    int texture[kEyes];
+    for (int e = 0; e < kEyes; e++) {
+        texture[e] = PrepareCopy(e, f.image[e], now);
     }
 
     const uint64_t n = ++frame_;
-    const int k = ClaimTexture(state, reader, src, w, ht);
 
-    WriteRecord(n, f, k, box);
+    WriteRecord(n, f, texture);
 
-    if (k < 0) {
-        return;
+    for (int e = 0; e < kEyes; e++) {
+        if (texture[e] >= 0) {
+            Copy(e, texture[e], n, f.image[e]);
+        }
     }
-
-    if (!loggedCopying_) {
-        CoreLog(
-            "frame source: copying the left eye's image, %ux%u from %d,%d of format %u",
-            w,
-            ht,
-            int(box.left),
-            int(box.top),
-            unsigned(gameFormat)
-        );
-
-        loggedCopying_ = true;
-    }
-
-    Copy(k, n, src, subresource, box);
 }
 
-int OpenXrPublisher::UpdateTextureState() {
+// One eye's part of a frame before its record is written: the textures' state, the copies found finished,
+// and the texture this frame's image goes into (-1: not copied). The game's thread.
+int OpenXrPublisher::PrepareCopy(int eye, const OpenXrPublishedImage& image, int64_t now) {
+    int state = UpdateTextureState(eye);
+    const bool reader = ReaderThere(eye, now);
+
+    NoteSource(eye, image, reader);
+
+    if (!multithreaded_ && state == kNone && reader && image.texture && MakeTextures(eye)) {
+        eyes_[eye].state = state = kReady;
+    }
+    if (state == kReady) {
+        CheckCopies(eye);
+    }
+
+    return ClaimTexture(eye, state, reader, image);
+}
+
+int OpenXrPublisher::UpdateTextureState(int eye) {
     // The textures' state: what the publisher's thread asked for, or (single-threaded device) all of it.
-    int state = state_;
+    EyeState& s = eyes_[eye];
+    int state = s.state;
 
     if (state == kRetiring) {
-        std::fill(pending_, pending_ + openxr_share::kTextures, 0);  // their copies are no longer looked at
-        std::fill(held_, held_ + openxr_share::kTextures, 0);
+        std::fill(s.pending, s.pending + openxr_share::kTextures, 0);  // their copies are no longer looked at
+        std::fill(s.held, s.held + openxr_share::kTextures, 0);
         if (multithreaded_) {
-            state_ = state = kRetired;
+            s.state = state = kRetired;
         } else {
-            ReleaseTextures();
-            state_ = state = kNone;
+            ReleaseTextures(eye);
+            s.state = state = kNone;
         }
     }
 
     return state;
 }
 
-void OpenXrPublisher::NoteSource(
-    ID3D11Texture2D* src,
-    uint32_t width,
-    uint32_t height,
-    uint32_t gameFormat,
-    bool reader
-) {
-    if (!src) {
+void OpenXrPublisher::NoteSource(int eye, const OpenXrPublishedImage& image, bool reader) {
+    if (!image.texture) {
         return;
     }
 
+    EyeState& s = eyes_[eye];
+    const uint32_t width = image.box.right - image.box.left, height = image.box.bottom - image.box.top;
     D3D11_TEXTURE2D_DESC sd;
-    src->GetDesc(&sd);
-    const bool changed = width != wantedWidth_ || height != wantedHeight_ || sd.Format != wantedFormat_;
-    wantedWidth_ = width, wantedHeight_ = height, wantedFormat_ = sd.Format, gameFormat_ = gameFormat;
+    image.texture->GetDesc(&sd);
+    const bool changed = width != s.wantedWidth || height != s.wantedHeight || sd.Format != s.wantedFormat;
+    s.wantedWidth = width, s.wantedHeight = height, s.wantedFormat = sd.Format,
+    s.gameFormat = image.gameFormat;
 
     // The image's size is known now (the first frame, or a new size): the publisher's thread makes
     // the textures at once for a reader that is there, not at its next tick.
@@ -539,41 +580,38 @@ void OpenXrPublisher::NoteSource(
     }
 }
 
-int OpenXrPublisher::ClaimTexture(
-    int state,
-    bool reader,
-    ID3D11Texture2D* src,
-    uint32_t width,
-    uint32_t height
-) {
-    if (state != kReady || !reader || !src || width != textures_.width || height != textures_.height) {
+int OpenXrPublisher::ClaimTexture(int eye, int state, bool reader, const OpenXrPublishedImage& image) {
+    EyeState& s = eyes_[eye];
+    const uint32_t width = image.box.right - image.box.left, height = image.box.bottom - image.box.top;
+
+    if (state != kReady || !reader || !image.texture || width != s.textures.width
+        || height != s.textures.height) {
         return -1;
     }
 
-    openxr_share::Header& h = *header_;
-    const int candidate = next_;
+    openxr_share::EyeCopies& c = header_->copies[eye];
+    const int candidate = s.next;
 
-    if (pending_[candidate]) {
+    if (s.pending[candidate]) {
         stats_.copyPending++;
         return -1;
     }
 
-    // This side's mark first, then the reader's (openxr_share.h): one of the two backs off.
-    h.textureFrame[candidate].store(0);
-    if (openxr_share::ReaderCount(h.readerBusy.load(), candidate) != 0) {
-        h.textureFrame[candidate].store(held_[candidate]);
+    // This side's mark first, then the readers' (openxr_share.h): one of the two backs off.
+    c.frame[candidate].store(0);
+    if (openxr_share::ReaderCount(c.readerBusy.load(), candidate) != 0) {
+        c.frame[candidate].store(s.held[candidate]);
         stats_.readerBusy++;
         return -1;
     }
 
-    held_[candidate] = 0;
-    next_ = (next_ + 1) % openxr_share::kTextures;
+    s.held[candidate] = 0;
+    s.next = (s.next + 1) % openxr_share::kTextures;
     return candidate;
 }
 
-void OpenXrPublisher::WriteRecord(uint64_t n, const OpenXrPublishedFrame& f, int k, const D3D11_BOX& box) {
+void OpenXrPublisher::WriteRecord(uint64_t n, const OpenXrPublishedFrame& f, const int texture[kEyes]) {
     openxr_share::Header& h = *header_;
-    const uint32_t w = box.right - box.left, ht = box.bottom - box.top;
 
     openxr_share::Record& r = h.records[(n - 1) % openxr_share::kRecords];
     r.seq.store(2 * n - 1);
@@ -582,30 +620,65 @@ void OpenXrPublisher::WriteRecord(uint64_t n, const OpenXrPublishedFrame& f, int
     r.endFrameCounter = f.endFrameCounter;
     std::memcpy(r.eye, f.eye, sizeof(r.eye));
     std::memcpy(r.fov, f.fov, sizeof(r.fov));
-    r.texture = k;
-    r.x = int32_t(box.left), r.y = int32_t(box.top), r.width = int32_t(w), r.height = int32_t(ht);
-    r.gameImage = f.gameImage, r.imagesHeld = f.imagesHeld, r.releasedDuringEnd = f.releasedDuringEnd;
-    r.endThread = f.endThread, r.releaseThread = f.releaseThread;
+
+    for (int e = 0; e < kEyes; e++) {
+        const OpenXrPublishedImage& from = f.image[e];
+        openxr_share::EyeImage& to = r.image[e];
+        to.texture = texture[e];
+        to.x = int32_t(from.box.left), to.y = int32_t(from.box.top);
+        to.width = int32_t(from.box.right - from.box.left),
+        to.height = int32_t(from.box.bottom - from.box.top);
+        to.gameImage = from.gameImage, to.imagesHeld = from.imagesHeld;
+        to.releasedDuringEnd = from.releasedDuringEnd, to.releaseThread = from.releaseThread;
+    }
+
+    r.endThread = f.endThread;
     r.seq.store(2 * n);
     h.frames.store(n);
 }
 
-void OpenXrPublisher::Copy(int k, uint64_t n, ID3D11Texture2D* src, UINT subresource, const D3D11_BOX& box) {
-    const bool timed = textures_.disjoint[k] && textures_.before[k] && textures_.after[k];
-    if (timed) {
-        context_->Begin(textures_.disjoint[k].Get());
-        context_->End(textures_.before[k].Get());
+void OpenXrPublisher::Copy(int eye, int k, uint64_t n, const OpenXrPublishedImage& image) {
+    EyeState& s = eyes_[eye];
+    Textures& t = s.textures;
+
+    if (!s.loggedCopying) {
+        CoreLog(
+            "frame source: copying the %s eye's image, %ux%u from %d,%d of format %u",
+            EyeName(eye),
+            image.box.right - image.box.left,
+            image.box.bottom - image.box.top,
+            int(image.box.left),
+            int(image.box.top),
+            unsigned(image.gameFormat)
+        );
+
+        s.loggedCopying = true;
     }
 
-    context_->CopySubresourceRegion(textures_.texture[k].Get(), 0, 0, 0, 0, src, subresource, &box);
+    const bool timed = t.disjoint[k] && t.before[k] && t.after[k];
     if (timed) {
-        context_->End(textures_.after[k].Get());
-        context_->End(textures_.disjoint[k].Get());
+        context_->Begin(t.disjoint[k].Get());
+        context_->End(t.before[k].Get());
     }
 
-    context_->End(textures_.done[k].Get());
-    pending_[k] = n;
-    stats_.copied++;
+    context_->CopySubresourceRegion(
+        t.texture[k].Get(),
+        0,
+        0,
+        0,
+        0,
+        image.texture,
+        image.subresource,
+        &image.box
+    );
+    if (timed) {
+        context_->End(t.after[k].Get());
+        context_->End(t.disjoint[k].Get());
+    }
+
+    context_->End(t.done[k].Get());
+    s.pending[k] = n;
+    stats_.copied[eye]++;
 }
 
 OpenXrPublisherStats OpenXrPublisher::TakeStats() {

@@ -3,9 +3,9 @@
 // SimOptix: VR Mirror, the OBS plugin: its two sources, their settings and properties, and the
 // module's load and unload. SimOptix: Pimax Mirror stabilizes the Pimax client mirror (PimaxSource:
 // a half-size copy of the game's left eye, from Pimax's runtime); SimOptix: OpenXR Mirror the game's
-// own full-size left eye, from the OpenXR layer (OpenXrSource: it needs the layer installed, not Pimax
-// Play). Both have the same settings and are drawn the same way, on OBS's own frame clock, by
-// MirrorView (mirror_view.h).
+// own full-size left or right eye, from the OpenXR layer (OpenXrSource: it needs the layer installed, not
+// Pimax Play). Both have the same settings, and OpenXR Mirror also its Eye; both are drawn the same way, on
+// OBS's own frame clock, by MirrorView (mirror_view.h).
 //
 // Each source also holds race auto-record's switch ("Record races automatically",
 // race_auto_record\auto_record.h), which works whether the source is shown or not, and the demo's two
@@ -19,6 +19,7 @@
 #include <atomic>
 #include <memory>
 #include <string>
+#include <type_traits>
 #include <vector>
 
 #include "audio_sync.h"
@@ -63,11 +64,14 @@ namespace {
         blog(LOG_WARNING, "[simoptix_vr_mirror] %s", message);
     }
 
-    // One source as OBS holds it: its view, its race auto-record switch, and what its properties last showed
-    // of the demo.
+    // One source as OBS holds it: its view, its race auto-record switch, the OpenXR source's eye, and what
+    // its properties last showed of the demo.
     struct Source {
         obs_source_t* source = nullptr;  // OBS's own (not held), for its settings in the properties
         std::unique_ptr<MirrorView> view;
+        OpenXrSource*
+            openxr = nullptr;     // the view's game frames (owned by the view) on OpenXR Mirror, else null
+        int eye = kLeftEye;       // UI thread: OpenXR Mirror's Eye as set on `openxr`
         bool autoRecord = false;  // "Record races automatically" (race_auto_record\auto_record.h); UI thread
         obs_weak_source_t* weak = nullptr;  // to refresh its properties from the UI thread
         int shownDemo = -1;                 // graphics thread: DemoKey as the properties were last refreshed
@@ -142,6 +146,24 @@ namespace {
 
     void GetDefaults(obs_data_t* s) {
         Guarded("defaults", [&] { SetDefaults(s); });
+    }
+
+    void GetOpenXrDefaults(obs_data_t* s) {
+        Guarded("defaults", [&] { SetOpenXrDefaults(s); });
+    }
+
+    // OpenXR Mirror's Eye changed: the frame source reads it as it starts, so the view starts it again.
+    // UI thread.
+    void FollowEye(Source* s, obs_data_t* settings) {
+        const int eye = EyeOf(settings);
+
+        if (!s->openxr || eye == s->eye) {
+            return;
+        }
+
+        s->eye = eye;
+        s->openxr->SetEye(eye);
+        s->view->RestartGameSource();
     }
 
     // Asks `question`, Yes or No (No by default), in a box over the properties dialog: the buttons' callbacks
@@ -345,9 +367,23 @@ namespace {
         return opened;
     }
 
-    // `s`: the source, or null for OBS's defaults (no demo buttons then).
-    obs_properties_t* MakeProperties(Source* s) {
+    // `s`: the source, or null for OBS's defaults (no demo buttons then). `picksEye`: the source shows the
+    // eye its Headset Eye setting picks (OpenXR Mirror).
+    obs_properties_t* MakeProperties(Source* s, bool picksEye) {
         obs_properties_t* p = obs_properties_create();
+
+        if (picksEye) {
+            obs_property_t* eye = obs_properties_add_list(
+                p,
+                kEyeKey,
+                "Headset Eye",
+                OBS_COMBO_TYPE_LIST,
+                OBS_COMBO_FORMAT_INT
+            );
+
+            obs_property_list_add_int(eye, "Left", kLeftEye);
+            obs_property_list_add_int(eye, "Right", kRightEye);
+        }
 
         // Look-ahead (vr_mirror\core\pipeline\4_smoothing\): the view runs half a second behind the game,
         // and the smoothing uses the head's movement in that time.
@@ -369,12 +405,6 @@ namespace {
             method,
             "Look-ahead (0.5s delay, higher VRAM usage)",
             MirrorSettings::kSmoothingLookahead
-        );
-
-        obs_property_set_long_description(
-            method,
-            "Instant: no delay, for live streaming.\n"
-            "Look-ahead: half a second behind the game, for recording."
         );
 
         obs_data_t* settings = s ? obs_source_get_settings(s->source) : nullptr;
@@ -413,7 +443,13 @@ namespace {
             "Recordings you start yourself are left alone."
         );
 
-        obs_properties_add_bool(p, "debug", "Debug");
+        obs_property_t* debug = obs_properties_add_bool(p, "debug", "Debug");
+
+        obs_property_set_long_description(
+            debug,
+            "Stamps the current frame number in the top-left corner.\n"
+            "Saves each frame's head position and timing to a file (100-300 MB per hour)"
+        );
 
         if (s) {
             AddDemoProperties(p, s);
@@ -427,11 +463,13 @@ namespace {
         return p;
     }
 
+    // The properties of a source on frame source `Frames` (PimaxSource, OpenXrSource).
+    template <class Frames>
     obs_properties_t* GetProperties(void* data) {
         return Guarded("properties", [&] {
             Source* s = static_cast<Source*>(data);
             const ScopedLogGate gate(s->view->DebugFlag());
-            return MakeProperties(s);
+            return MakeProperties(s, std::is_same_v<Frames, OpenXrSource>);
         });
     }
 
@@ -446,12 +484,15 @@ namespace {
             UpgradeSavedSettings(settings);
             bool debug = false;
             const MirrorSettings st = MirrorSettingsOf(settings, &debug);
-            s->view = std::make_unique<MirrorView>(
-                std::make_unique<Frames>(),
-                HeadsetSteps<Frames>(),
-                st,
-                debug
-            );
+            auto frames = std::make_unique<Frames>();
+
+            if constexpr (std::is_same_v<Frames, OpenXrSource>) {
+                s->eye = EyeOf(settings);
+                frames->SetEye(s->eye);
+                s->openxr = frames.get();
+            }
+
+            s->view = std::make_unique<MirrorView>(std::move(frames), HeadsetSteps<Frames>(), st, debug);
             const ScopedLogGate gate(s->view->DebugFlag());
             FollowAutoRecord(s.get(), obs_data_get_bool(settings, "auto_record"));
             return s.release();  // OBS keeps the pointer as a void* until Destroy gives it back
@@ -476,6 +517,7 @@ namespace {
             bool debug = false;
             const MirrorSettings st = MirrorSettingsOf(settings, &debug);
             s->view->SetSettings(st, debug);
+            FollowEye(s, settings);
             FollowAutoRecord(s, obs_data_get_bool(settings, "auto_record"));
         });
     }
@@ -542,8 +584,6 @@ namespace {
 
         info.destroy = Destroy;
         info.update = Update;
-        info.get_defaults = GetDefaults;
-        info.get_properties = GetProperties;
         info.get_width = GetWidth;
         info.get_height = GetHeight;
         info.video_tick = VideoTick;
@@ -554,11 +594,15 @@ namespace {
         info.id = "simoptix_pimax_mirror";
         info.get_name = GetPimaxName;
         info.create = Create<PimaxSource>;
+        info.get_defaults = GetDefaults;
+        info.get_properties = GetProperties<PimaxSource>;
         obs_register_source(&info);
 
         info.id = "simoptix_openxr_mirror";
         info.get_name = GetOpenXrName;
         info.create = Create<OpenXrSource>;
+        info.get_defaults = GetOpenXrDefaults;
+        info.get_properties = GetProperties<OpenXrSource>;
         obs_register_source(&info);
 
         AudioSync::Start(&MirrorView::AnyDebug);

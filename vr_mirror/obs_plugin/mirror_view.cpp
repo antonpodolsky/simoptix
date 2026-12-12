@@ -387,9 +387,10 @@ void MirrorView::SizeRing() {
 // the work on its own thread; the graphics thread only asks, sets up its own per-start state once
 // the session runs, and frees its textures when hidden. Graphics thread, every tick.
 void MirrorView::StartStop() {
-    // First: a stop it asks for must be in the state read below, or this tick would take the session
+    // First: a stop they ask for must be in the state read below, or this tick would take the session
     // stopping for one that has started, and miss the report of the start that follows.
     FollowDialogOpened();
+    FollowGameRestart();
 
     const SessionWorker::State state = session_.Get();
     if (state == SessionWorker::kStopped && session_.TakeFailure()) {
@@ -540,6 +541,25 @@ void MirrorView::FollowDialogOpened() {
         StopSession("reading the headset");
     } else {
         wanted_ = true;  // the dialog shows it
+    }
+}
+
+// A setting the game source reads as it starts changed (RestartGameSource): a running game source stops,
+// and StartStop starts it again with the setting. One that isn't running reads it at its next start. While
+// it starts or stops, this waits for the next tick. Graphics thread, every tick.
+void MirrorView::FollowGameRestart() {
+    if (!gameRestart_) {
+        return;
+    }
+
+    if (frameSource_ != gameSource_.get() || session_.Get() == SessionWorker::kStopped) {
+        gameRestart_ = false;
+        return;
+    }
+
+    if (started_) {
+        gameRestart_ = false;
+        StopSession("a setting of the game source changed");
     }
 }
 

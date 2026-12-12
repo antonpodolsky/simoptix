@@ -17,9 +17,9 @@ A new term goes here, and into the table of every README that uses it.
 
 | Term | Meaning |
 |---|---|
-| game eye | The eye image a frame source delivers. The Pimax source's is a half-size copy of the left eye. The OpenXR source's is the left eye at full size |
+| game eye | The eye image a frame source delivers. The Pimax source's is a half-size copy of the left eye. The OpenXR source's is the left eye or the right eye at full size, as its Headset Eye setting says |
 | frame source | The code that delivers game frames, head poses and timing to VR Mirror: the Pimax source (`vr_mirror\frame_sources\pimax\`), the OpenXR source (`vr_mirror\frame_sources\openxr\`) or the demo source (`vr_mirror\frame_sources\demo\`) |
-| recorded lap | One full lap of the game that a VR Mirror source recorded for its demo: the raw left eye of each frame, and the head pose it was drawn with. The demo source plays it in place of the game |
+| recorded lap | One full lap of the game that a VR Mirror source recorded for its demo: the raw game eye of each frame, and the head pose it was drawn with. The demo source plays it in place of the game |
 | frame ring | The OBS plugin's store of copied game frames (`vr_mirror\obs_plugin\frame_ring.*`, `FrameRing`), as many slots as the frame picker needs. Shrinking it keeps the frames copied most recently, wherever they physically were, and frees the rest |
 | host | A program that runs VR Mirror's pipeline and shows its result: the OBS plugin or the mirror app |
 | mirror app | `simoptix_vr_mirror.exe`, VR Mirror in a desktop window (`vr_mirror\mirror_app\`). The e2e tests run it |
@@ -66,7 +66,7 @@ A new term goes here, and into the table of every README that uses it.
 | Word | Meaning here |
 |---|---|
 | frame, game frame | One frame the game draws for the headset, and its record. It arrives at VR Mirror at some moment, and it was drawn for one display slot with one head pose |
-| image, eye image | The image in a frame. An eye image is the image of one eye. VR Mirror uses the left eye |
+| image, eye image | The image in a frame. An eye image is the image of one eye. VR Mirror uses one eye: the left eye, or the right eye when an OpenXR Mirror source has Right in its Headset Eye setting |
 | view | What VR Mirror shows. In the pipeline, the direction its output camera looks in, as a rotation, which the smoothing chooses |
 | head pose | Where the headset points at a moment, as a rotation. VR Mirror stabilizes rotation only. Leaning stays in the view as the game drew it |
 | tick | One time OBS draws a frame of its output |

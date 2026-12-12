@@ -82,7 +82,7 @@ public:
     // whenever its config value changes.
     const std::shared_ptr<DrawnPose>& SharedDrawnPose() const { return stages_.drawnPose; }
 
-    // Once per output frame. The image is the game's left eye, filling its texture. With look-ahead
+    // Once per output frame. The image is the game eye, filling its texture. With look-ahead
     // smoothing, call no earlier than the smoothing's DelayS after the frame's arrival. With an
     // `image` (the OBS plugin's ticks), the view follows `view`'s pose and the image is
     // re-projected from its own.

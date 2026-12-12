@@ -2,10 +2,11 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // The check program's reader: what VR Mirror would see of the layer, checked against what the check
 // program submitted. On a D3D11 device of its own (as a reader in another process has), it signs as a
-// reader, reads every frame record the layer publishes and every finished copy of the left eye's
-// image, and compares them with the frames it was told about: the display time and poses exactly, and
-// the image by the frame number the check program cleared it to (CheckColour). It also compares the
-// layer's clock reading with the runtime's own conversion.
+// reader of both eyes, as two OBS sources showing the two eyes do, reads every frame record the layer
+// publishes and every finished copy of each eye's image, and compares them with the frames it was told
+// about: the display time and poses exactly, and each image by the frame number and eye the check program
+// cleared it to (CheckColour). It also compares the layer's clock reading with the runtime's own
+// conversion.
 //
 // It waits on the GPU when it reads an image back: it is the check program, not the game.
 // It doesn't know how the check program drives OpenXR.
@@ -22,14 +23,15 @@
 #include "openxr_share.h"
 #include "shared/unique_handle.h"
 
-// The linear colour the check program clears the left eye to in frame `index`: 4 bits of the index in
-// each of red, green and blue (16 levels, so the sRGB encoding of the swapchain can't blur them).
-void CheckColour(int index, float rgba[4]);
+// The linear colour the check program clears eye `eye` (0 left, 1 right) to in frame `index`: 4 bits in
+// each of red, green and blue (16 levels, so the sRGB encoding of the swapchain can't blur them), for the
+// index's low 11 bits and the eye.
+void CheckColour(int index, int eye, float rgba[4]);
 
 class OpenXrCheckCopies {
 public:
-    // A device of its own on the headset's adapter. `images`: the left eye's swapchain holds
-    // R8G8B8A8 (sRGB or not, `srgb`), so images can be read back and compared.
+    // A device of its own on the headset's adapter. `images`: the eyes' swapchains hold R8G8B8A8 (sRGB or
+    // not, `srgb`), so images can be read back and compared.
     bool Start(LUID adapter, bool images, bool srgb);
     // The runtime's own conversion, to compare the layer's clock reading with (nullptr: not compared).
     void SetClock(XrInstance instance, PFN_XrCounterToTime counterToTime) {
@@ -58,29 +60,37 @@ private:
         int index;
     };
 
+    // What it reads of one eye's copies, and their results.
+    struct Eye {
+        Microsoft::WRL::ComPtr<ID3D11Texture2D> textures[openxr_share::kTextures], staging;
+        uint32_t generation = 0;
+        std::vector<Waiting> waiting;
+
+        int withImage = 0;
+        int imagesRight = 0, imagesWrong = 0, imagesMissed = 0;
+        uint64_t firstCopied = 0;  // the first frame with an image
+    };
+
     void Open();
     void CheckClock();
-    void OpenTextures();
+    void OpenTextures(int eye);
     void ReadRecords();
-    void ReadWaiting();
-    void ReadImage(const Waiting& w);
+    void ReadWaiting(int eye);
+    void ReadImage(int eye, const Waiting& w);
+    int ReportEye(int eye) const;
 
     Microsoft::WRL::ComPtr<ID3D11Device> device_;
     Microsoft::WRL::ComPtr<ID3D11DeviceContext> context_;
-    Microsoft::WRL::ComPtr<ID3D11Texture2D> textures_[openxr_share::kTextures], staging_;
-    uint32_t generation_ = 0;
     bool images_ = false, srgb_ = false;
     UniqueHandle mapping_;
     MappedView<openxr_share::Header> header_;
     XrInstance instance_ = XR_NULL_HANDLE;
     PFN_XrCounterToTime counterToTime_ = nullptr;
     std::vector<Sent> sent_;
-    std::vector<Waiting> waiting_;
     uint64_t nextFrame_ = 1;
+    Eye eyes_[openxr_share::kEyes];
 
-    int records_ = 0, recordsWrong_ = 0, recordsLost_ = 0, withImage_ = 0;
-    int imagesRight_ = 0, imagesWrong_ = 0, imagesMissed_ = 0;
+    int records_ = 0, recordsWrong_ = 0, recordsLost_ = 0;
     int clockReadings_ = 0;
     int64_t clockWorstNs_ = 0;
-    uint64_t firstCopied_ = 0;  // the first frame with an image
 };

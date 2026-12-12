@@ -18,14 +18,14 @@ near the game.
 - It loads a real OpenXR loader (SteamVR's, or the one `--loader` names), and switches the layer on for
   itself only.
 - It behaves like LMU: the same name and extensions, a D3D11 session, one image buffer per eye in the
-  game's format and usage, and five seconds of frames. It clears the left eye to a colour that encodes
-  the frame's number.
-- Meanwhile it reads what the layer publishes on a device of its own, as VR Mirror does with Debug
-  on, so the layer writes its log.
+  game's format and usage, and five seconds of frames. It clears each eye to a colour that encodes the
+  frame's number and the eye.
+- Meanwhile it reads what the layer publishes on a device of its own, as two VR Mirror sources for
+  the two eyes do. It reads with Debug on, so the layer writes its log.
 - It fails unless:
   - every frame record holds what it submitted
-  - nearly every frame after the first copy was copied
-  - every copy read back shows its own frame
+  - for each eye, nearly every frame after the first copy was copied
+  - every copy read back shows its own frame and its own eye
   - the layer's clock reading matches the runtime's own conversion
   - after three seconds of frames, the frame times read as the performance overlay reads them hold the
     frame rate, the target rate, and the CPU and GPU time

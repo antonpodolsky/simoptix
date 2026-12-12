@@ -1,7 +1,7 @@
 // Copyright (C) 2026 Anton Podolsky
 // SPDX-License-Identifier: GPL-2.0-or-later
 // RecordedLap: a lap recorded for the demo, as VR Mirror keeps it under %LOCALAPPDATA%\simoptix\recorded_laps
-// (shared\local_files.h): the left eye's images in a video file (<stem>.mp4, one video frame per game
+// (shared\local_files.h): the game eye's images in a video file (<stem>.mp4, one video frame per game
 // frame) and this, in <stem>.csv: the eye's shape, the headset's refresh period, and each frame's moment
 // and the head pose it was drawn with. The OBS plugin's lap recorder writes it
 // (vr_mirror\obs_plugin\lap_recorder\lap_recorder.h), and the demo source plays it (demo_source.h).

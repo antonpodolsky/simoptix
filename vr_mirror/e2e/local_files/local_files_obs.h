@@ -33,6 +33,7 @@ struct ObsRun {
     std::vector<std::string> sources;   // the source ids the scene shows
     bool debug = true;                  // whether the sources have Debug on, apart from those in debugOff
     std::vector<std::string> debugOff;  // the source ids that have Debug off even when `debug` is true
+    int openXrEye = 0;                  // the OpenXR Mirror source's Headset Eye setting: 0 left, 1 right
     // Also a Desktop Audio source (the default output device's sound), which logs no start.
     bool desktopAudio = false;
     int64_t desktopAudioSyncNs = 0;

@@ -4,15 +4,15 @@
 // It loads a real OpenXR loader (SteamVR's, or the one given), turns the freshly built layer on for
 // itself only (environment variables, no registry), and acts like Le Mans Ultimate: the same application
 // name and extensions, a D3D11 session, one swapchain per eye in the game's format and usage, and five
-// seconds of frames, the left eye cleared to a colour that encodes the frame's number, the right one to
-// grey. Meanwhile it reads what the layer publishes, as VR Mirror does, on a device of its own
-// (openxr_check_copies.h): every frame's record must hold what was submitted, nearly every frame's image
-// must be copied, and every copy read back must show its own frame; the layer's clock reading must match the
-// runtime's conversion. It also reads the frame times the layer gives the performance overlay, as the
-// overlay does (shared\performance\performance_reader.h): after the first seconds of frames, the frame
-// rate, the target and both the CPU and the GPU time must be known. The layer only wakes up in a program
-// called "Le Mans Ultimate.exe", which is why build.bat gives this program that name. It is not the game and
-// touches no game file. Then read the layer's log it names at the end, the newest
+// seconds of frames, each eye cleared to a colour that encodes the frame's number and the eye. Meanwhile
+// it reads what the layer publishes, as two VR Mirror sources showing the two eyes do, on a device of its
+// own (openxr_check_copies.h): every frame's record must hold what was submitted, nearly every frame's
+// image of each eye must be copied, and every copy read back must show its own frame and eye; the layer's
+// clock reading must match the runtime's conversion. It also reads the frame times the layer gives the
+// performance overlay, as the overlay does (shared\performance\performance_reader.h): after the first seconds
+// of frames, the frame rate, the target and both the CPU and the GPU time must be known. The layer only wakes
+// up in a program called "Le Mans Ultimate.exe", which is why build.bat gives this program that name. It is
+// not the game and touches no game file. Then read the layer's log it names at the end, the newest
 // %LOCALAPPDATA%\simoptix\openxr_frame_source_<time>.log: it should hold the runtime, the session, both
 // swapchains, the frame layout, the frame source's lines and no errors. If the headset isn't ready (asleep,
 // Pimax Play closed), the session never starts its frames; the check says so and still makes and destroys
@@ -352,10 +352,8 @@ namespace {
             wi.timeout = XR_INFINITE_DURATION;
             run.waitImage(run.chains[eye], &wi);
             if (index < run.targets[eye].size() && run.targets[eye][index]) {
-                float colour[4] = {0.2f, 0.2f, 0.2f, 1.0f};
-                if (eye == 0) {
-                    CheckColour(i, colour);
-                }
+                float colour[4];
+                CheckColour(i, static_cast<int>(eye), colour);
                 run.context->ClearRenderTargetView(run.targets[eye][index], colour);
             }
 

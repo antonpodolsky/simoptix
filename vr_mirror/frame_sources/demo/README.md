@@ -10,7 +10,7 @@ shows at once.
 | Term | Meaning |
 |---|---|
 | frame source | The code that delivers game frames, head poses and timing to VR Mirror: the Pimax source (`vr_mirror\frame_sources\pimax\`), the OpenXR source (`vr_mirror\frame_sources\openxr\`) or the demo source (`vr_mirror\frame_sources\demo\`) |
-| recorded lap | One full lap of the game that a VR Mirror source recorded for its demo: the raw left eye of each frame, and the head pose it was drawn with. The demo source plays it in place of the game |
+| recorded lap | One full lap of the game that a VR Mirror source recorded for its demo: the raw game eye of each frame, and the head pose it was drawn with. The demo source plays it in place of the game |
 | host | A program that runs VR Mirror's pipeline and shows its result: the OBS plugin or the mirror app |
 | drawn pose | The head pose a game frame was drawn with. Stage 2 of the pipeline answers it for each frame, and the code is named after it |
 | drawn slot | The display slot a frame source reports a frame was drawn for. The OpenXR source reports it. The Pimax source can't |
@@ -24,7 +24,7 @@ one name in `%LOCALAPPDATA%\simoptix\recorded_laps`, `recorded_lap_<date>_<time>
 
 | File | What |
 |---|---|
-| `.mp4` | The left eye of each frame of the lap the source copied, one video frame per copied frame, in HEVC, with the dimensions of the images that the source stored. The bytes are the frame source's own encoding, so an image Pimax encodes twice is stored encoded twice |
+| `.mp4` | The images of the source's eye, one video frame for each frame of the lap that the source copied. They are in HEVC, with the dimensions of the images that the source stored. The bytes are the frame source's own encoding, so an image Pimax encodes twice is stored encoded twice |
 | `.csv` | The eye's field of view and its turn in the head, the images' size, the headset's refresh period and the lap's length (line to line), then one row per frame: its moment in the lap and the head pose it was drawn with |
 
 `recorded_lap.h` reads and writes the `.csv`. Its first lines say what each row holds.

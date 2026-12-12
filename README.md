@@ -11,7 +11,7 @@ SimOptix is a suite of sim racing tools for capturing stabilized VR footage (plu
   - **SimOptix: Pimax Mirror** reads left eye frames from Pimax.
     - Frames are half the size.
     - No OpenXR layer is required.
-  - **SimOptix: OpenXR Mirror** reads left eye frames from the SimOptix OpenXR layer.
+  - **SimOptix: OpenXR Mirror** reads left eye or right eye frames from the SimOptix OpenXR layer.
     - Frames are full resolution.
     - The layer works with Easy Anti-Cheat (EAC) only when it is signed (below).
 - Two stabilization methods:
@@ -74,8 +74,9 @@ native resolution") has more canvases and zooms.
   Pimax Mirror asks Pimax Play for its copy of the game's left eye, a signal for each new frame, and the head
   poses. The overlays and race auto-record read the telemetry that LMU publishes for outside tools.
 - **OpenXR Mirror** needs an API layer that OpenXR loads into LMU when the game starts. The layer
-  copies the left eye image after each frame has gone to the headset, and only while an OpenXR Mirror
-  source is shown in OBS. While a Performance Overlay source is shown, it also times the game's frames
+  copies the image of the eye that an OpenXR Mirror source shows, left or right, as its Headset Eye
+  setting says. It copies after each frame has gone to the headset, and only while the source is
+  shown in OBS. While a Performance Overlay source is shown, it also times the game's frames
   on the CPU and the GPU. It passes every OpenXR call on unchanged, except that it asks the runtime for
   one time-conversion extension. More details in the README (`vr_mirror\frame_sources\openxr\README.md`).
 

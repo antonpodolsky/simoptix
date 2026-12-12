@@ -9,18 +9,18 @@ The two sources show the same view. They differ in where the game's image comes 
 - **SimOptix: Pimax Mirror** stabilizes Pimax's client mirror, a half-size copy of the game's left eye
   that the Pimax runtime makes for other programs (`vr_mirror\frame_sources\pimax\`). It needs Pimax
   Play.
-- **SimOptix: OpenXR Mirror** stabilizes the game's own left eye at full size, with the exact head pose
-  each frame was drawn with, from the API layer in the game (`vr_mirror\frame_sources\openxr\`). It
-  needs the layer installed. Unsigned, the layer needs LMU started without Easy Anti-Cheat, which
-  means offline. Signed with a code signing certificate Windows trusts, it loads in LMU started the
-  usual way (the layer's README says more). It uses no Pimax software.
+- **SimOptix: OpenXR Mirror** stabilizes the game's own left eye or right eye at full size, from the
+  API layer in the game (`vr_mirror\frame_sources\openxr\`). Each frame has the exact head pose it
+  was drawn with. The source needs the layer installed. Unsigned, the layer needs LMU started without
+  Easy Anti-Cheat, which means offline. Signed with a code signing certificate Windows trusts, it
+  loads in LMU started the usual way (the layer's README says more). It uses no Pimax software.
 
 ## Terms
 
 | Term | Meaning |
 |---|---|
 | client mirror | A feature of the Pimax runtime. It gives other programs a half-size copy of the left eye image the game draws, and a signal for each new frame |
-| game eye | The eye image a source works from. The Pimax source's is the client mirror's half-size copy of the left eye. The OpenXR source's is the left eye at full size |
+| game eye | The eye image a source works from. The Pimax source's is the client mirror's half-size copy of the left eye. The OpenXR source's is the left eye or the right eye at full size, as its Headset Eye setting says |
 | output delay | How far the view runs behind the game: about 0.5 s with Look-ahead, none with Instant, and 0 while the source is hidden |
 | auto sync | How a VR Mirror source puts the game's sound in step with its view by itself. It times the ticks of LMU's menus against the items that light up under the pointer |
 | user sync offset | The Sync Offset you set for an audio source, without the output delay that VR Mirror adds to it |
@@ -35,7 +35,7 @@ The two sources show the same view. They differ in where the game's image comes 
 | observer | The debugging code in VR Mirror that numbers the stamp and writes the frame trace |
 | stamp | The frame number drawn as 15 small squares in the top-left corner of the view, when Debug is on |
 | frame trace | The CSV file Debug writes, with one row per drawn frame: its poses and timing |
-| recorded lap | One full lap of the game that a VR Mirror source recorded for its demo: the raw left eye of each frame, and the head pose it was drawn with. The demo plays it in place of the game |
+| recorded lap | One full lap of the game that a VR Mirror source recorded for its demo: the raw game eye of each frame, and the head pose it was drawn with. The demo plays it in place of the game |
 | frame ring | The store that keeps a copy of each game frame until OBS shows it. The OBS log names it this way |
 
 The G-meter comes from a separate plugin, Overlays (`overlays\README.md`). When both are installed,
@@ -90,18 +90,21 @@ The source keeps the image at its own size. Each frame's pose is Pimax's predict
 frame arrived for, and the slot check finds the slot a late frame was really drawn for ("When the game
 falls behind", below).
 
-**SimOptix: OpenXR Mirror** shows the left eye the game itself draws, at full size. The layer
-copies it after each frame has gone to the headset, and the copy takes about 0.2 ms of the game's
-graphics card (`vr_mirror\frame_sources\openxr\README.md`). The source keeps the image at the size the
+**SimOptix: OpenXR Mirror** shows the left eye or the right eye the game itself draws, at full size.
+Its Headset Eye setting (below) selects the eye. The layer copies the eye's image after each frame has
+gone to the headset, and the copy takes about 0.2 ms of the game's graphics card
+(`vr_mirror\frame_sources\openxr\README.md`). The source keeps the image at the size the
 canvas shows it (below). Each frame says the moment it was drawn for and the pose it was drawn with, so
 its pose is exact and needs no slot check.
 
 ## Settings
 
-Both sources have the same five settings:
+Both sources have the same five settings. SimOptix: OpenXR Mirror also has the Headset Eye setting,
+before them:
 
 | Setting | What it does |
 |---|---|
+| **Headset Eye** | OpenXR Mirror only. Which headset eye to show: Left or Right. Left is the default. When it changes, the source stops and starts again with the new eye. With two sources that show different eyes, the layer copies the two eyes |
 | **Stabilization Method** | A list that sets how the camera follows the head: Off, Instant or Look-ahead (below). The list says each one's delay and how much video memory it takes ("no delay, low VRAM usage", "0.5s delay, higher VRAM usage"). Instant is the default |
 | **Stabilization Strength** | A slider from 0 to 10, 3 by default: how strongly Instant and Look-ahead smooth. At 5 each method has its own tuning. Hidden while Stabilization Method is Off. Higher is calmer, and the view follows the head less closely. Lower follows the head more closely. At 0 nothing is smoothed, and the horizon is still kept level ("Stabilization Strength", below) |
 | **Zoom** | A slider from 1 to 3, 1.3 by default. The source shows the middle 1/zoom of the eye image, and the image around it is the room the stabilization uses (below). The same zoom gives the same view in both sources |
@@ -285,7 +288,7 @@ recorded, it says how to record one. Under a divider it shows one thing:
 - **The recording's steps:** while a lap is asked for, how to drive it, with a note on what starts it
   over.
 - **The setup**, otherwise:
-  - **Source:** the headset's refresh rate and the size of the source's left eye image, and whether that
+  - **Source:** the headset's refresh rate and the size of the source's eye image, and whether that
     is the game's full resolution or half (Pimax's client mirror), as the game shows them. Until the game
     has run with the source, they are what the runtime reports when the source starts, without the game.
     Pimax reports the refresh rate, the eye, and the size it renders the eye at with Pimax Play's Render
@@ -334,7 +337,7 @@ lap** deletes it, after asking. It is greyed out while the lap plays or
 a lap records.
 
 What a recorded lap holds:
-- the raw left eye of each game frame the source copied, encoded as HEVC video
+- the raw game eye of each game frame the source copied, encoded as HEVC video
   on the graphics card by Windows' own encoder. The Pimax source, and Instant, copy every frame. The
   OpenXR source with Look-ahead copies only the frames OBS will show ("Video memory", below), so with OBS
   slower than the headset the lap misses the frames OBS skips. The video has the dimensions of the
