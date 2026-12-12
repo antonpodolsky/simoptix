@@ -15,7 +15,7 @@ that the writer cannot see in their own text.
 1. Run `check_docs.py` and `check_public_text.py` first, and correct what they find (dev skill,
    step 6).
 2. List the docs that the change adds or changes. Find the commit that the change starts from, for
-   example `origin/main`.
+   example GitHub's `main`.
 3. Start a new AI agent. Do not use a fork, and do not give the agent the conversation. Its prompt
    is the text in "The prompt", with only `<base>` and `<files>` replaced. Do not add to the prompt.
    Do not describe the task, the work, the user's requests or the parts to examine.
