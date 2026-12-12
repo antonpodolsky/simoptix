@@ -4,8 +4,8 @@
 // module's load and unload. SimOptix: Pimax Mirror stabilizes the Pimax client mirror (PimaxSource:
 // a half-size copy of the game's left eye, from Pimax's runtime); SimOptix: OpenXR Mirror the game's
 // own full-size left or right eye, from the OpenXR layer (OpenXrSource: it needs the layer installed, not
-// Pimax Play). Both have the same settings, and OpenXR Mirror also its Eye; both are drawn the same way, on
-// OBS's own frame clock, by MirrorView (mirror_view.h).
+// Pimax Play). Both have the same settings, and OpenXR Mirror also its Headset Eye; both are drawn the same
+// way, on OBS's own frame clock, by MirrorView (mirror_view.h).
 //
 // Each source also holds race auto-record's switch ("Record races automatically",
 // race_auto_record\auto_record.h), which works whether the source is shown or not, and the demo's two
@@ -71,7 +71,7 @@ namespace {
         std::unique_ptr<MirrorView> view;
         OpenXrSource*
             openxr = nullptr;     // the view's game frames (owned by the view) on OpenXR Mirror, else null
-        int eye = kLeftEye;       // UI thread: OpenXR Mirror's Eye as set on `openxr`
+        int eye = kLeftEye;       // UI thread: OpenXR Mirror's Headset Eye as set on `openxr`
         bool autoRecord = false;  // "Record races automatically" (race_auto_record\auto_record.h); UI thread
         obs_weak_source_t* weak = nullptr;  // to refresh its properties from the UI thread
         int shownDemo = -1;                 // graphics thread: DemoKey as the properties were last refreshed
@@ -152,8 +152,8 @@ namespace {
         Guarded("defaults", [&] { SetOpenXrDefaults(s); });
     }
 
-    // OpenXR Mirror's Eye changed: the frame source reads it as it starts, so the view starts it again.
-    // UI thread.
+    // OpenXR Mirror's Headset Eye changed: the frame source reads it as it starts, so the view starts it
+    // again. UI thread.
     void FollowEye(Source* s, obs_data_t* settings) {
         const int eye = EyeOf(settings);
 

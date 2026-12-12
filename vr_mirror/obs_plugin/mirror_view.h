@@ -90,8 +90,8 @@ public:
     // The properties dialog opened: the game source reads the headset again, if no game frames come. Any
     // thread.
     void DialogOpened() { dialogOpened_ = true; }
-    // A setting that the game source reads as it starts changed (OpenXR Mirror's Eye): the game source
-    // starts again if it runs, and its next start reads it otherwise. Any thread.
+    // A setting that the game source reads as it starts changed (OpenXR Mirror's Headset Eye): the game
+    // source starts again if it runs, and its next start reads it otherwise. Any thread.
     void RestartGameSource() { gameRestart_ = true; }
     // The headset is found: the size of the game's eye image is known, as the source's runtime reported it
     // or as the game's frames showed it. Kept once found. Any thread.

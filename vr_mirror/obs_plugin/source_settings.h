@@ -34,7 +34,7 @@ namespace source_settings {
     constexpr const char* kMethodKey = "stabilization_method";
     constexpr const char* kStrengthKey = "stabilization_strength";
 
-    // The OpenXR source's own setting, Eye: the headset eye whose images it shows (OpenXrSource::SetEye).
+    // The OpenXR source's own setting, Headset Eye: the eye whose images it shows (OpenXrSource::SetEye).
     // Left by default.
     constexpr const char* kEyeKey = "eye";
     constexpr int kLeftEye = 0, kRightEye = 1;
@@ -48,7 +48,7 @@ namespace source_settings {
     MirrorSettings MirrorSettingsOf(obs_data_t* s, bool* debug);
 
     void SetDefaults(obs_data_t* s);
-    // The OpenXR source's: SetDefaults and its Eye.
+    // The OpenXR source's: SetDefaults and its Headset Eye.
     void SetOpenXrDefaults(obs_data_t* s);
 
     // The Headset Eye setting: kLeftEye or kRightEye.

@@ -20,7 +20,7 @@ The two sources show the same view. They differ in where the game's image comes 
 | Term | Meaning |
 |---|---|
 | client mirror | A feature of the Pimax runtime. It gives other programs a half-size copy of the left eye image the game draws, and a signal for each new frame |
-| game eye | The eye image a source works from. The Pimax source's is the client mirror's half-size copy of the left eye. The OpenXR source's is the left eye or the right eye at full size, as its Headset Eye setting says |
+| game eye | The eye image a source works from. The Pimax source's is the client mirror's half-size copy of the left eye. The OpenXR source's is the full-size image of the eye that its Headset Eye setting selects |
 | output delay | How far the view runs behind the game: about 0.5 s with Look-ahead, none with Instant, and 0 while the source is hidden |
 | auto sync | How a VR Mirror source puts the game's sound in step with its view by itself. It times the ticks of LMU's menus against the items that light up under the pointer |
 | user sync offset | The Sync Offset you set for an audio source, without the output delay that VR Mirror adds to it |
@@ -35,7 +35,7 @@ The two sources show the same view. They differ in where the game's image comes 
 | observer | The debugging code in VR Mirror that numbers the stamp and writes the frame trace |
 | stamp | The frame number drawn as 15 small squares in the top-left corner of the view, when Debug is on |
 | frame trace | The CSV file Debug writes, with one row per drawn frame: its poses and timing |
-| recorded lap | One full lap of the game that a VR Mirror source recorded for its demo: the raw game eye of each frame, and the head pose it was drawn with. The demo plays it in place of the game |
+| recorded lap | One full lap of the game that a VR Mirror source recorded for its demo. It contains the raw image of the source's eye in each frame, and the head pose that the game drew it with. The demo plays it in place of the game |
 | frame ring | The store that keeps a copy of each game frame until OBS shows it. The OBS log names it this way |
 
 The G-meter comes from a separate plugin, Overlays (`overlays\README.md`). When both are installed,
@@ -90,26 +90,30 @@ The source keeps the image at its own size. Each frame's pose is Pimax's predict
 frame arrived for, and the slot check finds the slot a late frame was really drawn for ("When the game
 falls behind", below).
 
-**SimOptix: OpenXR Mirror** shows the left eye or the right eye the game itself draws, at full size.
-Its Headset Eye setting (below) selects the eye. The layer copies the eye's image after each frame has
-gone to the headset, and the copy takes about 0.2 ms of the game's graphics card
+**SimOptix: OpenXR Mirror** shows the left eye or the right eye that the game itself draws, at full
+size. Its Headset Eye setting (below) selects the eye. The layer copies the eye's image after each
+frame goes to the headset. The copy uses about 0.2 ms of the game's graphics card
 (`vr_mirror\frame_sources\openxr\README.md`). The source keeps the image at the size the
 canvas shows it (below). Each frame says the moment it was drawn for and the pose it was drawn with, so
 its pose is exact and needs no slot check.
 
 ## Settings
 
-Both sources have the same five settings. SimOptix: OpenXR Mirror also has the Headset Eye setting,
-before them:
+The two sources have the same five settings. SimOptix: OpenXR Mirror also has the Headset Eye
+setting, which is first in its properties. This table gives the six settings:
 
 | Setting | What it does |
 |---|---|
-| **Headset Eye** | OpenXR Mirror only. Which headset eye to show: Left or Right. Left is the default. When it changes, the source stops and starts again with the new eye. With two sources that show different eyes, the layer copies the two eyes |
+| **Headset Eye** | OpenXR Mirror only. The eye that the source shows: Left (the default) or Right |
 | **Stabilization Method** | A list that sets how the camera follows the head: Off, Instant or Look-ahead (below). The list says each one's delay and how much video memory it takes ("no delay, low VRAM usage", "0.5s delay, higher VRAM usage"). Instant is the default |
 | **Stabilization Strength** | A slider from 0 to 10, 3 by default: how strongly Instant and Look-ahead smooth. At 5 each method has its own tuning. Hidden while Stabilization Method is Off. Higher is calmer, and the view follows the head less closely. Lower follows the head more closely. At 0 nothing is smoothed, and the horizon is still kept level ("Stabilization Strength", below) |
 | **Zoom** | A slider from 1 to 3, 1.3 by default. The source shows the middle 1/zoom of the eye image, and the image around it is the room the stabilization uses (below). The same zoom gives the same view in both sources |
 | **Record races automatically** | OBS records each race by itself, from the start lights to 5 s after the car stops past the finish ("Recording races automatically", below). Off by default |
 | **Debug** | Stamps frame numbers on the view and writes a frame trace, for checking a recording frame by frame ("Debug: stamp and frame trace", below) |
+
+When the Headset Eye setting changes, the source stops the game's frames and starts them again with
+the new eye. When two sources show different eyes, the layer copies the image of each eye in each
+frame.
 
 Below them, under a line, four buttons run the demo ("The demo", below): **Play recorded lap**, **Record
 a lap** (**Record a new lap** once one is recorded), **Open recording location** and **Delete recorded
