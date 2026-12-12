@@ -81,6 +81,11 @@ finding
 reference file
 measurement
 scenario
+thorough-work skill
+thorough work
+pull-requests skill
+public
+public text
 
 # Persons
 reader
@@ -182,6 +187,521 @@ git
 GitHub
 Claude Code
 SimOptix
+bug
+tag
+release notes
+email address
+user name
+machine name
+help text
+header
+Markdown
+copyright line
+placeholder
+e2e suite
+administrator rights
+fragment file
+accessor
+anonymous namespace
+blocking call
+buffer
+by value
+byte
+call site
+callback
+caller
+cast
+cache
+clock
+constant
+declaration
+default argument
+definition
+destructor
+entry point
+exported function
+failure path
+file mapping
+file-local
+guard clause
+handle
+heap
+helper
+hot path
+lambda
+local variable
+mapped view
+member
+member function
+module
+mutex
+namespace
+nesting
+outermost function
+ownership
+parameter
+pointer
+raw pointer
+resource
+scalar
+signed
+unsigned
+string
+struct
+syntax tree
+global variable
+timer
+window procedure
+log gate flag
+target
+behavior
+blocking lock
+C API
+code-practices
+const
+core
+host
+failure
+error handling
+early return
+exception
+variable
+main path
+named member function
+Python
+wrapper
+reference
+reference parameter
+pointer parameter
+by-value parameter
+const-correctness
+lifetime
+process
+program
+e2e runner
+purpose
+size
+count
+comparison
+explicit cast
+cleanup code
+code-style skill
+dict
+guard
+logic
+log message
+render thread
+error code
+return value
+control flow
+C program
+formatter
+clang-format
+ruff
+brace
+control statement
+namespace body
+include order
+angle bracket
+standard library
+braced list
+comma
+raw string
+HLSL
+batch file
+response file
+blank line
+block
+multi-line statement
+enumerator
+data member
+PascalCase
+camelCase
+snake_case
+prefix
+unit
+vector
+index
+abbreviation
+export
+SDK
+container
+boilerplate
+capital letter
+full stop
+trailing comment
+line comment
+block comment
+commented-out code
+named cast
+C-style cast
+functional cast
+literal
+float
+enum
+docstring
+PEP 8
+third party
+continuation
+batch
+closing brace
+code-style
+default
+document
+hand
+kind
+form
+private
+protected
+predicate
+axis
+degree
+second
+fraction
+trap
+verb
+concept
+mutable
+main file
+unused parameter
+performance-counter
+build list
+naming convention
+order
+descriptive name
+indent
+use
+interface
+continuation line
+readable name
+detail
+real session
+trace
+analysis
+coined
+dev
+hook
+human contributor
+overlay
+prerequisite
+pull-request
+relative
+whole
+workflow
+coding agent
+vendored code
+third-party code
+try-lock
+dead end
+code signing certificate
+online play
+online session
+immediate context
+busy loop
+GPU flush
+CPU stall
+event query
+footprint
+fast loop
+game process
+time conversion extension
+comment style
+OpenXR loader
+layout check
+signing tool
+Windows capture
+request
+outside
+normal GPU priority
+GPU priority
+exactly
+backup
+instead of
+place
+alignment
+allocation
+behaviour
+certificate
+client
+compositor
+instance
+licence
+OpenVR
+GPL-2.0-or-later
+smoothness
+timestamp
+placement
+official
+minimal
+personal
+hidden
+end-to-end
+priority
+independent
+output delay
+delay
+reusable
+adapter
+alone
+audio
+basename
+design board
+builder
+built
+swap chain
+colour
+configuration
+CPU counter
+cyclic
+debug
+demo
+dependency
+detection
+deterministic
+drawing
+crash dump
+filter
+flag
+formatting
+global
+glue
+graphics
+info
+inwards
+itself
+libobs
+library
+state machine
+maths
+pitfall
+pixel
+plain
+pose
+pure
+lap recorder
+render
+responsibility
+scale
+scene
+separate
+shared-memory
+standalone
+stateless
+static
+stats
+storage
+stub
+style
+sync
+unexpected
+unique
+vertex
+vertex buffer
+factor
+memory block
+real
+expected output
+auto sync
+automated
+bit
+border
+boundary
+clip
+compiler
+hardware
+lag
+menu
+quiet
+runner
+speaker
+strict
+Visual Studio
+suite
+threshold
+timing
+unit-test
+window
+worktree
+effort
+correctness
+already
+in addition to
+job
+choice
+concern
+consistency
+criterion
+everywhere
+naming
+pattern
+theme
+Chrono
+old
+older
+least
+every
+specific
+able
+identical
+rest
+people
+answer
+bash
+byte-order
+capital
+confidence
+en dash
+download
+exe
+file-editing
+heredoc
+hyphen
+id
+ini
+end marker
+line ending
+escape
+knowledge
+later
+non-ASCII
+offline
+picture
+prediction
+protocol
+quote
+service
+shell
+slash
+sometimes
+strength
+swappable
+tuning
+two-line
+uncommitted
+underscore
+vendor
+working copy
+interleave
+product version
+file version
+administrator
+button
+dialog
+working directory
+DLL
+grid
+icon
+linker
+pip
+PyPI
+shipped
+Steam
+uninstall
+valid
+current
+resource compiler
+way
+base
+gap
+spacing
+visible
+so that
+motion
+alpha
+angle
+background
+board
+box
+centre
+centring
+cockpit
+DirectWrite
+earlier
+FFmpeg
+figure
+font
+frame-number
+geometric
+glare
+glass
+glyph
+greyscale
+halfway
+highlight
+ink
+meter
+MSVC
+named
+narrow
+neighbour
+numpy
+OpenCV
+optical
+overshoot
+preview
+px
+raw
+scaling
+scenery
+shadow
+sharpness
+shift
+specification
+tabular
+tracking space
+jump
+debug option
+normal
+detailed
+reading
+arrival
+candidate
+digit
+dithered
+fps
+grade
+keyframe
+moment
+occurrence
+panel
+pillar
+race
+roof
+room
+screen
+stamp
+synthetic
+thumbnail
+top-left
+truth
+wheel
+white
+zipped
+display slot
+separately
+Developer Certificate of Origin
+tip
+amend
+binary
+graphics card
+cleanup
+email
+fetch
+golden
+message
+rebase
+remote-tracking
+tracked file
+conversation
+docs-review
+fork
+natural
+precise
+prompt
+strictly
+at least
+several
+any
 
 # VR, OBS and the games
 VR
@@ -240,6 +760,19 @@ option
 security
 update
 fix
+pipeline
+replay
+setup
+stall
+screenshot
+tick
+clock time
+car make
+lap
+event
+minute
+hour
+flicker
 
 # Technical verbs
 verb:build
@@ -247,7 +780,7 @@ verb:close
 verb:commit
 verb:copy
 verb:delete
-verb:draw
+verb:draw, drew, drawn
 verb:edit
 verb:enable
 verb:inject
@@ -258,3 +791,153 @@ verb:post
 verb:push
 verb:run
 verb:stabilize
+verb:publish
+verb:review
+verb:reproduce
+verb:instruct
+verb:specify
+verb:describe
+verb:rule out
+verb:check
+verb:arrive
+verb:fail
+verb:crop
+verb:blur
+verb:drive, drove, driven
+verb:recreate
+verb:split
+verb:cast
+verb:free
+verb:release
+verb:join
+verb:move
+verb:catch
+verb:allocate
+verb:import
+verb:declare
+verb:call
+verb:crash
+verb:return
+verb:acquire
+verb:own
+verb:understand
+verb:nest
+verb:outlive
+verb:terminate
+verb:unload
+verb:destroy
+verb:transfer
+verb:capture
+verb:rewrite
+verb:share
+verb:skip
+verb:log
+verb:pass
+verb:report
+verb:exit
+verb:indent
+verb:format
+verb:wrap
+verb:rename
+verb:include
+verb:forward-declare
+verb:install
+verb:fit
+verb:belong
+verb:repeat
+verb:reveal
+verb:state
+verb:explain
+verb:identify
+verb:warn
+verb:list
+verb:require
+verb:end
+verb:define
+verb:analyse
+verb:support
+verb:register
+verb:request
+verb:ask
+verb:fix
+verb:verify
+verb:trust
+verb:disable
+verb:affect
+verb:create
+verb:guess
+verb:save
+verb:compile
+verb:cover
+verb:cross
+verb:unbind
+verb:scale
+verb:draw
+verb:take
+verb:round
+verb:upload
+verb:exist
+verb:need
+verb:choose
+verb:search
+verb:leave
+verb:judge
+verb:offer
+verb:exclude
+verb:finish
+verb:exchange
+verb:convert
+verb:quote
+verb:depend
+verb:bring
+verb:interleave
+verb:decide
+verb:ship
+verb:render
+verb:space
+verb:match
+verb:embed
+verb:rasterise
+verb:lean
+verb:overshoot
+verb:centre
+verb:intend
+verb:assume
+verb:assign
+verb:decode
+verb:dither
+verb:export
+verb:implement
+verb:map
+verb:mean
+verb:predict
+verb:re-time
+verb:zip
+verb:work
+verb:track
+verb:certify
+verb:refuse
+verb:squash
+verb:say
+verb:fetch
+verb:approve
+verb:drop
+
+# Work on a task
+goal
+task list
+ticket
+premise
+hypothesis
+feature
+assumption
+case
+pass
+convention
+project
+idea
+context
+history of the work
+reason
+question
+acceptance criteria

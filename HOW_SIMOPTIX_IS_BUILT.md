@@ -8,7 +8,7 @@ The workflow is tailored to a wide type of coding agents.
   game, and the code's layers and which way they depend. `AGENTS.md` points every coding agent at the
   skills.
 - **The code practices skill** (`.agents\skills\code-practices\SKILL.md`) holds the rules for how the
-  code is built, with examples from the repo and a review checklist.
+  code is built, with examples from the repo.
 - **The code style skill** (`.agents\skills\code-style\SKILL.md`) holds the rules for how the code
   reads, with examples from the repo and a review checklist.
 - Each change is made in its own git worktree, built and tested.
@@ -16,7 +16,7 @@ The workflow is tailored to a wide type of coding agents.
 ## Quality and correctness gates
 
 A change is done when it passes the gates that apply to it.
-- **Code rules.** The code passes the formatters, and the review checklists of the code practices and
+- **Code rules.** The code passes the formatters, and follows the rules of the code practices and
   code style skills.
 - **End-to-end tests** (`vr_mirror\e2e\`). They run VR Mirror's desktop app
   (`simoptix_vr_mirror.exe`) against a simulated Pimax headset and game, and against a simulated game

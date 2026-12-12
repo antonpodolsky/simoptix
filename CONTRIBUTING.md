@@ -231,12 +231,13 @@ Say in the pull request what you checked, with numbers, and what you couldn't ch
   nothing goes after it. GitHub's runners have no LMU, no Pimax SDK, no headset and no graphics card,
   so the e2e suite, the local files test and the auto sync test run only by hand (Test, above). Say in
   the pull request what you checked by hand.
-- Give the pull request one label, which decides whether it goes into `CHANGELOG.md` and the types
-  its title may start with. Issues take the same labels.
-  - If users notice the change, label it `feature`, `change`, `bug`, `deprecation`, `removal` or
-    `security`. Then write one to three lines in the Changelog section of its description. Write
-    them for a VR sim racer, in plain words with no code names, as `.agents\skills\docs\SKILL.md`
-    says ("The changelog").
+- Give the pull request one label, which decides whether it has lines in `CHANGELOG.md` and the
+  types its title may start with. Issues take the same labels.
+  - If users notice the change, label it `feature`, `change`, `bug`, `deprecation` or `security`.
+    Then write one to three lines in the Changelog section of its description, each under its
+    heading: `### Added`, `### Changed`, `### Deprecated`, `### Removed`, `### Fixed` or
+    `### Security`. Write them for a VR sim racer, in plain words with no code names, as
+    `.agents\skills\docs\SKILL.md` says ("The changelog").
   - If only contributors notice it, label it `documentation` (contributors' docs, the skills,
     findings) or `maintenance` (tests, refactors, the build, the checks), and leave the Changelog
     section empty.

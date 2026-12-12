@@ -1,30 +1,29 @@
 ---
 name: code-practices
-description: How to build SimOptix's code so it stays correct. Rules for functions, parameters, const, ownership and RAII, error handling across C APIs, threads and Python scripts, with examples from the repo and a review checklist. Use whenever code is written, changed or reviewed, together with the code-style skill.
+description: Rules for writing SimOptix's code, to keep the code correct. Functions, parameters, const, ownership and RAII, error handling across C APIs, threads and Python scripts, with examples from the repo. Use this skill when you write, change or review code.
 ---
 
-# Building SimOptix's code
+# Writing SimOptix's code
 
-Use this whenever code is written, changed or reviewed. It is the second half of the code rules. The
-`code-style` skill (`.agents\skills\code-style\SKILL.md`) says how code looks: paragraphs, layout, names,
-includes, comments. This one says how code is built: functions, const, who owns what, what happens when
-a call fails, which thread does what. The repo-wide rules are in `.agents\skills\dev\SKILL.md` ("Code
-structure"). The terms of this repo (frame source, stage, host, core) are in
-`.agents\skills\dev\reference\terms.md`.
+Use this skill when you write, change or review code. `.agents\skills\dev\reference\terms.md`
+contains the repo's terms (frame source, stage, host, core).
 
-The goal is code that does one thing at a time, owns what it opens, and fails in a way that cannot end
-OBS or the game. The examples come from this repo.
+The goal is code that does one task at a time and owns the resources that it opens. The goal is also
+that a failure of the code cannot crash OBS or the game. The examples are from this repo.
 
 ## Functions
 
-- **One job per function.** Split a function when it is hard to follow, not when it passes a line
-  count. About 60 lines or 4 levels of nesting is a hint to look, not a rule. The paragraphs of a long
-  function show where to split it, and a paragraph with its own introducing comment is the first
-  candidate to become a function.
-- **A split changes no output.** Compare `pipeline_replay --golden` byte for byte before and after, as the
-  dev skill asks for a refactor ("Keep every stage swappable").
-- **Guard clauses first.** Return early for the cases that stop the function, then the main path stays at
-  the left. No `else` after a `return`.
+- **One task for each function.** When a function is not easy to understand, split it. Do not split
+  a function only because of its number of lines. At approximately 60 lines or 4 levels of nesting,
+  examine the function. This number is not a rule. The paragraphs of a long function show where to
+  split it. A paragraph that starts with a comment is the first paragraph to examine for a new
+  function.
+- **A split changes no output.** This rule applies to a split and to all other changes that must not
+  change the behavior. Build all targets. The build must show no new warnings. Compare the output of
+  `pipeline_replay --golden` byte for byte before and after the change. The dev skill instructs this
+  for a refactor ("Keep every stage swappable").
+- **Guard clauses first.** Use an early return for each case that stops the function. Then the main
+  path is not nested. Do not write `else` after a `return`.
 
   ```cpp
   bool PimaxSource::Start(std::string* error) {
@@ -40,101 +39,117 @@ OBS or the game. The examples come from this repo.
       ...
   ```
 - **Parameters:**
-  - A number, a pointer or a small struct goes by value.
-  - A larger object that is only read goes by `const&`.
-  - An object the function changes goes by `&`.
-  - A result the caller may skip, or a value the function fills, goes by pointer (`std::string* error`,
-    `Quat* pose`).
-  - A function with many outputs returns a struct instead. A function with more than about 5 parameters
-    takes a struct (`OutputRequest`).
-  - Never pass a `std::string` or `std::vector` by value, unless the function keeps it (then move it).
-- **A function that can fail returns `bool`** and puts the reason in `std::string* error` when the caller
-  can use it.
-- **Short bodies go in the header** (accessors, one-line wrappers). Everything else goes in the `.cpp`, in
-  the order of the declarations.
-- **File-local helpers go in the anonymous namespace,** not as `static` functions.
-- **A lambda is a short local helper** (up to about 10 lines). A thread's entry point is a lambda that calls
-  one named member function and catches everything (see "Error handling").
-- **A function reads what it needs from its parameters.** A script or program that reads a variable of its
-  own `main()` from a helper function passes it in (`StepError(T, I, V, point, scale, moved)`).
-- **Hot paths** (per frame, per tick) allocate nothing, take no blocking lock and make no call that can wait
-  (dev skill, "The game and the Pimax compositor come first").
+  - Pass a number, a pointer or a small struct by value.
+  - When the function only reads a larger object, pass the object by `const&`.
+  - When the function changes an object, pass the object by `&`.
+  - When the caller can skip a result, or the function writes a value, pass that result or value by
+    pointer (`std::string* error`, `Quat* pose`).
+  - A function with many outputs returns a struct, not many pointers. If a function has more than
+    approximately 5 parameters, put them into a struct (`OutputRequest`).
+  - If the function does not keep a `std::string` or a `std::vector`, do not pass it by value. If
+    the function keeps it, pass it by value. Then move it.
+- **A function that can fail returns `bool`.** If the caller can use the reason for the failure, the
+  function writes the reason into `std::string* error`.
+- **Put short bodies in the header** (accessors, wrappers of one line). Put all other bodies in the
+  `.cpp` file, in the sequence of the declarations.
+- **Put file-local helpers in the anonymous namespace.** Do not make them `static` functions.
+- **A lambda is a short local helper** (approximately 10 lines at most). The entry point of a thread
+  is a lambda that calls one named member function and catches all exceptions (refer to "Error
+  handling across C APIs").
+- **A function reads its inputs from its parameters.** In C++ and in Python, a helper function does
+  not read a local variable of `main()`. `main()` passes the variable to the helper as a parameter
+  (`StepError(T, I, V, point, scale, moved)`).
+- **A hot path does not allocate memory, acquire a blocking lock or make a blocking call.** A hot
+  path is code that runs for each frame or each tick (dev skill, "The game and the Pimax compositor
+  come first").
 
 ## Const-correctness
 
-- **A local that is not changed after its first value is `const`.** Use `const` for scalars, strings and
-  results of calls.
+- **A local variable that does not change after its first value is `const`.** Use `const` for
+  scalars, strings and the results of calls.
 
   ```cpp
   size_t len = strlen(message);          // bad: never changes
   const size_t len = strlen(message);    // good
   ```
-- **A member function that leaves the object as it is, is `const`.**
-- **A pointer or reference parameter that is only read is `const`.**
-- **No `const` on a by-value parameter** in a declaration. It says nothing to the caller.
-- **`constexpr` for values known at build time,** and `static constexpr` for a class's constants.
-- **`mutable` only for a lock or a cache,** with a comment that says which.
-- **No `const_cast`.** Fix the type that made it seem needed.
-- **What an API changes through a reference stays non-const.** `compare_exchange_strong(expected, ...)`
-  writes to `expected`, so that local is not `const`.
+- **A member function that does not change the object is `const`.**
+- **A pointer parameter or a reference parameter that the function only reads is `const`.**
+- **Do not put `const` on a by-value parameter** in a declaration. The `const` means nothing to the
+  caller.
+- **Use `constexpr` for values that are known at build time,** and `static constexpr` for the
+  constants of a class.
+- **Use `mutable` only for a lock or a cache,** and identify which of the two in a comment.
+- **Do not use `const_cast`.** Correct the type. Then `const_cast` is not necessary.
+- **A variable that an API changes through a reference is not `const`.**
+  `compare_exchange_strong(expected, ...)` writes to `expected`. Thus, `expected` is not `const`.
 
 ## Ownership and RAII
 
-- **A resource has one owner,** and the owner releases it. The release is in a destructor, never at the end
-  of a function that has early returns.
-- **Use the type that releases for you:**
+- **A resource has one owner, and the owner releases the resource.** The release is in a
+  destructor. It is not at the end of a function that has early returns.
+- **Use the type that releases the resource for you:**
 
   | Resource | Owner |
   |---|---|
-  | Heap object | `std::unique_ptr` (`std::shared_ptr` only where two owners truly outlive each other) |
+  | Heap object | `std::unique_ptr` (`std::shared_ptr` only when each of two owners can outlive the other) |
   | COM object | `Microsoft::WRL::ComPtr` |
   | Lock | `std::lock_guard` or `std::unique_lock` |
   | Thread | a `std::thread` member, joined in `Stop` and in the destructor |
   | Win32 handle (event, file mapping, process, timer) | `UniqueHandle` (`shared\unique_handle.h`) |
   | Mapped view of a file mapping | `MappedView<T>` (the same header) |
 
-- **A raw pointer does not own.** A function that takes a raw pointer or a reference neither keeps it nor
-  frees it. Ownership moves only as a `std::unique_ptr`.
-- **A pointer that passes through a C API as `void*`** (an OBS source's data) is made with
-  `std::make_unique` and given away with `release()` in `create`. It is taken back into a `unique_ptr`
-  in `destroy`. That is the one place that frees it (`vr_mirror\obs_plugin\plugin.cpp`).
-- **No other `new` or `delete`,** except an object that must live until the process ends
-  (`static Reader* reader = new Reader();`). A comment says why: so it is not destroyed while a DLL unloads.
-- **No `malloc` or `free`.**
-- **A Win32 call that writes a handle** (`DuplicateHandle`) writes into `UniqueHandle::Receive()`.
-- **By hand, on purpose:** a handle the code gives away or ends in one function (the process handles of a
-  program the e2e runner starts and terminates) and the mapping that lives for the process
-  (`shared\shared_memory.cpp`). A comment says so.
-- **A class with RAII members declares no copy, move or destructor** (the rule of zero). A class that owns a
-  thread or a handle and declares a destructor deletes its copy.
-- **No globals** except file-local variables in an anonymous namespace (dev skill, "Small interfaces").
+- **A raw pointer does not own.** A function with a raw pointer parameter or a reference parameter
+  does not keep the pointer or the reference, and does not free the object. Ownership moves only as a
+  `std::unique_ptr`.
+- **A pointer that goes through a C API as `void*`** (the data of an OBS source): `create` makes it
+  with `std::make_unique` and releases the ownership with `release()`. `destroy` puts it back into a
+  `unique_ptr`. `destroy` is the only function that frees it (`vr_mirror\obs_plugin\plugin.cpp`).
+- **Do not use `new` or `delete` for other objects.** The exception is an object that the code must
+  not destroy before the process exits (`static Reader* reader = new Reader();`). A comment explains the
+  reason: the object must not be destroyed while a DLL unloads.
+- **Do not use `malloc` or `free`.**
+- **A Win32 call that writes a handle** (`DuplicateHandle`) writes it into
+  `UniqueHandle::Receive()`.
+- **These handles do not use `UniqueHandle`, on purpose, and a comment in the code explains this:**
+  - A handle that the code transfers or closes in the same function (the process handles of a
+    program that the e2e runner starts and terminates).
+  - The file mapping that stays open for the lifetime of the process (`shared\shared_memory.cpp`).
+- **A class with RAII members declares no copy operations, no move operations and no destructor**
+  (the rule of zero). A class that owns a thread or a handle and declares a destructor deletes its
+  copy operations.
+- **Do not use global variables.** The exception is file-local variables in an anonymous namespace
+  (dev skill, "Small interfaces").
 
 ## Error handling across C APIs
 
-- **Check every call that can fail.** `FAILED(hr)` for `HRESULT`, `XR_FAILED(r)` for `XrResult`, the result
-  of every Win32 call that returns a handle or `BOOL`, and every pointer a C API returns. Then take the
-  failure path. A call whose result is skipped on purpose is cast to `(void)` with a comment that says why.
-- **Log a failure once,** with the call's name and its code, where it is first known. Do not log it again
-  on every frame (dev skill, "Logging").
-- **Report to the caller with a return value,** as `bool` with `std::string* error`, or a struct. Exceptions
-  are not used for control flow.
-- **No exception crosses a C API or a thread.** Each of these catches everything at its outermost function,
-  logs and returns cleanly:
-  - a thread's entry point
+- **Check each call that can fail.** Use `FAILED(hr)` for an `HRESULT` and `XR_FAILED(r)` for an
+  `XrResult`. Check the result of each Win32 call that returns a handle or a `BOOL`. Check each
+  pointer that a C API returns. When a call fails, the code continues on the failure path. If the code
+  skips the result of a call on purpose, cast the call to `(void)`. Add a comment that explains the
+  reason.
+- **Log a failure one time,** where the code first finds it. Include the name of the call and its
+  error code. Do not log it again on each frame (dev skill, "Logging").
+- **Report a failure to the caller with a return value:** a `bool` with `std::string* error`, or a
+  struct. The code does not use exceptions for control flow.
+- **No exception goes across a C API or a thread.** The outermost function of each of these catches
+  all exceptions, logs the failure and returns without an exception:
+  - the entry point of a thread
   - an OBS callback
   - an OpenXR layer function
   - a window procedure
   - an exported function
-- **A callback that a C program calls runs its body through `Guarded`** (`shared\guarded.h`). It catches
-  everything, logs once for that call site and returns the empty answer (nothing, 0, `nullptr`, `false`).
+- **A callback that a C program calls runs its body through `Guarded`** (`shared\guarded.h`).
+  `Guarded` catches all exceptions, logs one time for each call site and returns the empty return
+  value (no value, 0, `nullptr`, `false`).
 
   ```cpp
   void VideoTick(void* data, float) {
       Guarded("tick", [&] { ViewOf(data)->Tick(); });
   }
   ```
-- **A thread's entry point is a lambda with `try` and `catch (...)`.** It takes the log gate flag of the
-  thread that starts it, and logs the failure with `CoreLogError` (dev skill, "Logging"):
+- **The entry point of a thread is a lambda with `try` and `catch (...)`.** The lambda captures the
+  log gate flag of the thread that starts it, and logs the failure with `CoreLogError` (dev skill,
+  "Logging"):
 
   ```cpp
   const std::atomic<bool>* logGate = CurrentLogGate();  // the new thread uses the same log gate flag
@@ -149,52 +164,39 @@ OBS or the game. The examples come from this repo.
       }
   });
   ```
-- **Release what the failed step acquired.** With owners (above) a failure path needs no cleanup code.
-- **Text goes through `snprintf` with the buffer's `sizeof`,** never `sprintf` or `strcpy`. Logs use
-  `CoreLog`, and failures `CoreLogError` (dev skill, "Logging").
-- **Sizes and counts** are `size_t` or `uint64_t`. A comparison between signed and unsigned values is cast
-  on purpose, because `/W3` warns about it.
+- **Release the resources that the failed step acquired.** With owners (refer to "Ownership and
+  RAII"), a failure path has no cleanup code.
+- **Write text with `snprintf` and the `sizeof` of the buffer.** Do not use `sprintf` or `strcpy`.
+  Use `CoreLog` for log messages. Use `CoreLogError` for failures (dev skill, "Logging").
+- **Sizes and counts are `size_t` or `uint64_t`.** Use an explicit cast for a comparison between
+  signed and unsigned values, because `/W3` warns about it.
 
 ## Threads
 
-- **A comment says which thread owns each member** (code-style skill, "Comments").
-- **Threads share only through `std::atomic` or a briefly held mutex.** The game, Pimax and OBS's render
-  thread never wait on a lock: try the lock and skip (dev skill, "The game and the Pimax compositor come
-  first").
-- **A thread is started in `Start`, stopped and joined in `Stop`,** and `Stop` is safe to call twice.
-- **Time and inputs come in as parameters.** Logic that decides things reads no clock and calls no
-  Win32 or D3D, so `pipeline_replay` can drive it (dev skill, "Logic apart from I/O").
+- **A comment identifies the thread that owns each member** (code-style skill, "Comments").
+- **Threads share data only through `std::atomic` or a mutex that a thread holds for a short
+  time.** The game's and Pimax's threads, and OBS's render thread, do not wait for a
+  lock. On these threads, try to acquire the lock. If a different thread holds the lock, skip the
+  work (dev skill, "The game and the Pimax compositor come first").
+- **`Start` starts the thread. `Stop` stops the thread and joins it.** It is safe to call `Stop` two
+  times.
+- **Logic gets the clock time and its inputs as parameters.** Logic that makes decisions reads no
+  clock and calls no Win32 or D3D function. Thus, `pipeline_replay` can drive it (dev skill, "Logic
+  apart from I/O").
 
 ## Python scripts
 
-- **Work in functions.** A script that runs when started ends with `main()` and the guard. Importing a
-  module runs nothing but definitions and constants.
+- **Do the work in functions.** The last lines of a script that you start as a program are the
+  `__main__` guard and its call to `main()`. When code imports a module, the module runs only
+  definitions and constants.
 
   ```python
   if __name__ == "__main__":
       sys.exit(main())
   ```
-- **No bare `except:`,** no `from x import *`, no default argument that is a list or a dict.
-- **Files** are opened with `encoding="utf-8"`. Paths come from arguments or `os.path.join`, never typed
-  with a user's name.
-- **A function that is only a helper takes what it uses as parameters** and does not read a variable that
-  `main()` made.
-- **A script that rewrites files changes the same syntax tree** when it is a layout change: compare
-  `ast.dump` of the old and new source.
-
-## Review checklist
-
-Read every changed line. No script checks these.
-
-- [ ] Each function has one job and is easy to follow
-- [ ] Early returns for the failure cases, no `else` after `return`
-- [ ] Parameters: `const&` to read, pointer for outputs, a struct past about 5
-- [ ] `const` on every local, member function and parameter that allows it
-- [ ] Every resource has one owner that releases it, with no `new` or `delete` outside the two cases
-- [ ] No `HANDLE` or mapped view closed by hand where a `UniqueHandle` or `MappedView` fits
-- [ ] Every call that can fail is checked
-- [ ] Every thread entry point and every callback a C program calls catches everything
-- [ ] Each thread-owned member says which thread owns it
-- [ ] A change that must not alter behaviour builds every target with no new warnings and keeps
-      `pipeline_replay --golden` byte for byte the same
-- [ ] Python: functions and a `main()` guard, no bare `except`
+- **Do not use a bare `except:`, `from x import *`, or a default argument that is a list or a
+  dict.**
+- **Open files with `encoding="utf-8"`.** Paths come from arguments or `os.path.join`. Do not write
+  a path that has a user name in it.
+- **If a script rewrites files for a layout change, the syntax tree must not change.** Compare
+  `ast.dump` of the source before and after the change.

@@ -91,26 +91,13 @@ The Changelog check on GitHub (`release.py --check-pr`) gives an error in these 
 
 ## The label
 
-Each pull request has one type label only. The issues have the same labels (issues skill,
-"Labels").
+Each pull request has one type label only. An issue has the label of the pull request that does its
+work.
 
-The label gives the permitted types for the title. The label also selects if the pull request
-goes into `CHANGELOG.md`, and below which heading (`reference\release.md`, "The changelog,
-from each pull request").
-
-| Label | The change of the pull request | Types for the title | Changelog heading |
-|---|---|---|---|
-| `feature` | Adds an item for users: a source, a setting, a game or a headset | `feat` | `Added` |
-| `change` | Changes an item that users see, set or install, or changes the performance of SimOptix | `feat`, `perf`, `docs` | `Changed` |
-| `bug` | Repairs a problem that users found | `fix` | `Fixed` |
-| `deprecation` | Identifies an item that users have, for removal in a subsequent release. The item continues to operate until that release | `feat` | `Deprecated` |
-| `removal` | Removes an item that users had | `feat`, `refactor` | `Removed` |
-| `security` | Repairs a security problem | `fix` | `Security` |
-| `documentation` | Changes only the docs for contributors, the skills or the findings | `docs` | None |
-| `maintenance` | Changes no item for users: tests, refactors, the build, the checks, a release | `refactor`, `test`, `build`, `ci`, `chore`, `perf`, `style` | None |
-
-A change for users has one to three lines in the Changelog section of the description. A pull
-request with the label `documentation` or `maintenance` has an empty Changelog section.
+The label specifies the permitted types for the title, and if the Changelog section of the
+description has lines. The Changelog section specifies the heading of each line in `CHANGELOG.md`.
+The tables of the labels and of the headings are in `.agents\skills\dev\reference\release.md`, "The
+changelog, from each pull request".
 
 ## The description
 
@@ -121,7 +108,7 @@ The description has the sections of the template `.github\pull_request_template.
    or two sentences. Then one bullet for each change. Each bullet starts with a bold phrase.
 2. `What was verified`: the builds, and the checks that you did manually, with numbers. If
    `vr_mirror\core\` or `vr_mirror\mirror_app\` changed, also the e2e results, compared with
-   `reference\e2e_results.md`. Then `Not verified:` and each check that you did not do or could
+   `reference\e2e_results.md`. Then `Not checked:` and each check that you did not do or could
    not do, with its cause.
 3. `Changelog`: the lines that users read. The docs skill gives the rules for these lines ("The
    changelog").
@@ -252,9 +239,6 @@ To change the description, do these steps:
 
 When the branch changes, change the description with it. Examples are a new commit, a merge of
 `main` into the branch, and a check that you did again.
-
-GitHub keeps all the previous versions of a description, and all persons can open them. Thus, make
-the description correct before you post it. An edit does not remove text from GitHub.
 
 Before you edit a pull request that is merged, or that a different person opened, speak to the
 maintainer.
