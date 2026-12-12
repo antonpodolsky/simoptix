@@ -50,6 +50,7 @@
 #include "local_files_obs.h"
 #include "shared/unique_handle.h"
 #include "tool_process.h"
+#include "vr_mirror/frame_sources/openxr/openxr_share.h"
 
 namespace {
 
@@ -565,12 +566,13 @@ namespace {
         Check(timed > 0, "the performance overlay read their times (" + std::to_string(timed) + " timed)");
     }
 
-    // Checks the layer's log after VR Mirror (with Debug `mirrorDebug`) and the performance overlay (with
-    // Debug `overlayDebug`) read the layer. With both Debug settings off, there is no log. Otherwise there is
-    // one log, with the line that each reader with Debug on logs when it connects. The layer discards its
-    // lines while only readers with Debug off are connected, and the order in which the readers connect
-    // varies, so the load line is certain to be the first line only when both have Debug on.
-    void CheckLayerLog(const Case& c, bool mirrorDebug, bool overlayDebug) {
+    // Checks the layer's log after VR Mirror (reading eye `eye`, with Debug `mirrorDebug`) and the
+    // performance overlay (with Debug `overlayDebug`) read the layer. With both Debug settings off, there is
+    // no log. Otherwise there is one log, with the line that each reader with Debug on logs when it connects.
+    // The layer discards its lines while only readers with Debug off are connected, and the order in which
+    // the readers connect varies, so the load line is certain to be the first line only when both have Debug
+    // on.
+    void CheckLayerLog(const Case& c, int eye, bool mirrorDebug, bool overlayDebug) {
         const size_t logs = TimedFiles(c.simoptix, L"openxr_frame_source", L".log").size();
 
         if (!mirrorDebug && !overlayDebug) {
@@ -589,10 +591,9 @@ namespace {
         }
 
         if (mirrorDebug) {
-            Check(
-                HasLine(lines, "frame source: VR Mirror reads the frames"),
-                "...with VR Mirror reading the frames"
-            );
+            const std::string reads = std::string("frame source: VR Mirror reads the ")
+                                      + openxr_share::EyeName(eye) + " eye";
+            Check(HasLine(lines, reads.c_str()), "...with \"" + reads + "\"");
 
             // The fake game logs kBurstLines lines from each of its 4 burst threads at once, when VR
             // Mirror connects with Debug on (FakeOpenXrLayer::StartLog).
@@ -633,17 +634,19 @@ namespace {
         );
     }
 
-    // Runs the OpenXR source and a performance overlay with the fake OpenXR game, with VR Mirror's Debug set
-    // to `mirrorDebug` and the overlay's to `overlayDebug`. It checks that each plugin logs according to its
-    // own Debug setting, and that the layer writes its log while either source has Debug on. When VR Mirror
-    // has Debug on, the settings and the eye are logged, and one new trace (_ticks and _openxr) has rows, as
-    // in pimax_game. Of the new trace and 10 older traces, the newest 10 are left. When VR Mirror has Debug
-    // off, no trace is written.
+    // Runs the OpenXR source on eye `eye` (0 left, 1 right) and a performance overlay with the fake OpenXR
+    // game, with VR Mirror's Debug set to `mirrorDebug` and the overlay's to `overlayDebug`. It checks that
+    // each plugin logs according to its own Debug setting, and that the layer writes its log while either
+    // source has Debug on. When VR Mirror has Debug on, the settings, the eye read and the eye's geometry are
+    // logged, the layer's log says that VR Mirror reads that eye, and one new trace (_ticks and _openxr) has
+    // rows, as in pimax_game. Of the new trace and 10 older traces, the newest 10 are left. When VR Mirror
+    // has Debug off, no trace is written.
     void OpenXrCase(
         const ObsCopy& obs,
         const fs::path& repo,
         const fs::path& out,
         const char* name,
+        int eye,
         bool mirrorDebug,
         bool overlayDebug
     ) {
@@ -656,6 +659,7 @@ namespace {
 
         ObsRun run;
         run.sources = {"simoptix_openxr_mirror", "simoptix_performance_overlay"};
+        run.openXrEye = eye;
         run.debug = mirrorDebug || overlayDebug;
 
         if (!mirrorDebug) {
@@ -679,7 +683,9 @@ namespace {
         }
 
         if (mirrorDebug) {
+            const std::string read = std::string("reading its ") + openxr_share::EyeName(eye) + " eye";
             CheckSetupLogged(log, "OpenXR layer", true);
+            Check(log.find(read) != std::string::npos, "...and the eye it reads (\"" + read + "\")");
             CheckNewTrace(c, log, L"_openxr.csv");
             CheckTracesKept(c, kKept);
         } else {
@@ -689,7 +695,7 @@ namespace {
 
         CheckPerformanceLogged(log, overlayDebug);
         CheckSourcesRead(c);
-        CheckLayerLog(c, mirrorDebug, overlayDebug);
+        CheckLayerLog(c, eye, mirrorDebug, overlayDebug);
     }
 
     // Runs the fake game with the layer in it, with `appData` as its %LOCALAPPDATA% and the game's `option`
@@ -819,10 +825,10 @@ int wmain() {
     NoGame(obs, out);
     PimaxGame(obs, out);
     NoDebug(obs, out);
-    OpenXrCase(obs, repo, out, "openxr_game", true, true);
-    OpenXrCase(obs, repo, out, "openxr_no_debug", false, false);
-    OpenXrCase(obs, repo, out, "openxr_overlay_debug", false, true);
-    OpenXrCase(obs, repo, out, "openxr_mirror_debug", true, false);
+    OpenXrCase(obs, repo, out, "openxr_game", 1, true, true);
+    OpenXrCase(obs, repo, out, "openxr_no_debug", 0, false, false);
+    OpenXrCase(obs, repo, out, "openxr_overlay_debug", 0, false, true);
+    OpenXrCase(obs, repo, out, "openxr_mirror_debug", 0, true, false);
     Layer(repo, out);
 
     printf(

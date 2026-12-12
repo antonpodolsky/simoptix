@@ -85,6 +85,41 @@ namespace {
         return nullptr;
     }
 
+    // Eye `eye`'s view of the projection layer: the left one's when the layer has only one.
+    const XrCompositionLayerProjectionView& ViewOf(const XrCompositionLayerProjection& projection, int eye) {
+        return projection.views[static_cast<uint32_t>(eye) < projection.viewCount ? eye : 0];
+    }
+
+    // The eye's image as the publisher copies it: the swapchain image FramesEnding found for `view`, its
+    // part the view shows, and how the game handed it over.
+    OpenXrPublishedImage
+    PublishedImageOf(const XrCompositionLayerProjectionView& view, const FrameEyeImage& found) {
+        OpenXrPublishedImage image;
+        image.gameImage = found.index;
+        image.imagesHeld = found.held;
+        image.releaseThread = found.releaseThread;
+
+        const Chain* c = found.swapchain == view.subImage.swapchain ? Find(found.swapchain) : nullptr;
+        const int32_t i = found.index;
+
+        if (c) {
+            image.releasedDuringEnd = c->releases.load() - found.releases;
+        }
+
+        if (c && i >= 0 && static_cast<uint32_t>(i) < c->imageCount.load(std::memory_order_acquire)) {
+            image.texture = c->images[i];
+            image.subresource = D3D11CalcSubresource(0, view.subImage.imageArrayIndex, c->mipLevels[i]);
+            image.gameFormat = c->format;
+        }
+
+        const XrRect2Di& r = view.subImage.imageRect;
+        image.box.left = UINT(r.offset.x), image.box.top = UINT(r.offset.y);
+        image.box.right = UINT(r.offset.x + r.extent.width),
+        image.box.bottom = UINT(r.offset.y + r.extent.height);
+        image.box.front = 0, image.box.back = 1;
+        return image;
+    }
+
 }
 
 void FramesSessionCreated(
@@ -208,13 +243,17 @@ FrameImage FramesEnding(const XrFrameEndInfo& info) {
     }
 
     FrameImage image;
-    image.swapchain = projection->views[0].subImage.swapchain;
 
-    if (const Chain* c = Find(image.swapchain)) {
-        image.releases = c->releases.load();
-        image.releaseThread = c->releaseThread.load();
-        image.index = c->released.load();
-        image.held = c->acquiredCount.load();
+    for (int e = 0; e < openxr_share::kEyes; e++) {
+        FrameEyeImage& eye = image.eye[e];
+        eye.swapchain = ViewOf(*projection, e).subImage.swapchain;
+
+        if (const Chain* c = Find(eye.swapchain)) {
+            eye.releases = c->releases.load();
+            eye.releaseThread = c->releaseThread.load();
+            eye.index = c->released.load();
+            eye.held = c->acquiredCount.load();
+        }
     }
 
     return image;
@@ -227,40 +266,19 @@ void FramesEnded(const XrFrameEndInfo& info, const FrameImage& image, int64_t en
         return;
     }
 
-    const XrCompositionLayerProjectionView& left = projection->views[0];
-    const XrCompositionLayerProjectionView& right = projection->views[projection->viewCount > 1 ? 1 : 0];
     OpenXrPublishedFrame f;
     f.displayTime = info.displayTime;
     f.endFrameCounter = endFrameCounter;
-    f.eye[0] = PoseOf(left.pose), f.eye[1] = PoseOf(right.pose);
-    f.fov[0] = FovOf(left.fov), f.fov[1] = FovOf(right.fov);
-    f.gameImage = image.index;
-    f.imagesHeld = image.held;
     f.endThread = GetCurrentThreadId();
-    f.releaseThread = image.releaseThread;
 
-    ID3D11Texture2D* src = nullptr;
-    UINT subresource = 0;
-    uint32_t format = 0;
-    const Chain* c = image.swapchain == left.subImage.swapchain ? Find(image.swapchain) : nullptr;
-    const int32_t i = image.index;
-
-    if (c) {
-        f.releasedDuringEnd = c->releases.load() - image.releases;
+    for (int e = 0; e < openxr_share::kEyes; e++) {
+        const XrCompositionLayerProjectionView& view = ViewOf(*projection, e);
+        f.eye[e] = PoseOf(view.pose);
+        f.fov[e] = FovOf(view.fov);
+        f.image[e] = PublishedImageOf(view, image.eye[e]);
     }
 
-    if (c && i >= 0 && static_cast<uint32_t>(i) < c->imageCount.load(std::memory_order_acquire)) {
-        src = c->images[i];
-        subresource = D3D11CalcSubresource(0, left.subImage.imageArrayIndex, c->mipLevels[i]);
-        format = c->format;
-    }
-
-    const XrRect2Di& r = left.subImage.imageRect;
-    D3D11_BOX box = {};
-    box.left = UINT(r.offset.x), box.top = UINT(r.offset.y);
-    box.right = UINT(r.offset.x + r.extent.width), box.bottom = UINT(r.offset.y + r.extent.height);
-    box.front = 0, box.back = 1;
-    g_publisher.Publish(f, src, subresource, box, format);
+    g_publisher.Publish(f);
 }
 
 bool FramesTakeStats(OpenXrPublisherStats* stats) {

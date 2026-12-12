@@ -44,7 +44,7 @@ protected:
 // what else it can tell then.
 struct HeadsetReport {
     uint32_t imageWidth = 0, imageHeight = 0;  // the image of a frame of this source (pixels); 0: nothing
-    bool hasEye = false;                       // the left eye below is the runtime's
+    bool hasEye = false;                       // the eye below is the runtime's
     EyeInfo eye;
     double period = 0;    // the refresh period (s); 0: not reported
     bool failed = false;  // the source tried to read the headset and couldn't (off, or its runtime closed)
@@ -67,7 +67,7 @@ public:
 
     // The graphics adapter the game draws on; the host's device must use the same one.
     virtual LUID AdapterLuid() const = 0;
-    // The left eye the images show.
+    // The eye the images show: the left eye, or the one the OpenXR source was set to read.
     virtual EyeInfo Eye() const = 0;
     // Whether its images are half the size the game draws (Pimax's client mirror); false: the game's own.
     virtual bool HalvesImages() const { return false; }

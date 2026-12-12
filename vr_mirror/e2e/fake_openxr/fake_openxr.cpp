@@ -525,7 +525,7 @@ namespace {
                     log_,
                     "# frame source: %u frames, %u copied, not copied: %u (reader), %u (copy pending)\n",
                     s.frames,
-                    s.copied,
+                    s.copied[0] + s.copied[1],  // the eyes' images, either eye
                     s.readerBusy,
                     s.copyPending
                 );

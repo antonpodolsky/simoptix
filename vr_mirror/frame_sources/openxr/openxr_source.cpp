@@ -62,6 +62,7 @@ bool OpenXrSource::Start(std::string* error) {
     }
 
     Stop();
+    readEye_ = std::clamp(eyeWanted_.load(), 0, openxr_share::kEyes - 1);
 
     // A game in VR is measured instead, and the headset left to it. Reported is this start's alone: nothing
     // when the test doesn't run, so an older reading never stands for the headset now.
@@ -69,7 +70,7 @@ bool OpenXrSource::Start(std::string* error) {
     const bool test = testRequested_.exchange(false) && !published;
     reported_ = {};
 
-    if (test && !RunHeadsetTest(&reported_)) {
+    if (test && !RunHeadsetTest(readEye_, &reported_)) {
         reported_ = {};
         reported_.failed = true;
     }
@@ -143,7 +144,8 @@ bool OpenXrSource::OpenShare() {
 
     layerEvent_.Reset(OpenEventW(SYNCHRONIZE, FALSE, openxr_share::kNewImageEvent));
     header_->readerDebug.store(CoreLogWanted() ? 1 : 0);  // the source's Debug setting, from the gate flag
-    header_->readerSigned.store(Counter());  // signed before the layer looks: it makes its textures now
+    // signed before the layer looks: it makes the eye's textures now
+    header_->copies[readEye_].readerSigned.store(Counter());
     if (UniqueHandle reader(OpenEventW(EVENT_MODIFY_STATE, FALSE, openxr_share::kReaderEvent)); reader) {
         SetEvent(reader.Get());
     }
@@ -155,7 +157,11 @@ bool OpenXrSource::OpenShare() {
     }
 
     session_ = 0;  // the session's state starts afresh (ReadFrames)
-    CoreLog("OpenXR: the layer runs in the game (process %u)", header_->processId);
+    CoreLog(
+        "OpenXR: the layer runs in the game (process %u); reading its %s eye",
+        header_->processId,
+        openxr_share::EyeName(readEye_)
+    );
     return true;
 }
 
@@ -192,38 +198,40 @@ void OpenXrSource::ReadFrames(double now) {
     if (frames >= nextFrame_ + openxr_share::kRecords) {
         nextFrame_ = frames - openxr_share::kRecords + 1;
     }
+    const int e = readEye_;
+
     for (; nextFrame_ <= frames; nextFrame_++) {
         openxr_share::Record r;
         if (!openxr_share::ReadRecord(h, nextFrame_, &r) || !clockValid_) {
             continue;
         }
         const double slot = SourceSeconds(r.displayTime);
+        const openxr_share::EyeImage& image = r.image[e];
 
-        NoteHandover(r);
+        NoteHandover(r.frame, image, r.endThread);
         if (trace_.IsOpen()) {
             trace_.Printf(
                 "F,%llu,%.6f,%.6f,%d,%d,%u,%u,%u,%u\n",
                 static_cast<unsigned long long>(r.frame),
                 double(r.endFrameCounter) / frequency_,
                 slot,
-                r.texture,
-                r.gameImage,
-                r.imagesHeld,
-                r.releasedDuringEnd,
+                image.texture,
+                image.gameImage,
+                image.imagesHeld,
+                image.releasedDuringEnd,
                 r.endThread,
-                r.releaseThread
+                image.releaseThread
             );
         }
 
-        // OpenXR's head (its view space) is halfway between the eyes; the left eye's turn from it is its
-        // cant.
+        // OpenXR's head (its view space) is halfway between the eyes; the eye's turn from it is its cant.
         const Quat left = QuatOf(r.eye[0]), right = QuatOf(r.eye[1]);
         const Quat head = Normalize(Slerp(left, right, 0.5f));
 
         EyeInfo eye;
-        eye.leftTan = std::tan(-r.fov[0].left), eye.rightTan = std::tan(r.fov[0].right);
-        eye.upTan = std::tan(r.fov[0].up), eye.downTan = std::tan(-r.fov[0].down);
-        eye.hmdToEye = Normalize(Mul(Conj(head), left));
+        eye.leftTan = std::tan(-r.fov[e].left), eye.rightTan = std::tan(r.fov[e].right);
+        eye.upTan = std::tan(r.fov[e].up), eye.downTan = std::tan(-r.fov[e].down);
+        eye.hmdToEye = Normalize(Mul(Conj(head), QuatOf(r.eye[e])));
         eye.encodedTwice = false;  // the game's image as it drew it
 
         {
@@ -233,7 +241,7 @@ void OpenXrSource::ReadFrames(double now) {
             eye_ = eye;
         }
 
-        if (r.texture < 0 || r.texture >= openxr_share::kTextures) {
+        if (image.texture < 0 || image.texture >= openxr_share::kTextures) {
             continue;
         }
         if (waitingCount_ == kWaiting) {  // never finished: forget the oldest
@@ -242,7 +250,7 @@ void OpenXrSource::ReadFrames(double now) {
             lost_++;
         }
 
-        waiting_[waitingCount_++] = {r.frame, r.texture, slot, r.width, r.height};
+        waiting_[waitingCount_++] = {r.frame, image.texture, slot, image.width, image.height};
     }
 
     (void)now;
@@ -259,35 +267,36 @@ void OpenXrSource::LogProtection(uint32_t protection) const {
     }
 }
 
-// How the game hands its images over: logged once a session, when first seen (the trace has every frame).
-void OpenXrSource::NoteHandover(const openxr_share::Record& r) {
-    if (!loggedOtherThread_ && r.releaseThread && r.endThread && r.releaseThread != r.endThread) {
+// How the game hands the eye's images over: logged once a session, when first seen (the trace has every
+// frame).
+void OpenXrSource::NoteHandover(uint64_t frame, const openxr_share::EyeImage& image, uint32_t endThread) {
+    if (!loggedOtherThread_ && image.releaseThread && endThread && image.releaseThread != endThread) {
         loggedOtherThread_ = true;
         CoreLog(
             "OpenXR: the game releases its images on another thread (%u) than it ends its frames on (%u)",
-            r.releaseThread,
-            r.endThread
+            image.releaseThread,
+            endThread
         );
     }
 
-    if (!loggedReleaseDuringEnd_ && r.releasedDuringEnd) {
+    if (!loggedReleaseDuringEnd_ && image.releasedDuringEnd) {
         loggedReleaseDuringEnd_ = true;
         CoreLog(
             "OpenXR: the game released %u image(s) while frame %llu was in xrEndFrame",
-            r.releasedDuringEnd,
-            static_cast<unsigned long long>(r.frame)
+            image.releasedDuringEnd,
+            static_cast<unsigned long long>(frame)
         );
     }
 }
 
 void OpenXrSource::FinishCopies() {
-    openxr_share::Header& h = *header_;
+    const openxr_share::EyeCopies& copies = header_->copies[readEye_];
     const double period = period_.load();
     int kept = 0;
 
     for (int i = 0; i < waitingCount_; i++) {
         const Waiting w = waiting_[i];
-        const uint64_t held = h.textureFrame[w.texture].load();
+        const uint64_t held = copies.frame[w.texture].load();
 
         bool later = false;  // a later frame went into the same texture: this one's image is gone
         for (int j = i + 1; j < waitingCount_; j++) {
@@ -380,7 +389,7 @@ void OpenXrSource::Run() {
         openxr_share::Header& h = *header_;
         const int64_t counter = Counter();
         h.readerDebug.store(CoreLogWanted() ? 1 : 0);  // the source's Debug setting, from the gate flag
-        h.readerSigned.store(counter);
+        h.copies[readEye_].readerSigned.store(counter);
         const double now = double(counter) / frequency_;
         if (h.state.load() != openxr_share::kRunning) {
             CloseShare("the game's session ended");
@@ -528,7 +537,7 @@ void OpenXrSource::PredictedHeadsBetween(const double* t, int n, Quat* out) {
 }
 
 void OpenXrSource::OpenImages(ID3D11Device* device) {
-    images_.Open(device);
+    images_.Open(device, readEye_);
 }
 
 bool OpenXrSource::CopyImage(

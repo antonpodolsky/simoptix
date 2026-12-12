@@ -218,8 +218,8 @@ measured facts.
 
 The other docs give only the facts of the sources that are correct for all headsets and games.
 These docs are the other READMEs, `CONTRIBUTING.md` and the `SKILL.md` of the dev skill. Examples
-are "a half-size copy of the left eye", "the left eye at full size", "a queue of a maximum of two
-frames in the game" and "the refresh rate of the headset".
+are "a half-size copy of the left eye", "the left eye or the right eye at full size", "a queue of a
+maximum of two frames in the game" and "the refresh rate of the headset".
 
 These docs contain no number of one headset or one game. They also contain no number with the
 name of its headset, for example "on a Pimax Dream Air in LMU". Where the reader must have the

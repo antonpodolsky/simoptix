@@ -87,7 +87,7 @@ hooks in `hooks\` adjacent to this file. The hooks block the commands that break
       extension (`XR_KHR_win32_convert_performance_counter_time`). When the game creates its OpenXR
       instance without this extension, the layer adds it, if the runtime supports it.
     - It reads only what the game sends to the headset, and when the game makes its frame calls. It
-      copies the left eye's image only while VR Mirror reads it. It measures the game's frames only
+      copies an eye's image only while VR Mirror reads that eye. It measures the game's frames only
       while the performance overlay reads them. For this measurement, it puts two GPU timestamps for
       each frame in the game's immediate context, on the thread that its copies use.
     - It never makes the game wait. The footprint rules below apply to the layer even more strictly.

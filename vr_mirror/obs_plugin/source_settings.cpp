@@ -69,6 +69,15 @@ namespace source_settings {
         obs_data_set_default_bool(s, "debug", false);
     }
 
+    void SetOpenXrDefaults(obs_data_t* s) {
+        SetDefaults(s);
+        obs_data_set_default_int(s, kEyeKey, kLeftEye);
+    }
+
+    int EyeOf(obs_data_t* s) {
+        return obs_data_get_int(s, kEyeKey) == kRightEye ? kRightEye : kLeftEye;
+    }
+
     bool MethodOn(obs_data_t* settings) {
         return !settings || obs_data_get_int(settings, kMethodKey) != MirrorSettings::kSmoothingOff;
     }

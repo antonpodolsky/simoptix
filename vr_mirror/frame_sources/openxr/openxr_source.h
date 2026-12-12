@@ -1,11 +1,12 @@
 // Copyright (C) 2026 Anton Podolsky
 // SPDX-License-Identifier: GPL-2.0-or-later
 // OpenXrSource: the game's frames as the OpenXR layer publishes them (openxr_share.h), for the mirror
-// app and the OBS plugin alike (a FrameSource: core\adapters\d3d\frame_source.h). It runs outside the
-// game: it only opens the memory and textures the layer shares.
+// app and the OBS plugin alike (a FrameSource: core\adapters\d3d\frame_source.h): the images of one eye,
+// the left or the right (SetEye). It runs outside the game: it only opens the memory and textures the
+// layer shares.
 //
 // A reader thread of its own waits for the layer's event (it sleeps meanwhile; with no game running it
-// looks for the layer's memory once a second), signs the reader's presence so the layer copies, puts the
+// looks for the layer's memory once a second), signs as a reader of its eye so the layer copies it, puts the
 // frames' times on the performance counter with the layer's clock reading, records each frame's head
 // pose for its display time (halfway between the two eyes, OpenXR's head) in a pose history, and hands
 // each frame whose image copy is finished to the hosts, its slot the display time the game drew it
@@ -41,6 +42,9 @@ public:
     ~OpenXrSource() override;
 
     const char* Name() const override { return "OpenXR layer"; }
+    // The eye whose images it shows: 0 left, 1 right (openxr_share::kEyes), the left by default. Each Start
+    // reads it, so a change takes effect when the source starts again. Any thread.
+    void SetEye(int eye) { eyeWanted_ = eye; }
     // Each frame carries the display time it was drawn for and its pose.
     FrameReport Report() const override { return FrameReport::kSlotAndPose; }
     void SetArrivalTiming(std::unique_ptr<ArrivalTiming> timing) override { arrival_ = std::move(timing); }
@@ -138,7 +142,7 @@ private:
     void ReadFrames(double now);
     void FinishCopies();
     void LogProtection(uint32_t protection) const;
-    void NoteHandover(const openxr_share::Record& r);
+    void NoteHandover(uint64_t frame, const openxr_share::EyeImage& image, uint32_t endThread);
     double SourceSeconds(int64_t xrTime) const;  // an XrTime on the source's clock
     bool FindFinished(uint64_t serial, Finished* out);
 
@@ -175,6 +179,8 @@ private:
     int finishedHead_ = 0, finishedCount_ = 0;
 
     std::atomic<double> period_{1.0 / 90};
+    std::atomic<int> eyeWanted_{0};           // SetEye
+    std::atomic<int> readEye_{0};             // the eye this Start reads (eyeWanted_ then)
     std::atomic<bool> testRequested_{false};  // RequestHeadsetTest
     HeadsetReport reported_;                  // the headset test's in this Start (none: not run)
     std::atomic<double> fps_{0};
