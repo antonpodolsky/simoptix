@@ -1,6 +1,6 @@
 ---
 name: docs
-description: The readers, the contents and the layout of SimOptix's docs. Use this skill when you write or change a doc. The docs are the READMEs, CONTRIBUTING.md, AGENTS.md, the files of the skills, and the changelog lines of a pull request.
+description: The readers, the contents and the layout of SimOptix's docs. Use this skill when you write or change a doc. The docs are the READMEs, CONTRIBUTING.md, AGENTS.md, the files in `.agents\skills\`, and the changelog lines of a pull request.
 ---
 
 # SimOptix's docs
@@ -284,16 +284,8 @@ the root README. It has one section for each release, with the newest release fi
 "Keep a Changelog".
 
 The lines of the changelog are in the Changelog section of the description of a pull request. The
-label of the pull request gives their heading:
-
-| Label | Heading |
-|---|---|
-| `feature` | `Added` |
-| `change` | `Changed` |
-| `bug` | `Fixed` |
-| `deprecation` | `Deprecated` |
-| `removal` | `Removed` |
-| `security` | `Security` |
+Changelog section also specifies the heading of each line. The table of the headings is in
+`.agents\skills\dev\reference\release.md`, "The changelog, from each pull request".
 
 At a release, the release script copies the lines into `CHANGELOG.md`. Do not edit `CHANGELOG.md`
 in a different pull request.
@@ -358,8 +350,8 @@ The script finds these problems:
 - A `CHANGELOG.md` that does not have the format of the release script.
 
 In the format of the release script, the title of each section is `## [x.y.z] - YYYY-MM-DD`. The
-newest section is first, and each section has its link. The only groups are `Added`, `Changed`,
-`Fixed`, `Deprecated`, `Removed` and `Security`.
+newest section is first, and each section has its link. The only groups are the headings in
+`.agents\skills\dev\reference\release.md`.
 
 The script also shows the terms from a different source that have no row in a terms table. Examine
 if a row is necessary at this level.

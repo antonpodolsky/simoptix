@@ -292,9 +292,9 @@ def CheckChangelog(lines):
             continue
 
         if line.startswith("### "):
-            in_group = line[4:].strip() in release.TYPES.values()
+            in_group = line[4:].strip() in release.HEADINGS
             if not in_group:
-                bad.append((n, f"a group is one of {', '.join(release.TYPES.values())}"))
+                bad.append((n, f"a group is one of {', '.join(release.HEADINGS)}"))
 
             continue
 
