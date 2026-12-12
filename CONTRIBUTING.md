@@ -121,6 +121,8 @@ way OBS does and measures what a viewer would see.
 4. Compare the results with `.agents\skills\dev\reference\e2e_results.md`, and update the numbers there
    when they change for a reason. Each run's files are in `vr_mirror\e2e\out\<scenario>\`.
 
+A change only to comments or docs changes no program, so it needs no tests.
+
 The local files test (`vr_mirror\e2e\bin\local_files_e2e.exe`) checks the files the plugins and the
 OpenXR layer write under `%LOCALAPPDATA%\simoptix`: the Debug setting's traces, crash dumps and the
 layer's logs. It also checks the settings and the game's eye in OBS's log and the trace, the lines that
@@ -212,10 +214,11 @@ Say in the pull request what you checked, with numbers, and what you couldn't ch
   part's findings file (`.agents\skills\dev\findings\<part>.md`).
 - Never commit build output, captures or local `.ini` files.
 - Sign off every commit ("Sign-off", below).
-- Send changes as a pull request against `main`. Say what changed, why, and what you verified: the
-  builds, the e2e results if `vr_mirror\core\` or the mirror app changed, and what you checked by hand.
-  The description covers that change only. How the work went and details of your own PC stay out.
-  Plans, next steps and work on other branches go in an issue.
+- Send changes as a pull request against `main`. Say what changed and why. Also say what you
+  verified: the builds, the e2e results if the code in `vr_mirror\core\` or `vr_mirror\mirror_app\`
+  changed (not only its comments), and what you checked by hand. The description covers that change
+  only. How the work went and details of your own PC stay out. Plans, next steps and work on other
+  branches go in an issue.
 - Start the description with the issues it closes and works on, one line each. `Fixes #<number>`
   names an issue whose "Done when" the change meets, and GitHub closes it at the merge. Give each
   issue its own line, because in `Fixes #12, #27` GitHub closes only #12. `Part of #<number>` names an
