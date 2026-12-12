@@ -1,105 +1,81 @@
 ---
 name: issues
-description: Writing SimOptix's GitHub issues and comments. The title, what the first lines say, the measured facts, where to look, when it is done, the labels, and what stays out (personal information, the maintainer's PC, how the work went), with the check before posting. Use whenever an issue, or a comment on an issue or a pull request, is written or edited.
+description: SimOptix's GitHub issues and the comments on them. The title, the first lines, the measured facts, where to look, the acceptance criteria and the labels of an issue. The comments, and the procedure to post an issue or a comment. Use this skill when you write or edit an issue, or a comment on an issue.
 ---
 
-# Writing SimOptix's issues and comments
+# Issues and comments
 
-Use this whenever an issue, or a comment on an issue or a pull request, is written or edited. The terms
-of this repo are in `.agents\skills\dev\reference\terms.md`. Write every sentence as the writing
-skill says (`.agents\skills\writing\SKILL.md`). Issues and comments are public, and GitHub
-keeps every earlier version of them. What stays out of everything public, and the check before
-posting, are in the public-text skill (`.agents\skills\public-text\SKILL.md`). Read it too. Pull requests and commit
-messages have their own skill (`.agents\skills\pull-requests\SKILL.md`).
+Use this skill when you write or edit an issue, or a comment on an issue.
 
-An issue is read by whoever picks it up, often an agent with no other context. It holds everything
-they need to start, and when to stop.
+Also use these skills and files:
 
-## What an issue holds
+- `.agents\skills\dev\reference\terms.md` contains the repo's terms.
+- Write the issue or the comment as the writing skill (`.agents\skills\writing\SKILL.md`) instructs.
+- The public-text skill (`.agents\skills\public-text\SKILL.md`) specifies the information that must
+  not go into the repo or GitHub, and the check before you post. Read it too.
+- The pull-requests skill (`.agents\skills\pull-requests\SKILL.md`) is for pull requests and commit
+  messages.
 
-- **The title** is `Area: what is wrong or wanted`: `Telemetry: the reader drops LMU every 5 s while
-  the game is in its menus`.
-- **The first lines** say what is wrong or wanted, as the reader of the root README or the reviewer
-  would see it. They also say what isn't known yet, if that is the question.
-- **Measured:** the facts, with numbers, units and conditions. Describe the setup only as far as the
-  point needs it (public-text skill).
-- **Not the cause:** what was ruled out, and why, when something was.
-- **The cause,** if it is known, and the measurement that shows it.
-- **Where to look:** the files, what to log, and the test that would show the problem. A pipeline bug
-  names the e2e scenario or replay that should reproduce it (dev skill, "What gets a scenario").
-- **Not verified:** what wasn't checked.
-- **Related:** the issues and pull requests it builds on, as `#<number>`.
-- **Done when:** what is true when the issue can be closed, as checks someone can make.
+## The reader of an issue
 
-A wanted change says **Why** and **What it should do** in place of Measured and Not the cause. Leave
-out a section that would be empty.
+The reader of an issue is the person or the AI agent who starts the work on it. In many cases, the
+reader is an AI agent with no other context. Thus the issue contains all the information that is
+necessary to start the work, and its acceptance criteria (**Done when**).
 
-Plans belong in an issue: what to try, and in what order. How the work went doesn't. Nor does the
-maintainer's PC, or the agent's notes, memory and other sessions.
+## The contents of an issue
+
+- **The title** is `Area: what is wrong or wanted`. Example: `Telemetry: the reader drops LMU every
+  5 s while the game is in its menus`.
+- **The first lines** describe the problem or the wanted change, as the reader of the root README or
+  the reviewer sees it. If the issue is a question, the first lines also state the
+  information that is not known at this time.
+- **Measured:** the facts, with their numbers, units and conditions.
+- **Not the cause:** each possible cause that was ruled out, and the reason that it was ruled out.
+- **The cause:** the cause, if it is known, and the measurement that shows it.
+- **Where to look:** the files, the items to log, and the test that can show the problem. For a
+  bug in the pipeline, specify the e2e scenario or the replay that must reproduce it (dev skill,
+  "What gets a scenario").
+- **Not checked:** the items that were not checked.
+- **Related:** the issues and the pull requests that this issue uses, as `#<number>`.
+- **Done when:** the issue's acceptance criteria, each as a check that a reader can do.
+
+An issue about a wanted change has the sections **Why** and **What it must do**. They replace
+**Measured** and **Not the cause**. Do not write a section that has no contents.
+
+Plans are part of an issue: the methods to try, and their sequence.
 
 ## Labels
 
-An issue takes one type label, the same as the pull request that does its work takes
-(pull-requests skill, "The label"):
+An issue has one type label: the label of the pull request that will do the issue's work.
+The table of the labels is in `.agents\skills\dev\reference\release.md`, "The changelog, from each
+pull request".
 
-| Label | When |
-|---|---|
-| `feature` | Something new is wanted that users would notice: a source, a setting, a game, a headset |
-| `change` | Something users see, set or install should work differently or better |
-| `bug` | Something works wrong |
-| `deprecation` | Something users have should be marked to be removed in a later release |
-| `removal` | Something users have should be removed |
-| `security` | A security problem |
-| `documentation` | Only contributors' docs, the skills or findings should change |
-| `maintenance` | Something users don't notice should change: tests, refactors, the build, the checks, a release |
+## Comments on an issue
 
-## Comments
+- A comment adds facts, with numbers. Examples are a new measurement, a cause that is now known, and
+  a test that now fails.
+- A comment does not repeat the issue.
+- When a comment changes the issue's subject, also change the issue's text. Thus the text
+  stays correct for the next reader.
 
-- A comment adds facts, with numbers: a new measurement, a cause found, a test that now fails.
-- It doesn't retell the issue, or tell how the work went.
-- When a comment changes what the issue is about, change the issue's text too, so it stays right for
-  the next reader.
+## The procedure to post an issue or a comment
 
-## Posting
+An AI agent posts an issue or a comment only when the maintainer instructs it to post.
 
-An agent posts an issue or a comment only when the maintainer asked for it.
+1. Write the text into a file in a folder that is not in the repo. An example of this folder is the
+   AI agent's scratch folder.
+2. Post the text from the file:
 
-1. Write the text into a file outside the repo, such as the agent's scratch folder.
-2. Check it (public-text skill, "Check before committing or posting"):
-
-   ```
-   python -I .agents\skills\public-text\check_public_text.py <file>
-   ```
-
-3. Post it from the file:
-
-   ```
-   gh issue create --title "<title>" --label <label> --body-file <file>
-   ```
-
-   A comment: `gh issue comment <number> --body-file <file>`, or `gh pr comment` for a pull request.
-4. Check what was posted: `check_public_text.py --issue <number>`.
-
-To edit an issue, change the file, check it again, and post it with
-`gh issue edit <number> --body-file <file>`. The old text stays in GitHub's edit history, so an edit
-doesn't take personal information out.
+   | Text | Command |
+   |---|---|
+   | A new issue | `gh issue create --title "<title>" --label <label> --body-file <file>` |
+   | A change to an issue | `gh issue edit <number> --body-file <file>` |
+   | A comment on an issue | `gh issue comment <number> --body-file <file>` |
 
 ## Examples
 
-| Bad | Why | Good |
+| Bad | The problem | Good |
 |---|---|---|
-| `Flicker bug` | No area, and doesn't say what is seen | `OpenXR Mirror: one frame after a game stall shows the game's image half drawn` |
-| Seen in `<date> <time>.mp4` at 21:14 | A recording's name and a clock time | One recording, OpenXR Mirror on Look-ahead, 4K canvas, with the frame trace on |
-| It happens sometimes | No numbers | The game frame before it came after a 64 ms stall, the longest in the recording |
-| Fix the flicker | Can't be checked | An e2e scenario with a stall followed by two frames at once shows no half-drawn frame |
-| I found this while working on the installer in another session | How the work went, and another session | (delete) |
-
-## Checklist before posting
-
-- [ ] The title is `Area: what is wrong or wanted`
-- [ ] The first lines say what is wrong or wanted
-- [ ] Measured facts have numbers, units and conditions
-- [ ] Where to look, what wasn't verified, and Done when as checks someone can make
-- [ ] No personal information, nothing about the maintainer's PC, nothing of how the work went
-- [ ] `check_public_text.py` run, and its lines read
-- [ ] Posted from a file, and checked again on GitHub
+| `Flicker bug` | No area, and no description of the problem that a person sees | `OpenXR Mirror: one frame after a game stall shows the game's image half drawn` |
+| The problem occurs frequently | No numbers | The game frame before it arrived after a stall of 64 ms. This stall is the longest in the recording |
+| Fix the flicker | A reader cannot check it | In an e2e scenario with a stall and then two frames that arrive at the same time, no frame is half drawn |
