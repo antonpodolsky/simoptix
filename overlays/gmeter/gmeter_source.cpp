@@ -1,14 +1,13 @@
 // Copyright (C) 2026 Anton Podolsky
 // SPDX-License-Identifier: GPL-2.0-or-later
 // SimOptix: G-Meter Overlay: an OBS source that draws a friction circle (G-G meter) from the game's
-// telemetry, like the in-car G-meters of Porsche's Sport Chrono or the Nissan GT-R: the dot's
-// direction from the centre is the direction of the force and its distance the amount, against
-// rings at every whole G. A comet tail (the dot's recent positions, shrinking and fading) shows how
-// braking blends into cornering, and the highest G reached in each of the four directions stands
-// outside the outer ring (reset when a new driving session starts). Two bars just inside the outer
-// ring show the brake (left) and throttle (right), each darker while ABS or TC intervenes. Two themes:
-// Chrono (meter_chrono.h: a black bezel around a face under domed glass) and OLED (meter_oled.h: a
-// self-lit black display with dotted rings and segmented bars).
+// telemetry, like an in-car G-meter: the dot's direction from the centre is the direction of the
+// force and its distance the amount, against rings at every whole G. A comet tail (the dot's recent
+// positions, shrinking and fading) shows how braking blends into cornering, and the highest G reached
+// in each of the four directions stands outside the outer ring (reset when a new driving session
+// starts). Two bars just inside the outer ring show the brake (left) and throttle (right), each darker
+// while ABS or TC intervenes. Two themes: Chrono (meter_chrono.h: a black bezel around a face under
+// domed glass) and OLED (meter_oled.h: a self-lit black display with dotted rings and segmented bars).
 //
 // Its properties hold only the theme and the demo lap's button; the rest is
 // fixed here (the constants below). The dot moves the way the driver is pushed (braking: forward, a

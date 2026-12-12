@@ -48,25 +48,48 @@ Bump the version only in a release's pull request, by what changed for users sin
 `CHANGELOG.md` is the one document that holds history, written for users: the root README's reader,
 a VR sim racer (docs skill, "The changelog"). It changes only at a release, by the release script.
 
-Its lines come from the pull requests. Each one carries exactly one type label, the same labels
-issues take. The label also decides the types the pull request's title may start with
-(pull-requests skill, "The label"):
+Its lines come from the Changelog section of each pull request's description. Each pull request
+carries exactly one type label, the same labels issues take. The label decides the types the pull
+request's title may start with (`TITLE_TYPES` in `release.py`), and if its Changelog section has
+lines:
 
-| Label | The pull request | Its heading in `CHANGELOG.md` | Its description's Changelog section |
+| Label | The pull request | Types for the title | Its description's Changelog section |
 |---|---|---|---|
-| `feature` | Adds something users notice: a source, a setting, a game, a headset | Added | One to three lines, each starting with `- ` |
-| `change` | Changes what users see, set or install, or how well it works | Changed | The same |
-| `bug` | Fixes something users noticed | Fixed | The same |
-| `deprecation` | Marks something users have to be removed in a later release. It still works | Deprecated | The same |
-| `removal` | Removes something users had | Removed | The same |
-| `security` | Fixes a security problem | Security | The same |
-| `documentation` | Changes only contributors' docs, the skills or findings | None | Empty |
-| `maintenance` | Changes nothing users notice: tests, refactors, the build, the checks, a release | None | Empty |
+| `feature` | Adds something users notice: a source, a setting, a game, a headset | `feat` | One to three lines |
+| `change` | Changes or removes what users see, set or install, or changes how well it works | `feat`, `perf`, `docs` | The same |
+| `bug` | Fixes something users noticed | `fix` | The same |
+| `deprecation` | Marks something users have to be removed in a later release. It still works | `feat` | The same |
+| `security` | Fixes a security problem | `fix` | The same |
+| `documentation` | Changes only contributors' docs, the skills or findings | `docs` | Empty |
+| `maintenance` | Changes nothing users notice: tests, refactors, the build, the checks, a release | `refactor`, `test`, `build`, `ci`, `chore`, `perf`, `style` | Empty |
 
 A change to a README that users read, such as a corrected install step, is `change`. A release's own
-pull request is `maintenance`. A pull request with changes of two types takes the type of the one
-users notice most, or is split in two. The template (`.github\pull_request_template.md`) has the
-section. An agent opens the pull request with `gh pr create --label <label> --body-file <file>`.
+pull request is `maintenance`. A pull request with changes of two types takes the label of the change
+that users notice most.
+
+The Changelog section gives the heading of each line in `CHANGELOG.md` (`HEADINGS` in `release.py`).
+Each line starts with `- `, under a `###` line with one of these headings:
+
+| Heading | Its lines |
+|---|---|
+| Added | Something new that users notice |
+| Changed | A change to what users see, set or install, or to how well it works |
+| Deprecated | Something users have, which a later release removes. It still works |
+| Removed | Something users had, which is not there now |
+| Fixed | A bug that is fixed |
+| Security | A security problem that is fixed |
+
+```markdown
+## Changelog
+
+### Added
+- <a line about what users can do now>
+### Removed
+- <a line about what users had, which is not there now>
+```
+
+The template (`.github\pull_request_template.md`) has the section. An agent opens the pull request
+with `gh pr create --label <label> --body-file <file>`.
 
 `.github\release.yml` leaves the `documentation` and `maintenance` pull requests out of the list of
 merged pull requests that GitHub can add under a release's notes.
@@ -81,13 +104,14 @@ python -I .agents\skills\dev\release.py
 ```
 
 It takes the commits after the newest release tag up to `HEAD`, on the first-parent line, and the pull
-request that each one merged. It puts the Changelog lines of each user-facing pull request under its
-label's heading, in the order they were merged. Then it writes the section above the newest one, with
+request that each one merged. It puts each Changelog line of each user-facing pull request under its
+heading, in the order they were merged. Then it writes the section above the newest one, with
 its link, and prints it.
 
 It refuses and changes nothing when:
 - a pull request has no type label, or more than one
 - a user-facing pull request has no Changelog lines, more than three, or a line that isn't a bullet
+- a Changelog line has no heading above it, or a heading that isn't one of the six
 - a `documentation` or `maintenance` pull request has Changelog lines
 - no pull request has a change for users
 - `CHANGELOG.md` already has a section for the version in `version.txt`, or `version.txt` isn't after the

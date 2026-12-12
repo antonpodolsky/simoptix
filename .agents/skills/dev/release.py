@@ -6,13 +6,16 @@ GitHub Release's notes. reference\release.md, beside this script, has the whole 
 The release is the version in version.txt. Its changes are the pull requests merged into the commits since
 the newest release tag (v<version>) before HEAD, on the first-parent line, so a patch branch gets only
 its own. Each pull request carries exactly one type label, the labels issues take too:
-  feature, change, bug, deprecation,        a change users notice. The lines of its description's
-  removal, security                          "Changelog" section go under the label's heading (Added,
-                                             Changed, Fixed, Deprecated, Removed, Security).
+  feature, change, bug, deprecation,        a change users notice. Its description's "Changelog"
+  security                                   section has lines.
   documentation, maintenance                 a change only contributors notice. It is left out.
+The Changelog section gives each line's heading itself: a "### Added", "### Changed", "### Deprecated",
+"### Removed", "### Fixed" or "### Security" line above its "- " lines. The release puts each line
+under that heading.
 The script refuses, and changes nothing, when a pull request has no type label or more than one, when
-a user-facing one has no Changelog lines or more than three, when another one has some, when no pull
-request has a change for users, or when CHANGELOG.md already has a section for this version.
+a user-facing one has no Changelog lines or more than three, when another one has some, when a line
+has no heading above it or a heading that isn't one of the six, when no pull request has a change for
+users, or when CHANGELOG.md already has a section for this version.
 Commits that came from no pull request are listed, and left out.
 
 Usage, from anywhere inside the repo:
@@ -49,15 +52,11 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..")
 CHANGELOG = os.path.join(ROOT, "CHANGELOG.md")
 VERSION_FILE = os.path.join(ROOT, "version.txt")
 
-# The headings of a release's section, in this order, by the label that puts a pull request there.
-TYPES = {
-    "feature": "Added",
-    "change": "Changed",
-    "bug": "Fixed",
-    "deprecation": "Deprecated",
-    "removal": "Removed",
-    "security": "Security",
-}
+# The headings of a release's section, in this order. A pull request's Changelog section gives the
+# heading of each of its lines.
+HEADINGS = ("Added", "Changed", "Deprecated", "Removed", "Fixed", "Security")
+# The labels of changes users notice. Their pull requests have Changelog lines.
+USER_LABELS = ("feature", "change", "bug", "deprecation", "security")
 # The labels of changes only contributors notice. Their pull requests are left out.
 INTERNAL = ("documentation", "maintenance")
 MAX_ENTRIES = 3
@@ -68,7 +67,6 @@ TITLE_TYPES = {
     "change": ("feat", "perf", "docs"),
     "bug": ("fix",),
     "deprecation": ("feat",),
-    "removal": ("feat", "refactor"),
     "security": ("fix",),
     "documentation": ("docs",),
     "maintenance": ("refactor", "test", "build", "ci", "chore", "perf", "style"),
@@ -177,18 +175,25 @@ def merged_pull_requests(prs_file, since):
     return prs
 
 
+def heading_level(line):
+    """The number of "#" of a Markdown heading, or 0 for any other line."""
+    return len(line) - len(line.lstrip("#")) if HEADING.match(line) else 0
+
+
 def changelog_lines(body):
-    """The lines of the description's Changelog section, comments removed, or None without one."""
+    """The lines of the description's Changelog section, comments removed, or None without one. The
+    section ends at the next heading of its own level or higher, so its own headings stay in it."""
     lines = HTML_COMMENT.sub("", (body or "").replace("\r\n", "\n")).split("\n")
     start = next((i for i, line in enumerate(lines) if CHANGELOG_HEADING.match(line.strip())), None)
 
     if start is None:
         return None
 
+    level = heading_level(lines[start].strip())
     section = []
 
     for line in lines[start + 1 :]:
-        if HEADING.match(line):
+        if 0 < heading_level(line) <= level:
             break
 
         section.append(line.rstrip())
@@ -197,20 +202,33 @@ def changelog_lines(body):
 
 
 def entries_of(lines):
-    """One string per bullet ("- " or "* "). Indented lines continue the bullet above them.
-    ([entries], problem): the problem names a line that is neither."""
-    entries = []
+    """One string per bullet ("- " or "* ") under one of HEADINGS. Indented lines continue the bullet
+    above them. ({heading: [entries]}, problem): the problem names a line that is none of these."""
+    entries = {heading: [] for heading in HEADINGS}
+    heading = None
+    last = None
 
     for line in lines:
         if not line.strip():
             continue
 
-        if line.startswith(("- ", "* ")):
-            entries.append(line[2:].strip())
-        elif line.startswith(" ") and entries:
-            entries[-1] += " " + line.strip()
+        if heading_level(line):
+            heading = line.lstrip("#").strip()
+
+            if heading not in HEADINGS:
+                return entries, f"the heading {heading!r}, which isn't one of {', '.join(HEADINGS)}"
+
+            last = None
+        elif line.startswith(("- ", "* ")):
+            if heading is None:
+                return entries, f"a line with no heading above it: {line.strip()!r}"
+
+            entries[heading].append(line[2:].strip())
+            last = heading
+        elif line.startswith(" ") and last:
+            entries[last][-1] += " " + line.strip()
         else:
-            return entries, f'a line that isn\'t a bullet starting with "- ": {line.strip()!r}'
+            return entries, f'a line that isn\'t a heading or a bullet starting with "- ": {line.strip()!r}'
 
     return entries, None
 
@@ -230,8 +248,8 @@ def sort_pull_requests(commits, prs):
 
 
 def collect_entries(prs):
-    """({type: [entries]}, [problems]) for the pull requests, in their order."""
-    entries = {label: [] for label in TYPES}
+    """({heading: [entries]}, [problems]) for the pull requests, in their order."""
+    entries = {heading: [] for heading in HEADINGS}
     problems = []
 
     for pr in prs:
@@ -239,26 +257,26 @@ def collect_entries(prs):
         labels = [
             label["name"]
             for label in pr.get("labels", [])
-            if label["name"] in TYPES or label["name"] in INTERNAL
+            if label["name"] in USER_LABELS or label["name"] in INTERNAL
         ]
         lines = changelog_lines(pr.get("body"))
         found, bad_line = entries_of(lines or [])
+        count = sum(len(lines_of_heading) for lines_of_heading in found.values())
 
         if len(labels) != 1:
-            problems.append(
-                f"{name}: needs exactly one of the labels {', '.join(list(TYPES) + list(INTERNAL))}"
-            )
+            problems.append(f"{name}: needs exactly one of the labels {', '.join(USER_LABELS + INTERNAL)}")
         elif labels[0] in INTERNAL:
-            if found or bad_line:
+            if count or bad_line:
                 problems.append(f"{name}: is labelled {labels[0]}, but its Changelog section has text")
         elif bad_line:
             problems.append(f"{name}: its Changelog section has {bad_line}")
-        elif not found:
+        elif not count:
             problems.append(f"{name}: is labelled {labels[0]}, but its description has no Changelog lines")
-        elif len(found) > MAX_ENTRIES:
-            problems.append(f"{name}: has {len(found)} Changelog lines, at most {MAX_ENTRIES}")
+        elif count > MAX_ENTRIES:
+            problems.append(f"{name}: has {count} Changelog lines, at most {MAX_ENTRIES}")
         else:
-            entries[labels[0]].extend(found)
+            for heading in HEADINGS:
+                entries[heading].extend(found[heading])
 
     return entries, problems
 
@@ -267,9 +285,9 @@ def notes_text(entries):
     """The groups of a release's section: what GitHub's Release shows under its title."""
     parts = []
 
-    for label, heading in TYPES.items():
-        if entries[label]:
-            parts.append(f"### {heading}\n\n" + "\n".join(f"- {entry}" for entry in entries[label]))
+    for heading in HEADINGS:
+        if entries[heading]:
+            parts.append(f"### {heading}\n\n" + "\n".join(f"- {entry}" for entry in entries[heading]))
 
     return "\n\n".join(parts) + "\n"
 
@@ -398,11 +416,11 @@ def check_pull_request(number):
     if problems:
         raise ReleaseError("A release would refuse this pull request:\n  " + "\n  ".join(problems))
 
-    found = [entry for label in TYPES for entry in entries[label]]
+    found = [(heading, entry) for heading in HEADINGS for entry in entries[heading]]
     print(f"#{number}: a release takes {len(found)} Changelog line(s) from it.")
 
-    for entry in found:
-        print(f"- {entry}")
+    for heading, entry in found:
+        print(f"{heading}: {entry}")
 
 
 def print_notes(args):

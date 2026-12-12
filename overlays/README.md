@@ -62,8 +62,8 @@ its number (`0.1.0`). Any other build adds the commits since that release and th
 
 ## G-Meter Overlay
 
-The G-meter is a friction circle (G-G meter) drawn from LMU's telemetry, like the in-car G-meters of
-Porsche's Sport Chrono or the Nissan GT-R. It has two themes, picked by its **Theme**.
+The G-meter is a friction circle (G-G meter) drawn from LMU's telemetry, like an in-car G-meter. It
+has two themes, picked by its **Theme**.
 
 **Chrono** looks like a physical instrument:
 - a black bezel
