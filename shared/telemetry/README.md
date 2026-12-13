@@ -119,6 +119,9 @@ Every overlay reads the same description of the car and the session, whichever g
 - times in performance-counter seconds
 - the car's axes as in ISO 8855 (x forward, y left, z up)
 - SI units
+- the car: its acceleration and velocity, the pedals, the steering, ABS and TC, and for each wheel the
+  ground's speed at its contact patch (forward and to the left: their angle is the tyre's slip angle)
+  and whether it is off the road (on grass, dirt or gravel)
 - the session in plain terms: practice, qualifying or race, the formation lap, the start lights, green,
   and so on, plus the player's result
 - the player's lap: its number, when the car crossed the line to start it, and whether the car is in
@@ -223,7 +226,7 @@ analysis of the car's data. No overlay reads the file.
 | `game_adapter.h`, `game_registry.*` | What each game's reading code does, and the list of games |
 | `games\lmu\` | Le Mans Ultimate: reads its shared memory (`lmu_telemetry.*`), converts its terms (`lmu_convert.h`), writes the full telemetry (`lmu_full_telemetry.*`, with its columns in `lmu_full_telemetry_columns.*`) and finds its headers (`find_lmu_sdk.ps1`) |
 | `games\lmu\fake\` | The fake LMU (`lmu_fake.cpp`, `build.bat`) |
-| `demo_lap.*` | The G-meter's made-up 12 s lap |
+| `demo_lap.*` | The G-meter's made-up 12 s lap. Its speed comes from its longitudinal G, and its steering and the tyres' slip angles from its lateral G |
 | `demo_telemetry.*` | The demo lap with its computed data, for the G-meter's demo |
 | `qpc_clock.h` | The clock every time is on |
 | `sources.bat` | The source list both plugin builds use, and LMU's headers |

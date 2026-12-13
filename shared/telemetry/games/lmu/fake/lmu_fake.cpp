@@ -144,16 +144,27 @@ namespace {
         // these axes (a left turn accelerates the car left and pushes the driver right).
         v.mLocalAccel.x = s.lateralG * kG;
         v.mLocalAccel.z = s.longitudinalG * kG;
+        v.mLocalVel.z = -s.speed;  // forward is -z
         v.mUnfilteredBrake = s.brake;
         v.mUnfilteredThrottle = s.throttle;
+        v.mUnfilteredSteering = s.steering;
         v.mABSActive = s.abs;
         v.mTCActive = s.tc;
 
+        // The wheels' ground speeds on the same axes: the patch slides to the right (-x) in a left turn.
+        for (int w = 0; w < 4; w++) {
+            const double slip = (w < 2 ? s.frontSlip : s.rearSlip) * 3.14159265358979323846 / 180;
+            v.mWheel[w].mLongitudinalGroundVel = -s.speed;
+            v.mWheel[w].mLateralGroundVel = -s.speed * std::tan(slip);
+            v.mWheel[w].mSurfaceType = 0;
+        }
+
         unsigned char phase = 0;
         if (o.race) {
+            // The race's own speed, which decides its phases, in place of the lap's.
             double speed;
             RaceAt(t, o.finish, &phase, &speed);
-            v.mLocalVel.z = -speed;  // forward is -z
+            v.mLocalVel.z = -speed;
 
             ScoringInfoV01& scoring = m.layout->data.scoring.scoringInfo;
             strcpy(scoring.mTrackName, "lmu_fake");

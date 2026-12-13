@@ -170,10 +170,21 @@ namespace {
         const TelemInfoV01& v = tel.telemInfo[idx];
         *elapsed = v.mElapsedTime;
         s->accel = CarVectorFromLmu(v.mLocalAccel.x, v.mLocalAccel.y, v.mLocalAccel.z);
+        s->velocity = CarVectorFromLmu(v.mLocalVel.x, v.mLocalVel.y, v.mLocalVel.z);
         s->throttle = float(v.mUnfilteredThrottle);
         s->brake = float(v.mUnfilteredBrake);
+        s->steering = float(v.mUnfilteredSteering);
         s->tcActive = v.mTCActive;
         s->absActive = v.mABSActive;
+
+        for (int w = 0; w < kWheels; w++) {
+            const TelemWheelV01& wheel = v.mWheel[w];
+            s->wheels[w] = CarWheelFromLmu(
+                wheel.mLongitudinalGroundVel,
+                wheel.mLateralGroundVel,
+                wheel.mSurfaceType
+            );
+        }
 
         const ScoringInfoV01& scoring = layout_->data.scoring.scoringInfo;
         *sessionType = scoring.mSession;

@@ -20,6 +20,11 @@ struct DemoSample {
     double longitudinalG;    // + forward on the meter (braking)
     double brake, throttle;  // 0-1
     bool abs, tc;
+    double speed;     // m/s, from the longitudinal G
+    double steering;  // -1 full lock left to 1 right, the steering that the lateral G asks for
+    // Degrees, the tyres' slip angles, + in a left turn (the contact patch slides to the right). They
+    // grow with the lateral G, the front's more than the rear's (a car that understeers a little).
+    double frontSlip, rearSlip;
 };
 
 // The lap `t` seconds in (wraps every kDemoLapS), with a little road noise.
@@ -27,5 +32,6 @@ DemoSample DemoLapAt(double t);
 
 // The demo's samples on a 100 Hz grid counted from `start`, after `since` and up to `now` (all
 // performance-counter seconds), at most the last 2 s of them and at most `max`, oldest first, as a game
-// adapter would publish them (acceleration, pedals and aids; session kDemoSession). Returns how many.
+// adapter would publish them (acceleration, velocity, pedals, steering, aids and wheels; session
+// kDemoSession). Returns how many.
 size_t DemoSamples(double start, double since, double now, CarSample* out, size_t max);

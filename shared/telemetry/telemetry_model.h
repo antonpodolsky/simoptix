@@ -19,13 +19,26 @@ struct CarVector {
     float x, y, z;  // car axes: x forward, y left, z up
 };
 
+// One wheel's contact patch.
+struct CarWheel {
+    // m/s, the ground's speed at the contact patch, in the wheel's own axes: forward, and to the left.
+    // Their angle is the tyre's slip angle.
+    float forwardGroundSpeed, leftGroundSpeed;
+    bool offRoad;  // on grass, dirt or gravel (a kerb is on the road)
+};
+
+enum CarWheelIndex { kFrontLeft, kFrontRight, kRearLeft, kRearRight, kWheels };
+
 // One reading of the player's car.
 struct CarSample {
     double t;               // performance-counter seconds when read
     CarVector accel;        // m/s^2, the car's acceleration
+    CarVector velocity;     // m/s, the car's velocity
     float throttle, brake;  // 0-1, the driver's pedals (unfiltered)
+    float steering;         // -1 to 1, the driver's steering (unfiltered): -1 full lock left, 1 right
     bool tcActive, absActive;
-    unsigned session;  // the driving session it belongs to (SessionState::session)
+    CarWheel wheels[kWheels];  // in CarWheelIndex order
+    unsigned session;          // the driving session it belongs to (SessionState::session)
 };
 
 enum class SessionKind : uint8_t { Other, Practice, Qualifying, Race };  // Other: test day, warm-up, ...
