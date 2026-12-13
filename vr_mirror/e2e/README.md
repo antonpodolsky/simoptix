@@ -14,6 +14,10 @@ OBS, and the real OpenXR layer in a fake game. It checks the files they write un
 game that plays a real recording of LMU's menus, and checks how the plugin puts the game's sound in step
 with the view by itself (below).
 
+`coach_e2e.exe` is separate too. It runs the real Overlays plugin in a private copy of OBS, with the
+fake LMU's made-up corners, and checks the verdict of the Coach Overlay for each corner ("The coach
+test", below).
+
 ## Terms
 
 | Term | Meaning |
@@ -44,6 +48,7 @@ with the view by itself (below).
 | golden file | The file `pipeline_replay --golden` writes: every output of the pipeline over a fixed set of inputs, to compare byte for byte |
 | auto sync | How a VR Mirror source puts the game's sound in step with its view by itself. It times the ticks of LMU's menus against the items that light up under the pointer |
 | data folder | The folder `SIMOPTIX_DATA` names, outside the repo, where analyses of recordings are kept |
+| corner script | One made-up corner, or a lift that is no corner, that the fake LMU plays with `--corners`, with the verdict that the corner analysis must give it (`shared\telemetry\games\lmu\fake\corner_scripts.h`) |
 
 ## The tests
 
@@ -293,6 +298,36 @@ Desktop Audio captures all of it, and other sound drowns the ticks. The menus' s
 takes about 10 s, and the test about half a minute with OBS's starts.
 Each run's files, OBS's log among them, are in `out\auto_sync\<run>\`.
 
+## The coach test
+
+`bin\coach_e2e.exe` checks the Coach Overlay (`overlays\README.md`, "Coach Overlay") end to end. It runs
+the plugins as built in a private copy of OBS, as the local files test does (below), with only the Coach
+Overlay in its scene and its Debug on. When the OBS log has `telemetry: waiting for a game`, the test
+starts the fake LMU with `--corners`. The fake LMU then plays the corner scripts
+(`shared\telemetry\games\lmu\fake\corner_scripts.*`) on LMU's interface, after a straight of 4 s. The
+overlay reads them through the real telemetry reader and writes each corner to the OBS log when its
+verdict is final:
+
+```
+[simoptix_overlays] Coach Overlay: corner 3: 4.15 s, under 0.69 s, over 0.00 s: Spare grip on entry, 17 %: Turn in earlier, carry more speed
+```
+
+| Scripts | What the car does | Checks |
+|---|---|---|
+| One for each verdict (12) | A corner at the limit, and a corner with 0.5 s to 1 s under or over the limit in one stage: spare grip under braking, on entry and on exit, understeer on entry and on exit (with the brake on at the slowest point and with it off), a front slide on entry and on exit, a rear slide under braking and on exit, and off road on exit | The corner's line has the next number, and the script's verdict and action |
+| A short lift | The throttle off for 0.3 s, at 0.7 of the grip | No number: the corner analysis counts a lift of 0.5 s or more |
+| Low G | The throttle off for 3 s at 0.55 G | No number: the analysis counts a lift that passes 0.8 G |
+| Two lifts, one corner | A corner at the limit with a full-throttle burst of 0.6 s in it, with the lateral G below the exit's 0.5 G | One line, at the limit, with a time of 4.5 s or more, so it holds both lifts |
+
+The share in each line is not checked, because it depends on the analysis's means at the edges of a
+stage. With `--scripts`, the test makes the same checks in less than a second, without OBS or the fake
+LMU. It runs the scripts through the corner analysis, as the fake LMU publishes them and the reader
+converts them, and writes each corner's line as the overlay does. Use it while you write a script.
+
+The test needs the fake LMU, which is built only with LMU's headers. Without it, the test says so and
+stops. It needs OBS installed, and OBS and LMU closed. A run takes about two minutes. Its files, OBS's
+log and the fake LMU's output among them, are in `out\coach\`.
+
 ## The local files test
 
 `bin\local_files_e2e.exe` checks the frame traces, full telemetry files, crash dumps and OpenXR layer
@@ -335,13 +370,14 @@ in `out\local_files\<case>\`.
 
 | Folder or file | What |
 |---|---|
-| `build.bat` | Builds the fake runtime, the fake OpenXR game, the runner, the local files test with its fake game, the auto sync test and `pipeline_replay` into `bin\` |
+| `build.bat` | Builds the fake runtime, the fake OpenXR game, the runner, the local files test with its fake game, the auto sync test, the coach test and `pipeline_replay` into `bin\` |
 | `fake_game\` | What `fake_pvr\` and `fake_openxr\` share: the head motion (`fake_game_motion.h`) and the game's image (`fake_game_image.*`: the direction codes or the cockpit, stored as the faked source stores it) |
 | `fake_layer_game\` | `Le Mans Ultimate.exe`: the fake game that loads the real OpenXR layer's DLL, for the local files test |
 | `fake_openxr\` | `fake_openxr.exe`: the fake game with the OpenXR layer's frames, through the layer's own frame code (`fake_openxr_layer.*` makes the game's calls into it). Without its render thread, the layer also times its frames for the performance overlay while the overlay reads. For the local files test, it starts the layer's own log, and four of its threads log 12 lines each at the same moment when VR Mirror connects with Debug on (`log_burst`). For the auto sync test, it plays a cut of a real recording (`fake_openxr_recording.*`) and its sound (`fake_openxr_sound.*`) |
 | `local_files\` | `local_files_e2e.exe`: the local files test. Its cases (`local_files_e2e.cpp`), its copy of OBS (`local_files_obs.*`), and the older files it makes and the files it reads (`local_files_folder.*`) |
 | `fake_pvr\` | `libPVRClient64.dll`: the fake PVR runtime and game, with replays of real sessions (`fake_pvr_replay.h`) and their real thumbnails (`fake_pvr_thumbs.h`) |
 | `runner\` | `e2e_runner.exe`: the scenarios (`scenarios.*`), running the mirror app (`tool_process.*`), capturing its window (`capture.h`, `patches.h`), the measures (`analysis.*`), and the comparison with Instant (`compare.*`) |
+| `coach_e2e\` | `coach_e2e.exe`: the coach test. It runs OBS with the Coach Overlay, starts the fake LMU's corner scripts, and checks the corner lines in OBS's log against the scripts, or with `--scripts` the lines of the scripts through the corner analysis |
 | `auto_sync_e2e\` | `auto_sync_e2e.exe`: the auto sync test. It writes the fake game's plan from the cut, runs OBS with the fake game, and grades what auto sync settled at |
 | `pipeline_replay\` | `pipeline_replay.exe`: one run per stage (`runs_*.cpp`), the whole pipeline (`runs_pipeline.cpp`), its scores (`scores.*`), the golden file (`golden.*`), `golden_compare.py`, which compares golden files run by run, and `golden_expected.txt`, the SHA-256 of each run of the expected golden file |
 | `replay\` | The replays of real sessions (`<name>.csv`, each a scenario `replay_<name>`) and their real thumbnails (`<name>.thumbs.png`) |

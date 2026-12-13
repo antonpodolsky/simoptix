@@ -4,7 +4,8 @@ rem SPDX-License-Identifier: GPL-2.0-or-later
 rem Builds the fake PVR runtime (bin\libPVRClient64.dll), the fake game with the OpenXR layer's
 rem frames (bin\fake_openxr.exe), the e2e runner (bin\e2e_runner.exe), the local files test
 rem (bin\local_files_e2e.exe) with its fake game that loads the layer's DLL
-rem (bin\fake_layer_game\Le Mans Ultimate.exe), the auto sync test (bin\auto_sync_e2e.exe), and
+rem (bin\fake_layer_game\Le Mans Ultimate.exe), the auto sync test (bin\auto_sync_e2e.exe), the
+rem coach test (bin\coach_e2e.exe: the Coach Overlay on the fake LMU's corner scripts), and
 rem the pipeline replay (bin\pipeline_replay.exe: the pipeline and its stages offline, the drawn pose's
 rem replay simulation included).
 setlocal
@@ -57,6 +58,14 @@ cl /nologo /std:c++17 /EHsc /O2 /W3 /DNOMINMAX /DUNICODE /D_UNICODE /Fo:obj\auto
    auto_sync_e2e\auto_sync_e2e.cpp local_files\local_files_obs.cpp local_files\local_files_folder.cpp ^
    runner\tool_process.cpp ^
    /Fe:bin\auto_sync_e2e.exe /link user32.lib || exit /b 1
+
+if not exist obj\coach_e2e mkdir obj\coach_e2e
+cl /nologo /std:c++17 /EHsc /O2 /W3 /DNOMINMAX /DUNICODE /D_UNICODE /Fo:obj\coach_e2e\ ^
+   /I..\.. /I..\core /Irunner /Ilocal_files ^
+   coach_e2e\coach_e2e.cpp local_files\local_files_obs.cpp local_files\local_files_folder.cpp ^
+   runner\tool_process.cpp ..\..\shared\telemetry\games\lmu\fake\corner_scripts.cpp ^
+   ..\..\shared\telemetry\demo_lap.cpp ..\..\shared\telemetry\analyses\corner_analysis.cpp ^
+   ..\..\overlays\coach\coach_view.cpp /Fe:bin\coach_e2e.exe /link user32.lib || exit /b 1
 
 if not exist obj\fake_layer_game mkdir obj\fake_layer_game
 if not exist bin\fake_layer_game mkdir bin\fake_layer_game

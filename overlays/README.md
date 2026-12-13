@@ -1,9 +1,11 @@
 # SimOptix: Overlays (OBS plugin)
 
-This plugin draws the game's telemetry and performance over the video, as two sources: **SimOptix:
-G-Meter Overlay** and **SimOptix: Performance Overlay**. The plugin is built against OBS 32.2.2 as
-`simoptix_overlays.dll`. The G-meter works without Pimax, also over a capture of a flat-screen game. The
-performance overlay needs the OpenXR API layer in the game (`vr_mirror\frame_sources\openxr\README.md`).
+This plugin draws the game's telemetry and performance over the video, as three sources: **SimOptix:
+G-Meter Overlay**, **SimOptix: Performance Overlay** and **SimOptix: Coach Overlay**. The Coach Overlay
+shows, for each corner, how much of the time the car was under or over its grip, and then what to
+change. The plugin is built against OBS 32.2.2 as `simoptix_overlays.dll`. The G-meter and the Coach
+Overlay work without Pimax, also over a capture of a flat-screen game. The performance overlay needs the
+OpenXR API layer in the game (`vr_mirror\frame_sources\openxr\README.md`).
 
 ## Terms
 
@@ -11,6 +13,8 @@ performance overlay needs the OpenXR API layer in the game (`vr_mirror\frame_sou
 |---|---|
 | output delay | How far VR Mirror's view runs behind the game: about 0.5 s with Look-ahead, none with Instant, and 0 while the source is hidden. The G-meter, race auto-record and OBS's audio follow it |
 | computed data | Data that the telemetry reader computes from the car's samples, one time for all the users that read it, for example the G-force (`shared\telemetry\README.md`, "The data that each user reads") |
+| grip use | The share of the car's grip that it uses: its G against an ellipse of its lateral and braking limits, which grow with the square of the speed. 1 is the limit |
+| under, over | A moment of a corner in which the car used less than 85 % of its grip with nothing to limit it (under), or in which an axle slid past 2 times the tyre's peak slip angle or a wheel left the road (over). The under time and the over time of a corner are the seconds in these states |
 | headroom | The part of a frame's time budget left on the CPU or the GPU: 100 × (budget − time) / budget, in percent, where the budget is one frame's time at the target rate. Negative when a frame takes longer than its budget |
 
 The stabilized headset view comes from a separate plugin, VR Mirror (`vr_mirror\obs_plugin\README.md`).
@@ -31,10 +35,11 @@ this out from the delay alone, not by looking at the view. Without VR Mirror the
 | `obs_plugin\` | The OBS module (`plugin.cpp` registers the sources), the DLL's version resource (`version.rc`), `build.bat`, and the icons OBS shows beside the sources (`data\icons\`, one SVG for OBS's dark themes and one for its light themes) |
 | `gmeter\` | The G-meter: the source (`gmeter_source.cpp`), its two themes (`meter_theme.h`: Chrono in `meter_chrono.*`, OLED in `meter_oled.*`), the dot both draw (`meter_dot.*`), the values it draws (`meter_view.h`), and its image layers, embedded by `gmeter.rc` from `design\` |
 | `performance\` | The performance overlay: the source (`performance_source.cpp`), its Chrono and OLED themes (`performance_theme.*`), what each cell shows (`performance_view.*`), and its image layers, embedded by `performance.rc` from `design\`. The frame times it reads are in `shared\performance\` |
+| `coach\` | The Coach Overlay: the source (`coach_source.cpp`), its Chrono and OLED themes (`coach_theme.*`), what it shows of the corner and the verdict's words (`coach_view.*`), and its image layers, embedded by `coach.rc` from `design\`. The corner analysis that it reads is in `shared\telemetry\analyses\` |
 | `common\` | What any overlay can reuse: shapes (`meter_draw.*`), labels (`meter_text.*`), image layers (`meter_image.*`), the box on the canvas that keeps an overlay drawn at its shown size and places a new one (`overlay_box.*`), and the 1:1 properties preview (`properties_preview.*`). Text is rasterised by `shared\text_raster.*`, which VR Mirror uses too |
 
-The demo lap that the G-meter can play without the game is in `shared\telemetry\demo_lap.*`, beside the
-telemetry it stands in for.
+The demo lap that the G-meter and the Coach Overlay can play without the game is in
+`shared\telemetry\demo_lap.*`, beside the telemetry it stands in for.
 
 ## Install
 
@@ -44,7 +49,8 @@ telemetry it stands in for.
    `manifest.json` to `data` beside `bin`. OBS 32 reads the plugin's name and version from it. It
    copies the sources' icons to `data\icons`, and OBS 32.2 and later show them beside the sources. If
    you use the VR Mirror plugin, install it from the same build.
-2. In OBS, add a **SimOptix: G-Meter Overlay** or a **SimOptix: Performance Overlay** source.
+2. In OBS, add a **SimOptix: G-Meter Overlay**, a **SimOptix: Performance Overlay** or a **SimOptix:
+   Coach Overlay** source.
 
 Reading LMU needs its telemetry headers from the game's folder at build time, because their licence
 doesn't allow copying them into this repo. The build finds the game in any Steam library. A build
@@ -238,18 +244,114 @@ so they don't shift as the numbers change.
 - Its box has room for the shadow round the bezel, more below than above.
 - Leave its scale filtering at **Disable** and leave it uncropped, as for the G-meter.
 
+## Coach Overlay
+
+The Coach Overlay rates each moment of a corner against the car's own grip, with no reference lap, and
+after the corner shows what to change. It has the performance overlay's two themes, **Chrono** and
+**OLED**. The corner analysis that it shows is computed data (`shared\telemetry\README.md`, "The
+corner").
+
+### What it shows
+
+- **The trace** shows the corner from the lift, one column for each 1/200 of 12 s, or of the corner's
+  time if it is longer. A column shows its worst moment:
+
+  | State | Rule | Column |
+  |---|---|---|
+  | Over | An axle's slip angle above 2 times the tyre's peak, or a wheel off the road | Red, above the line. Its height grows with the slip angle, from 1 to 3 times the peak. Off the road: full height |
+  | Under | Grip use below 85 %, no pedal at its end, and the G changing slower than 1.5 G/s. Counted up to full throttle | Amber, below the line. Its depth grows as the grip use falls from 100 % to 50 % |
+  | At the limit | Grip use 85 % or more | Green, just below the line, in the faint band round it |
+  | Not rated | Grip use below 85 %, but a pedal is at its end (full throttle, full brake, ABS, TC), or the G changes faster | White at 16 %, at the depth of its grip use |
+
+- **The stage line** above the trace runs from the lift to now. Its notches mark the turn-in, the
+  slowest point and full throttle, and cut it into four stages: braking, entry, exit and full throttle.
+  The turn-in is where the steering first reaches 30 % of its largest value before the slowest point.
+  So the turn-in and slowest-point notches show 0.3 s after the slowest point, and the rows count all
+  the time before as entry. Notches stay 2 px apart at least.
+- **During the corner, the UNDER and OVER rows** show the under and over time as a share of the corner's
+  time from the lift. Each row also shows the stage that holds most of it: "On entry", or for over its
+  kind and stage, "Front slide on exit". A share turns amber (under) or red (over) when one stage holds
+  0.3 s or more of it. Before the first corner, the rows show a dash.
+- **After the corner, the verdict** replaces the rows: what happened, in its colour with its share,
+  and below it what to do. The finding's stage is marked in the same colour on the stage line. The
+  verdict and the trace stay until the next corner counts.
+
+| What happened | What to do |
+|---|---|
+| At the limit | No action |
+| Spare grip under braking | Brake harder and shorter |
+| Spare grip on entry | Turn in earlier, carry more speed |
+| Understeer on entry | Less lock: the front is scrubbing |
+| Spare grip on exit | Full throttle sooner |
+| Understeer on exit | Rotate the car, then full throttle. With the brake still on at the slowest point: Brake off before the slowest point |
+| Front slide under braking or on entry | Turn in slower, with less lock |
+| Front slide on exit or at full throttle | Less lock before the throttle |
+| Rear slide under braking or on entry | Release the brake more slowly |
+| Rear slide on exit or at full throttle | Less throttle, later |
+| Off road, in any stage | Less entry speed, or a later apex |
+
+The finding is the larger of the under and the over time, when one stage holds 0.3 s or more of it,
+and its stage is the one that holds most of it. An under is understeer when the front axle's slip
+angle is more than 1° above the rear axle's, on average over that stage. Under braking, an under is
+always spare grip.
+
+A corner starts at the lift (throttle below 98 %). It counts once it has lasted 0.5 s and the lateral G
+has passed 0.8 G. It ends at the first moment after full throttle with the lateral G below 0.5 G. Two
+lifts less than 1.5 s apart are one corner.
+
+The car's grip limits and its tyres' peak slip angle are those of one GT3 car, fitted on the telemetry
+of its laps (`shared\telemetry\analyses\corner_analysis.cpp`). With a different car, the verdicts are
+less correct. A locked or spinning wheel is not an over state: that GT3 car had ABS and TC on.
+
+### How it is drawn
+
+The bezel, the face, the faint band round the line, and Chrono's glass are the design's image layers
+(`coach\design\`, embedded by `coach.rc`), scaled once to the source's size and drawn 1:1, as the
+performance overlay's are. The trace, the line, the stage line, its notches and all the text are drawn
+live between them. The labels and shares are in Bahnschrift, with the shares in tabular digits, and the
+details and the verdict in Bahnschrift SemiCondensed.
+
+### Properties
+
+- **Theme:** **Chrono** or **OLED**. Chrono is the default.
+- **Start demo / Stop demo:** the overlay shows the G-meter's demo lap (`shared\telemetry\demo_lap.cpp`)
+  in place of the game's telemetry. The lap is one corner of 9.4 s, with spare grip on exit. The demo is
+  not saved, and starting or stopping it clears the corner.
+- **Debug:** while it is ticked, the Coach Overlay writes its lines to the OBS log, and so does the
+  telemetry reader while the overlay is shown (`shared\telemetry\README.md`). It writes each corner when
+  its verdict is final:
+
+  ```
+  [simoptix_overlays] Coach Overlay: corner 3: 4.15 s, under 0.69 s, over 0.00 s: Spare grip on entry, 17 %: Turn in earlier, carry more speed
+  ```
+
+  With Debug off, the plugin writes only its version when OBS loads it, and a line when something
+  fails.
+
+### Placing it in a scene
+
+- A new Coach Overlay starts at the right, below the performance overlay, sized in proportion to the
+  canvas: 208 × 133 px on 1920x1080. Its bezel's right edge sits 47 px from the canvas's right edge, in
+  line with the performance overlay's and the G-meter's rim. Its top sits 10 px below the performance
+  overlay's bezel. Move or resize it like any overlay.
+- It draws itself at the size it is shown on the canvas, and OBS keeps it in proportion when the canvas
+  changes, as for the G-meter. With Debug on, the OBS log says the size it draws at ("Coach Overlay:
+  drawn at 416 x 266 px").
+- Leave its scale filtering at **Disable** and leave it uncropped, as for the G-meter.
+
 ## Telemetry
 
-The G-meter reads LMU's shared memory, the official interface for outside tools, through the telemetry
+The G-meter and the Coach Overlay read LMU's shared memory, the official interface for outside tools, through the telemetry
 both plugins share (`shared\telemetry\README.md`). One reader serves the whole of OBS, and runs only
-while something needs it: a G-meter on screen, or race auto-record switched on.
+while something needs it: a G-meter or a Coach Overlay on screen, or race auto-record switched on.
 
 Each G-meter specifies the data that it reads: the session, the car's samples (the pedals, ABS and
 TC) and the G-force. The G-force is computed data: the reader computes it only while a G-meter reads
-it, one time for all the G-meters.
+it, one time for all the G-meters. Each Coach Overlay reads the corner, which is also computed data.
 
 The plugin that runs the telemetry reader logs the reader's footprint every 10 s, with that plugin's
 tag ("footprint: telemetry thread (Le Mans Ultimate) ..."). It logs the footprint while the reader is
-connected to a game and a user of the telemetry has Debug on. Such a user is a G-meter, or a VR Mirror
+connected to a game and a user of the telemetry has Debug on. Such a user is a G-meter, a Coach
+Overlay, or a VR Mirror
 source that records races, puts the game's sound in step with the view, or records a lap
 (`shared\telemetry\README.md`).

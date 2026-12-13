@@ -1,0 +1,270 @@
+// Copyright (C) 2026 Anton Podolsky
+// SPDX-License-Identifier: GPL-2.0-or-later
+#include "coach_view.h"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+
+namespace {
+
+    constexpr double kMinSpanS = 12;     // the trace's span: at least this, or the corner's time
+    constexpr float kNotchGap = 2;       // columns between notches, at least
+    constexpr float kUnderRange = 0.5f;  // grip use from 100 % down to 50 % fills the room below the line
+    constexpr float kSlipFrom = 1, kSlipRange = 2;  // slip from 1 to 3 times the peak fills the room above
+    constexpr float kMinSize = 1.0f / 19;           // a column below the line is at least 1 px
+
+    const char* const kStageLower[kCornerStages] =
+        {"under braking", "on entry", "on exit", "at full throttle"};
+    const char* const kStageUpper[kCornerStages] =
+        {"Under braking", "On entry", "On exit", "At full throttle"};
+    const char* const kOverName[3] = {"Off road", "Front slide", "Rear slide"};  // in OverKind order
+
+    const char* FindingName(CornerFinding f) {
+        switch (f) {
+            case CornerFinding::kAtLimit:
+                return "At the limit";
+            case CornerFinding::kSpareGrip:
+                return "Spare grip";
+            case CornerFinding::kUndersteer:
+                return "Understeer";
+            case CornerFinding::kFrontSlide:
+                return "Front slide";
+            case CornerFinding::kRearSlide:
+                return "Rear slide";
+            case CornerFinding::kOffRoad:
+                return "Off road";
+            default:
+                return "";
+        }
+    }
+
+    const char* ActionText(CornerAction a) {
+        switch (a) {
+            case CornerAction::kBrakeHarderAndShorter:
+                return "Brake harder and shorter";
+            case CornerAction::kTurnInEarlier:
+                return "Turn in earlier, carry more speed";
+            case CornerAction::kLessLock:
+                return "Less lock: the front is scrubbing";
+            case CornerAction::kFullThrottleSooner:
+                return "Full throttle sooner";
+            case CornerAction::kRotateThenThrottle:
+                return "Rotate the car, then full throttle";
+            case CornerAction::kBrakeOffBeforeSlowest:
+                return "Brake off before the slowest point";
+            case CornerAction::kTurnInSlower:
+                return "Turn in slower, with less lock";
+            case CornerAction::kLessLockBeforeThrottle:
+                return "Less lock before the throttle";
+            case CornerAction::kReleaseBrakeSlower:
+                return "Release the brake more slowly";
+            case CornerAction::kLessThrottleLater:
+                return "Less throttle, later";
+            case CornerAction::kLessEntrySpeed:
+                return "Less entry speed, or a later apex";
+            default:
+                return "";
+        }
+    }
+
+    CoachColour FindingColour(CornerFinding f) {
+        switch (f) {
+            case CornerFinding::kAtLimit:
+                return CoachColour::kAtLimit;
+            case CornerFinding::kSpareGrip:
+            case CornerFinding::kUndersteer:
+                return CoachColour::kUnder;
+            default:
+                return CoachColour::kOver;
+        }
+    }
+
+    int Share(float part, float time) {
+        return time > 0 ? int(std::lround(100.0 * part / time)) : 0;
+    }
+
+    // Which of two moments a column shows: the worse state, then the worse value.
+    int Rank(GripState s) {
+        switch (s) {
+            case GripState::kOver:
+                return 3;
+            case GripState::kUnder:
+                return 2;
+            case GripState::kAtLimit:
+                return 1;
+            default:
+                return 0;
+        }
+    }
+
+    bool Worse(const CoachMoment& a, const CoachMoment& b) {
+        if (Rank(a.state) != Rank(b.state)) {
+            return Rank(a.state) > Rank(b.state);
+        }
+        return a.state == GripState::kOver ? a.slip > b.slip : a.gripUse < b.gripUse;
+    }
+
+    CoachColumn ColumnOf(const CoachMoment& m) {
+        CoachColumn c;
+        c.drawn = true;
+
+        if (m.state == GripState::kOver) {
+            c.above = true;
+            c.colour = CoachColour::kOver;
+            c.size = m.overKind == OverKind::kOffRoad
+                         ? 1
+                         : std::clamp((m.slip - kSlipFrom) / kSlipRange, 0.0f, 1.0f);
+            return c;
+        }
+
+        c.colour = m.state == GripState::kUnder     ? CoachColour::kUnder
+                   : m.state == GripState::kAtLimit ? CoachColour::kAtLimit
+                                                    : CoachColour::kFaint;
+        c.size = std::clamp((1 - m.gripUse) / kUnderRange, kMinSize, 1.0f);
+        return c;
+    }
+
+}
+
+CoachHistory::CoachHistory() : moments_(kSize) {}
+
+void CoachHistory::Add(const CornerData& c) {
+    const size_t at = (first_ + count_) % kSize;
+    moments_[at] = {c.t, c.state, c.overKind, c.gripUse, c.slip};
+
+    if (count_ < kSize) {
+        count_++;
+    } else {
+        first_ = (first_ + 1) % kSize;
+    }
+}
+
+const CoachMoment& CoachHistory::At(size_t i) const {
+    return moments_[(first_ + i) % kSize];
+}
+
+CoachView ViewOf(const CornerData& corner, const CoachHistory& history, double now) {
+    CoachView view;
+
+    if (corner.corner == 0) {
+        return view;
+    }
+
+    view.hasCorner = true;
+    const double last = corner.ended ? corner.end : now;
+    const double span = std::max(kMinSpanS, last - corner.lift);
+    auto column = [&](double t) { return float((t - corner.lift) / span * CoachView::kColumns); };
+
+    // The trace: each column's worst moment.
+    CoachMoment worst[CoachView::kColumns];
+    bool any[CoachView::kColumns] = {};
+
+    for (size_t i = 0; i < history.Count(); i++) {
+        const CoachMoment& m = history.At(i);
+        if (m.t < corner.lift || m.t > last) {
+            continue;
+        }
+        const int c = std::min(int(column(m.t)), CoachView::kColumns - 1);
+        if (!any[c] || Worse(m, worst[c])) {
+            worst[c] = m;
+            any[c] = true;
+        }
+    }
+
+    for (int c = 0; c < CoachView::kColumns; c++) {
+        if (any[c]) {
+            view.columns[c] = ColumnOf(worst[c]);
+        }
+    }
+
+    // The stage line and its notches, kept apart.
+    view.ruleEnd = std::min(column(last), float(CoachView::kColumns));
+    const double points[3] = {corner.turnIn, corner.slowest, corner.fullThrottle};
+    float previous = -kNotchGap;
+    // Where each stage starts on the line, and where the last ends: -1 while unknown.
+    float stageAt[kCornerStages + 1] = {0, -1, -1, -1, view.ruleEnd};
+
+    for (int i = 0; i < 3; i++) {
+        if (points[i] <= 0) {
+            continue;
+        }
+        const float x = std::max(column(points[i]), previous + kNotchGap);
+        view.notches[view.notchCount++] = x;
+        stageAt[i + 1] = x;
+        previous = x;
+    }
+
+    if (!corner.ended) {
+        view.underShare = Share(corner.under, corner.time);
+        view.overShare = Share(corner.over, corner.time);
+        view.underColour = corner.underFound ? CoachColour::kUnder : CoachColour::kWhite;
+        view.overColour = corner.overFound ? CoachColour::kOver : CoachColour::kWhite;
+        view.underDetail = corner.under > 0 ? kStageUpper[int(corner.underStage)] : "";
+
+        if (corner.over > 0) {
+            snprintf(
+                view.overDetail,
+                sizeof(view.overDetail),
+                "%s %s",
+                kOverName[int(corner.overStageKind)],
+                kStageLower[int(corner.overStage)]
+            );
+        }
+        return view;
+    }
+
+    // The verdict.
+    view.verdict = true;
+    view.whyColour = FindingColour(corner.finding);
+    view.action = ActionText(corner.action);
+
+    if (corner.finding == CornerFinding::kAtLimit) {
+        snprintf(view.why, sizeof(view.why), "%s", FindingName(corner.finding));
+        return view;
+    }
+
+    snprintf(
+        view.why,
+        sizeof(view.why),
+        "%s %s",
+        FindingName(corner.finding),
+        kStageLower[int(corner.findingStage)]
+    );
+    view.share = int(std::lround(100.0 * corner.findingShare));
+
+    // The finding's stage on the stage line: between its notches (the next known one ends it).
+    const int st = int(corner.findingStage);
+    if (stageAt[st] >= 0) {
+        int next = st + 1;
+        while (stageAt[next] < 0) {
+            next++;
+        }
+        view.marked = true;
+        view.markFrom = stageAt[st];
+        view.markTo = std::min(stageAt[next], view.ruleEnd);
+        view.markColour = view.whyColour;
+    }
+
+    return view;
+}
+
+void VerdictText(const CornerData& corner, char* out, size_t size) {
+    const char* action = ActionText(corner.action);
+
+    if (corner.finding == CornerFinding::kAtLimit) {
+        snprintf(out, size, "At the limit");
+        return;
+    }
+
+    snprintf(
+        out,
+        size,
+        "%s %s, %d %%%s%s",
+        FindingName(corner.finding),
+        kStageLower[int(corner.findingStage)],
+        int(std::lround(100.0 * corner.findingShare)),
+        *action ? ": " : "",
+        action
+    );
+}

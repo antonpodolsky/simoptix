@@ -4,10 +4,12 @@ rem SPDX-License-Identifier: GPL-2.0-or-later
 rem Builds SimOptix: Overlays, simoptix_overlays.dll: plugin.cpp registers the G-meter
 rem (..\gmeter\gmeter_source.cpp: SimOptix: G-Meter Overlay, drawn by meter_chrono.cpp or
 rem meter_oled.cpp with meter_dot.cpp, its image layers embedded by gmeter.rc from its design folder)
-rem and the performance overlay
+rem, the performance overlay
 rem (..\performance\performance_source.cpp: SimOptix: Performance Overlay, drawn by
 rem performance_theme.cpp, its image layers embedded by performance.rc, the frame times it reads from
-rem ..\..\shared\performance). What any overlay uses is in ..\common: shapes
+rem ..\..\shared\performance) and the coach overlay (..\coach\coach_source.cpp: SimOptix: Coach
+rem Overlay, drawn by coach_theme.cpp from coach_view.cpp, its image layers embedded by coach.rc).
+rem What any overlay uses is in ..\common: shapes
 rem (meter_draw.cpp), labels (meter_text.cpp, their text rasterised by ..\..\shared\text_raster.cpp with
 rem DirectWrite), image layers (meter_image.cpp), the box on the canvas (overlay_box.cpp) and the
 rem Properties preview (properties_preview.cpp).
@@ -36,25 +38,28 @@ lib /nologo /def:..\..\shared\obs_lib\obs.def /machine:x64 /out:obj\obs.lib >nul
 call ..\..\shared\telemetry\sources.bat
 rc /nologo /i ..\gmeter /fo obj\gmeter.res ..\gmeter\gmeter.rc || exit /b 1
 rc /nologo /i ..\performance /fo obj\performance.res ..\performance\performance.rc || exit /b 1
+rc /nologo /i ..\coach /fo obj\coach.res ..\coach\coach.rc || exit /b 1
 rc /nologo /i ..\.. /i obj /fo obj\version.res version.rc || exit /b 1
 set "G=..\gmeter"
 set "C=..\common"
 set "P=..\performance"
+set "K=..\coach"
 cl /nologo /std:c++17 /EHsc /O2 /W3 /MD /DUNICODE /D_UNICODE /DNOMINMAX /D_CRT_SECURE_NO_WARNINGS /Fo:obj\ ^
-   /I..\.. /I%G% /I%C% /I%P% /Iobj ^
+   /I..\.. /I%G% /I%C% /I%P% /I%K% /Iobj ^
    /I..\..\third_party\obs-32.2.2\libobs %TELEMETRY_FLAGS% ^
    plugin.cpp %TELEMETRY_FILES% ..\..\shared\telemetry\demo_lap.cpp ^
    ..\..\shared\telemetry\demo_telemetry.cpp ^
    %G%\gmeter_source.cpp %G%\meter_chrono.cpp %G%\meter_oled.cpp %G%\meter_dot.cpp ^
    %P%\performance_source.cpp %P%\performance_theme.cpp %P%\performance_view.cpp ^
+   %K%\coach_source.cpp %K%\coach_theme.cpp %K%\coach_view.cpp ^
    ..\..\shared\performance\performance_reader.cpp ..\..\shared\performance\performance_reading.cpp ^
    %C%\meter_draw.cpp %C%\meter_text.cpp %C%\meter_image.cpp %C%\overlay_box.cpp ^
    %C%\properties_preview.cpp ..\..\shared\text_raster.cpp ^
    ..\..\shared\log.cpp ..\..\shared\shared_memory.cpp ..\..\shared\program_delay.cpp ^
    ..\..\shared\crash_dump.cpp ..\..\shared\local_files.cpp ..\..\shared\trace_writer.cpp ^
    /LD /Fe:bin\%NAME%.dll ^
-   /link obj\gmeter.res obj\performance.res obj\version.res obj\obs.lib shlwapi.lib dwrite.lib d3d11.lib user32.lib ^
-   gdi32.lib gdiplus.lib dbghelp.lib || exit /b 1
+   /link obj\gmeter.res obj\performance.res obj\coach.res obj\version.res obj\obs.lib shlwapi.lib ^
+   dwrite.lib d3d11.lib user32.lib gdi32.lib gdiplus.lib dbghelp.lib || exit /b 1
 powershell -NoProfile -ExecutionPolicy Bypass -File ..\..\shared\build\fill_version.ps1 ^
    manifest.json bin\manifest.json || exit /b 1
 rem A line continued with ^ inside the block below runs as a command named " ", so each command

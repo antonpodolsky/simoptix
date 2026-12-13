@@ -55,6 +55,14 @@ namespace {
 
 }
 
+double LateralLimitG(double speed) {
+    return kLateralLimit + kLateralLimitPerV2 * speed * speed;
+}
+
+double BrakingLimitG(double speed) {
+    return kBrakingLimit + kBrakingLimitPerV2 * speed * speed;
+}
+
 CornerAnalysis::CornerAnalysis() {
     history_.reserve(kHistory + 1);
     moments_.reserve(kMaxMoments);
@@ -147,9 +155,8 @@ CornerAnalysis::Moment CornerAnalysis::Rate(CornerData* out) const {
     steering /= n;
 
     const Raw& raw = history_[m];
-    const double v2 = double(now.speed) * now.speed;
-    const double lateralLimit = kLateralLimit + kLateralLimitPerV2 * v2;
-    const double brakingLimit = kBrakingLimit + kBrakingLimitPerV2 * v2;
+    const double lateralLimit = LateralLimitG(now.speed);
+    const double brakingLimit = BrakingLimitG(now.speed);
     const double forwardLimit = now.forwardG < 0 ? brakingLimit : lateralLimit;
     const float use = float(std::hypot(now.lateralG / lateralLimit, now.forwardG / forwardLimit));
 
@@ -313,6 +320,7 @@ void CornerAnalysis::Summarize(CornerData* out) const {
         out->overKind = moment.overKind;
         out->gripUse = moment.gripUse;
         out->slip = moment.slip;
+        out->closed = last_.corner > 0;
         return;
     }
 

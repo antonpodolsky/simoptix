@@ -783,6 +783,20 @@ Steam ID
 force feedback
 disk
 array
+Coach Overlay
+corner
+corner analysis
+corner script
+grip
+grip use
+slip angle
+understeer
+lift
+turn-in
+slowest point
+full throttle
+verdict
+stage line
 
 # Technical verbs
 verb:build

@@ -1,0 +1,374 @@
+// Copyright (C) 2026 Anton Podolsky
+// SPDX-License-Identifier: GPL-2.0-or-later
+// coach_e2e: the Coach Overlay end to end, in the real, built Overlays plugin, through its real telemetry
+// path. OBS (local_files_obs.h) shows the Coach Overlay with Debug on. Once the telemetry reader waits for
+// a game, the fake LMU (lmu_fake.exe --corners) publishes the corner scripts on LMU's interface
+// (shared\telemetry\games\lmu\fake\corner_scripts.h): one made-up corner for each verdict, two lifts that
+// are no corner, and two lifts that are one corner. The overlay writes each corner to OBS's log once its
+// verdict is final. The test checks each line against its script: the corner's number, the verdict and
+// the action, and that the lifts that are no corner have no number.
+//
+// The fake LMU is built only with LMU's headers. Needs OBS installed, and OBS and LMU closed. Takes about
+// two minutes (the first run longer: it copies OBS).
+//
+// With --scripts it makes the same checks without OBS or the fake LMU, in less than a second: it runs the
+// scripts through the corner analysis as the fake LMU publishes them and the reader converts them, and
+// writes each closed corner as the overlay does. For writing a script: the run in OBS is too slow for each
+// try.
+//
+// Usage: coach_e2e.exe [--scripts], from anywhere. It works in vr_mirror\e2e\out\coach\.
+#include <windows.h>
+#include <tlhelp32.h>
+
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <string>
+#include <vector>
+
+#include "local_files_folder.h"
+#include "local_files_obs.h"
+#include "overlays/coach/coach_view.h"
+#include "shared/telemetry/analyses/corner_analysis.h"
+#include "shared/telemetry/games/lmu/fake/corner_scripts.h"
+#include "shared/telemetry/games/lmu/lmu_convert.h"
+#include "shared/unique_handle.h"
+#include "tool_process.h"
+
+namespace {
+
+    constexpr const char* kWaiting = "telemetry: waiting for a game";
+    constexpr const char* kCorner = "Coach Overlay: corner ";
+
+    // The fake LMU runs this much longer than its scripts, and OBS holds this much longer for the last
+    // corner (the reader looks for a game once a second, and the corner closes 1.5 s after full throttle).
+    constexpr double kAfterS = 15;
+
+    int g_failures = 0;
+
+    void Check(bool ok, const std::string& what) {
+        printf("  %s  %s\n", ok ? "ok  " : "FAIL", what.c_str());
+        g_failures += ok ? 0 : 1;
+    }
+
+    bool IsRunning(const wchar_t* exe) {
+        const UniqueHandle snapshot(CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0));
+        PROCESSENTRY32W entry = {sizeof(entry)};
+
+        if (!snapshot || !Process32FirstW(snapshot.Get(), &entry)) {
+            return false;
+        }
+
+        do {
+            if (_wcsicmp(entry.szExeFile, exe) == 0) {
+                return true;
+            }
+        } while (Process32NextW(snapshot.Get(), &entry));
+
+        return false;
+    }
+
+    // The fake LMU, started by Start and ended by its destruction.
+    class FakeLmu {
+    public:
+        explicit FakeLmu(fs::path exe) : exe_(std::move(exe)) {}
+
+        FakeLmu(const FakeLmu&) = delete;
+        FakeLmu& operator=(const FakeLmu&) = delete;
+
+        ~FakeLmu() {
+            if (process_) {
+                TerminateProcess(process_.Get(), 0);
+                WaitForSingleObject(process_.Get(), 5000);
+            }
+        }
+
+        // Publishes the corner scripts for `seconds`, its output into `output`. False if it didn't start, or
+        // ended at once (LMU's interface is already there).
+        bool Start(double seconds, const fs::path& output) {
+            std::wstring command = L"\"" + exe_.wstring() + L"\" " + std::to_wstring(int(seconds))
+                                   + L" --corners";
+            SECURITY_ATTRIBUTES inherit = {sizeof(inherit), nullptr, TRUE};
+            const UniqueHandle file(CreateFileW(
+                output.c_str(),
+                GENERIC_WRITE,
+                FILE_SHARE_READ,
+                &inherit,
+                CREATE_ALWAYS,
+                FILE_ATTRIBUTE_NORMAL,
+                nullptr
+            ));
+            STARTUPINFOW startup = {sizeof(startup)};
+            startup.dwFlags = STARTF_USESTDHANDLES;
+            startup.hStdOutput = startup.hStdError = file.Get();
+            PROCESS_INFORMATION process = {};
+
+            if (!CreateProcessW(
+                    exe_.c_str(),
+                    command.data(),
+                    nullptr,
+                    nullptr,
+                    TRUE,
+                    CREATE_NO_WINDOW,
+                    nullptr,
+                    exe_.parent_path().c_str(),
+                    &startup,
+                    &process
+                )) {
+                return false;
+            }
+
+            process_.Reset(process.hProcess);
+            CloseHandle(process.hThread);
+            return WaitForSingleObject(process_.Get(), 500) == WAIT_TIMEOUT;
+        }
+
+    private:
+        fs::path exe_;
+        UniqueHandle process_;
+    };
+
+    // One line that the overlay logged: its corner's number, time and verdict.
+    struct Logged {
+        unsigned corner = 0;
+        double time = 0;
+        std::string verdict;
+        std::string line;
+    };
+
+    // The overlay's corner lines in `log`, in their order.
+    std::vector<Logged> ReadCorners(const std::string& log) {
+        std::vector<Logged> out;
+
+        for (size_t at = log.find(kCorner); at != std::string::npos; at = log.find(kCorner, at + 1)) {
+            const size_t end = log.find('\n', at);
+            Logged l;
+            l.line = log.substr(at, end == std::string::npos ? std::string::npos : end - at);
+            while (!l.line.empty() && (l.line.back() == '\r' || l.line.back() == '\n')) {
+                l.line.pop_back();
+            }
+
+            // "Coach Overlay: corner 3: 4.15 s, under 0.69 s, over 0.00 s: Spare grip on entry, 17 %: ..."
+            const char* p = l.line.c_str() + strlen(kCorner);
+            char* next = nullptr;
+            l.corner = unsigned(strtoul(p, &next, 10));
+            if (next && next[0] == ':' && next[1] == ' ') {
+                l.time = strtod(next + 2, &next);
+            }
+            const size_t over = l.line.find("over ");
+            const size_t verdict = over == std::string::npos ? over : l.line.find(": ", over);
+            if (verdict != std::string::npos) {
+                l.verdict = l.line.substr(verdict + 2);
+            }
+            out.push_back(l);
+        }
+
+        return out;
+    }
+
+    // Whether `verdict`, as logged, is the script's: its finding and stage, a share, and its action.
+    bool Matches(const std::string& verdict, const ScriptExpected& e) {
+        const std::string want = e.verdict;
+
+        if (*e.action == 0) {
+            return verdict == want;
+        }
+
+        const std::string action = std::string(": ") + e.action;
+        return verdict.compare(0, want.size() + 2, want + ", ") == 0 && verdict.size() > action.size()
+               && verdict.compare(verdict.size() - action.size(), action.size(), action) == 0;
+    }
+
+    // The corners that the overlay must log, in their order.
+    std::vector<const ScriptExpected*> ExpectedCorners() {
+        std::vector<const ScriptExpected*> corners;
+        for (size_t i = 0; i < CornerScriptCount(); i++) {
+            if (CornerScriptExpected(i).counts) {
+                corners.push_back(&CornerScriptExpected(i));
+            }
+        }
+        return corners;
+    }
+
+    // Checks the corner lines in `log` against the scripts.
+    void CheckCorners(const std::string& log) {
+        const std::vector<const ScriptExpected*> corners = ExpectedCorners();
+        const std::vector<Logged> logged = ReadCorners(log);
+        Check(
+            logged.size() == corners.size(),
+            "the overlay logged " + std::to_string(logged.size()) + " corners, of "
+                + std::to_string(corners.size()) + " (the lifts that are no corner have no number)"
+        );
+
+        for (size_t k = 0; k < corners.size(); k++) {
+            const ScriptExpected& e = *corners[k];
+            const unsigned number = unsigned(k + 1);
+            const Logged* l = nullptr;
+
+            for (const Logged& x : logged) {
+                if (x.corner == number) {
+                    l = l ? l : &x;
+                }
+            }
+
+            if (!l) {
+                Check(false, std::string(e.name) + ": no corner " + std::to_string(number) + " in the log");
+                continue;
+            }
+
+            bool ok = Matches(l->verdict, e);
+            std::string what = std::string(e.name) + ": " + l->line;
+
+            if (e.minTime > 0) {
+                ok = ok && l->time >= e.minTime;
+                char text[64];
+                snprintf(text, sizeof(text), " (time at least %.1f s)", e.minTime);
+                what += text;
+            }
+
+            Check(ok, what);
+        }
+    }
+
+    // The scripts through the corner analysis, without OBS: each sample as the fake LMU publishes it
+    // (lmu_fake.cpp, PublishStep) and the reader converts it (lmu_convert.h), 100 a second. Returns the
+    // closed corners' lines as the overlay logs them (coach_source.cpp, LogCorner).
+    std::string RunScripts() {
+        constexpr double kG = 9.80665, kPi = 3.14159265358979323846;
+        const double end = kScriptLeadS + CornerScriptStart(CornerScriptCount()) + 5;
+        CornerAnalysis analysis;
+        unsigned logged = 0;
+        std::string log;
+
+        for (int i = 0; i * 0.01 < end; i++) {
+            const double t = i * 0.01;
+            const ScriptSample s = CornerScriptsAt(t);
+            CarSample car = {};
+            car.t = t;
+            car.session = 1;
+            car.accel = CarVectorFromLmu(s.car.lateralG * kG, 0, s.car.longitudinalG * kG);
+            car.velocity = CarVectorFromLmu(0, 0, -s.car.speed);
+            car.throttle = float(s.car.throttle);
+            car.brake = float(s.car.brake);
+            car.steering = float(s.car.steering);
+
+            for (int w = 0; w < 4; w++) {
+                const double slip = (w < 2 ? s.car.frontSlip : s.car.rearSlip) * kPi / 180;
+                car.wheels[w] = CarWheelFromLmu(
+                    -s.car.speed,
+                    -s.car.speed * std::tan(slip),
+                    s.offRoad ? 2 : 0
+                );
+            }
+
+            const CornerData c = analysis.Step(car);
+            if (c.closed && c.corner != logged) {
+                logged = c.corner;
+                char verdict[96], line[192];
+                VerdictText(c, verdict, sizeof(verdict));
+                snprintf(
+                    line,
+                    sizeof(line),
+                    "%s%u: %.2f s, under %.2f s, over %.2f s: %s\n",
+                    kCorner,
+                    c.corner,
+                    c.time,
+                    c.under,
+                    c.over,
+                    verdict
+                );
+                log += line;
+            }
+        }
+
+        return log;
+    }
+
+}
+
+int wmain(int argc, wchar_t** argv) {
+    if (argc > 1 && wcscmp(argv[1], L"--scripts") == 0) {
+        printf("the corner scripts through the corner analysis, without OBS\n");
+        CheckCorners(RunScripts());
+        printf("%s (%d failed)\n", g_failures ? "FAILED" : "passed", g_failures);
+        return g_failures ? 1 : 0;
+    }
+
+    if (!EndChildrenWithThisProcess()) {
+        printf("warning: a run stopped midway may leave OBS or a fake running\n");
+    }
+
+    wchar_t self[MAX_PATH];
+    GetModuleFileNameW(nullptr, self, MAX_PATH);
+    const fs::path repo = fs::path(self).parent_path().parent_path().parent_path().parent_path();
+    const fs::path out = repo / "vr_mirror" / "e2e" / "out" / "coach";
+    const fs::path fakeExe = repo / "shared" / "telemetry" / "games" / "lmu" / "fake" / "lmu_fake.exe";
+
+    if (!Exists(fakeExe)) {
+        printf("lmu_fake.exe isn't built (it needs LMU's headers): no test\n");
+        return 2;
+    }
+
+    if (IsRunning(L"obs64.exe") || IsRunning(L"Le Mans Ultimate.exe")) {
+        printf("close OBS and LMU first\n");
+        return 2;
+    }
+
+    std::error_code ec;
+    fs::remove_all(out, ec);
+    fs::create_directories(out, ec);
+
+    ObsCopy obs;
+    std::string error;
+
+    if (!PrepareObs(repo, out, &obs, &error)) {
+        printf("%s\n", error.c_str());
+        return 2;
+    }
+
+    const std::vector<const ScriptExpected*> corners = ExpectedCorners();
+    const double scriptsS = kScriptLeadS + CornerScriptStart(CornerScriptCount());
+    printf(
+        "the Coach Overlay, %zu scripts, %zu of them corners (%.0f s)\n",
+        CornerScriptCount(),
+        corners.size(),
+        scriptsS
+    );
+
+    FakeLmu fake(fakeExe);
+    bool fakeStarted = false;
+
+    ObsRun run;
+    run.sources = {"simoptix_coach_overlay"};
+    run.localAppData = out / "appdata";
+    // The fake runtime, which only the Pimax source loads, with no game.
+    run.fakePvrScenario = out / "fake_pvr.cfg";
+    const std::string pvr = "log=" + (out / "fake_pvr.log").string() + "\ngame_start_s=1e6\n";
+    Touch(run.fakePvrScenario, pvr.c_str());
+    // The scripts start once the reader waits for a game, so that no corner goes by before.
+    run.cues.push_back({kWaiting, [&] {
+                            fakeStarted = fake.Start(scriptsS + kAfterS, out / "lmu_fake.out");
+                        }});
+    run.holdUntilLogged = kCorner;
+    run.holdUntilTimes = corners.size();
+    run.holdUntilMs = static_cast<DWORD>((scriptsS + kAfterS) * 1000);
+    run.holdMs = 1000;
+
+    std::string log;
+    const bool ran = RunObs(obs, run, &log, &error);
+    Touch(out / "obs.log", log.c_str());
+
+    Check(ran, ran ? "OBS ran and closed" : "OBS ran: " + error);
+    Check(fakeStarted, "the fake LMU started once the reader waited for a game");
+
+    CheckCorners(log);
+
+    printf(
+        "%s (%d failed). The run's files: %ls\n",
+        g_failures ? "FAILED" : "passed",
+        g_failures,
+        out.c_str()
+    );
+    return g_failures ? 1 : 0;
+}

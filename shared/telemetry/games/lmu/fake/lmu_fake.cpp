@@ -11,11 +11,14 @@
 // 10 s, the player's checkered flag at the finish time (default 30 s), then the car slows to a stop
 // over 5 s and stands. Speed is 30 m/s on the formation lap, 50 when green.
 //
+// With --corners it publishes the corner scripts (corner_scripts.h) in place of the lap: one made-up corner
+// for each of the Coach Overlay's verdicts, and lifts that are no corner, after a straight of 4 s.
+//
 // Only for when LMU isn't running: it refuses if LMU_Data already exists. Knows nothing about OBS or
 // the plugin; it fills only the fields the plugin reads.
 //
 // Usage: lmu_fake.exe [seconds (default 60)] [--start <lap seconds>]
-//                     [--race [--session <LMU session type, default 10>] [--finish <seconds>]]
+//                     [--race [--session <LMU session type, default 10>] [--finish <seconds>]] [--corners]
 
 #include <windows.h>
 #include <mmsystem.h>
@@ -27,6 +30,7 @@
 #include <cstring>
 #include <optional>
 
+#include "corner_scripts.h"
 #include "shared/telemetry/demo_lap.h"
 #include "shared/unique_handle.h"
 #include "SharedMemoryInterface.hpp"  // from LMU's Support\SharedMemoryInterface (see build.bat)
@@ -63,7 +67,7 @@ namespace {
 
     struct Options {
         double seconds = 60, start = 0, finish = 30;
-        bool race = false;
+        bool race = false, corners = false;
         long session = 10;
     };
 
@@ -74,6 +78,8 @@ namespace {
                 o.start = atof(argv[++i]);
             } else if (!strcmp(argv[i], "--race")) {
                 o.race = true;
+            } else if (!strcmp(argv[i], "--corners")) {
+                o.corners = true;
             } else if (!strcmp(argv[i], "--session") && i + 1 < argc) {
                 o.session = atol(argv[++i]);
             } else if (!strcmp(argv[i], "--finish") && i + 1 < argc) {
@@ -128,10 +134,12 @@ namespace {
         return true;
     }
 
-    // Writes the made-up lap's car at time t of the run and, in a race, the scoring. Returns the game phase
-    // (0 when not racing).
+    // Writes the made-up lap's car (or the corner scripts' car) at time t of the run and, in a race, the
+    // scoring. Returns the game phase (0 when not racing).
     unsigned char PublishStep(FakeMemory& m, const Options& o, double t) {
-        const DemoSample s = DemoLapAt(o.start + t);
+        const ScriptSample script = o.corners ? CornerScriptsAt(t)
+                                              : ScriptSample{DemoLapAt(o.start + t), false};
+        const DemoSample& s = script.car;
         m.lock->Lock();
         SharedMemoryTelemetryData& tel = m.layout->data.telemetry;
         tel.activeVehicles = 1;
@@ -156,7 +164,7 @@ namespace {
             const double slip = (w < 2 ? s.frontSlip : s.rearSlip) * 3.14159265358979323846 / 180;
             v.mWheel[w].mLongitudinalGroundVel = -s.speed;
             v.mWheel[w].mLateralGroundVel = -s.speed * std::tan(slip);
-            v.mWheel[w].mSurfaceType = 0;
+            v.mWheel[w].mSurfaceType = script.offRoad ? 2 : 0;  // 2: grass
         }
 
         unsigned char phase = 0;
@@ -195,7 +203,14 @@ int main(int argc, char** argv) {
     LARGE_INTEGER freq, t0;
     QueryPerformanceFrequency(&freq);
     QueryPerformanceCounter(&t0);
-    printf("publishing a made-up lap for %.0f s, from lap time %.2f s\n", o.seconds, o.start);
+    if (o.corners) {
+        printf("publishing the corner scripts for %.0f s\n", o.seconds);
+        for (size_t i = 0; i < CornerScriptCount(); i++) {
+            printf("%6.1f s: %s\n", kScriptLeadS + CornerScriptStart(i), CornerScriptExpected(i).name);
+        }
+    } else {
+        printf("publishing a made-up lap for %.0f s, from lap time %.2f s\n", o.seconds, o.start);
+    }
     if (o.race) {
         printf(
             "race (session type %ld): lights at %.0f s, green at %.0f s, finish at %.0f s, stopped at "

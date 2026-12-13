@@ -25,11 +25,28 @@ namespace {
         return v - std::floor(v);
     }
 
-    // A face name as GDI wrote them ("Bahnschrift SemiBold") as a family and a weight.
+    // A face name as GDI wrote them ("Bahnschrift SemiBold SemiCondensed") as a family, a weight and a
+    // width.
     TextStyle StyleOf(const MeterLabel& l, wchar_t* family, size_t n) {
         TextStyle s;
         wcsncpy(family, l.face, n - 1);
         family[n - 1] = 0;
+
+        struct Width {
+            const wchar_t* name;
+            float width;
+        };
+
+        const Width widths[] = {{L" SemiCondensed", 87.5f}, {L" Condensed", 75}};
+        for (const Width& x : widths) {
+            const size_t fl = wcslen(family), sl = wcslen(x.name);
+            if (fl > sl && wcscmp(family + fl - sl, x.name) == 0) {
+                family[fl - sl] = 0;
+                s.width = x.width;
+                break;
+            }
+        }
+
         struct Suffix {
             const wchar_t* name;
             int weight;

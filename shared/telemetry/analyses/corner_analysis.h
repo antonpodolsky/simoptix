@@ -28,6 +28,11 @@
 
 #include "shared/telemetry/telemetry_data.h"
 
+// The car's grip limits at `speed` (m/s), in G: sideways, and braking. Accelerating, the car has its
+// sideways limit.
+double LateralLimitG(double speed);
+double BrakingLimitG(double speed);
+
 class CornerAnalysis {
 public:
     CornerAnalysis();

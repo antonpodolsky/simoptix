@@ -134,6 +134,20 @@ namespace {
         std::vector<uint8_t> a;
     };
 
+    // DirectWrite's stretch for a width in percent of normal (CSS font-stretch).
+    DWRITE_FONT_STRETCH StretchOf(float width) {
+        if (width <= 62.5f) {
+            return DWRITE_FONT_STRETCH_EXTRA_CONDENSED;
+        }
+        if (width <= 75) {
+            return DWRITE_FONT_STRETCH_CONDENSED;
+        }
+        if (width < 100) {
+            return DWRITE_FONT_STRETCH_SEMI_CONDENSED;
+        }
+        return DWRITE_FONT_STRETCH_NORMAL;
+    }
+
     // Lays the text out in one line and collects its glyph runs. Returns the baseline (pixels below the
     // layout's top) and the advance (pixels, trailing whitespace included).
     bool LayOut(
@@ -155,7 +169,7 @@ namespace {
             nullptr,
             static_cast<DWRITE_FONT_WEIGHT>(style.weight),
             DWRITE_FONT_STYLE_NORMAL,
-            DWRITE_FONT_STRETCH_NORMAL,
+            StretchOf(style.width),
             style.size,
             L"en-us",
             &format
@@ -166,14 +180,16 @@ namespace {
         }
 
         // A weight between a variable font's named ones (Bahnschrift's Medium, 500) exists only on its
-        // weight axis: without it DirectWrite takes the nearest named weight (SemiBold). Fonts without
-        // the axis ignore it, and so does a Windows older than 10 version 1803, which lacks the interface.
+        // weight axis: without it DirectWrite takes the nearest named weight (SemiBold). The width is set
+        // on its axis too, as the stretch alone may not reach a variable font's narrower instances. Fonts
+        // without the axes ignore them, and so does a Windows older than 10 version 1803, which lacks the
+        // interface.
         if (SUCCEEDED(format.As(&format3))) {
-            const DWRITE_FONT_AXIS_VALUE weight = {
-                DWRITE_FONT_AXIS_TAG_WEIGHT,
-                static_cast<float>(style.weight)
+            const DWRITE_FONT_AXIS_VALUE axes[] = {
+                {DWRITE_FONT_AXIS_TAG_WEIGHT, static_cast<float>(style.weight)},
+                {DWRITE_FONT_AXIS_TAG_WIDTH, style.width},
             };
-            (void)format3->SetFontAxisValues(&weight, 1);  // without it, the nearest named weight
+            (void)format3->SetFontAxisValues(axes, 2);  // without it, the nearest named weight
         }
 
         bool ok = SUCCEEDED(format->SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP))

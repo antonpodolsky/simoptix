@@ -357,13 +357,26 @@ hooks in `hooks\` adjacent to this file. The hooks block the commands that break
   - It takes about half a minute, and the speakers play its sound. OBS and LMU must be closed.
     During the test, no other sound may play, because it drowns the ticks, and nobody may use the
     PC. Thus, ask the user before you start it.
+- **The coach test (`vr_mirror\e2e\bin\coach_e2e.exe`):** the real, built Overlays plugin runs in a
+  private copy of OBS, with the Coach Overlay and its Debug on. The fake LMU plays the corner scripts
+  (`shared\telemetry\games\lmu\fake\corner_scripts.*`): one made-up corner for each verdict, and
+  lifts that are no corner. The test checks the corner lines in OBS's log against the scripts: each
+  corner's number, verdict and action (`vr_mirror\e2e\README.md`, "The coach test").
+  - Run it at the end of a change to the corner analysis
+    (`shared\telemetry\analyses\corner_analysis.*`), the Coach Overlay's source or view, or the
+    fake LMU.
+  - A new verdict, or a new rule of the corner analysis, gets a corner script with its expected
+    line. While you write the script, run `coach_e2e.exe --scripts`. It makes the same checks without
+    OBS or the fake LMU, in less than a second, through the same analysis.
+  - It takes about two minutes. OBS and LMU must be closed. It needs the fake LMU, which builds only
+    with LMU's headers.
 - **What gets a scenario:**
   - New behaviour in the pipeline gets a scenario, or a new measurement in a scenario that exists.
   - A pipeline bug gets a scenario that reproduces it before the fix, if the fake runtime can make
     its conditions. If it cannot, extend the fake: fake the boundary. Do not add test hooks to the
     mirror app.
 - **What e2e does not cover:** the OBS plugins (their sources, the G-meter, LMU's telemetry), except
-  the files that they write, and real hardware timing. To check these, build, install, read
+  the files that they write and the Coach Overlay's verdicts, and real hardware timing. To check these, build, install, read
   the logs and measure. Then tell the user exactly what to look at.
 - **Visual output** (overlays, labels, layout): check it as step 5 describes ("Visual changes").
 - **Copies that change together.**
@@ -633,8 +646,8 @@ the build's `obj\`. This file is never committed.
 | Changed | Build | e2e at the end |
 |---|---|---|
 | `vr_mirror\core\`, `vr_mirror\frame_sources\pimax\` | Both plugins (step 4), `vr_mirror\mirror_app\build.bat`, `vr_mirror\e2e\build.bat` | Yes |
-| `shared\` | The same items. Also `shared\telemetry\games\lmu\fake\build.bat` for a telemetry change, and `vr_mirror\frame_sources\openxr\build.bat` for `shared\log.*` and `shared\local_files.*` | If the mirror app or e2e use the file. The local files test for `shared\local_files.*`, `shared\trace_writer.*`, the crash dump and the full telemetry |
-| `vr_mirror\obs_plugin\`, `overlays\` | Both plugins (step 4) | The local files test for the frame trace's files, and for the lines that a plugin logs with Debug on or off. The same test for the lines that log a source's settings and the game's eye, and for the file adjacent to a recording. The auto sync test for `vr_mirror\obs_plugin\auto_sync\`. If not, no. Verify as step 5 describes |
+| `shared\` | The same items. Also `shared\telemetry\games\lmu\fake\build.bat` for a telemetry change, and `vr_mirror\frame_sources\openxr\build.bat` for `shared\log.*` and `shared\local_files.*` | If the mirror app or e2e use the file. The local files test for `shared\local_files.*`, `shared\trace_writer.*`, the crash dump and the full telemetry. The coach test for the corner analysis and the fake LMU |
+| `vr_mirror\obs_plugin\`, `overlays\` | Both plugins (step 4) | The local files test for the frame trace's files, and for the lines that a plugin logs with Debug on or off. The same test for the lines that log a source's settings and the game's eye, and for the file adjacent to a recording. The auto sync test for `vr_mirror\obs_plugin\auto_sync\`. The coach test for the Coach Overlay's source and view. If not, no. Verify as step 5 describes |
 | `vr_mirror\mirror_app\` | `vr_mirror\mirror_app\build.bat`. If `simoptix_vr_mirror.exe` runs, build `simoptix_vr_mirror_dev.exe` | Yes, for changes of behaviour |
 | `vr_mirror\e2e\` | `vr_mirror\e2e\build.bat` | The scenarios that changed |
 | `vr_mirror\frame_sources\pimax\pvr_interface.h` | As for `vr_mirror\frame_sources\pimax\`, then `vr_mirror\frame_sources\pimax\check\build.bat`: the layout check. It needs a PC with Pimax's public PC SDK 1.26.1 (`pvr_windows_sdk_setup.exe` from developer.pimax.com) in `C:\Program Files\Pimax\Sdk`. `PVR_SDK` sets a different `Include` folder. Without the SDK, the check is skipped, with a message | Yes |

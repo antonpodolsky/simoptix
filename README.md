@@ -20,11 +20,14 @@
     recording.
 - Auto-record option:
   - Race is recorded from the starting lights to 5s after the car stops past the finish line.
-- OBS Overlays plugin which adds two sources:
+- OBS Overlays plugin which adds three sources:
   - **SimOptix: G-Meter Overlay** shows the car's G-forces, brake and throttle.
     - No OpenXR layer is required.
   - **SimOptix: Performance Overlay** shows FPS and GPU/CPU headroom.
     - The SimOptix OpenXR layer is required to measure the performance.
+  - **SimOptix: Coach Overlay** shows, for each corner, the share of time under and over the car's
+    grip, and then what to change, for example "Spare grip on entry: Turn in earlier, carry more speed".
+    - No OpenXR layer is required.
 
 ## Installation
 

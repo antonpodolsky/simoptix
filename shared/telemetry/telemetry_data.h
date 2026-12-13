@@ -96,6 +96,9 @@ struct CornerData {
     // driving session (0: none yet); a new number is a new corner.
     unsigned corner;
     bool ended;  // the corner is over, and its verdict is set
+    // The corner can't go on any more, so its verdict is final: no lift came within 1.5 s of full
+    // throttle, or a new corner started. Until then, a lift makes an ended corner go on.
+    bool closed;
     // Performance-counter seconds of the corner's points, 0 while unknown. The turn-in and the slowest
     // point are known 0.3 s after the slowest point, or at full throttle.
     double lift, turnIn, slowest, fullThrottle, end;

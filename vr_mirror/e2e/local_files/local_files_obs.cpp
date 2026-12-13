@@ -36,6 +36,10 @@ namespace {
             return "SimOptix: Performance Overlay";
         }
 
+        if (id == "simoptix_coach_overlay") {
+            return "SimOptix: Coach Overlay";
+        }
+
         return id.c_str();
     }
 
