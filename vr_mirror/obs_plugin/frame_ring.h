@@ -49,7 +49,7 @@ public:
     // from the OpenXR layer as large as the output needs (FrameSource::SetImageNeed).
     static constexpr int kMaxSlots = 128;
     struct SlotInfo {
-        GameFrame frame;   // the game frame as it arrived (the drawn pose gives its head pose)
+        GameFrame frame;   // the game frame as it arrived (the drawn pose returns its head pose)
         double ready = 0;  // source time the copy was seen complete
         HANDLE shared = nullptr;
         uint32_t generation = 0;  // changes when the textures are re-created (size change)

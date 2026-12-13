@@ -5,8 +5,8 @@
 // - The frame rate is the number of frames the game ended in the second.
 // - The CPU and GPU times are the averages of the frames' times (performance_share.h says what they
 //   measure).
-// - The budget is one frame's time at the target rate: the display period the headset's runtime gives
-//   the game in xrWaitFrame (11.1 ms at 90 Hz).
+// - The budget is one frame's time at the target rate: the display period the headset's runtime
+//   returns to the game in xrWaitFrame (11.1 ms at 90 Hz).
 // - Headroom is the part of the budget left, 100 x (budget - time) / budget, in whole percent cut
 //   towards zero; negative when a frame takes longer than its budget.
 // - The CPU time isn't known when the game starts its next frame before it ends this one (pipelining),
@@ -23,7 +23,7 @@
 // One frame of the game, times in performance-counter seconds; a negative time: not known.
 struct PerformanceFrame {
     double endS = 0;     // when the game ended it
-    double periodS = 0;  // the display period xrWaitFrame gave it
+    double periodS = 0;  // the display period xrWaitFrame returned for it
     double cpuS = -1;
     double gpuS = -1;
     bool pipelined = false;

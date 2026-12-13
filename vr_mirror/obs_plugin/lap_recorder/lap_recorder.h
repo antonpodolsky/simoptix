@@ -9,7 +9,7 @@
 // plays it from. A lap the player leaves (the pits, the menus) is thrown away, and it waits for the next.
 //
 // Its thread ends by itself once the lap is saved, or when it fails. Each frame's pose is the one its
-// frame source gives for the moment it was drawn for: exact from the OpenXR layer, the arrival slot's from
+// frame source returns for the moment it was drawn for: exact from the OpenXR layer, the arrival slot's from
 // Pimax (right while the game keeps up, as it does on a clean lap).
 //
 // Threads: Start, Stop and Get on OBS's graphics thread; the work on its own. Knows nothing about OBS.

@@ -31,3 +31,26 @@ complete").
 
 Make each sentence correct and clear by the rules of STE. A script result without errors does not
 show this. Do not change a sentence only to remove an error from a script result.
+
+## Exact verbs
+
+Use the verb that describes the action exactly. Do not use these verbs in place of the exact verb:
+
+| Do not write | When | Write |
+|---|---|---|
+| give (gives, gave, given) | A doc, a log, a table, a program or a game "gives" information or data: "the log gives the path" | The exact verb: "the log shows the path", "the table lists the settings", "LMU's shared memory has the field", "the function returns the value" |
+| tell | A doc, a line, a table or a program "tells" a fact: "a line tells the change" | "a line describes the change", "the log states the cause" |
+| name, as a verb | It means list, mention or specify: "the description names the runs" | "lists", "mentions", "specifies" |
+| identify | It means list: "the pull request identifies the runs that changed" | "lists" |
+| bring | Data "brings" a value: "an update that brings a new step" | "has", "contains", "sends" |
+
+These uses stay:
+- A person tells a person: "tell the user".
+- "Tell A from B".
+- "Named after", and "name" for the act of giving a name to an item.
+- "Identify a build by its commit hash".
+- An instruction to the writer, where the phrase is natural: "give a cause".
+
+STE does not approve the verbs describe, list, state, mention and explain. Its dictionary uses GIVE,
+TELL or SHOW for these meanings. In these docs, the five verbs are technical verbs (terms file). Use
+them.

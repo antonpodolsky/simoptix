@@ -3,7 +3,7 @@
 // StampTraceObserver: the frame-number stamp and the frame trace, for matching a recording to the
 // poses frame by frame (the OBS plugin's Debug setting, the mirror app's SIMOPTIX_VR_MIRROR_TRACE). Numbers
 // each output frame (Stamp: the frame's number, 15 bits, which the host draws as squares in the top-left
-// corner) and, while a host gives it a sink, writes a header and one row per frame (kColumns), each row once
+// corner) and, while a host has set its sink, writes a header and one row per frame (kColumns), each row once
 // the frame was presented or the next one came, and the stages' stats as "#stats," lines. Logic only: rows
 // are formatted on the stack, nothing allocated. Knows nothing about files, D3D, OBS or the stages' methods.
 //

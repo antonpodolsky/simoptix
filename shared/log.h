@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Logging for the shared core. The host decides where messages go (console, OBS log).
 //
-// A host can give each thread a log gate: a pointer to an atomic flag, stored in a thread-local variable.
+// A host can set a log gate for each thread: a pointer to an atomic flag, stored in a thread-local variable.
 // While the flag is false, CoreLog discards the thread's lines. In the OBS plugins the flag is the Debug
 // setting of the source the thread works for, so a source logs only while it has Debug on. A thread without
 // a gate logs every line, which is what the mirror app, e2e and the tools do. Failures go through

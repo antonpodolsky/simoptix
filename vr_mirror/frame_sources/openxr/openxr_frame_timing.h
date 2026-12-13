@@ -6,8 +6,8 @@
 // - the CPU time: from the moment xrWaitFrame returned to the game to its next call of xrWaitFrame
 // - the GPU time: between a timestamp put in the game's immediate context when xrBeginFrame returned and
 //   one put there before xrEndFrame goes on, read a few frames later without waiting
-// - the display period xrWaitFrame gave the frame, and whether the game called xrWaitFrame for its next
-//   frame before it ended this one (pipelining: its CPU time is then cut short)
+// - the display period xrWaitFrame returned for the frame, and whether the game called xrWaitFrame for
+//   its next frame before it ended this one (pipelining: its CPU time is then cut short)
 //
 // Only while a reader has signed within performance_share::kReaderTimeoutS: otherwise each call returns at
 // once and nothing goes into the game's context. The GPU timestamps go in only where the layer's copies go
@@ -66,7 +66,7 @@ public:
     OpenXrFrameTimingStats TakeStats();
 
 private:
-    // A frame whose times are awaited: its GPU queries, and what the reader is told.
+    // A frame whose times are awaited: its GPU queries, and what goes to the reader.
     struct Slot {
         Microsoft::WRL::ComPtr<ID3D11Query> disjoint, begin, end;
         uint64_t frame = 0;
@@ -102,7 +102,7 @@ private:
     std::atomic<bool> inFrame_{false};    // between xrBeginFrame and xrEndFrame
 
     // The thread that waits for frames: frame n is the n-th xrWaitFrame return of the session. Its CPU
-    // time is kept in place n % kWaits once the next xrWaitFrame call gives it.
+    // time is kept in place n % kWaits once the next xrWaitFrame call ends it.
     std::atomic<uint64_t> waits_{0};
     std::atomic<int64_t> waitReturned_[kWaits] = {};  // performance counter
     std::atomic<int64_t> periodNs_[kWaits] = {};

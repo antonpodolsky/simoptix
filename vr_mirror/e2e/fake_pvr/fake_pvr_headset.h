@@ -72,7 +72,7 @@ namespace fake_pvr {
         // a constant-angular-velocity extrapolation for the future. A display slot's prediction is made
         // once, from when the slot became the next one (when the game asks for it): asked again later
         // (the tool's poll thread, a fraction of a millisecond after), it is the same pose, as a runtime
-        // that predicts per frame gives it and the replays show. Extrapolated afresh at each asking, the
+        // that predicts per frame returns it and the replays show. Extrapolated afresh at each asking, the
         // pose a frame was drawn with and the tool's record of it differed in fast moves.
         Quat Tracked(double absTime) const;
 

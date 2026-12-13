@@ -34,7 +34,7 @@ namespace {
 
     constexpr const char* kLayerName = "XR_APILAYER_SIMOPTIX_frame_source";  // as in the manifest
     constexpr const wchar_t* kGameExe = L"Le Mans Ultimate.exe";
-    constexpr const char* kGameApplicationName = "LeMansUltimate";  // what LMU tells OpenXR it is
+    constexpr const char* kGameApplicationName = "LeMansUltimate";  // the name LMU passes to OpenXR
 
     // Set once in xrNegotiateLoaderApiLayerInterface: this process is the game's.
     std::atomic<bool> g_inGame{false};

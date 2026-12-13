@@ -1,7 +1,7 @@
 // Copyright (C) 2026 Anton Podolsky
 // SPDX-License-Identifier: GPL-2.0-or-later
 // The memory the OpenXR layer shares with the performance overlay: how long each of the game's frames
-// took on the CPU and on the GPU, and the frame time the headset's runtime gives the game. The layer
+// took on the CPU and on the GPU, and the frame time the headset's runtime returns to the game. The layer
 // (vr_mirror\frame_sources\openxr\openxr_frame_timing.*) writes it; a reader in either plugin
 // (performance_reader.h) reads it and signs that it is there. The layer times the game's frames only
 // while a reader has signed within kReaderTimeoutS.
@@ -39,7 +39,7 @@ namespace performance_share {
             seq;             // 2 * (its place in the order written, from 1) once written; odd meanwhile
         uint64_t frame;      // the layer's count of the game's frames in this session
         int64_t endCounter;  // performance counter when the game called xrEndFrame
-        int64_t periodNs;    // the display period xrWaitFrame gave the game for this frame
+        int64_t periodNs;    // the display period xrWaitFrame returned to the game for this frame
         int64_t cpuUs;       // the game's CPU time for this frame; kUnknown
         int64_t gpuUs;       // its GPU time; kUnknown
         // The game called xrWaitFrame for its next frame before it ended this one, so cpuUs doesn't hold its

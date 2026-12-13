@@ -24,7 +24,7 @@ import numpy as np
 
 HORIZONS_S = (0.1, 0.5, 0.6)
 STRETCH_BREAK_S = 1.0
-RATE_WINDOW = 31  # steps in the rolling median that tells where OBS's frame rate changed
+RATE_WINDOW = 31  # steps in the rolling median that shows where OBS's frame rate changed
 
 
 def read_ticks(path):
@@ -59,7 +59,7 @@ def obs_period(steps):
 
 def split_at_rate_changes(ticks, a, b):
     """A stretch split where OBS's frame rate changed (its video settings reset while the source ran),
-    as told by a rolling median of the steps. RATE_WINDOW ticks either side of a change are left out:
+    as shown by a rolling median of the steps. RATE_WINDOW ticks either side of a change are left out:
     the median there mixes both rates."""
     steps = np.diff(ticks[a:b])
 

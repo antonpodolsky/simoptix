@@ -4,7 +4,7 @@
 // (stage 2, vr_mirror\core\pipeline\2_drawn_pose) replayed on an e2e replay, without the tool, the fake or
 // the GPU: each frame's real thumbnail (<replay>.thumbs.png, as the fake shows it and the tool reads it), its
 // slot and arrival, and the runtime's recorded pose predictions go straight into the drawn pose the
-// configuration names (the slot check unless --drawn_pose says otherwise), and its poses are scored against
+// configuration selects (the slot check unless --drawn_pose says otherwise), and its poses are scored against
 // the ones the frames were really drawn with (the replay's true lags). The replays hold no patches, so the
 // cockpit correction has nothing to measure here. Deterministic and quick, for finding out why a replay fails
 // and trying changes; e2e decides.
@@ -101,7 +101,7 @@ namespace {
         return o;
     }
 
-    // One frame's truth, the poses the drawn pose gave for it, and the slot check's evidence.
+    // One frame's truth, the poses the drawn pose returned for it, and the slot check's evidence.
     struct Row {
         int truth = 0;
         Quat truePose, prev, own, h45, h92;

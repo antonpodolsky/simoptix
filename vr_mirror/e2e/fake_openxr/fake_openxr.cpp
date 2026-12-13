@@ -43,8 +43,8 @@
 //    console. With `log_burst=N` as well, four threads each log N lines at the same moment when VR
 //    Mirror first connects with Debug on, so that the test can check that the layer loses none of them.
 //
-// Configuration: the file named by SIMOPTIX_FAKE_OPENXR_SCENARIO (key=value lines). Its log (key `log`) has
-// the true head motion and every frame drawn, in fake_pvr's format, so the runner measures both fakes
+// Configuration: the file specified by SIMOPTIX_FAKE_OPENXR_SCENARIO (key=value lines). Its log (key `log`)
+// has the true head motion and every frame drawn, in fake_pvr's format, so the runner measures both fakes
 // alike. It runs until the event named by key `stop_event` is set.
 
 #include <windows.h>

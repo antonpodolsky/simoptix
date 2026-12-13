@@ -8,7 +8,7 @@
 // still rendered with the pose predicted for its own display slot, but arrives one or two slots
 // later at the usual rhythm, so timing alone takes it for an on-time frame, and the image is
 // re-projected from a pose 11-22 ms too new (measured in a real race: 4-6 px jumps at 1080p).
-// Timing can't tell reliably (tried: .agents\skills\dev\findings\e2e.md, "Findings so far"). The images
+// Timing can't detect it reliably (tried: .agents\skills\dev\findings\e2e.md, "Findings so far"). The images
 // can: the rotation between
 // two consecutive frames' render poses shows in how the image moved. For each pair of
 // candidate lags (previous frame, this frame) the previous thumbnail is re-projected by the

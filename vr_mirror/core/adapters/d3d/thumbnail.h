@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Thumbnailer: tiny greyscale or colour versions of images (64x32 by default), or of several areas
 // of an image side by side (tiles), read back to the CPU, so two images can be compared by content.
-// DrawnPoseFeed makes the images a drawn pose looks at with it: the thumbnails the slot check
-// tells from which display slot a game frame was rendered for (how its image moved), and the
+// DrawnPoseFeed makes the images a drawn pose looks at with it: the thumbnails from which the slot
+// check finds the display slot a game frame was rendered for (how its image moved), and the
 // cockpit patches the cockpit correction measures.
 //
 // Make() draws a thumbnail on the GPU and queues its readback; Read() returns it once the GPU

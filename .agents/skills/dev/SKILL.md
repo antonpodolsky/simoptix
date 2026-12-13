@@ -251,8 +251,8 @@ hooks in `hooks\` adjacent to this file. The hooks block the commands that break
 - **Small interfaces.**
   - Use plain structs for data. Use classes only where they hold state with rules.
   - The only globals are file-local statics in an anonymous namespace.
-- **Threads.** Each member that one thread owns has a comment that identifies that thread. Threads
-  share data only through `std::atomic` or a mutex that a thread holds for a short time. No
+- **Threads.** Each member that one thread owns has a comment that states which thread owns it.
+  Threads share data only through `std::atomic` or a mutex that a thread holds for a short time. No
   exception crosses a C API or a thread (code-practices skill, "Threads" and "Error handling across
   C APIs").
 - **Settings.**
@@ -343,7 +343,7 @@ hooks in `hooks\` adjacent to this file. The hooks block the commands that break
     - the lines that log a source's settings and the game's eye
     - the file adjacent to a recording
 
-    Give such a change a case or a check in the test.
+    For such a change, add a case or a check to the test.
   - It takes about one minute. OBS and LMU must be closed. Its first run copies OBS (466 MB).
 - **The auto sync test (`vr_mirror\e2e\bin\auto_sync_e2e.exe`):** the real, built OBS plugin runs in
   a private copy of OBS. A fake game plays a clip of a real recording of LMU's menus, from the data
@@ -382,7 +382,7 @@ hooks in `hooks\` adjacent to this file. The hooks block the commands that break
     (`reference\e2e.md`). Do not compare it with this file.
   - When the output is meant to change, take the `golden_expected.txt` that the failed Pipeline
     output run uploads. Commit it in the same pull request. The commit message and the pull request
-    identify the runs that changed, and the reason.
+    list the runs that changed, and state the reason.
   - When GitHub's compiler changes, Pipeline output fails with no change in the code. Commit the new
     file in a separate commit, and state the reason in its message.
   - When the output is not meant to change, do not change the file.
@@ -464,7 +464,7 @@ Check each change against these rules.
   must exchange data in two directions, one of them is really a service. Make it stateless (for
   example, "how much room does this view have in this frame's image?"), and pass it to the other
   stage.
-- **Each implementation brings its own tuning,** as constants in its own files. The builder
+- **Each implementation has its own tuning,** as constants in its own files. The builder
   (`pipeline_builder.*`) makes each implementation without settings. Do not pass the shared settings
   struct (`MirrorSettings`) into stages, and do not add one method's parameters to it.
 - **Stats go through one shared report.** A stage reports its numbers as name/value pairs. The hosts
@@ -792,7 +792,7 @@ overlay in the same way.
     over many shifts is too slow in Python, write a small C++ program and build it with MSVC's `cl`.
   - The data and the scripts of analyses (frame traces, clips, scripts that align a video with a
     trace) stay outside the repo, in **the data folder**. This is the folder that `SIMOPTIX_DATA`
-    contains, where `analyse_recording.py` writes by default. If `SIMOPTIX_DATA` is not set, it writes
+    is set to, where `analyse_recording.py` writes by default. If `SIMOPTIX_DATA` is not set, it writes
     adjacent to the recording. The data folder has one folder for each investigation, with a README.
     Other files of the repo use the name "the data folder" for it.
   - Image motion: compare patches of the cockpit between frames. The cockpit does not move in the
@@ -1029,7 +1029,7 @@ interfaces"). Sign it with the user's own signing skill. Install it with `instal
 
   Issues use the same labels. The release script does not make a release while a pull request
   since the last release has no type label.
-- **The pull request identifies the issues that it closes, and the issues that it works on.**
+- **The pull request lists the issues that it closes, and the issues that it works on.**
   Before you write it, look through the open issues (`gh issue list --state open`). Read the "Done
   when" of each issue that the change affects. The description starts with one line for each issue:
   - `Fixes #<number>` for each issue whose "Done when" is complete when GitHub merges the pull

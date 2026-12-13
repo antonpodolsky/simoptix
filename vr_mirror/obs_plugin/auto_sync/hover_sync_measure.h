@@ -4,7 +4,7 @@
 // Most of LMU's menu items tick and light up when the pointer comes onto them. The tick is the surer of the
 // two: it is short and sharp (HoverTick), while some highlights change the image only a little. So each
 // tick an audio source has is found first, and then the frame before it in which a small part of the menu
-// lit up (HoverHighlight). Each gives how much later than the highlight that source has the tick.
+// lit up (HoverHighlight). Each pair shows how much later than the highlight that source has the tick.
 // HoverTally decides which source has the game's sound, how much it has to move, and when to stop.
 //
 // It looks only while the player isn't driving. Each tick is measured kAfterS after it, once the frames

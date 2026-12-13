@@ -1,8 +1,8 @@
 // Copyright (C) 2026 Anton Podolsky
 // SPDX-License-Identifier: GPL-2.0-or-later
 // The memory the OpenXR layer shares with VR Mirror: what the layer publishes about each frame the
-// game hands the headset, where its copies of the eyes' images are, and the little the readers tell
-// the layer back. The layer (openxr_publisher.*) writes it, the OpenXR frame source in VR Mirror
+// game hands the headset, where its copies of the eyes' images are, and the little the readers report
+// back to the layer. The layer (openxr_publisher.*) writes it, the OpenXR frame source in VR Mirror
 // (openxr_source.*) reads it; the e2e tests' fake game writes it with the layer's own code.
 //
 // The layer makes it when the game's D3D11 session starts, as a named file mapping in this Windows
@@ -24,7 +24,7 @@
 //
 // Who may touch a texture: the layer copies into an eye's texture k only while no reader reads it
 // (readerBusy's count for k is 0; several readers can read at once: two OBS sources, or OBS and the
-// layer's check), and a reader reads texture k only while frame[k] still names the frame it wants. Each
+// layer's check), and a reader reads texture k only while frame[k] still holds the frame it wants. Each
 // side first writes its own mark (the layer: frame[k] = 0; a reader: its count up), then looks at the
 // other's (all sequentially consistent), so at least one of them sees the other and backs off: the layer
 // skips that frame's copy, or the reader skips that frame. Nobody waits.

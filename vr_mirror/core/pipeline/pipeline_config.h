@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // PipelineConfig: which implementation each stage of the frame pipeline uses, one field per stage,
 // named as the stage's folder (vr_mirror\core\pipeline\<N>_<stage>\), its values as the implementations.
-// ConfigFor maps the settings onto it; NameOf and Parse give each value's name, for logs and
-// pipeline_replay's flags. Plain data and lookups only: it knows the implementations' names, not their
-// code (pipeline_builder makes them).
+// ConfigFor maps the settings onto it; NameOf and Parse convert between each value and its name, for
+// logs and pipeline_replay's flags. Plain data and lookups only: it knows the implementations' names, not
+// their code (pipeline_builder makes them).
 #pragma once
 
 #include <cstring>
@@ -17,7 +17,7 @@ enum class FramePickerKind { kFixedDelay, kNewestFrame, kHeldFrame };
 // How a host draws: on its own clock's ticks (the OBS plugin), or once per game frame (the mirror app);
 // it decides the frame picker.
 enum class OutputClock { kTicks, kFrames };
-// What the frame source tells of each frame: only when it arrived (the Pimax client mirror), or also
+// What the frame source reports of each frame: only when it arrived (the Pimax client mirror), or also
 // the display slot it was drawn for and the pose it was drawn with (the OpenXR layer). It decides
 // stages 1 and 2: with a reported slot and pose there is nothing to guess or judge.
 enum class FrameReport { kArrival, kSlotAndPose };
@@ -47,7 +47,7 @@ inline bool operator!=(const PipelineConfig& a, const PipelineConfig& b) {
     return !(a == b);
 }
 
-// The configuration the settings ask for, for a host drawing on `clock` from a frame source that tells
+// The configuration the settings ask for, for a host drawing on `clock` from a frame source that reports
 // `report` of each frame. Smoothing off runs as Instant (no delay); the pipeline then shows the
 // headset's view as it is (Stabilizes). A reported slot and pose take stage 1's and stage 2's reported
 // methods, whatever the drawn pose setting says.

@@ -803,6 +803,7 @@ verb:reproduce
 verb:instruct
 verb:specify
 verb:describe
+verb:mention
 verb:rule out
 verb:check
 verb:arrive

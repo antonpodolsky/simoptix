@@ -40,11 +40,11 @@ items that the reader of the level above it knows.
 | `HOW_SIMOPTIX_IS_BUILT.md` | A person who wants to know how the contributors build SimOptix | The items of `CONTRIBUTING.md` |
 | The skills in `.agents\skills\`: each `SKILL.md`, and the `reference\` and `findings\` folders of the dev skill | The maintainer, the contributors and the AI agents who do work on the repo | All the items above, and the terms in `reference\terms.md` |
 
-A doc does not tell its reader about the items that the reader knows. A terms table with these
-items tells the reader that the writer thinks that the reader does not know VR.
+A doc does not explain to its reader the items that the reader knows. A terms table with these
+items shows the reader that the writer thinks that the reader does not know VR.
 
 The root README contains no code names and no information about the design of the code. A part
-README gives the terms that SimOptix made for that part.
+README explains the terms that SimOptix made for that part.
 
 ## The parts of a README
 
@@ -57,9 +57,9 @@ A README has these parts, in this sequence:
 5. The settings
 6. The files.
 
-The first paragraph of a README tells the reader of that level the function of the part.
+The first paragraph of a README explains the function of the part to the reader of that level.
 
-The first paragraph of the root README gives these facts, and no other facts:
+The first paragraph of the root README states these facts, and no other facts:
 
 - The type of software that SimOptix is
 - The users that SimOptix is for
@@ -91,20 +91,20 @@ shaders and quaternions.
 
 Some terms that SimOptix made are also names that OBS shows. An example is Look-ahead, a selection
 of the Smoothing setting of VR Mirror. When the text uses such a term as the name in OBS, the term
-does not go in a table. The root README and `CHANGELOG.md` tell the reader that the term is a
-setting, in the sentence that contains the term. For the readers of these two docs, that sentence
-is sufficient, and a terms table is not necessary. The list `ON_SCREEN_NAMES` in `check_docs.py`
+does not go in a table. In the root README and `CHANGELOG.md`, the sentence that contains the term
+states that the term is a setting. For the readers of these two docs, that sentence is sufficient,
+and a terms table is not necessary. The list `ON_SCREEN_NAMES` in `check_docs.py`
 contains these names.
 
 The terms table has the columns `| Term | Meaning |`. The table is after the first paragraph, and
 above the first sentence that uses one of its terms. It contains only the terms that its doc uses.
 
-Each README gives the terms that SimOptix made and that the README uses. It gives them also when
-the README of the parent folder gives them. The files of the dev skill have no terms table. A link
-to `reference\terms.md` is in their first lines.
+The terms table of each README lists the terms that SimOptix made and that the README uses. It
+lists them also when the README of the parent folder lists them. The files of the dev skill have no
+terms table. A link to `reference\terms.md` is in their first lines.
 
-The first paragraph can use a term only if the same sentence tells the meaning of the term. After
-the terms table gives a term, the text does not tell its meaning again.
+The first paragraph can use a term only if the same sentence explains the meaning of the term.
+After the terms table explains a term, the text does not explain its meaning again.
 
 When you add a new term, add it to `reference\terms.md`. Also add it to the terms table of each
 README that uses it.
@@ -114,18 +114,18 @@ README that uses it.
 A code name is the name of a class, a function, a file or a setting key. Examples are `PimaxSource`
 and `kDrawnPose`.
 
-The root README contains no code names. It gives the item that the code name identifies, for
-example "the Pimax source" or "the Stabilization Method setting".
+The root README contains no code names. In place of a code name, it uses the words for the item
+that the code name identifies, for example "the Pimax source" or "the Stabilization Method setting".
 
-In the READMEs for contributors, put the code names in a table. Adjacent to each code name, give a
+In the READMEs for contributors, put the code names in a table. Adjacent to each code name, write a
 short description of the item.
 
 Give the path of a file only when the reader must open that file.
 
-When the reader sees a setting in OBS, give the name that OBS shows, not the key. When the reader
-edits a file, give the key in a table.
+When the reader sees a setting in OBS, use the name that OBS shows, not the key. When the reader
+edits a file, put the key in a table.
 
-Give each line of the log with the same text that the code writes.
+Quote each line of the log exactly as the code writes it.
 
 ## The words for frames, images and video
 
@@ -166,17 +166,16 @@ The public-text skill (`.agents\skills\public-text\SKILL.md`) has the full list 
 
 ## Only the functions that the code has
 
-When a doc tells about the code, it gives the functions that the code has. It does not give the
-functions that the code does not have. Such a statement usually comes from a decision during the
-development, and it does not help the reader.
+A doc about the code describes the functions that the code has. It does not mention the functions
+that the code does not have. Such a statement usually comes from a decision during the development,
+and it does not help the reader.
 
 These statements are different, and they stay in the docs:
 
 - Rules and prohibitions for contributors. An example is the rule that contributors must not
   inject code into the game. A different example is the rule that a setting key must not get a new
   name.
-- The "Must not know" line of a stage. The dev skill tells you to put this line in each stage
-  README.
+- The "Must not know" line of a stage. The dev skill requires this line in each stage README.
 - Warnings, for example: Easy Anti-Cheat does not let LMU load the API layer if the API layer has
   no signature.
 - Facts about other software that the reader must know, for example: the Pimax runtime has no
@@ -213,10 +212,10 @@ The section "Headsets and games" of the root README contains these facts in shor
 - The headsets
 - For each measured headset, the dimensions of its eye image and its recommended canvases.
 
-Each headset and each game is a row in these tables, not a section. The tables give only the
+Each headset and each game is a row in these tables, not a section. The tables contain only the
 measured facts.
 
-The other docs give only the facts of the sources that are correct for all headsets and games.
+The other docs state only the facts of the sources that are correct for all headsets and games.
 These docs are the other READMEs, `CONTRIBUTING.md` and the `SKILL.md` of the dev skill. Examples
 are "a half-size copy of the left eye", "the left eye or the right eye at full size", "a queue of a
 maximum of two frames in the game" and "the refresh rate of the headset".
@@ -226,9 +225,9 @@ name of its headset, for example "on a Pimax Dream Air in LMU". Where the reader
 numbers, these docs refer to the section "Headsets and games".
 
 The measurements for these tables, and all the other numbers of one headset or one game, go in the
-findings files (`findings\<part>.md`). The findings files give the conditions of each number.
+findings files (`findings\<part>.md`). The findings files state the conditions of each number.
 
-Some items are only in one game, and the docs give them with the name of that game. These items
+Some items are only in one game, and the docs mention them with the name of that game. These items
 are the telemetry of LMU, race auto-record, Easy Anti-Cheat, and the API layer. The API layer
 loads only in LMU. The items that a test simulates also have the name of their headset and game.
 The e2e fakes are copies of a measured headset and game.
@@ -246,15 +245,15 @@ Some items of the repo have more than one variation:
 - The types of file in `%LOCALAPPDATA%\simoptix`.
 
 A fact can be correct for more than one variation. An example is the mark of the plugin's lines in
-the OBS log: `[simoptix_vr_mirror]` and `[simoptix_overlays]`. When the doc of one variation gives
-such a fact, the docs of the other variations also give it. The fact is in the same location in
+the OBS log: `[simoptix_vr_mirror]` and `[simoptix_overlays]`. When the doc of one variation states
+such a fact, the docs of the other variations also state it. The fact is in the same location in
 each doc, for example the Install section of each plugin README.
 
 Change the docs of all the variations in the same commit.
 
 ## The layout of a doc
 
-Use sentence case for headings. A heading gives the contents of its section, for example
+Use sentence case for headings. A heading describes the contents of its section, for example
 "Settings" or "Files".
 
 Use these layouts:
@@ -300,13 +299,13 @@ the build and findings.
 
 Each pull request has one to three changelog lines. Each line is a bullet (`- `) with one change.
 
-A line tells the change for the user, with its numbers and its conditions. It uses the names that
+A line describes the change for the user, with its numbers and its conditions. It uses the names that
 the user sees: the sources, the settings, and the files that the user runs or opens.
 
 The other rules of this skill are also for the changelog lines, with three differences:
 
-- A line tells the user about the new item or the changed item, because that is its function.
-- A line does not tell how the code made the change.
+- A line describes the new item or the changed item to the user, because that is its function.
+- A line does not explain how the code made the change.
 - A line contains no pull request numbers and no commit names.
 
 ## Findings files and reference files
@@ -315,7 +314,7 @@ Persons and AI agents read the files of the dev skill during their work. They mu
 quickly.
 
 A findings file (`findings\<part>.md`) has one section for each topic. In a section, each finding
-is one bullet or one short paragraph. A finding gives:
+is one bullet or one short paragraph. A finding states:
 
 - The item that you measured or tried
 - The numbers and their conditions
@@ -332,8 +331,8 @@ by its number (public-text skill).
 For a method that the contributors tried and then stopped, give the measured cause. Keep only the
 history that a measurement must have, for example "before the fix: 1.6 %, after: 0 %".
 
-A reference file (`reference\*.md`) gives procedures as steps in a numbered list. It gives options
-and file formats as tables. It gives the cause for each step.
+A reference file (`reference\*.md`) shows procedures as steps in a numbered list, and options and
+file formats as tables. It states the cause for each step.
 
 ## The check before you commit a doc
 
@@ -380,10 +379,10 @@ that you changed:
 
 Before you commit a doc, also make sure that:
 
-- The first paragraph tells the reader of that level the function of the item.
-- No row and no sentence tells the reader about an item that the reader of that level knows.
+- The first paragraph explains the function of the item to the reader of that level.
+- No row and no sentence explains an item that the reader of that level knows.
 - The root README contains no code names and no information about the design of the code.
-- No statement gives a function that the code does not have.
+- No statement describes a function that the code does not have.
 - The doc contains no history and no plans.
 - All the facts of the previous text are in the new text, with their numbers, conditions and
   causes.

@@ -106,7 +106,7 @@ def PathCandidates(lines):
 
 
 # Paths that are real but not in the repo: the response files' relative paths, folders under
-# %LOCALAPPDATA%, the data folder's files, a branch name, and removed code named in findings.
+# %LOCALAPPDATA%, the data folder's files, a branch name, and removed code that findings mention.
 IGNORE_PATHS = {
     "..\\..\\shared\\log.cpp",
     ".claude\\worktrees\\",

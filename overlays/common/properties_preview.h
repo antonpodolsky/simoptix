@@ -5,7 +5,7 @@
 //
 // OBS's Properties window (OBSBasicProperties, OBS 32) is a dialog with a vertical splitter: the preview (its
 // own native window) above, the settings below. OBS fits the source into the preview keeping its aspect, so a
-// square source is shown at the preview's smaller side. OBS gives a source no handle to the window and its
+// square source is shown at the preview's smaller side. OBS passes a source no handle to the window and its
 // title is translated ("Properties for '<name>'", "Eigenschaften von „<name>“"), so it is found as the window
 // that was just activated on the UI thread (the dialog, right after it opened) with the source's name in its
 // title, and remembered for later fits while it stays open. The splitter shares a height change between its

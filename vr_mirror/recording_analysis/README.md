@@ -68,7 +68,7 @@ that a game frame was lined up from.
 
 **Lining up with the trace.** Each frame carries its tick's number stamp (top-left). The stamp wraps
 every 32768 ticks (6 minutes), so a recording fits every 6 minutes of a long trace equally well.
-- The OBS log's clock gives a first guess, but it can be minutes off. For the recording on Instant
+- The OBS log's clock is the first guess, but it can be minutes off. For the recording on Instant
   in the table below it is 481 s late (more than one wrap), because the trace's first head pose was written long after
   the log says the trace opened.
 - `lineup.py` therefore tries every place where the stamps fit and checks the images. On a repeated
@@ -84,9 +84,9 @@ every 32768 ticks (6 minutes), so a recording fits every 6 minutes of a long tra
 | A session on Instant, 217 repeats | 174 of 174 | 1 in 10^251 | 1 in 10^6.0 |
 | A clean race on Look-ahead, 18 repeats | 6 of 8 | 1 in 10^7.4 | 1 in 10^1.3 |
 
-When the trace has too few single repeats to tell, the script takes the log's guess, and `lineup.txt`
-then says **NOT SURE**. `lineup.txt` also checks the result: shifted by a frame or two, the repeats
-should miss.
+When the trace has too few single repeats to tell, the script takes the log's guess, and
+`lineup.txt` then says **NOT SURE**. `lineup.txt` also checks the result: shifted by a frame or two,
+the repeats should miss.
 
 **Trace formats.** The scripts read all of these:
 - 18 columns, the oldest: no zoom, edge counters or view time, so `shake_traced.py` is skipped

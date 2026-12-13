@@ -1,7 +1,7 @@
 // Copyright (C) 2026 Anton Podolsky
 // SPDX-License-Identifier: GPL-2.0-or-later
 // The settings of a VR Mirror source as OBS saves them in the scene: their keys, their defaults, the
-// keys of scenes saved by older builds, the core's MirrorSettings they give, and the OpenXR source's own
+// keys of scenes saved by older builds, the core's MirrorSettings they map to, and the OpenXR source's own
 // Eye. Knows nothing about the properties dialog, the view or threads.
 #pragma once
 
@@ -17,7 +17,7 @@ namespace source_settings {
     constexpr float kDefaultZoom = 1.3f;
     constexpr int kDrawnPose = 2;  // the slot check plus the cockpit correction below 90 fps
 
-    // Stabilization Strength is a level from 0 to 10. Each level gives the core's strength
+    // Stabilization Strength is a level from 0 to 10. Each level sets the core's strength
     // (MirrorSettings::strength, 1 each smoothing's own tuning). 0 smooths nothing (strength 0): the horizon
     // is still levelled, and the method keeps its delay. From 1 up the steps are even on a log scale on each
     // side of the middle, kTunedStrengthLevel: 1 is kMinStrength, 5 is 1 and 10 is kMaxStrength.

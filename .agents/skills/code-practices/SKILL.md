@@ -78,7 +78,7 @@ that a failure of the code cannot crash OBS or the game. The examples are from t
   caller.
 - **Use `constexpr` for values that are known at build time,** and `static constexpr` for the
   constants of a class.
-- **Use `mutable` only for a lock or a cache,** and identify which of the two in a comment.
+- **Use `mutable` only for a lock or a cache,** and state which of the two in a comment.
 - **Do not use `const_cast`.** Correct the type. Then `const_cast` is not necessary.
 - **A variable that an API changes through a reference is not `const`.**
   `compare_exchange_strong(expected, ...)` writes to `expected`. Thus, `expected` is not `const`.
@@ -173,7 +173,7 @@ that a failure of the code cannot crash OBS or the game. The examples are from t
 
 ## Threads
 
-- **A comment identifies the thread that owns each member** (code-style skill, "Comments").
+- **A comment states the thread that owns each member** (code-style skill, "Comments").
 - **Threads share data only through `std::atomic` or a mutex that a thread holds for a short
   time.** The game's and Pimax's threads, and OBS's render thread, do not wait for a
   lock. On these threads, try to acquire the lock. If a different thread holds the lock, skip the

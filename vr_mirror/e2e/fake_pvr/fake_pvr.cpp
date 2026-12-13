@@ -16,7 +16,7 @@
 //  - Image: each pixel's color encodes the world direction it shows (0.5 + 0.5 * dir),
 //    stored sRGB-encoded so that the tool's gamma fix turns it back into the plain code.
 //    The e2e runner reads these colors from the captured output to know exactly where the
-//    stabilized view points. A replay can bring the game's real thumbnails (key `thumbs`):
+//    stabilized view points. A replay can contain the game's real thumbnails (key `thumbs`):
 //    shown where the tool makes its own, so its slot check sees the real images.
 //    Key `drawn_fov` (below 1) draws black at the image's edges, inside the FOV it reports:
 //    a game image smaller than the tool assumes, which shows as black borders.
@@ -40,8 +40,8 @@
 //    measured on Pimax with no game running. The calls the tool makes into this runtime meanwhile
 //    (from 2.5 s on, once the tool could have noticed) are logged when the game starts.
 //
-// Configuration comes from the file named by SIMOPTIX_FAKE_PVR_SCENARIO (key=value lines); a log of
-// the true head motion and every rendered frame is written to the file named by key `log`.
+// Configuration comes from the file specified by SIMOPTIX_FAKE_PVR_SCENARIO (key=value lines); a log of
+// the true head motion and every rendered frame is written to the file specified by key `log`.
 
 #include <cstdint>
 #include <cstring>

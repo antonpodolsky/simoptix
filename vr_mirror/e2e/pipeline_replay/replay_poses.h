@@ -114,7 +114,7 @@ namespace pipeline_replay {
         return true;
     }
 
-    // The input's poses and predictions as a PoseSource, as PimaxSource gives them: the head interpolated
+    // The input's poses and predictions as a PoseSource, as PimaxSource returns them: the head interpolated
     // in core's PoseHistory, a slot's prediction within a quarter period (PvrPoses). AdvanceTo
     // feeds it everything up to a moment; it never goes back.
     class ReplayPoses : public PoseSource {

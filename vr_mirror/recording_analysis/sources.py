@@ -5,7 +5,7 @@ plugin's frame trace that was open then. Knows nothing about the analysis: it on
 
 A recording 'YYYY-MM-DD HH-MM-SS_s2.mp4' (OBS names files by their start; '_s1',
 '_s2', ... may follow) belongs to the log with a '==== Recording Start' within 5 s of HH:MM:SS on that
-day. Its trace is the one named in the last 'frame trace:' line of the plugin before that start.
+day. Its trace is the one mentioned in the last 'frame trace:' line of the plugin before that start.
 Times are wall-clock seconds since the midnight of the log's first day (past midnight they keep
 counting up).
 """
