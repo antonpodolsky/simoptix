@@ -37,7 +37,6 @@
 #include <string>
 #include <vector>
 
-#include "adapters/system/trace_writer.h"
 #include "auto_sync/auto_sync.h"
 #include "common/clock_sync.h"
 #include "common/footprint.h"
@@ -47,6 +46,7 @@
 #include "lap_recorder/lap_recorder.h"
 #include "pipeline/pipeline.h"
 #include "session_worker.h"
+#include "shared/trace_writer.h"
 #include "video_memory.h"
 
 class MirrorView {

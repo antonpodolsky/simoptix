@@ -4,7 +4,8 @@ The core holds the logic that every VR Mirror host shares: the OBS plugin (`vr_m
 and the mirror app (`vr_mirror\mirror_app\`). The end-to-end tests (`vr_mirror\e2e\`) drive it
 directly. It is independent of OBS, windows, swap chains, UI, and where the frames come from. The
 game frames and head poses come from a frame source (`vr_mirror\frame_sources\`). Logging and the CPU
-counters are in `shared\`, because the Overlays plugin uses them too.
+counters are in `shared\`, because the Overlays plugin uses them too. So is the writer of the debug
+trace files, such as the frame trace (`shared\trace_writer.*`).
 
 ## Terms
 
@@ -62,6 +63,5 @@ The rules for includes, file names and the build lists are in the dev skill
 | `adapters\d3d\frame_copy.*` | A host's own copy of a frame's eye image: the texture (shared or not, copied or drawn into) and its views. The frame source fills it |
 | `adapters\d3d\thumbnail.*` | Tiny thumbnails for comparing images by content, or several areas side by side (the cockpit patches), read back without flushing |
 | `adapters\d3d\drawn_pose_feed.*` | `DrawnPoseFeed`: makes the images stage 2 looks at (thumbnails and the cockpit patches it asks for) on the GPU, reads them back, and feeds them to stage 2 with the frame source's pose predictions |
-| `adapters\system\trace_writer.*` | Debug trace files, written on their own thread (the frame trace) |
 | `build\common.rsp`, `pipeline.rsp`, `adapters.rsp` | The `.cpp` files of each part, as `cl` response files that the build scripts list |
 | `build\embed_text.ps1` | Build helper that embeds `warp.hlsli` into a host as a string |

@@ -49,7 +49,7 @@ cl /nologo /std:c++17 /EHsc /O2 /W3 /MD /DUNICODE /D_UNICODE /DNOMINMAX /D_CRT_S
    race_auto_record\race_recorder.cpp race_auto_record\auto_record.cpp ^
    lap_recorder\lap_finder.cpp lap_recorder\lap_video.cpp lap_recorder\lap_recorder.cpp ^
    ..\..\shared\shared_memory.cpp ..\..\shared\program_delay.cpp ..\..\shared\crash_dump.cpp ^
-   ..\..\shared\local_files.cpp ..\..\shared\text_raster.cpp ^
+   ..\..\shared\local_files.cpp ..\..\shared\text_raster.cpp ..\..\shared\trace_writer.cpp ^
    %TELEMETRY_FILES% ^
    @..\core\build\common.rsp @..\core\build\pipeline.rsp @..\core\build\adapters.rsp ^
    @..\frame_sources\pimax\pimax.rsp @..\frame_sources\openxr\openxr.rsp @..\frame_sources\demo\demo.rsp ^

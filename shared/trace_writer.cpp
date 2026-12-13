@@ -1,6 +1,6 @@
 // Copyright (C) 2026 Anton Podolsky
 // SPDX-License-Identifier: GPL-2.0-or-later
-#include "adapters/system/trace_writer.h"
+#include "shared/trace_writer.h"
 
 #include <algorithm>
 #include <cstdarg>
