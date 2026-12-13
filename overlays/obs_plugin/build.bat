@@ -13,7 +13,8 @@ rem DirectWrite), image layers (meter_image.cpp), the box on the canvas (overlay
 rem Properties preview (properties_preview.cpp).
 rem Telemetry is ..\..\shared\telemetry (the model, the one reader both plugins share and the games it
 rem reads), listed by its sources.bat, which also finds LMU's headers (without them the plugin builds
-rem without LMU and reads no game). The G-meter's demo lap is ..\..\shared\telemetry\demo_lap.cpp.
+rem without LMU and reads no game). The G-meter's demo lap is ..\..\shared\telemetry\demo_lap.cpp, and
+rem demo_telemetry.cpp beside it computes its data.
 rem Plus the rest of ..\..\shared (logging, the view's delay the plugins share, the crash dump, the
 rem files kept in %%LOCALAPPDATA%%\simoptix, and the writer of debug files such as LMU's full telemetry).
 rem Its version comes from ..\..\shared\build\version.bat (version.txt at the repo's root, and git),
@@ -43,6 +44,7 @@ cl /nologo /std:c++17 /EHsc /O2 /W3 /MD /DUNICODE /D_UNICODE /DNOMINMAX /D_CRT_S
    /I..\.. /I%G% /I%C% /I%P% /Iobj ^
    /I..\..\third_party\obs-32.2.2\libobs %TELEMETRY_FLAGS% ^
    plugin.cpp %TELEMETRY_FILES% ..\..\shared\telemetry\demo_lap.cpp ^
+   ..\..\shared\telemetry\demo_telemetry.cpp ^
    %G%\gmeter_source.cpp %G%\meter_chrono.cpp %G%\meter_oled.cpp %G%\meter_dot.cpp ^
    %P%\performance_source.cpp %P%\performance_theme.cpp %P%\performance_view.cpp ^
    ..\..\shared\performance\performance_reader.cpp ..\..\shared\performance\performance_reading.cpp ^

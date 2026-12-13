@@ -75,6 +75,18 @@ namespace {
 
 }
 
+TelemetryNeeds NeededData(const TelemetryArea* a) {
+    TelemetryNeeds needs = 0;
+
+    for (int i = 0; i < kTelemetryDataKinds; i++) {
+        if (a->dataUsers[i].load() > 0) {
+            needs |= 1u << i;
+        }
+    }
+
+    return needs;
+}
+
 TelemetryArea* TheTelemetryArea() {
     return TheOpened().area;
 }
