@@ -15,7 +15,7 @@ terms are in `reference\terms.md`. If you do not know a word, read that file fir
 The rules apply to the whole repo:
 - `vr_mirror\`: VR Mirror with race auto-record, its frame sources, its core, the mirror app, e2e and
   the recording analysis
-- `overlays\`: the G-meter and the performance overlay
+- `overlays\`: the G-meter, the performance overlay and the Coach Overlay
 - `shared\`: the code that both plugins use, with the telemetry and the fake LMU
 
 `CONTRIBUTING.md` in the repo's root is a short version of this workflow, for human
@@ -221,7 +221,8 @@ hooks in `hooks\` adjacent to this file. The hooks block the commands that break
   - Telemetry (`shared\telemetry\`): game adapters (`shared\telemetry\games\`) send data to one
     reader in each OBS process. The reader computes data from the car's samples
     (`shared\telemetry\analyses\`). It sends the game's data and the computed data to:
-    - the overlays (`overlays\gmeter\`, with `overlays\obs_plugin\` as their OBS module)
+    - the overlays (`overlays\gmeter\` and `overlays\coach\`, with `overlays\obs_plugin\` as their OBS
+      module)
     - race auto-record (`vr_mirror\obs_plugin\race_auto_record\`)
     - auto sync (`vr_mirror\obs_plugin\auto_sync\`)
     - the lap recorder for the demo (`vr_mirror\obs_plugin\lap_recorder\`)
@@ -360,24 +361,25 @@ hooks in `hooks\` adjacent to this file. The hooks block the commands that break
 - **The coach test (`vr_mirror\e2e\bin\coach_e2e.exe`):** the real, built Overlays plugin runs in a
   private copy of OBS, with the Coach Overlay and its Debug on. The fake LMU plays the corner scripts
   (`shared\telemetry\games\lmu\fake\corner_scripts.*`): one made-up corner for each verdict, and
-  lifts that are no corner. The test checks the corner lines in OBS's log against the scripts: each
-  corner's number, verdict and action (`vr_mirror\e2e\README.md`, "The coach test").
+  lifts that do not count as a corner. The test checks the corner lines in OBS's log against the
+  scripts: each corner's number, finding and action (`vr_mirror\e2e\README.md`, "The coach test").
   - Run it at the end of a change to the corner analysis
     (`shared\telemetry\analyses\corner_analysis.*`), the Coach Overlay's source or view, or the
     fake LMU.
-  - A new verdict, or a new rule of the corner analysis, gets a corner script with its expected
-    line. While you write the script, run `coach_e2e.exe --scripts`. It makes the same checks without
+  - A new verdict, or a new rule of the corner analysis, gets a corner script, with the line that
+    the test must find for it. While you write the script, run `coach_e2e.exe --scripts`. It makes the same checks without
     OBS or the fake LMU, in less than a second, through the same analysis.
-  - It takes about two minutes. OBS and LMU must be closed. It needs the fake LMU, which builds only
-    with LMU's headers.
+  - It takes about two minutes, and its first run copies OBS (466 MB). OBS and LMU must be closed.
+    It needs the fake LMU, which builds only with LMU's headers.
 - **What gets a scenario:**
   - New behaviour in the pipeline gets a scenario, or a new measurement in a scenario that exists.
   - A pipeline bug gets a scenario that reproduces it before the fix, if the fake runtime can make
     its conditions. If it cannot, extend the fake: fake the boundary. Do not add test hooks to the
     mirror app.
-- **What e2e does not cover:** the OBS plugins (their sources, the G-meter, LMU's telemetry), except
-  the files that they write and the Coach Overlay's verdicts, and real hardware timing. To check these, build, install, read
-  the logs and measure. Then tell the user exactly what to look at.
+- **What e2e does not cover:** real hardware timing, and the OBS plugins (their sources, the G-meter,
+  LMU's telemetry). The exceptions are the files that the plugins write and the Coach Overlay's
+  verdicts. To check the rest, build, install, read the logs and measure. Then tell the user exactly
+  what to look at.
 - **Visual output** (overlays, labels, layout): check it as step 5 describes ("Visual changes").
 - **Copies that change together.**
   - `vr_mirror\recording_analysis\replica.py` is a Python copy of the slot check's helpers
@@ -610,7 +612,8 @@ The automated tests are the e2e suite (step 5).
   newest version through `shared\build\vs_env.bat`. Only 2019 was tried.
 - LMU's headers. `shared\telemetry\sources.bat` finds them in `Support\SharedMemoryInterface` in the
   game's folder, in any Steam library. `LMU_SDK` overrides this search. Without the headers, both
-  plugins build, state this, and read no game (the G-meter's demo lap still plays).
+  plugins build, state this, and read no game (the demo lap of the G-meter and the Coach Overlay
+  still plays).
 - The formatters, clang-format and ruff, from PyPI for the current user. Nothing goes into the repo.
   Versions 23.1.5 and 0.17.4 were tried.
 
@@ -906,6 +909,8 @@ while LMU is closed. Thus, the plugins read it exactly as they read LMU (through
 - **A race:** `lmu_fake.exe --race` also plays a race's start and finish, for VR Mirror's
   race auto-record. Select **Record races automatically** in the Pimax source, and read the
   "LMU race auto-record:" lines in OBS's log.
+- **The corner scripts:** `lmu_fake.exe --corners` plays them, for the Coach Overlay. With its Debug
+  on, read the "Coach Overlay: corner" lines in OBS's log.
 
 ## 5c. Add a game to the telemetry
 

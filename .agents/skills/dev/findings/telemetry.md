@@ -110,20 +110,21 @@ bit:
 
 ## The corner analysis
 
-The corner analysis (`shared\telemetry\analyses\corner_analysis.*`) runs the rules of a Python
-reference that was written in a data folder outside the repo, on recordings of one GT3 car. The car's
-limits and peak slip angle in the code come from that reference's fit to the same recordings: lateral
-1.274 + 2.198e-4 v² G, braking 1.635 + 1.029e-4 v² G, peak slip angle 3.0° on both axles.
+The corner analysis (`shared\telemetry\analyses\corner_analysis.*`) applies the rules of a Python
+reference script. The script is in the data folder, outside the repo, and was made on recordings of one
+GT3 car. The car's limits and peak slip angle in the code come from that reference's fit to the same
+recordings: lateral 1.274 + 2.198e-4 v² G, braking 1.635 + 1.029e-4 v² G, with v in m/s, and a peak
+slip angle of 3.0° on both axles. Build: pull request #104.
 
 - **Signs, in recordings A and B.** LMU's longitudinal ground speed is negative when the car goes
-  forward. Its lateral ground speed is negative in left turns, with the car's lateral velocity, as
-  the contact patch slides to the outside. The steering is negative in left turns, as LMU's header
-  says. With these signs, the understeer angle at more than 1 G is 0.5° at the median: toward
-  understeer.
+  forward. Each wheel's lateral ground speed is negative in left turns, with the same sign as the
+  car's lateral velocity: the contact patch slides to the outside. The steering is negative in left
+  turns, as LMU's header says. With these signs, the understeer angle (the front axle's slip angle
+  minus the rear's, toward the turn) at more than 1 G is 0.5° at the median: toward understeer.
 - **Against the reference.** A separate program fed each row of the recordings to the analysis as a
-  car sample. Build: the commit that added the analysis.
+  car sample.
 
-  | Recording | Corners, reference | Corners, analysis | Largest difference of lift, full throttle, end and slowest point | Largest difference of under and over |
+  | Recording | Corners, reference | Corners, analysis | Largest difference in the times of the lift, the slowest point, full throttle and the end | Largest difference in the under and over time |
   |---|---|---|---|---|
   | A | 21 | 21 | 0 s | 0 s |
   | B | 32 | 32 | 0 s | 0.01 s |
@@ -136,4 +137,5 @@ limits and peak slip angle in the code come from that reference's fit to the sam
   entry, 2 spare grip under braking, 2 spare grip on exit, and one each of spare grip on entry,
   understeer on exit, front slide on exit, off road on exit and off road at full throttle. The
   reference has no verdicts, so nothing was compared.
-- Not checked: the analysis in the reader in OBS, and with LMU itself.
+- Checked by the coach test: the analysis in the reader in OBS, with the fake LMU's corner scripts.
+  Not checked: the analysis with LMU itself.

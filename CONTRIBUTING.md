@@ -87,8 +87,8 @@ and fail on any warning, run
 | Changed | Build | e2e tests at the end |
 |---|---|---|
 | `vr_mirror\core\`, `vr_mirror\frame_sources\pimax\` | Both plugins, `vr_mirror\mirror_app\build.bat`, `vr_mirror\e2e\build.bat` | Yes |
-| `shared\` | The same, and `shared\telemetry\games\lmu\fake\build.bat` for a telemetry change, and `vr_mirror\frame_sources\openxr\build.bat` for `shared\local_files.*` | If the mirror app or the tests use the file. The local files test for `shared\local_files.*`, `shared\trace_writer.*`, the crash dump and the files that the telemetry writes with Debug on |
-| `vr_mirror\obs_plugin\`, `overlays\` | Both plugins | The local files test for the trace files that Debug writes, what a plugin logs with Debug on or off, the lines that log a source's settings and the game's eye, or the file beside a recording. The auto sync test for `vr_mirror\obs_plugin\auto_sync\`. Otherwise no. Check in OBS (below) |
+| `shared\` | The same, and `shared\telemetry\games\lmu\fake\build.bat` for a telemetry change, and `vr_mirror\frame_sources\openxr\build.bat` for `shared\local_files.*` | If the mirror app or the tests use the file. The local files test for `shared\local_files.*`, `shared\trace_writer.*`, the crash dump and the files that the telemetry writes with Debug on. The coach test for the corner analysis or the fake LMU |
+| `vr_mirror\obs_plugin\`, `overlays\` | Both plugins | The local files test for the trace files that Debug writes, what a plugin logs with Debug on or off, the lines that log a source's settings and the game's eye, or the file beside a recording. The auto sync test for `vr_mirror\obs_plugin\auto_sync\`. The coach test for `overlays\coach\`. Otherwise no. Check in OBS (below) |
 | `vr_mirror\mirror_app\` | `vr_mirror\mirror_app\build.bat` | Yes, for a change in behaviour |
 | `vr_mirror\e2e\` | `vr_mirror\e2e\build.bat` | The scenarios that changed |
 | `vr_mirror\frame_sources\pimax\pvr_interface.h` | As for `vr_mirror\frame_sources\pimax\`, then `vr_mirror\frame_sources\pimax\check\build.bat`, which checks the declarations against Pimax's headers. Without the SDK it says so and skips | Yes |
@@ -136,6 +136,12 @@ private copy of OBS, with a fake game that plays a cut of a real recording of LM
 stays in the data folder, so it runs only where it is. Run it after a change to `vr_mirror\obs_plugin\auto_sync\`.
 It takes about half a minute, and its sound is heard. Play no other sound meanwhile: it drowns the ticks.
 
+The coach test (`vr_mirror\e2e\bin\coach_e2e.exe`) checks what the Coach Overlay shows after each corner, in the built
+plugin, in a private copy of OBS, with the fake LMU's made-up corners. Run it after a change to the
+corner analysis, the Coach Overlay or the fake LMU. It needs the fake LMU, which builds only with LMU's
+headers. It takes about two minutes. With `--scripts`, it makes the same checks without OBS in less
+than a second.
+
 The pipeline replay (`vr_mirror\e2e\bin\pipeline_replay.exe`) runs in about a second. Use it to find out why
 a scenario fails, to check that a refactor changes nothing, and to see what another setting would have
 shown in a stretch of a real recording (`.agents\skills\dev\reference\e2e.md`).
@@ -150,14 +156,14 @@ compiler can differ from the file in the last bits with nothing changed.
 - Never loosen a scenario's limits or remove a scenario to get a pass. Report failures with their
   numbers.
 
-**Checking by hand.** The tests cover VR Mirror's core, the mirror app, and the files the plugins and
-the layer write. Check the rest by hand: the OBS plugins, the G-meter, LMU's telemetry, the OpenXR layer
-and real hardware timing.
+**Checking by hand.** The tests cover VR Mirror's core, the mirror app, the files the plugins and the
+layer write, and what the Coach Overlay shows after each corner. Check the rest by hand: the OBS
+plugins, the G-meter, LMU's telemetry, the OpenXR layer and real hardware timing.
 - Install the plugins and read OBS's log (`%APPDATA%\obs-studio\logs`) for their lines. Crash dumps go
   to `%LOCALAPPDATA%\simoptix`, and the newest 10 are kept.
 - Without the game, `shared\telemetry\games\lmu\fake\lmu_fake.exe` publishes a made-up lap on LMU's
   telemetry interface for 60 s, while LMU is closed. `--race` adds a race start and finish, for race
-  auto-record.
+  auto-record. `--corners` plays made-up corners, for the Coach Overlay.
 - For visual changes, measure positions in a screenshot of the OBS preview. Judge sharpness only at
   1:1 (OBS's Preview Scaling → Canvas).
 - For the OpenXR layer, build it and run its check program,

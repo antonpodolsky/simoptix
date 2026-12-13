@@ -14,7 +14,7 @@
 // the moment, the slip angles over 11 samples (0.11 s). So a moment is rated 13 samples after it.
 //
 // A corner starts at the lift (throttle below 98 %) and counts once it has lasted 0.5 s and the lateral
-// G has passed 0.8 G. It ends after full throttle, at the first moment with the lateral G below 0.5 G.
+// G has passed 0.8 G. It ends after full throttle, at the first moment with the lateral G at 0.5 G or less.
 // Two lifts less than 1.5 s apart are one corner, so a corner that ended starts again at such a lift.
 // Under is counted up to full throttle, over up to the corner's end.
 //

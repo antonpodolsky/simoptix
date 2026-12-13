@@ -28,6 +28,7 @@
   - **SimOptix: Coach Overlay** shows, for each corner, the share of time under and over the car's
     grip, and then what to change, for example "Spare grip on entry: Turn in earlier, carry more speed".
     - No OpenXR layer is required.
+    - Its grip limits are those of one GT3 car. With other cars, its advice is less correct.
 
 ## Installation
 

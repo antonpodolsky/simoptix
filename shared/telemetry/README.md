@@ -1,11 +1,11 @@
 # Telemetry (shared by both plugins)
 
-This folder reads the game's telemetry: what the car is doing (acceleration, speed, pedals, ABS and TC)
-and where the session is (practice or race, the start lights, the finish). It also computes data from
-the car's samples, for example the smoothed G-force that the G-meter shows. The G-meter and the Coach
-Overlay (Overlays), race auto-record, auto sync and the lap recorder for VR Mirror's demo read the
-telemetry. For
-debugging, it also writes the full telemetry to a file. Both plugins compile this folder in.
+This folder reads the game's telemetry: what the car is doing (acceleration, speed, steering, pedals,
+ABS and TC, and each wheel's slip) and where the session is (practice or race, the start lights, the
+finish). It also computes data from the car's samples, for example the smoothed G-force that the
+G-meter shows. The G-meter and the Coach Overlay (Overlays), race auto-record, auto sync and the lap
+recorder for VR Mirror's demo read the telemetry. For debugging, it also writes the full telemetry to a
+file. Both plugins compile this folder in.
 
 ## Terms
 
@@ -14,9 +14,11 @@ debugging, it also writes the full telemetry to a file. Both plugins compile thi
 | computed data | Data that the telemetry reader computes from the car's samples, one time for all the users that read it, for example the G-force ("The data that each user reads", below) |
 | full telemetry | Every field that the game publishes for the player's car, written to a CSV file with one row for each update of the game, while a VR Mirror source is shown with Debug on |
 | auto sync | How a VR Mirror source puts the game's sound in step with its view by itself. It times the ticks of LMU's menus against the items that light up under the pointer |
-| output delay | How far VR Mirror's view runs behind the game: about 0.5 s with Look-ahead, none with Instant, and 0 while the source is hidden. The G-meter, race auto-record and OBS's audio follow it |
+| output delay | How far VR Mirror's view runs behind the game: about 0.5 s with Look-ahead, none with Instant, and 0 while the source is hidden. The G-meter, the Coach Overlay, race auto-record and OBS's audio follow it |
 | telemetry model | The one description of the car and the session that every game is turned into (`telemetry_model.h`) |
-| corner script | One made-up corner, or a lift that is no corner, that the fake LMU plays with `--corners`, with the verdict that the corner analysis must find for it (`shared\telemetry\games\lmu\fake\corner_scripts.h`) |
+| under, over | Under: a moment of a corner with grip use below 85 %, in which no pedal is at its end and the G changes at less than 1.5 G/s. Over: a moment in which an axle's slip angle is more than 2 times the tyre's peak, or a wheel is off the road |
+| verdict | What the Coach Overlay shows after a corner: the finding (what happened, for example "Spare grip on entry") and the action (what to do, for example "Turn in earlier, carry more speed") |
+| corner script | One made-up corner, or a lift that does not count as a corner, that the fake LMU plays with `--corners`, with the verdict that the corner analysis must find for it (`shared\telemetry\games\lmu\fake\corner_scripts.h`) |
 
 ## One reader for the whole of OBS
 
@@ -68,7 +70,7 @@ in the shared block counts the users of each kind.
 | `kTelemetryCar` | The car's samples, as the game publishes them (`CarData::sample`) | The G-meter: the pedals, ABS and TC |
 | `kTelemetryGForce` | The G-force, computed (`CarData::gForce`) | The G-meter |
 | `kTelemetryFullFile` | The full telemetry, in its file ("The full telemetry", below) | A VR Mirror source that is shown with Debug on |
-| `kTelemetryCorner` | The corner: the car's grip, moment by moment, and each corner's under and over time with its verdict, computed (`CarData::corner`) | The Coach Overlay |
+| `kTelemetryCorner` | The corner data: the grip state of each moment, and each corner's under and over time and verdict, computed (`CarData::corner`) | The Coach Overlay |
 
 - **Computed one time, only while a user reads it.** The reader computes each kind of computed data
   only while at least one user reads that kind. It computes the data on its own thread, one time for
@@ -89,20 +91,22 @@ in the shared block counts the users of each kind.
   80 ms filter, because the raw acceleration is noisy over kerbs. It has the highest value in each of
   the four directions, from the samples that the reader computed in the driving session. These values
   start again at 0 in a new driving session (`analyses\g_force_analysis.*`).
-- **The corner** rates each moment against the car's own grip, with no reference lap
-  (`analyses\corner_analysis.*`, which has the rules):
+- **The corner data.** The corner analysis rates each moment against the car's own grip, with no
+  reference lap (`analyses\corner_analysis.*`, which has the rules):
   - over: an axle's slip angle above 2 times the tyre's peak, or a wheel off the road
   - at the limit: 85 % of the grip or more
-  - not rated: less, but a pedal is at its end or the G changes fast
+  - not rated: below 85 %, but a pedal is at its end or the G changes at 1.5 G/s or more
   - under: all other moments
 
-  A corner goes from the lift to the first moment after full throttle with the lateral G below
-  0.5 G. Its data has its under and over time, the stage that holds most of each, and at its end a
-  verdict: what happened and what to change. A lift less than 1.5 s after full throttle makes an
-  ended corner go on, so its verdict is final only when the corner is closed (`CornerData::closed`):
-  1.5 s after full throttle with no lift, or at the next corner's lift. The G is averaged over 0.25 s around each moment, so a
-  sample has the data of the moment 13 samples before it (`CornerData::t`). The car's grip limits and
-  its tyres' peak slip angle are those of one GT3 car: learning them for each car isn't designed yet.
+  A corner starts at the lift. It ends at the first moment after full throttle with the lateral G at
+  0.5 G or less. Its data has its under and over time, the stage that holds most of each, and at its
+  end a verdict. A lift less than 1.5 s after full throttle continues an ended corner. Thus the verdict
+  is final only when the corner is closed (`CornerData::closed`): 1.5 s after full throttle with no
+  lift, or at the next corner's lift. The G and the speed are averages over 25 samples (0.25 s)
+  centred on the moment, and the rate of change needs one more sample. Thus a sample has the data of
+  the moment 13 samples (0.13 s) before it (`CornerData::t`). The car's grip limits and its tyres'
+  peak slip angle are fixed: those of one GT3 car (`.agents\skills\dev\findings\telemetry.md`, "The
+  corner analysis"). With a different car, the verdicts are less correct.
 - **The demo lap.** The G-meter and the Coach Overlay compute the data of their demo lap themselves
   (`demo_telemetry.*`), with the same analyses, because the demo plays without the reader. The demo
   lap is not telemetry from the reader.
@@ -110,13 +114,14 @@ in the shared block counts the users of each kind.
 ## Matched to the view
 
 VR Mirror's view runs behind the game by the output delay. The telemetry is handed out already matched
-to it, so the G-meter and auto-record never deal with the delay.
+to it, so the G-meter, the Coach Overlay and auto-record never deal with the delay.
 
 - **One moment for everything.** The telemetry works out which moment of the game the view is showing:
   the time now, less the delay VR Mirror publishes (`shared\program_delay.h`, 0 without its view on
   screen).
   - The match is only as good as that published delay, because nothing looks at the view's image.
-  - The G-meter and auto-record ask for that moment once per frame or check (`Telemetry::Shown`).
+  - The G-meter, the Coach Overlay and auto-record ask for that moment once per frame or check
+    (`Telemetry::Shown`).
     They then read the car's samples up to it, and the session as it was then, from the last 10 s or
     so of the game's updates that the reader keeps, each stamped with the time it arrived.
 - **Example.** With the view 1 s behind, the G-meter's dot shows the G-force from 1 s ago. Auto-record
@@ -126,7 +131,7 @@ to it, so the G-meter and auto-record never deal with the delay.
 - **The moment only moves forward.** When the delay grows (the view starting, or switched to a smoother
   setting), the moment holds still until the clock catches up, so already shown data isn't shown again.
   When the delay shrinks (the view hidden), the moment jumps forward.
-- **The demo lap** (`demo_lap.*`, `demo_telemetry.*`) of the G-meter and the Coach Overlay isn't game
+- **The demo lap** of the G-meter and the Coach Overlay (`demo_lap.*`, `demo_telemetry.*`) is not game
   data and has no view to follow. It plays in real time.
 
 ## The telemetry model
@@ -137,7 +142,8 @@ Every overlay reads the same description of the car and the session, whichever g
 - the car's axes as in ISO 8855 (x forward, y left, z up)
 - SI units
 - the car: its acceleration and velocity, the pedals, the steering, ABS and TC, and for each wheel the
-  ground's speed at its contact patch (forward and to the left: their angle is the tyre's slip angle)
+  ground's speed at its contact patch (forward and to the left. The angle of that speed to the forward
+  direction is the tyre's slip angle)
   and whether it is off the road (on grass, dirt or gravel)
 - the session in plain terms: practice, qualifying or race, the formation lap, the start lights, green,
   and so on, plus the player's result
@@ -178,7 +184,8 @@ interface exists.
   `--session` picks LMU's session type (default 10, a race).
 - With `--corners` it plays the corner scripts (`games\lmu\fake\corner_scripts.*`) in place of the
   lap, after a straight of 4 s: one made-up corner for each of the corner analysis's verdicts, two lifts
-  that are no corner (a short one, and one with little lateral G), and two lifts that are one corner.
+  that do not count as a corner (a short one, and one with little lateral G), and two lifts that are
+  one corner.
   A script sets the car's G as a share of its grip at the corner analysis's own limits
   (`LateralLimitG`, `BrakingLimitG`), so it puts the car at, under or over the limit exactly. The coach
   test (`vr_mirror\e2e\README.md`, "The coach test") checks the Coach Overlay's verdict for each.
@@ -249,7 +256,7 @@ analysis of the car's data. No overlay reads the file.
 | `game_adapter.h`, `game_registry.*` | What each game's reading code does, and the list of games |
 | `games\lmu\` | Le Mans Ultimate: reads its shared memory (`lmu_telemetry.*`), converts its terms (`lmu_convert.h`), writes the full telemetry (`lmu_full_telemetry.*`, with its columns in `lmu_full_telemetry_columns.*`) and finds its headers (`find_lmu_sdk.ps1`) |
 | `games\lmu\fake\` | The fake LMU (`lmu_fake.cpp`, `build.bat`), and its corner scripts (`corner_scripts.*`) |
-| `demo_lap.*` | The made-up 12 s lap of the overlays' demos. Its speed comes from its longitudinal G, and its steering and the tyres' slip angles from its lateral G |
+| `demo_lap.*` | The made-up 12 s lap of the demos of the G-meter and the Coach Overlay. Its speed comes from its longitudinal G, and its steering and the tyres' slip angles from its lateral G |
 | `demo_telemetry.*` | The demo lap with its computed data, for the demos of the G-meter and the Coach Overlay |
 | `qpc_clock.h` | The clock every time is on |
 | `sources.bat` | The source list both plugin builds use, and LMU's headers |

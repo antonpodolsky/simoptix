@@ -796,6 +796,21 @@ turn-in
 slowest point
 full throttle
 verdict
+action
+axle
+tyre
+contact patch
+notch
+apex
+ellipse
+front slide
+rear slide
+spare grip
+off road
+under
+over
+steering lock
+lock
 stage line
 
 # Technical verbs

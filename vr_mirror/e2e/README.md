@@ -6,17 +6,13 @@ headset and game, or against a simulated game with the OpenXR layer in it. They 
 way OBS does and check what a viewer would see. The tests use no headset, LMU or OBS, and they test the
 core and the mirror app, not the OBS plugins.
 
-The local files test (`local_files\`) is separate. It runs the real OBS plugins in a private copy of
-OBS, and the real OpenXR layer in a fake game. It checks the files they write under
-`%LOCALAPPDATA%\simoptix` ("The local files test", below).
-
-`auto_sync_e2e.exe` is separate too. It runs the real OBS plugin in a private copy of OBS, with a fake
-game that plays a real recording of LMU's menus, and checks how the plugin puts the game's sound in step
-with the view by itself (below).
-
-`coach_e2e.exe` is separate too. It runs the real Overlays plugin in a private copy of OBS, with the
-fake LMU's made-up corners, and checks the verdict of the Coach Overlay for each corner ("The coach
-test", below).
+Three tests are separate. Each runs the real OBS plugins in a private copy of OBS:
+- `local_files_e2e.exe` also runs the real OpenXR layer in a fake game. It checks the files that they
+  write under `%LOCALAPPDATA%\simoptix` ("The local files test", below).
+- `auto_sync_e2e.exe` has a fake game that plays a real recording of LMU's menus. It checks how the
+  plugin puts the game's sound in step with the view by itself (below).
+- `coach_e2e.exe` has the fake LMU's made-up corners. It checks what the Coach Overlay shows after
+  each corner ("The coach test", below).
 
 ## Terms
 
@@ -48,7 +44,8 @@ test", below).
 | golden file | The file `pipeline_replay --golden` writes: every output of the pipeline over a fixed set of inputs, to compare byte for byte |
 | auto sync | How a VR Mirror source puts the game's sound in step with its view by itself. It times the ticks of LMU's menus against the items that light up under the pointer |
 | data folder | The folder `SIMOPTIX_DATA` names, outside the repo, where analyses of recordings are kept |
-| corner script | One made-up corner, or a lift that is no corner, that the fake LMU plays with `--corners`, with the verdict that the corner analysis must find for it (`shared\telemetry\games\lmu\fake\corner_scripts.h`) |
+| corner script | One made-up corner, or a lift that does not count as a corner, that the fake LMU plays with `--corners`, with the verdict that the corner analysis must find for it (`shared\telemetry\games\lmu\fake\corner_scripts.h`) |
+| verdict | What the Coach Overlay shows after a corner: the finding (what happened, for example "Spare grip on entry") and the action (what to do, for example "Turn in earlier, carry more speed") |
 
 ## The tests
 
@@ -314,19 +311,29 @@ verdict is final:
 
 | Scripts | What the car does | Checks |
 |---|---|---|
-| One for each verdict (12) | A corner at the limit, and a corner with 0.5 s to 1 s under or over the limit in one stage: spare grip under braking, on entry and on exit, understeer on entry and on exit (with the brake on at the slowest point and with it off), a front slide on entry and on exit, a rear slide under braking and on exit, and off road on exit | The corner's line has the next number, and the script's verdict and action |
-| A short lift | The throttle off for 0.3 s, at 0.7 of the grip | No number: the corner analysis counts a lift of 0.5 s or more |
-| Low G | The throttle off for 3 s at 0.55 G | No number: the analysis counts a lift that passes 0.8 G |
+| One for each verdict (12) | A corner at the limit, or with 0.5 s to 1 s under or over the limit in one stage (below) | The corner's line has the next number, and the script's finding and action |
+| A short lift | The throttle off for 0.3 s, at 0.7 of the grip | No line, and the next corner gets the next number: the corner analysis counts a lift of 0.5 s or more |
+| Low G | The throttle off for 3 s at 0.55 G | No line, and the next corner gets the next number: the analysis counts a lift that gets to 0.8 G |
 | Two lifts, one corner | A corner at the limit with a full-throttle burst of 0.6 s in it, with the lateral G below the exit's 0.5 G | One line, at the limit, with a time of 4.5 s or more, so it holds both lifts |
 
+The 11 scripts with under or over time:
+- spare grip under braking, on entry and on exit
+- understeer on entry, and on exit with the brake on at the slowest point and with it off
+- a front slide on entry and on exit
+- a rear slide under braking and on exit
+- off road on exit
+
 The share in each line is not checked, because it depends on the analysis's means at the edges of a
-stage. With `--scripts`, the test makes the same checks in less than a second, without OBS or the fake
-LMU. It runs the scripts through the corner analysis, as the fake LMU publishes them and the reader
-converts them, and writes each corner's line as the overlay does. Use it while you write a script.
+stage.
+
+With `--scripts`, the test makes the same checks in less than a second, without OBS or the fake LMU.
+It runs the scripts through the corner analysis, as the fake LMU publishes them and the reader converts
+them, and writes each corner's line as the overlay does. Use it while you write a script.
 
 The test needs the fake LMU, which is built only with LMU's headers. Without it, the test says so and
-stops. It needs OBS installed, and OBS and LMU closed. A run takes about two minutes. Its files, OBS's
-log and the fake LMU's output among them, are in `out\coach\`.
+stops. It needs OBS installed, and OBS and LMU closed. A run takes about two minutes. The first run
+takes longer, because it copies OBS (466 MB). Its files, OBS's log and the fake LMU's output among
+them, are in `out\coach\`.
 
 ## The local files test
 
