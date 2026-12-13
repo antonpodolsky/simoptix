@@ -946,17 +946,26 @@ interfaces"). Sign it with the user's own signing skill. Install it with `instal
   each commit. Answer each finding, and show the user the findings and your answers.
 - **Copilot's review.** GitHub Copilot reviews each pull request that is not a draft. It reviews
   when the pull request opens, and again after each push (the repo's ruleset "Copilot review for
-  default branch"). The review comes some time later: for #105, 3 minutes after the pull request
-  opened. When Auto-fix is on, the app starts the AI agent again for Copilot's comments
-  (pull-requests skill, "The procedure to open a pull request", step 11). Without Auto-fix, look
-  again until the review is there. Read the review and its comments:
+  default branch"). Each review is for one commit. The review comes some minutes after the pull
+  request opens or after the push. On #105, it came 3 minutes after the pull request opened, and 4
+  minutes after a push.
+
+  On #105, Auto-fix did not start the AI agent again for Copilot's comments on a push. Thus, look
+  for Copilot's review of the branch's head commit every minute. Do this after you open a pull
+  request that is not a draft, and after each push. Do not end your work before this review is
+  there:
 
   ```
-  gh api repos/{owner}/{repo}/pulls/<number>/reviews
+  gh api --paginate repos/{owner}/{repo}/pulls/<number>/reviews
   ```
 
+  Copilot's reviews have the user `copilot-pull-request-reviewer[bot]`. The new review is Copilot's
+  review that has the hash of the head commit in its `commit_id`. Copilot's reviews of earlier
+  commits are old reviews. Read the comments of the new review: each comment that has the review's
+  `id` in its `pull_request_review_id`.
+
   ```
-  gh api repos/{owner}/{repo}/pulls/<number>/comments
+  gh api --paginate repos/{owner}/{repo}/pulls/<number>/comments
   ```
 
   Compare each comment with the code and the rules of the repo. If the comment finds a problem,

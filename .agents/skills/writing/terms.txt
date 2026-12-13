@@ -130,6 +130,7 @@ commit
 commit message
 staged change
 commit hash
+head commit
 hash
 subject
 body

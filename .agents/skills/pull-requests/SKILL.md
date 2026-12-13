@@ -224,12 +224,15 @@ When Auto-fix is on (step 11), the app starts the AI agent again in these condit
 
 - A check finds an error.
 - The branch has a conflict with `main`.
-- A reviewer writes a review comment.
+- A reviewer other than Copilot writes a review comment.
 
 The AI agent then repairs the branch, does a check of the repair, and pushes the repair. If a
 person's review comment tells the AI agent to do a change, the AI agent waits until the maintainer
-agrees. For Copilot's comments, the AI agent does not wait (dev skill, step 7, "Copilot's
-review").
+agrees.
+
+On #105, the app did not start the AI agent again for Copilot's comments. Thus, after each push,
+the AI agent looks for Copilot's review. It answers Copilot's comments, and does not wait until the
+maintainer agrees (dev skill, step 7, "Copilot's review").
 
 ## Changes to a pull request
 
