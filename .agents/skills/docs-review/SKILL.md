@@ -13,8 +13,8 @@ that the writer cannot see in their own text.
 
 ## The procedure
 
-1. Run `check_docs.py` and `check_public_text.py` first, and correct what they find (dev skill,
-   step 6).
+1. Do the docs skill's check on the changed docs ("The check before you commit a doc"), and correct
+   the problems that it finds. The review agent does not replace this check.
 2. List the docs that the change adds or changes. Find the commit that the change starts from, for
    example GitHub's `main`.
 3. Start a new AI agent. Do not use a fork, and do not give the agent the conversation. Its prompt

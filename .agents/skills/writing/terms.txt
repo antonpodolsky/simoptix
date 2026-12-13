@@ -8,6 +8,7 @@ language
 term
 terms file
 terms table
+checker
 meaning
 field
 rule
@@ -27,6 +28,7 @@ title
 paragraph
 sentence
 phrase
+pronoun
 text
 legal text
 line
@@ -128,6 +130,7 @@ commit
 commit message
 staged change
 commit hash
+head commit
 hash
 subject
 body
@@ -137,6 +140,8 @@ diff
 merge
 conflict
 pull request
+draft
+ruleset
 issue
 label
 type label
@@ -185,6 +190,7 @@ shader
 quaternion
 git
 GitHub
+Copilot
 Claude Code
 SimOptix
 bug
@@ -938,6 +944,7 @@ convention
 project
 idea
 context
+summary
 history of the work
 reason
 question

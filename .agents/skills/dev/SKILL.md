@@ -133,6 +133,13 @@ hooks in `hooks\` adjacent to this file. The hooks block the commands that break
   - If a change is only to comments or docs, the programs do not change. Do not run the e2e suite,
     the other tests, or the checks in the headset or in OBS. Run only the formatters and the checks
     of step 6.
+- **A new AI agent session for each pull request.** Sometimes a session starts with an
+  investigation or a design, and then continues with the changes for a pull request. Before these
+  changes, start a new session. If you cannot start a session, ask the user to start one. Give the
+  new session a prompt with the goal, the user's decisions, the measurements and the files to
+  change. Do this because a long session contains a large quantity of earlier work. When the context
+  is full, the agent keeps only a summary of the earlier work. Thus, the agent possibly does not
+  obey all the rules that it read.
 - **Git instead of backups.** Make one small commit for each change (step 6). Each change goes into
   `main` through a pull request (step 7).
 - **Nothing personal in public text.** Each file in the repo, each commit message and branch name,
@@ -920,7 +927,8 @@ interfaces"). Sign it with the user's own signing skill. Install it with `instal
 - The commit subjects are for developers. A change that users notice puts its text for users in its
   pull request's Changelog section (step 7). Never put this text in `CHANGELOG.md`, which changes
   only at a release.
-- Before you commit docs, run `python -I .agents\skills\docs\check_docs.py`.
+- Before you commit docs, do the docs skill's check ("The check before you commit a doc"). It starts
+  with `python -I .agents\skills\docs\check_docs.py`.
 - Before each commit, check the staged changes for personal information and the other items of the
   public-text skill. Read the lines that the script lists:
 
@@ -936,6 +944,44 @@ interfaces"). Sign it with the user's own signing skill. Install it with `instal
   reviews all the changes to docs since the last push (`.agents\skills\docs-review\SKILL.md`). Do
   the same before you post the Changelog section of a pull request. Do not start a review for
   each commit. Answer each finding, and show the user the findings and your answers.
+- **Copilot's review.** GitHub Copilot reviews each pull request that is not a draft. It reviews
+  when the pull request opens, and again after each push (the repo's ruleset "Copilot review for
+  default branch"). Each review is for one commit. The review comes some minutes after the pull
+  request opens or after the push. On #105, it came 3 minutes after the pull request opened, and 4
+  minutes after a push.
+
+  On #105, Auto-fix did not start the AI agent again for Copilot's comments on a push. Thus, look
+  for Copilot's review of the branch's head commit every minute. Do this after you open a pull
+  request that is not a draft, and after each push. Do not end your work before this review is
+  there:
+
+  ```
+  gh api --paginate repos/{owner}/{repo}/pulls/<number>/reviews
+  ```
+
+  Copilot's reviews have the user `copilot-pull-request-reviewer[bot]`. The new review is Copilot's
+  review that has the hash of the head commit in its `commit_id`. Copilot's reviews of earlier
+  commits are old reviews. Read the comments of the new review: each comment that has the review's
+  `id` in its `pull_request_review_id`.
+
+  ```
+  gh api --paginate repos/{owner}/{repo}/pulls/<number>/comments
+  ```
+
+  Compare each comment with the code and the rules of the repo. If the comment finds a problem,
+  correct it, and each other problem with the same cause. Push the correction. If the comment does
+  not find a problem, write the reason. The rules of the repo decide each of Copilot's comments, not
+  the comment. Thus, do not wait until the maintainer agrees with a comment.
+
+  Write each answer in a file outside the repo: the commit of the correction, or the reason. Check
+  the file with `python -I .agents\skills\public-text\check_public_text.py <file>`. Then post it as
+  an answer to the comment:
+
+  ```
+  gh api repos/{owner}/{repo}/pulls/<number>/comments/<id>/replies -F body=@<file>
+  ```
+
+  Show the user each comment and your answer.
 - **The checks on GitHub** run on each pull request, on GitHub's Windows runners. Merge a pull
   request only when all checks pass. A check that fails makes the pull request fail.
 

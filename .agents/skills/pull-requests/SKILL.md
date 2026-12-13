@@ -217,15 +217,21 @@ changes and of the commit message with these commands:
 10. Do a check with `python -I .agents\skills\dev\release.py --check-pr <number>`. Make sure that
     the check passes.
 11. If you are an AI agent in the desktop app of Claude Code, enable Auto-fix for the pull request.
+12. Answer Copilot's review (dev skill, step 7, "Copilot's review").
 
-When Auto-fix is on, the app starts the AI agent again in these conditions:
+When Auto-fix is on (step 11), the app starts the AI agent again in these conditions:
 
 - A check finds an error.
 - The branch has a conflict with `main`.
-- A reviewer writes a review comment.
+- A reviewer other than Copilot writes a review comment.
 
 The AI agent then repairs the branch, does a check of the repair, and pushes the repair. If a
-review comment asks the AI agent for a change, the AI agent waits until the maintainer agrees.
+person's review comment asks the AI agent for a change, the AI agent waits until the maintainer
+agrees.
+
+On #105, the app did not start the AI agent again for Copilot's comments. Thus, after each push,
+the AI agent looks for Copilot's review. It answers Copilot's comments, and does not wait until the
+maintainer agrees (dev skill, step 7, "Copilot's review").
 
 ## Changes to a pull request
 
