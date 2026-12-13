@@ -21,7 +21,7 @@ namespace {
 
     // One script: its length and its channels, with seconds from its start.
     struct Script {
-        ScriptExpected expected;
+        const char* name;
         double length;
         Channel speed;      // m/s
         Channel use;        // the share of the grip
@@ -57,7 +57,7 @@ namespace {
     // the next script's lift.
     Script AtLimit() {
         Script s;
-        s.expected = {"at the limit", true, "At the limit", "", 0};
+        s.name = "at the limit";
         s.length = 7;
         s.speed =
             {{0, kStraight}, {kL, kStraight}, {kL + 1.4, 38}, {kL + 2.6, 34}, {kL + 4, 42}, {7, kStraight}};
@@ -128,8 +128,7 @@ namespace {
         all.push_back(AtLimit());
 
         Script s = AtLimit();
-        s.expected =
-            {"spare grip under braking", true, "Spare grip under braking", "Brake harder and shorter", 0};
+        s.name = "spare grip under braking";
         s.use = {
             {0, 0.1},
             {kL, 0.1},
@@ -143,15 +142,14 @@ namespace {
         all.push_back(s);
 
         s = AtLimit();
-        s.expected =
-            {"spare grip on entry", true, "Spare grip on entry", "Turn in earlier, carry more speed", 0};
+        s.name = "spare grip on entry";
         s.speed = LateSlowest();
         s.use = UseDip(kL + 2.05, kL + 2.85);
         all.push_back(s);
 
         // A short lift: the throttle off for 0.3 s, which is no corner.
         s = AtLimit();
-        s.expected = {"a short lift", false, "", "", 0};
+        s.name = "a short lift";
         s.speed = {{0, kStraight}, {7, kStraight}};
         s.use = {{0, 0.1}, {kL, 0.1}, {kL + 0.1, 0.7}, {kL + 0.5, 0.7}, {kL + 0.7, 0.1}, {7, 0.1}};
         s.angle = {{0, 90}};
@@ -162,8 +160,7 @@ namespace {
         all.push_back(s);
 
         s = AtLimit();
-        s.expected =
-            {"understeer on entry", true, "Understeer on entry", "Less lock: the front is scrubbing", 0};
+        s.name = "understeer on entry";
         s.speed = LateSlowest();
         s.use = UseDip(kL + 2.05, kL + 2.85);
         s.frontSlip =
@@ -173,19 +170,13 @@ namespace {
         all.push_back(s);
 
         s = AtLimit();
-        s.expected = {"spare grip on exit", true, "Spare grip on exit", "Full throttle sooner", 0};
+        s.name = "spare grip on exit";
         s.use = UseDip(kL + 2.9, kL + 3.8);
         all.push_back(s);
 
         // Understeer on exit, with the brake still on at the slowest point.
         s = AtLimit();
-        s.expected = {
-            "understeer on exit, braking",
-            true,
-            "Understeer on exit",
-            "Brake off before the slowest point",
-            0
-        };
+        s.name = "understeer on exit, braking";
         s.use = UseDip(kL + 2.9, kL + 3.8);
         s.frontSlip = Slip(2, kL + 2.6, kL + 4, 4.5);
         s.rearSlip = Slip(1.8, kL + 2.6, kL + 4, 1.5);
@@ -194,8 +185,7 @@ namespace {
         all.push_back(s);
 
         s = AtLimit();
-        s.expected =
-            {"understeer on exit", true, "Understeer on exit", "Rotate the car, then full throttle", 0};
+        s.name = "understeer on exit";
         s.use = UseDip(kL + 2.9, kL + 3.8);
         s.frontSlip = Slip(2, kL + 2.6, kL + 4, 4.5);
         s.rearSlip = Slip(1.8, kL + 2.6, kL + 4, 1.5);
@@ -203,7 +193,7 @@ namespace {
 
         // A lift with little lateral G, which is no corner.
         s = AtLimit();
-        s.expected = {"low G", false, "", "", 0};
+        s.name = "low G";
         s.speed = {{0, kStraight}, {kL, kStraight}, {kL + 1, 50}, {kL + 3, 50}, {7, kStraight}};
         s.use = {{0, 0.1}, {kL, 0.1}, {kL + 0.5, 0.3}, {kL + 2.5, 0.3}, {kL + 3, 0.1}, {7, 0.1}};
         s.angle = {{0, 90}};
@@ -214,24 +204,17 @@ namespace {
         all.push_back(s);
 
         s = AtLimit();
-        s.expected =
-            {"front slide on entry", true, "Front slide on entry", "Turn in slower, with less lock", 0};
+        s.name = "front slide on entry";
         s.frontSlip = Slip(2, kL + 2, kL + 2.5, 7.5);
         all.push_back(s);
 
         s = AtLimit();
-        s.expected = {"front slide on exit", true, "Front slide on exit", "Less lock before the throttle", 0};
+        s.name = "front slide on exit";
         s.frontSlip = Slip(2, kL + 3, kL + 3.6, 7.5);
         all.push_back(s);
 
         s = AtLimit();
-        s.expected = {
-            "rear slide under braking",
-            true,
-            "Rear slide under braking",
-            "Release the brake more slowly",
-            0
-        };
+        s.name = "rear slide under braking";
         s.rearSlip = {
             {0, 0},
             {kL + 0.5, 0},
@@ -247,19 +230,19 @@ namespace {
         all.push_back(s);
 
         s = AtLimit();
-        s.expected = {"rear slide on exit", true, "Rear slide on exit", "Less throttle, later", 0};
+        s.name = "rear slide on exit";
         s.rearSlip = Slip(1.8, kL + 3, kL + 3.6, 7.5);
         all.push_back(s);
 
         s = AtLimit();
-        s.expected = {"off road on exit", true, "Off road on exit", "Less entry speed, or a later apex", 0};
+        s.name = "off road on exit";
         s.offRoad = {{0, 0}, {kL + 3, 0}, {kL + 3 + kStep, 1}, {kL + 3.6, 1}, {kL + 3.6 + kStep, 0}, {7, 0}};
         all.push_back(s);
 
         // Two lifts 0.6 s apart, with the lateral G below the exit's between them: one corner, which ends at
         // the first full throttle and goes on at the second lift. Its time holds both lifts.
         s = AtLimit();
-        s.expected = {"two lifts, one corner", true, "At the limit", "", 4.5f};
+        s.name = "two lifts, one corner";
         s.length = 9;
         s.speed = {
             {0, kStraight},
@@ -360,8 +343,8 @@ size_t CornerScriptCount() {
     return Scripts().size();
 }
 
-const ScriptExpected& CornerScriptExpected(size_t i) {
-    return Scripts()[i].expected;
+const char* CornerScriptName(size_t i) {
+    return Scripts()[i].name;
 }
 
 double CornerScriptStart(size_t i) {

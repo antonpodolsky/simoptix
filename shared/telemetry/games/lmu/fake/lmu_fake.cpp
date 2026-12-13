@@ -206,7 +206,7 @@ int main(int argc, char** argv) {
     if (o.corners) {
         printf("publishing the corner scripts for %.0f s\n", o.seconds);
         for (size_t i = 0; i < CornerScriptCount(); i++) {
-            printf("%6.1f s: %s\n", kScriptLeadS + CornerScriptStart(i), CornerScriptExpected(i).name);
+            printf("%6.1f s: %s\n", kScriptLeadS + CornerScriptStart(i), CornerScriptName(i));
         }
     } else {
         printf("publishing a made-up lap for %.0f s, from lap time %.2f s\n", o.seconds, o.start);

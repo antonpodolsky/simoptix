@@ -1,9 +1,9 @@
 // Copyright (C) 2026 Anton Podolsky
 // SPDX-License-Identifier: GPL-2.0-or-later
 // local_files_e2e: the end-to-end test of the files SimOptix writes under %LOCALAPPDATA%\simoptix. It runs
-// the real, built OBS plugins in a private copy of OBS (local_files_obs.h) and the real OpenXR layer in a
-// fake game (fake_layer_game), each with %LOCALAPPDATA% pointed at a test folder that holds older files of
-// each kind. Then it checks what each kind left there:
+// the real, built OBS plugins in a private copy of OBS (shared\e2e\private_obs.h) and the real OpenXR layer
+// in a fake game (fake_layer_game), each with %LOCALAPPDATA% pointed at a test folder that holds older files
+// of each kind. Then it checks what each kind left there:
 //  - no_game: OBS shows the Pimax and OpenXR sources with Debug on, and no game runs (the fake runtime
 //    runs but sends no frame). No frame trace is written. OBS's log has each source's settings and no eye.
 //    Of 12 older crash dumps, the plugins leave the newest 8 when they load, which leaves room for the 2
@@ -53,7 +53,7 @@
 #include <vector>
 
 #include "local_files_folder.h"
-#include "local_files_obs.h"
+#include "shared/e2e/private_obs.h"
 #include "shared/unique_handle.h"
 #include "tool_process.h"
 #include "vr_mirror/frame_sources/openxr/openxr_share.h"
@@ -594,7 +594,7 @@ namespace {
         ObsRun run;
         run.sources = {"simoptix_pimax_mirror", "simoptix_openxr_mirror"};
         run.localAppData = c.appData;
-        run.fakePvrScenario = FakePvrScenario(c, 1e6);
+        run.environment = FakePvrEnvironment(FakePvrScenario(c, 1e6));
         std::string log;
         RunObsCase(obs, c, run, &log);
 
@@ -626,7 +626,7 @@ namespace {
         ObsRun run;
         run.sources = {"simoptix_pimax_mirror", "simoptix_gmeter_overlay"};
         run.localAppData = c.appData;
-        run.fakePvrScenario = FakePvrScenario(c, 0);
+        run.environment = FakePvrEnvironment(FakePvrScenario(c, 0));
         run.holdUntilLogged = kTraceLogged;
         run.holdMs = 14000;  // long enough for the first 10 s of stats to be written
         run.recordTo = c.dir / "recordings";
@@ -669,7 +669,7 @@ namespace {
         run.debug = false;
         run.holdMs = 12000;  // long enough for the source to run for more than 10 s
         run.localAppData = c.appData;
-        run.fakePvrScenario = FakePvrScenario(c, 0);
+        run.environment = FakePvrEnvironment(FakePvrScenario(c, 0));
         run.recordTo = c.dir / "recordings";
         std::error_code ec;
         fs::remove_all(run.recordTo, ec);
@@ -719,7 +719,7 @@ namespace {
         run.sources = {"simoptix_pimax_mirror", "simoptix_gmeter_overlay"};
         run.debugOff = {"simoptix_pimax_mirror"};
         run.localAppData = c.appData;
-        run.fakePvrScenario = FakePvrScenario(c, 0);
+        run.environment = FakePvrEnvironment(FakePvrScenario(c, 0));
         run.holdUntilLogged = kLmuConnected;
         run.holdMs = 3000;
         std::string log;
@@ -774,7 +774,7 @@ namespace {
         }
 
         run.localAppData = c.appData;
-        run.fakePvrScenario = FakePvrScenario(c, 1e6);
+        run.environment = FakePvrEnvironment(FakePvrScenario(c, 1e6));
         const bool ran = RunObsCase(obs, c, run, log);
         StopFakeGame(game);
         return ran;
@@ -1053,7 +1053,9 @@ int wmain() {
     ObsCopy obs;
     std::string error;
 
-    if (!PrepareObs(repo, out, &obs, &error)) {
+    const fs::path fakeRuntime = repo / "vr_mirror" / "e2e" / "bin" / "libPVRClient64.dll";
+
+    if (!PrepareObs(repo, out, {fakeRuntime}, &obs, &error)) {
         printf("%s\n", error.c_str());
         return 2;
     }

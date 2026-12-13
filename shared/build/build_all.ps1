@@ -16,6 +16,7 @@ $repo = Resolve-Path (Join-Path $PSScriptRoot '..\..')
 $builds = @(
     @{ Name = 'mirror_app'; Script = 'vr_mirror\mirror_app\build.bat' },
     @{ Name = 'e2e'; Script = 'vr_mirror\e2e\build.bat' },
+    @{ Name = 'overlays_e2e'; Script = 'overlays\e2e\build.bat' },
     @{ Name = 'lmu_fake'; Script = 'shared\telemetry\games\lmu\fake\build.bat' },
     @{ Name = 'openxr_layer'; Script = 'vr_mirror\frame_sources\openxr\build.bat' },
     @{ Name = 'setup'; Script = 'setup\build.bat' },

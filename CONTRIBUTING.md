@@ -91,6 +91,7 @@ and fail on any warning, run
 | `vr_mirror\obs_plugin\`, `overlays\` | Both plugins | The local files test for the trace files that Debug writes, what a plugin logs with Debug on or off, the lines that log a source's settings and the game's eye, or the file beside a recording. The auto sync test for `vr_mirror\obs_plugin\auto_sync\`. The coach test for `overlays\coach\`. Otherwise no. Check in OBS (below) |
 | `vr_mirror\mirror_app\` | `vr_mirror\mirror_app\build.bat` | Yes, for a change in behaviour |
 | `vr_mirror\e2e\` | `vr_mirror\e2e\build.bat` | The scenarios that changed |
+| `overlays\e2e\`, `shared\e2e\` | `overlays\e2e\build.bat`, and for `shared\e2e\` also `vr_mirror\e2e\build.bat` | The tests that changed. For `shared\e2e\`, the local files test, the auto sync test and the coach test |
 | `vr_mirror\frame_sources\pimax\pvr_interface.h` | As for `vr_mirror\frame_sources\pimax\`, then `vr_mirror\frame_sources\pimax\check\build.bat`, which checks the declarations against Pimax's headers. Without the SDK it says so and skips | Yes |
 | `vr_mirror\frame_sources\openxr\` | Its `build.bat`, then its check program, then signed if the layer goes into the game | The local files test for the layer's log. Otherwise no |
 | `vr_mirror\recording_analysis\` | Its `build.bat` (`patch_shift.exe`, `grid_shift.exe`) | No |
@@ -136,7 +137,7 @@ private copy of OBS, with a fake game that plays a cut of a real recording of LM
 stays in the data folder, so it runs only where it is. Run it after a change to `vr_mirror\obs_plugin\auto_sync\`.
 It takes about half a minute, and its sound is heard. Play no other sound meanwhile: it drowns the ticks.
 
-The coach test (`vr_mirror\e2e\bin\coach_e2e.exe`) checks what the Coach Overlay shows after each corner, in the built
+The coach test (`overlays\e2e\bin\coach_e2e.exe`) checks what the Coach Overlay shows after each corner, in the built
 plugin, in a private copy of OBS, with the fake LMU's made-up corners. Run it after a change to the
 corner analysis, the Coach Overlay or the fake LMU. It needs the fake LMU, which builds only with LMU's
 headers. It takes about two minutes. With `--scripts`, it makes the same checks without OBS in less

@@ -63,7 +63,7 @@ What it runs and checks: `vr_mirror\e2e\README.md`, "The local files test".
 2. Close OBS and LMU. The test refuses to start while either runs, because its OBS would share the
    plugins' memory with the other.
 3. Run `vr_mirror\e2e\bin\local_files_e2e.exe`. The first run copies the installed OBS into
-   `vr_mirror\e2e\out\obs_portable\` (466 MB). `OBS_DIR` names another OBS folder to copy.
+   `shared\e2e\out\obs_portable\` (466 MB). `OBS_DIR` names another OBS folder to copy.
 4. Each case's files are in `vr_mirror\e2e\out\local_files\<case>\`: the test `%LOCALAPPDATA%` (the
    folder `appdata`), OBS's log (`obs.log`) and the fakes' logs.
 

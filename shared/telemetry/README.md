@@ -188,7 +188,7 @@ interface exists.
   one corner.
   A script sets the car's G as a share of its grip at the corner analysis's own limits
   (`LateralLimitG`, `BrakingLimitG`), so it puts the car at, under or over the limit exactly. The coach
-  test (`vr_mirror\e2e\README.md`, "The coach test") checks the Coach Overlay's verdict for each.
+  test (`overlays\e2e\README.md`, "The coach test") checks the Coach Overlay's verdict for each.
 
 ## The full telemetry
 

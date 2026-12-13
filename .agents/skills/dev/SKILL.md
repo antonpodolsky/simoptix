@@ -317,8 +317,10 @@ hooks in `hooks\` adjacent to this file. The hooks block the commands that break
 
 ### Tests
 
-- **End-to-end tests, not unit tests.** The automated tests are the end-to-end suite in
-  `vr_mirror\e2e\`. New tests are scenarios in this suite, not a unit-test layer.
+- **End-to-end tests, not unit tests.** The automated tests are end to end, not a unit-test layer.
+  Each part has its tests in its own `e2e\` folder: VR Mirror's in `vr_mirror\e2e\`, the Overlays
+  plugin's in `overlays\e2e\`. A new test goes in the folder of the part that it tests. The code that
+  the tests of both parts use, such as the private copy of OBS, is in `shared\e2e\`.
 - **End-to-end (`vr_mirror\e2e\`):** the real `simoptix_vr_mirror.exe`, with no changes, runs
   against the fake PVR runtime (`vr_mirror\e2e\fake_pvr`). The suite captures its window, as OBS
   does. The suite covers the `vr_mirror\core\` pipeline: frames, smoothing, lag, horizon and black
@@ -358,16 +360,17 @@ hooks in `hooks\` adjacent to this file. The hooks block the commands that break
   - It takes about half a minute, and the speakers play its sound. OBS and LMU must be closed.
     During the test, no other sound may play, because it drowns the ticks, and nobody may use the
     PC. Thus, ask the user before you start it.
-- **The coach test (`vr_mirror\e2e\bin\coach_e2e.exe`):** the real, built Overlays plugin runs in a
+- **The coach test (`overlays\e2e\bin\coach_e2e.exe`):** the real, built Overlays plugin runs in a
   private copy of OBS, with the Coach Overlay and its Debug on. The fake LMU plays the corner scripts
   (`shared\telemetry\games\lmu\fake\corner_scripts.*`): one made-up corner for each verdict, and
   lifts that do not count as a corner. The test checks the corner lines in OBS's log against the
-  scripts: each corner's number, finding and action (`vr_mirror\e2e\README.md`, "The coach test").
+  table `kExpected` in `coach_e2e.cpp`: each corner's number, finding and action
+  (`overlays\e2e\README.md`, "The coach test").
   - Run it at the end of a change to the corner analysis
     (`shared\telemetry\analyses\corner_analysis.*`), the Coach Overlay's source or view, or the
     fake LMU.
-  - A new verdict, or a new rule of the corner analysis, gets a corner script, with the line that
-    the test must find for it. While you write the script, run `coach_e2e.exe --scripts`. It makes the same checks without
+  - A new verdict, or a new rule of the corner analysis, gets a corner script and a row in
+    `kExpected`. While you write the script, run `coach_e2e.exe --scripts`. It makes the same checks without
     OBS or the fake LMU, in less than a second, through the same analysis.
   - It takes about two minutes, and its first run copies OBS (466 MB). OBS and LMU must be closed.
     It needs the fake LMU, which builds only with LMU's headers.
@@ -653,6 +656,7 @@ the build's `obj\`. This file is never committed.
 | `vr_mirror\obs_plugin\`, `overlays\` | Both plugins (step 4) | The local files test for the frame trace's files, and for the lines that a plugin logs with Debug on or off. The same test for the lines that log a source's settings and the game's eye, and for the file adjacent to a recording. The auto sync test for `vr_mirror\obs_plugin\auto_sync\`. The coach test for the Coach Overlay's source and view. If not, no. Verify as step 5 describes |
 | `vr_mirror\mirror_app\` | `vr_mirror\mirror_app\build.bat`. If `simoptix_vr_mirror.exe` runs, build `simoptix_vr_mirror_dev.exe` | Yes, for changes of behaviour |
 | `vr_mirror\e2e\` | `vr_mirror\e2e\build.bat` | The scenarios that changed |
+| `overlays\e2e\`, `shared\e2e\` | `overlays\e2e\build.bat`, and for `shared\e2e\` also `vr_mirror\e2e\build.bat` | The tests that changed. For `shared\e2e\`, the local files test, the auto sync test and the coach test |
 | `vr_mirror\frame_sources\pimax\pvr_interface.h` | As for `vr_mirror\frame_sources\pimax\`, then `vr_mirror\frame_sources\pimax\check\build.bat`: the layout check. It needs a PC with Pimax's public PC SDK 1.26.1 (`pvr_windows_sdk_setup.exe` from developer.pimax.com) in `C:\Program Files\Pimax\Sdk`. `PVR_SDK` sets a different `Include` folder. Without the SDK, the check is skipped, with a message | Yes |
 | `vr_mirror\frame_sources\openxr\` | `vr_mirror\frame_sources\openxr\build.bat`, then its check program. If the layer goes into the game, sign it (`reference\openxr.md`) | The local files test for the layer's log. If not, no |
 | `vr_mirror\recording_analysis\` | `build.bat` in that folder, for `patch_shift.exe` and `grid_shift.exe` | No |
