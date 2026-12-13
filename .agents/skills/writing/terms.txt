@@ -8,6 +8,7 @@ language
 term
 terms file
 terms table
+checker
 meaning
 field
 rule
@@ -27,6 +28,7 @@ title
 paragraph
 sentence
 phrase
+pronoun
 text
 legal text
 line
@@ -937,6 +939,7 @@ convention
 project
 idea
 context
+summary
 history of the work
 reason
 question

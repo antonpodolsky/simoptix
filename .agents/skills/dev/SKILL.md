@@ -133,6 +133,13 @@ hooks in `hooks\` adjacent to this file. The hooks block the commands that break
   - If a change is only to comments or docs, the programs do not change. Do not run the e2e suite,
     the other tests, or the checks in the headset or in OBS. Run only the formatters and the checks
     of step 6.
+- **A new AI agent session for each pull request.** Sometimes a session starts with an
+  investigation or a design, and then continues with the changes for a pull request. Before these
+  changes, start a new session. If you cannot start a session, ask the user to start one. Give the
+  new session a prompt with the goal, the user's decisions, the measurements and the files to
+  change. Do this because a long session contains a large quantity of earlier work. When the context
+  is full, the agent keeps only a summary of the earlier work. Thus, the agent possibly does not
+  obey all the rules that it read.
 - **Git instead of backups.** Make one small commit for each change (step 6). Each change goes into
   `main` through a pull request (step 7).
 - **Nothing personal in public text.** Each file in the repo, each commit message and branch name,
@@ -920,7 +927,8 @@ interfaces"). Sign it with the user's own signing skill. Install it with `instal
 - The commit subjects are for developers. A change that users notice puts its text for users in its
   pull request's Changelog section (step 7). Never put this text in `CHANGELOG.md`, which changes
   only at a release.
-- Before you commit docs, run `python -I .agents\skills\docs\check_docs.py`.
+- Before you commit docs, do the docs skill's check ("The check before you commit a doc"). It starts
+  with `python -I .agents\skills\docs\check_docs.py`.
 - Before each commit, check the staged changes for personal information and the other items of the
   public-text skill. Read the lines that the script lists:
 

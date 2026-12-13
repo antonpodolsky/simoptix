@@ -322,6 +322,9 @@ is one bullet or one short paragraph. A finding gives:
 - The build: a commit hash or a pull request
 - The result.
 
+Make sure that a new finding has all four facts of the list above. Also make sure that it agrees
+with the other findings of its section.
+
 The findings contain no dates. Identify a recording or a driving session by the information that
 it shows, or by a letter. Do not identify it by its file name, date, track or car. Identify a run
 by its number (public-text skill).
@@ -356,7 +359,26 @@ newest section is first, and each section has its link. The only groups are the 
 The script also shows the terms from a different source that have no row in a terms table. Examine
 if a row is necessary at this level.
 
-A result without errors does not complete the check. Before you commit a doc, also make sure that:
+A result without errors does not complete the check. After the script, do these steps for each doc
+that you changed:
+
+1. Read each changed section of the doc, from its heading to the next heading. Do not read only
+   the diff. Do the checks of the writing skill for each changed section.
+2. For each fact that you added or changed, open the code or the measurement that it describes.
+   Compare the fact with it. Also make sure that the conditions in which the fact is not correct
+   agree with the code or the measurement.
+3. When the change adds, removes or renames an item, search all the docs for that item. For a
+   rename, search the whole repo (dev skill, "A rename is complete"). Also search for the lists of
+   the items of the same kind. Correct each sentence and each list that the change makes incorrect.
+   For example, when a new part reads the telemetry, find each list of the parts that read it.
+4. Check the changed text by the rules of STE, with the terms file
+   `.agents\skills\writing\terms.txt`. Add each new term to the terms file. Correct each sentence by
+   the rules of STE, not only to remove an error from a script result (writing skill). The
+   maintainer uses a personal skill outside the repo for this check. Its description states that it
+   checks text against ASD-STE100. If you have this skill, run its checker. If you do not have it,
+   examine each changed sentence and each new word by the rules of STE.
+
+Before you commit a doc, also make sure that:
 
 - The first paragraph tells the reader of that level the function of the item.
 - No row and no sentence tells the reader about an item that the reader of that level knows.
@@ -365,7 +387,6 @@ A result without errors does not complete the check. Before you commit a doc, al
 - The doc contains no history and no plans.
 - All the facts of the previous text are in the new text, with their numbers, conditions and
   causes.
-- You examined each new fact.
 - The doc contains no personal information. You did a check with `check_public_text.py --staged`
   and read its lines (public-text skill).
 - Each new term is in `reference\terms.md`, and in the terms table of each README that uses it.

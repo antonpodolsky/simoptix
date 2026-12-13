@@ -18,5 +18,16 @@ The text must read naturally to its reader as a whole: each paragraph, list and 
 each sentence. When a word must change and the text becomes hard to read, do not replace only that
 word. Write the sentence again, and also the text around it when necessary.
 
+Before you add or change text in a section, read all of the section. After the change, read the
+section again as a whole, and make sure that:
+- Each fact is in its correct section, and no other section of the doc states it again.
+- The change makes no sentence of the section incorrect.
+- Each pronoun and each reference, for example "these" or "the list below", identifies the correct
+  item.
+- Each item has one name in the doc.
+
+When the change uses a new name for an item, replace the old name (dev skill, "A rename is
+complete").
+
 Make each sentence correct and clear by the rules of STE. A script result without errors does not
 show this. Do not change a sentence only to remove an error from a script result.
