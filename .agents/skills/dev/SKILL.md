@@ -219,16 +219,18 @@ hooks in `hooks\` adjacent to this file. The hooks block the commands that break
   - The hosts (`vr_mirror\obs_plugin\`, `vr_mirror\mirror_app\`) are thin glue. They supply the D3D
     device, the render target, the settings storage, the UI, and the time to draw.
   - Telemetry (`shared\telemetry\`): game adapters (`shared\telemetry\games\`) send data to one
-    reader in each OBS process. The reader computes the computed data (`shared\telemetry\analyses\`).
-    It sends the data to:
+    reader in each OBS process. The reader computes data from the car's samples
+    (`shared\telemetry\analyses\`). It sends the game's data and the computed data to:
     - the overlays (`overlays\gmeter\`, with `overlays\obs_plugin\` as their OBS module)
     - race auto-record (`vr_mirror\obs_plugin\race_auto_record\`)
+    - auto sync (`vr_mirror\obs_plugin\auto_sync\`)
     - the lap recorder for the demo (`vr_mirror\obs_plugin\lap_recorder\`)
+    - a VR Mirror source with Debug on, which writes the full telemetry
 
-    Each of these specifies the kinds of data that it reads, and computes nothing from the telemetry.
-    Data that a user computes from the telemetry is computed data. It goes in an analysis in
-    `shared\telemetry\analyses\` (step 5e), so that all users read the same values and the reader
-    computes them one time.
+    Each of these users of the telemetry specifies the kinds of data that it reads. None of them
+    computes data from the telemetry. A value that is computed from the car's samples goes in an
+    analysis in `shared\telemetry\analyses\`, as computed data (step 5e). Thus all users read the
+    same values, and the reader computes them one time.
   - These are standalone programs: `vr_mirror\e2e\`, `vr_mirror\recording_analysis\`, the fake LMU,
     the OpenXR layer's check program, the test game (`game\`) and SimOptix Setup (`setup\`). The
     test game includes only the layer's OpenXR declarations for Direct3D 11 (`openxr_d3d11.h`).
@@ -242,8 +244,9 @@ hooks in `hooks\` adjacent to this file. The hooks block the commands that break
     `vr_mirror\e2e\` can drive it directly, most of all `pipeline_replay`.
   - Adapters are thin and make no decisions. Examples are the PVR session, the reader of LMU's
     shared memory, OBS callbacks, D3D drawing and GDI+ text.
-  - For example, the telemetry's G-force analysis is logic: the smoothing, the highest values and
-    the session detection that the G-meter shows. The reader thread and the OBS source are adapters.
+  - For example, the telemetry's G-force analysis is logic: it smooths the force, and keeps the
+    highest values until the session number changes. The reader thread and the OBS source are
+    adapters.
 - **One responsibility per file.**
   - A header's first comment describes what the file is, and what it does not know about, by design
     (code-style skill, "Comments").
@@ -912,16 +915,19 @@ interfaces"). Sign it with the user's own signing skill. Install it with `instal
 
 1. Add a bit for the kind in `shared\telemetry\telemetry_data.h`, and increase `kTelemetryDataKinds`.
    Add the bit to `kTelemetryComputed`, and add a field for its values to `CarData`.
-2. Add its analysis in `shared\telemetry\analyses\`, as logic: a class that gets the car's samples in
-   their sequence and returns the values. Add its `.cpp` file to `shared\telemetry\sources.bat`.
-3. Add one step to `CarAnalyses::Step` (`car_analyses.cpp`) that runs the analysis when the kind is
-   in `needs`.
-4. Increase `TelemetryArea::kVersion` (`telemetry_area.h`), because the shared block changes.
-5. The user adds the bit to the kinds that it reads (`Telemetry::Acquire` and `Telemetry::Release`).
-   It reads the values from `CarData`, and only when `CarData::computed` contains the bit.
-
-Add the field that the analysis reads to the telemetry model only when the model does not have it
-(`shared\telemetry\README.md`, "The telemetry model").
+2. If the analysis reads a field that the telemetry model does not have, add the field to the model
+   (`shared\telemetry\README.md`, "The telemetry model").
+3. Add its analysis in `shared\telemetry\analyses\`, as logic. It is a class that gets the car's
+   samples one at a time, in sequence, and returns the values. Add its `.cpp` file to
+   `shared\telemetry\sources.bat`.
+4. In `CarAnalyses` (`car_analyses.*`), add a member for the analysis. In `Step`, run it when
+   `needs` contains the kind, and add the bit to `data.computed`.
+5. Increase `TelemetryArea::kVersion` (`telemetry_area.h`), because the shared block changes.
+6. In each user of the telemetry that reads the kind, add the bit to the kinds that it passes to
+   `Telemetry::Acquire` and `Telemetry::Release`. Read the values from `CarData` only when
+   `CarData::computed` contains the bit.
+7. Add a row for the kind to the table in `shared\telemetry\README.md`, "The data that each user
+   reads".
 
 ## 6. Commit
 

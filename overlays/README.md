@@ -85,15 +85,14 @@ has two themes, picked by its **Theme**.
 - **The force the driver feels,** as in-car G-meters show it. Braking moves the dot forward (up), and a
   left turn moves it right.
 - **The dot is lightly smoothed** (an 80 ms filter), because raw acceleration is noisy over kerbs.
-  The telemetry computes the force, its smoothing and the highest values one time for every G-meter
-  (computed data, "Telemetry" below). The G-meter only shows them.
 - **The comet tail** is the dot's last second, shrinking and fading. It shows how braking blends into
   cornering.
 - **The highest G** reached in each direction (braking, acceleration, left, right) stands outside the
   outer ring. It resets when a new driving session starts (the game's session or track changes, or the
-  session restarts). All G-meters show the same values, from the time that the first G-meter of the
-  driving session was shown. The demo has its own highest values, which start at 0 each time that the
-  demo starts.
+  session restarts). All G-meters show the same values. The values come only from the time while at
+  least one G-meter was shown. They also reset when OBS closes the plugin that runs the telemetry
+  reader, and the other plugin starts it again (`shared\telemetry\README.md`). The demo has its own
+  highest values (**Start demo / Stop demo**, below).
 - **Brake and throttle** fill two faint tracks near the 3G ring: brake on the left in red, throttle on
   the right in green. While ABS or TC intervenes, its bar turns a darker red or green. On OLED the
   bars light in 40 steps, one segment of the track at a time.
@@ -140,17 +139,19 @@ Rebuilding the four highest values and the live G at once takes 0.3–0.6 ms on 
   - a shorter brake into a left-hander
 
   The demo works with or without the game running. It isn't saved, so it is off again when OBS
-  restarts. Starting or stopping it clears the tail. The demo has its own highest values, so demo
-  numbers never mix with real ones. When the demo stops, the meter shows the game's highest values of
-  the driving session again. The lap is in `shared\telemetry\demo_lap.cpp`.
+  restarts. Starting or stopping it clears the tail. The demo has its own highest values, which start
+  at 0 each time that the demo starts, so demo numbers never mix with real ones. When the demo stops,
+  the meter shows the game's highest values of the driving session again. The lap is in
+  `shared\telemetry\demo_lap.cpp`.
 - **Debug:** while it is ticked, the G-meter writes its lines to the OBS log, and so does the telemetry
   reader while the G-meter is shown (`shared\telemetry\README.md`). With Debug off, the plugin writes
   only its version when OBS loads it, and a line when something fails, such as "overlay image ...
   couldn't be read from the plugin".
 
-Everything else is fixed in the code (`gmeter_source.cpp`, the constants at its top):
+Everything else is fixed in the code: the G-force in `shared\telemetry\analyses\g_force_analysis.cpp`,
+and the rest in the constants at the top of `gmeter_source.cpp`:
 - The dot shows the force the driver feels.
-- The dot is smoothed over 80 ms (the telemetry's `shared\telemetry\analyses\g_force_analysis.cpp`).
+- The dot is smoothed over 80 ms.
 - The tail is 1 s long.
 - Brake, throttle, ABS and TC are always shown.
 
@@ -244,8 +245,8 @@ both plugins share (`shared\telemetry\README.md`). One reader serves the whole o
 while something needs it: a G-meter on screen, or race auto-record switched on.
 
 Each G-meter specifies the data that it reads: the session, the car's samples (the pedals, ABS and
-TC) and the G-force. The reader computes the G-force only while a G-meter reads it, one time for all
-the G-meters. The G-meter only shows the values.
+TC) and the G-force. The G-force is computed data: the reader computes it only while a G-meter reads
+it, one time for all the G-meters.
 
 The plugin that runs the telemetry reader logs the reader's footprint every 10 s, with that plugin's
 tag ("footprint: telemetry thread (Le Mans Ultimate) ..."). It logs the footprint while the reader is

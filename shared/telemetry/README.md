@@ -1,10 +1,10 @@
 # Telemetry (shared by both plugins)
 
-This folder reads the game's telemetry: what the car is doing (G-forces, speed, pedals, ABS and TC)
+This folder reads the game's telemetry: what the car is doing (acceleration, speed, pedals, ABS and TC)
 and where the session is (practice or race, the start lights, the finish). It also computes data from
-the car's samples, for example the G-force that the G-meter shows. The G-meter (Overlays), race
-auto-record and the lap recorder for VR Mirror's demo read it. For debugging, it also writes the full
-telemetry to a file. Both plugins compile this folder in.
+the car's samples, for example the smoothed G-force that the G-meter shows. The G-meter (Overlays),
+race auto-record, auto sync and the lap recorder for VR Mirror's demo read the telemetry. For
+debugging, it also writes the full telemetry to a file. Both plugins compile this folder in.
 
 ## Terms
 
@@ -29,8 +29,7 @@ are.
   one while it shows the game, for auto sync, and one while it records a lap. It also counts one while
   it is shown with Debug on, for the full telemetry ("The full telemetry", below). The first of these, in
   either plugin, starts the reader in its own plugin. The reader keeps running while the tally is above
-  zero and stops by itself when it reaches zero. The tally also counts the users of each kind of data
-  ("The data that each user reads", below).
+  zero and stops by itself when it reaches zero.
 - **When it logs.** The tally also counts which of those users have Debug on: a G-meter with its
   Debug ticked, a VR Mirror source's auto sync or lap recording while that source has Debug on, a VR
   Mirror source that is shown with Debug on, and race auto-record while a source that has it ticked has
@@ -69,22 +68,25 @@ in the shared block counts the users of each kind.
 - **Computed one time, only while a user reads it.** The reader computes each kind of computed data
   only while at least one user reads that kind. It computes the data on its own thread, one time for
   all the users of both plugins, at each sample of the car (`analyses\`). No user computes data from
-  the telemetry. A user only reads the data and shows it.
+  the telemetry. A user only reads the data.
 - **With its sample.** The shared block keeps the computed data of each sample with the sample
-  (`CarData`). Thus a read as of the moment that the view shows gets the sample and its computed data
-  of the same moment. `CarData::computed` specifies which kinds the reader computed for a sample. A
-  sample that the reader got before a user started to read a kind has no data of that kind.
-- **The state of an analysis.** Each kind has its analysis, which keeps its state from one sample to
-  the next (for example, the highest values of the driving session). An analysis keeps its state while
-  no user reads its kind, and continues from it when a user reads the kind again. When the reader moves
-  to the other plugin (its plugin unloads), the analyses start again with no state.
-- **The G-force** is the force that the driver feels, in G, opposite to the car's acceleration:
-  forward when the car brakes, to the right when it turns left. It is smoothed with an 80 ms filter,
-  because the raw acceleration is noisy over kerbs. It has the highest value in each of the four
-  directions since the driving session started. These values start again at 0 in a new driving
-  session (`analyses\g_force_analysis.*`).
-- **The G-meter's demo lap** computes its data with the same analyses, in the G-meter
-  (`demo_telemetry.*`), because the demo plays without the reader.
+  (`CarData`). Thus a user that reads as of the moment that the view shows ("Matched to the view",
+  below) gets the sample and its computed data of the same moment. `CarData::computed` specifies
+  which kinds the reader computed for a sample. A sample that the reader got before a user started to
+  read a kind has no data of that kind.
+- **The state of an analysis.** Each kind of computed data has its analysis, which keeps its state
+  from one sample to the next (for example, the highest values of the driving session). An analysis
+  keeps its state while no user reads its kind, and continues from it when a user reads the kind
+  again. When the reader moves to the other plugin (its plugin unloads), the analyses start again with
+  no state.
+- **The G-force** is the force that the driver feels, in G, opposite to the car's acceleration. It
+  points forward when the car brakes, and to the right when it turns left. It is smoothed with an
+  80 ms filter, because the raw acceleration is noisy over kerbs. It has the highest value in each of
+  the four directions, from the samples that the reader computed in the driving session. These values
+  start again at 0 in a new driving session (`analyses\g_force_analysis.*`).
+- **The G-meter's demo lap.** The G-meter computes the data of its demo lap itself
+  (`demo_telemetry.*`), with the same analyses, because the demo plays without the reader. The demo
+  lap is not telemetry from the reader.
 
 ## Matched to the view
 
@@ -96,7 +98,7 @@ to it, so the G-meter and auto-record never deal with the delay.
   screen).
   - The match is only as good as that published delay, because nothing looks at the view's image.
   - The G-meter and auto-record ask for that moment once per frame or check (`Telemetry::Shown`).
-    They then read the car's readings up to it, and the session as it was then, from the last 10 s or
+    They then read the car's samples up to it, and the session as it was then, from the last 10 s or
     so of the game's updates that the reader keeps, each stamped with the time it arrived.
 - **Example.** With the view 1 s behind, the G-meter's dot shows the G-force from 1 s ago. Auto-record
   starts the recording at its first check after the moment the view shows reaches the start lights.
@@ -167,9 +169,9 @@ analysis of the car's data. No overlay reads the file.
     and at its end, its number of rows ("full telemetry closed: ... rows").
   - The newest 10 files are kept. When a file starts, the oldest beyond 10 are deleted.
 - **Who asks for it.** The tally counts the VR Mirror sources that are shown with Debug on, as the
-  users of the kind `kTelemetryFullFile`. Each one is also a user of the telemetry with Debug on. The reader
-  writes the file while at least one of them is shown, so the plugin that runs the reader writes it.
-  Debug in a G-meter doesn't start the full telemetry.
+  users of the kind `kTelemetryFullFile`. Each one is also a user of the telemetry with Debug on. The
+  reader writes the file while at least one of them is shown, so the plugin that runs the reader
+  writes it. Debug in a G-meter doesn't start the full telemetry.
 - **Rows.** One row for each update of LMU that has a new telemetry step for the player's car
   (`mElapsedTime`), or a change in its scoring. So the rate of the rows is LMU's own rate. The fake LMU
   publishes 100 updates a second.

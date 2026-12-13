@@ -775,6 +775,7 @@ hour
 flicker
 full telemetry
 telemetry step
+computed data
 scoring
 driver
 Steam ID
@@ -802,6 +803,7 @@ verb:stabilize
 verb:publish
 verb:review
 verb:reproduce
+verb:compute
 verb:instruct
 verb:specify
 verb:describe
