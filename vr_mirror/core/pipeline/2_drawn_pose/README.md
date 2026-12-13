@@ -1,7 +1,7 @@
 # Stage 2: drawn pose
 
 This stage says which head pose each game frame was drawn with. The warp re-projects the frame's
-image from that pose, and the view follows it. The stage also gives the poses of the frames shown
+image from that pose, and the view follows it. The stage also returns the poses of the frames shown
 at moments around a frame, which the look-ahead keeps its path inside, and the moment a frame stands
 for. How the stage finds the pose is each implementation's own business. A judged slot, a lag or a
 correction never leaves the stage, so the stages after it can't tell which implementation ran.
@@ -57,7 +57,7 @@ On the output thread it is asked for a frame's times (`FrameTimes`) and the pose
 - The counts for the 10 s log lines.
 - `Describe`, for the frame trace only (`pose_notes`, while a trace is written): how the frame's
   pose was found, as name/value pairs in the implementation's own terms.
-  - The slot check gives `slots_before_arrival`, `judged` (1 for its own judgement in hindsight,
+  - The slot check writes `slots_before_arrival`, `judged` (1 for its own judgement in hindsight,
     0 for the last frame's) and `own_judgement` (before hindsight).
   - The cockpit correction adds `looked_at`, `corrected`, `against_slots_before_arrival` and
     `correction_deg`.

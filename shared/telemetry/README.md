@@ -96,13 +96,13 @@ it.
 
 A game whose SDK can't be shipped (LMU) is compiled only when its SDK is found, and then defines
 `HAVE_<GAME>`. LMU's headers are looked for in every Steam library (`games\lmu\find_lmu_sdk.ps1`).
-`LMU_SDK` names their folder instead.
+`LMU_SDK` specifies their folder instead.
 
 **The fake LMU** (`games\lmu\fake\lmu_fake.exe`) publishes made-up telemetry on LMU's interface while
 LMU is closed, so the plugins read it exactly as they read the game. It refuses to run while LMU's
 interface exists.
-- It plays the demo lap for 60 s, or for the number of seconds given. `--start` picks the lap time to
-  begin at.
+- It plays the demo lap for 60 s, or for the number of seconds on its command line. `--start` picks
+  the lap time to begin at.
 - With `--race` it also plays a race's scoring:
   - formation lap from 0 s
   - start lights from 5 s

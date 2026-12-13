@@ -269,7 +269,7 @@ namespace {
             m->wantedChoice = m->choice = ThemeOf(settings);
             m->theme = MakeTheme(m->choice);
             m->debug = obs_data_get_bool(settings, "debug");
-            return m.release();  // OBS keeps the pointer as a void* until Destroy gives it back
+            return m.release();  // OBS keeps the pointer as a void* until it passes it back to Destroy
         });
     }
 

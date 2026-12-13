@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // StatsReport: how every stage reports its numbers for the hosts' periodic log (the OBS plugin's
 // 10 s lines, the mirror app's console): lines of a topic and name/value pairs, which a host prints
-// without knowing the stage or its method. A stage's Report gives what it counted since its last
+// without knowing the stage or its method. A stage's Report adds what it counted since its last
 // Report (and starts counting afresh); a stage with nothing to say adds no line. LineStatsReport
 // writes them as text lines. Knows nothing about logs, OBS or consoles.
 #pragma once

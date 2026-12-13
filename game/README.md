@@ -52,7 +52,7 @@ stops.
 
 ## Settings
 
-The settings are given on the command line.
+The settings are arguments on the command line.
 
 | Setting | What it does |
 |---|---|

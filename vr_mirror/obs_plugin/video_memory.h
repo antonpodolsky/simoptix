@@ -27,7 +27,7 @@ struct MemoryFacts {
     double period = 0;                         // the headset's refresh period (s); 0: not known
 };
 
-// The facts a runtime's report gives; none known if it reported nothing.
+// The facts a runtime's report holds; none known if it reported nothing.
 MemoryFacts ReportedFacts(const HeadsetReport& report);
 
 // Whether `reading` and `facts` show the headset alike: the same eye image size and refresh rate. A
@@ -42,7 +42,7 @@ struct ObsVideo {
 
 // The store for `settings` with `facts` and OBS's video: its entries and the size of each copy (pixels).
 // Before the game has run, with the longest copy delay (kMaxCopyDelayS), so the most it can take. False
-// while the facts don't tell or OBS's frame rate isn't known.
+// while the facts don't determine it or OBS's frame rate isn't known.
 bool StoreSize(
     const MemoryFacts& facts,
     const MirrorSettings& settings,

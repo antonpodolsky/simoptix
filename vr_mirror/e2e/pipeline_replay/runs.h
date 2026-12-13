@@ -37,7 +37,7 @@ namespace pipeline_replay {
         int stabilizeOff = -1, stabilizeOn = -1;
     };
 
-    // What one output frame gave.
+    // What one output frame yielded.
     struct HostOutput {
         int index = 0;  // the frame's index in the input (window) or the tick's
         WarpParams warp;

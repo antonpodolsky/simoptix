@@ -3,8 +3,8 @@
 """Runs each hook in this folder on its cases, the way Claude Code runs it, and checks what it decides.
 
 Each case is a tool call that the hook must block (exit code 2) or let run (exit code 0). The hook gets
-the call as JSON on stdin, as from Claude Code. A new rule in a hook brings cases that it blocks, and
-cases close to them that it lets run.
+the call as JSON on stdin, as from Claude Code. When a hook gets a new rule, add cases that it blocks,
+and cases close to them that it lets run.
 
 Run it from the repo's root:
     python -I .agents\\skills\\dev\\hooks\\test_hooks.py

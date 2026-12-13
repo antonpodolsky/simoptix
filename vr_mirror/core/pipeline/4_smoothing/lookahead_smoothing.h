@@ -56,7 +56,7 @@ public:
 
     // `poses`: the head at frame time + i * dt for i = -behind .. +ahead (behind + ahead + 1 of them,
     // the frame's own at index `behind`). Returns the view for the frame (not roll-locked); PathView
-    // then gives the solved path at the window's other moments.
+    // then returns the solved path at the window's other moments.
     // targets, weights (optional, one per moment): what the path is pulled towards at each moment and
     // how hard (the head with weight 1 when not given): the edge planning moves a moment's target to
     // the edge margin with a large weight, and the jerk penalty shapes the way there.
@@ -160,7 +160,7 @@ public:
     }
 
     // The solved path at window index i (0 .. behind + ahead) of the last View: the view the head's
-    // path around the frame gives for that moment (not roll-locked). Close to, not the same as, what
+    // path around the frame yields for that moment (not roll-locked). Close to, not the same as, what
     // that moment's own frame will get from its own window.
     Quat PathView(int i) const {
         const double v[3] = {path_[i], path_[size_t(m_) + i], path_[size_t(2) * m_ + i]};

@@ -12,7 +12,7 @@ OBS captures a window.
 | Term | Meaning |
 |---|---|
 | game eye | The eye image a frame source delivers. The Pimax source's is a half-size copy of the left eye. The OpenXR source's is the left eye at full size |
-| client mirror | A feature of the Pimax runtime. It gives other programs a half-size copy of the left eye image the game draws, and a signal for each new frame |
+| client mirror | A feature of the Pimax runtime. It shares a half-size copy of the left eye image the game draws, and a signal for each new frame, with other programs |
 | display slot | One of the regular moments at which the headset shows a new image, one per refresh (90 per second at 90 Hz). The game draws each frame for one slot, with the head pose the runtime predicted for that slot |
 | game behind | The game's GPU has fallen behind and queues up to two frames. Each arrives one or two display slots after the slot it was drawn for |
 | slot check | A way to find the drawn pose: it judges from thumbnails which display slot a frame was really drawn for |
@@ -63,7 +63,7 @@ file.
 Two environment variables:
 - `SIMOPTIX_VR_MIRROR_TRACE=<file>` writes the frame trace: one row per presented frame, in the columns
   of `vr_mirror\core\pipeline\observer\README.md`.
-- `SIMOPTIX_VR_MIRROR_SERVER_EXE=<exe>` names the process that owns the frame signal (default
+- `SIMOPTIX_VR_MIRROR_SERVER_EXE=<exe>` specifies the process that owns the frame signal (default
   `pi_server.exe`). The e2e tests' fake runtime uses it.
 
 ## Files

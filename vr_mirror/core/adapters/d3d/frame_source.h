@@ -40,8 +40,8 @@ protected:
     ~StatsLineSink() = default;
 };
 
-// What a source's runtime tells of the headset with no game running: the image its frames will have, and
-// what else it can tell then.
+// What a source's runtime reports of the headset with no game running: the image its frames will have,
+// and what else it can report then.
 struct HeadsetReport {
     uint32_t imageWidth = 0, imageHeight = 0;  // the image of a frame of this source (pixels); 0: nothing
     bool hasEye = false;                       // the eye below is the runtime's
@@ -56,7 +56,7 @@ public:
 
     // For the log ("Pimax session", "OpenXR layer").
     virtual const char* Name() const = 0;
-    // What it tells of each frame (pipeline_config.h): it decides stages 1 and 2 (ConfigFor).
+    // What it reports of each frame (pipeline_config.h): it decides stages 1 and 2 (ConfigFor).
     virtual FrameReport Report() const = 0;
     // The arrival timing its thread runs on each frame (the builder makes it from ConfigFor): set
     // before Start. Start fails without one.

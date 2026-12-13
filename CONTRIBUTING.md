@@ -18,7 +18,7 @@ at the same skills. Aider reads it when started with `--read AGENTS.md`. Gemini 
 project settings set `context.fileName` to `AGENTS.md`.
 
 Claude Code also runs the project's hooks, which `.claude\settings.json` lists. A hook blocks a shell
-command that breaks one of the dev skill's rules for the shell, and tells the agent why
+command that breaks one of the dev skill's rules for the shell, and explains to the agent why
 (`.agents\skills\dev\reference\hooks.md`).
 
 ## Terms
@@ -32,7 +32,7 @@ command that breaks one of the dev skill's rules for the shell, and tells the ag
 | fake runtime | The stand-in for Pimax's client library that the e2e tests use in place of a headset and a game |
 | replay | A real session played back through the fake runtime: its head poses, the runtime's predictions, and every game frame at its real arrival time |
 | pipeline replay | `pipeline_replay.exe`. It runs the pipeline's stages offline, without the mirror app, the fake runtime or the GPU |
-| data folder | The folder `SIMOPTIX_DATA` names, outside the repo, where analyses of recordings are kept |
+| data folder | The folder that `SIMOPTIX_DATA` is set to, outside the repo, where analyses of recordings are kept |
 | auto sync | How a VR Mirror source puts the game's sound in step with its view by itself. It times the ticks of LMU's menus against the items that light up under the pointer |
 
 ## Before you start
@@ -70,10 +70,10 @@ command that breaks one of the dev skill's rules for the shell, and tells the ag
 | Every build | 64-bit Windows. Visual Studio 2019 or later, or its Build Tools, with "Desktop development with C++". The builds find it with `shared\build\vs_env.bat`. Only 2019 has been tried |
 | Reading LMU's telemetry | LMU installed through Steam, or `LMU_SDK` set to the game's `Support\SharedMemoryInterface` folder. The build finds that folder in any Steam library. Without it, both plugins build, the build says so, and they read no game. The fake LMU isn't built |
 | Trying the plugins | OBS Studio 32.2.2. For VR Mirror's Pimax source, a Pimax headset with Pimax Play running. For its OpenXR source, a headset whose VR software is the active OpenXR runtime, and the API layer installed |
-| The layout check of `pvr_interface.h` | Pimax's public PC SDK 1.26.1 (`pvr_windows_sdk_setup.exe` from developer.pimax.com) in `C:\Program Files\Pimax\Sdk`, or `PVR_SDK` naming its `Include` folder. Nothing else needs it |
+| The layout check of `pvr_interface.h` | Pimax's public PC SDK 1.26.1 (`pvr_windows_sdk_setup.exe` from developer.pimax.com) in `C:\Program Files\Pimax\Sdk`, or `PVR_SDK` set to its `Include` folder. Nothing else needs it |
 | Signing the OpenXR layer | A code signing certificate of your own that Windows trusts, and `signtool`, which comes with the Visual Studio C++ workload. The repo builds the layer unsigned. Sign `bin\XR_APILAYER_SIMOPTIX_frame_source.dll` with SHA-256 and a timestamp, then install it with `install.ps1` |
 | The e2e tests | A Windows SDK with the C++/WinRT headers (the Visual Studio C++ workload has one), Windows 10 1903 or later, and a D3D11 graphics card |
-| The recording analysis | Python 3 with numpy. ffmpeg and ffprobe, on PATH or named by `FFMPEG` (the full path of `ffmpeg.exe`) |
+| The recording analysis | Python 3 with numpy. ffmpeg and ffprobe, on PATH or found through `FFMPEG`, set to the full path of `ffmpeg.exe` |
 | Formatting the code | Python 3, then `python -m pip install --user clang-format ruff`. pip installs both for your user only, and adds nothing to the repo. Versions 23.1.5 and 0.17.4 were tried |
 
 ## Build
@@ -115,7 +115,7 @@ way OBS does and measures what a viewer would see.
 1. Build `vr_mirror\mirror_app\build.bat`, then `vr_mirror\e2e\build.bat`.
 2. Close LMU and the mirror app. For runs whose numbers are compared, close Pimax Play too, because its
    compositor disturbs the timing.
-3. Run `vr_mirror\e2e\bin\e2e_runner.exe`. To run some scenarios only, name them
+3. Run `vr_mirror\e2e\bin\e2e_runner.exe`. To run some scenarios only, pass their names
    (`e2e_runner.exe head_still`). `--list` lists them. The 40 runs take about 10 minutes, each in a
    small window on top of everything. Don't use the PC meanwhile.
 4. Compare the results with `.agents\skills\dev\reference\e2e_results.md`, and update the numbers there
@@ -191,8 +191,8 @@ Say in the pull request what you checked, with numbers, and what you couldn't ch
   - A part's name is its folder's: `frame_sources\pimax\` holds `pimax_source.*` and `PimaxSource`.
   - File names and the names programs see are snake_case with `simoptix_`, and never have hyphens.
     The one exception is the files on a GitHub Release, such as `SimOptixSetup-<version>.exe`.
-  - "PVR" names the code that wraps Pimax's client interface. "Pimax" names the rest: the frame source,
-    the headset and Pimax's software.
+  - "PVR" is the name for the code that wraps Pimax's client interface. "Pimax" is the name for the
+    rest: the frame source, the headset and Pimax's software.
   - What OBS shows is "SimOptix: <what>", matching the id.
 
   The details are in `.agents\skills\dev\SKILL.md`, "1b. Names".
@@ -219,10 +219,10 @@ Say in the pull request what you checked, with numbers, and what you couldn't ch
   changed (not only its comments), and what you checked by hand. The description covers that change
   only. How the work went and details of your own PC stay out. Plans, next steps and work on other
   branches go in an issue.
-- Start the description with the issues it closes and works on, one line each. `Fixes #<number>`
-  names an issue whose "Done when" the change meets, and GitHub closes it at the merge. Give each
-  issue its own line, because in `Fixes #12, #27` GitHub closes only #12. `Part of #<number>` names an
-  issue the change works on and leaves open.
+- Start the description with the issues it closes and works on, one line each. Use
+  `Fixes #<number>` for an issue whose "Done when" the change meets, and GitHub closes it at the merge.
+  Give each issue its own line, because in `Fixes #12, #27` GitHub closes only #12. Use
+  `Part of #<number>` for an issue the change works on and leaves open.
 - GitHub checks each pull request, and a failing check fails it: Build (every part, with no warnings),
   Format (clang-format and ruff), Docs, Hooks (each hook on its cases), Public text and Pipeline output
   (the pipeline replay's output against `vr_mirror\e2e\pipeline_replay\golden_expected.txt`), in

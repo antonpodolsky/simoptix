@@ -60,7 +60,7 @@ def Thumbnail(frame, I, V, zoom=1.3, masks=Masks(MASKS), linear=False):
     """The thumbnail of the game frame shown in output frame `frame` (RGB, H x W; warped from pose
     I to view V at the source's `zoom`), and which texels the output covers. Texel values 0..1 as
     displayed; linear=True averages the samples in linear light, as the tool's thumbnails do, and
-    returns the displayed value of that average (a flat block of it gives the tool that texel)."""
+    returns the displayed value of that average (the tool makes that texel from a flat block of it)."""
 
     tw = min(L, R) / zoom
     th = tw / (W / H)  # the output's half width and height, as tangents

@@ -47,19 +47,19 @@ A new term goes here, and into the table of every README that uses it.
 | replay | A real session played back through the fake runtime: its head poses, the runtime's predictions, and every game frame at its real arrival time and with the slot it was really drawn for |
 | pipeline replay | `pipeline_replay.exe`. It runs the pipeline's stages offline, without the mirror app, the fake runtime or the GPU |
 | golden file | The file `pipeline_replay --golden` writes: every output of the pipeline over a fixed set of inputs, to compare byte for byte |
-| data folder | The folder `SIMOPTIX_DATA` names, outside the repo, where analyses of recordings are kept |
+| data folder | The folder that `SIMOPTIX_DATA` is set to, outside the repo, where analyses of recordings are kept |
 
 ## Outside terms
 
 | Term | Meaning |
 |---|---|
 | PVR | Pimax's own name for its client interface: the client library `libPVRClient64.dll` that Pimax Play installs, and the table of functions it hands out. The project's code that wraps it is named after it |
-| client mirror | A feature of the Pimax runtime. It gives other programs a half-size copy of the left eye image the game draws, and a signal for each new frame |
+| client mirror | A feature of the Pimax runtime. It shares a half-size copy of the left eye image the game draws, and a signal for each new frame, with other programs |
 | pi_server | The Pimax runtime's compositor process (`pi_server.exe`). Every call through PVR goes to it |
 | API layer | A DLL that the OpenXR loader puts between a game and the runtime. It sees every OpenXR call the game makes |
 | performance counter | The Windows high-resolution clock (`QueryPerformanceCounter`). All times in the code are seconds on it |
 | headroom | The part of a frame's time budget left on the CPU or the GPU: 100 × (budget − time) / budget, in percent, where the budget is one frame's time at the target rate. Negative when a frame takes longer than its budget |
-| sRGB encoding | The usual way images store brightness, with a curve that gives dark tones more values. Maths on encoded values without undoing the curve gives wrong results. Pimax's client mirror encodes the eye image twice |
+| sRGB encoding | The usual way images store brightness, with a curve that uses more of the values for dark tones. Maths on encoded values without undoing the curve produces wrong results. Pimax's client mirror encodes the eye image twice |
 
 ## Words with a narrow meaning
 
@@ -75,7 +75,7 @@ A new term goes here, and into the table of every README that uses it.
 | patch | A small square (32×32 texels) cut from an eye image. The cockpit correction measures how patches move, and the e2e runner reads them from the captured window |
 | core | The logic every VR Mirror host shares (`vr_mirror\core\`) |
 | pipeline, stage | The five stages in `vr_mirror\core\pipeline\` that turn a game frame into the stabilized view: arrival timing, drawn pose, frame picker, smoothing and warp. Each stage answers one question through a small interface, and its implementations can be swapped |
-| arrival timing | Stage 1. It removes the timing noise from a frame's arrival and gives its arrival slot |
+| arrival timing | Stage 1. It removes the timing noise from a frame's arrival and returns its arrival slot |
 | frame picker | Stage 3. It picks which stored frame the host shows next, and when |
 | smoothing | Stage 4, and the setting that picks how the view follows the head: Off, Instant or Look-ahead |
 | warp | Stage 5. It re-projects the eye image to the view, on the GPU |

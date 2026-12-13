@@ -9,7 +9,7 @@ its own. Each pull request carries exactly one type label, the labels issues tak
   feature, change, bug, deprecation,        a change users notice. Its description's "Changelog"
   security                                   section has lines.
   documentation, maintenance                 a change only contributors notice. It is left out.
-The Changelog section gives each line's heading itself: a "### Added", "### Changed", "### Deprecated",
+The Changelog section specifies each line's heading itself: a "### Added", "### Changed", "### Deprecated",
 "### Removed", "### Fixed" or "### Security" line above its "- " lines. The release puts each line
 under that heading.
 The script refuses, and changes nothing, when a pull request has no type label or more than one, when
@@ -52,8 +52,8 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..")
 CHANGELOG = os.path.join(ROOT, "CHANGELOG.md")
 VERSION_FILE = os.path.join(ROOT, "version.txt")
 
-# The headings of a release's section, in this order. A pull request's Changelog section gives the
-# heading of each of its lines.
+# The headings of a release's section, in this order. A pull request's Changelog section specifies
+# the heading of each of its lines.
 HEADINGS = ("Added", "Changed", "Deprecated", "Removed", "Fixed", "Security")
 # The labels of changes users notice. Their pull requests have Changelog lines.
 USER_LABELS = ("feature", "change", "bug", "deprecation", "security")
@@ -203,7 +203,7 @@ def changelog_lines(body):
 
 def entries_of(lines):
     """One string per bullet ("- " or "* ") under one of HEADINGS. Indented lines continue the bullet
-    above them. ({heading: [entries]}, problem): the problem names a line that is none of these."""
+    above them. ({heading: [entries]}, problem): the problem quotes a line that is none of these."""
     entries = {heading: [] for heading in HEADINGS}
     heading = None
     last = None

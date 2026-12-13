@@ -1,8 +1,8 @@
 # Stage 1: arrival timing
 
-This stage removes the timing noise from each game frame's arrival and gives the display slot the
-frame was drawn for. Frames arrive at a steady offset from the headset's display grid, give or
-take about a millisecond of polling and GPU timing noise. Every later step uses the arrival time
+This stage removes the timing noise from each game frame's arrival and returns the display slot the
+frame was drawn for. Frames arrive at a steady offset from the headset's display grid, plus or
+minus about a millisecond of polling and GPU timing noise. Every later step uses the arrival time
 with the noise removed.
 
 ## Terms
@@ -10,7 +10,7 @@ with the noise removed.
 | Term | Meaning |
 |---|---|
 | arrival slot | The display slot a game frame is assigned from when it arrived, once the timing noise is removed. While the game keeps up, it is the slot the frame was drawn for |
-| client mirror | A feature of the Pimax runtime. It gives other programs a half-size copy of the left eye image the game draws, and a signal for each new frame |
+| client mirror | A feature of the Pimax runtime. It shares a half-size copy of the left eye image the game draws, and a signal for each new frame, with other programs |
 | frame source | The code that delivers game frames, head poses and timing to VR Mirror: the Pimax source (`vr_mirror\frame_sources\pimax\`), the OpenXR source (`vr_mirror\frame_sources\openxr\`) or the demo source (`vr_mirror\frame_sources\demo\`) |
 | display slot | One of the regular moments at which the headset shows a new image, one per refresh (90 per second at 90 Hz). The game draws each frame for one slot, with the head pose the runtime predicted for that slot |
 | frame trace | The CSV file that the Debug setting (or the mirror app's `SIMOPTIX_VR_MIRROR_TRACE`) writes, with one row per drawn frame: its poses and timing. With the Pimax source, Debug also writes a second file of head poses, predictions and arrivals. With the OpenXR source, the second file holds the frames the layer published and how the game handed their images over |
@@ -19,7 +19,7 @@ with the noise removed.
 
 ## What it does
 
-The stage gives the arrival slot in one of two ways:
+The stage gets the arrival slot in one of two ways:
 - It finds the slot from the arrival time while the game keeps up (the Pimax source).
 - It takes the slot the frame source reports (the OpenXR source).
 
@@ -60,9 +60,9 @@ its own offset, and when the session is re-created.
 
 ## A single late frame takes the free slot before
 
-Rounding to the nearest slot would give a frame that arrived more than half a period late the next
-slot. The frame after it then takes that slot too. That puts two frames on one slot, lines the first
-one up from the next slot's head pose, and causes a one-frame jolt.
+Rounding to the nearest slot would assign the next slot to a frame that arrived more than half a
+period late. The frame after it then takes that slot too. That puts two frames on one slot, lines the
+first one up from the next slot's head pose, and causes a one-frame jolt.
 
 So a frame that falls more than 0.2 periods (2.2 ms) before its nearest slot gets the slot before,
 when both conditions hold:

@@ -29,8 +29,8 @@ canvas at the design's size. The plugin shows the box at two thirds of that (208
 ## Drawn live (between the layers)
 
 Each text starts at its cell's x + 10, placed by its pen (its advance's left end), as the design's text
-boxes are. Its ink's middle is on the line given, measured on `perf.html#chrono-base-text` rendered at
-2×.
+boxes are. Its ink's middle is at the "middle" value in the table below, measured on
+`perf.html#chrono-base-text` rendered at 2×.
 
 | Part | Spec |
 |---|---|

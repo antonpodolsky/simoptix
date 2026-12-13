@@ -22,7 +22,7 @@ Pick NewestFramePicker::Tick(double tick, double, const StoredFrame* frames, int
     }
 
     // Paced present: the de-jittered arrival time is locked to the headset's 90 Hz grid, so
-    // presenting a fixed delay after it gives evenly spaced presents.
+    // presenting a fixed delay after it yields evenly spaced presents.
     if (f.synced && f.smoothTime > 0 && delay_ > 0) {
         p.due = f.smoothTime + delay_;
         if (p.due > tick + 0.015) {

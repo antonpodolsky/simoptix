@@ -34,7 +34,7 @@ debugging, such as on-screen numbers, is a new observer.
 - the view
 - the counters
 
-Hosts only draw the stamp (`Pipeline::Stamp`), give the trace somewhere to write
+Hosts only draw the stamp (`Pipeline::Stamp`), set where the trace writes
 (`Pipeline::SetTraceSink`), and say when they presented a frame (`Pipeline::Presented`).
 
 ## Implementations

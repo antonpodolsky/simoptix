@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // What the window shows of a run of changes, from its start until its results are put away: which row
 // waits, turns its spinner, or shows its tick, what the band's label and count say, how full the bar is
-// as it eases to each new step, and the reasons the parts that failed give. Logic only: the time comes in
-// as a parameter, and it reads nothing from Windows. The window owns the thread and the timers.
+// as it eases to each new step, and the reasons the parts that failed report. Logic only: the time
+// comes in as a parameter, and it reads nothing from Windows. The window owns the thread and the timers.
 #pragma once
 
 #include <array>

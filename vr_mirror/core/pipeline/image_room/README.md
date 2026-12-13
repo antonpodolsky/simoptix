@@ -18,7 +18,7 @@ smoothing calls it to keep its view inside the images.
 ## What it does
 
 - **Room** (`RoomIn` for a frame's image, `Within` for one moment of a path, with a quick fit first)
-  tells how far a view trails a drawn pose, and how far it could before the output looks past the
+  measures how far a view trails a drawn pose, and how far it could before the output looks past the
   image. Instant catches up faster as its room runs out. The look-ahead plans its path inside the
   room (`4_smoothing\README.md`).
 - **The stop at the edge** (`StopAtEdge`) is each smoothing's last resort, for when its own means

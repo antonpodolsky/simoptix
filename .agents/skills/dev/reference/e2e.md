@@ -63,7 +63,7 @@ What it runs and checks: `vr_mirror\e2e\README.md`, "The local files test".
 2. Close OBS and LMU. The test refuses to start while either runs, because its OBS would share the
    plugins' memory with the other.
 3. Run `vr_mirror\e2e\bin\local_files_e2e.exe`. The first run copies the installed OBS into
-   `vr_mirror\e2e\out\obs_portable\` (466 MB). `OBS_DIR` names another OBS folder to copy.
+   `vr_mirror\e2e\out\obs_portable\` (466 MB). To copy another OBS folder, set `OBS_DIR` to it.
 4. Each case's files are in `vr_mirror\e2e\out\local_files\<case>\`: the test `%LOCALAPPDATA%` (the
    folder `appdata`), OBS's log (`obs.log`) and the fakes' logs.
 
@@ -95,10 +95,10 @@ It replays only the drawn pose stage, on a replay's real thumbnails, slots and p
 stage is the slot check (`vr_mirror\core\pipeline\2_drawn_pose`), or another one with
 `--drawn_pose K`.
 - It scores the stage's poses against the true ones. A pose is wrong when it is more than 0.01° off.
-- The score is given for each way a host asks for poses:
+- It scores the poses separately for each way a host asks for them:
   - the mirror app at Instant (the previous frame's decision)
   - the OBS plugin at Instant (the frame's own decision)
-  - in hindsight, half a second later (Look-ahead) and a second later. `--delays` names other
+  - in hindsight, half a second later (Look-ahead) and a second later. `--delays` sets other
     delays.
 - `--show` prints the evidence per frame. `--dump` writes it all, for trying decision rules offline.
 - It takes about a second. Use it to find out why a replay fails, and to try changes to the slot check.
@@ -131,17 +131,18 @@ check) applies, with any stage replaced by its flag, named after the config's fi
   frames picked by the frame picker.
 - It runs over the replays and motions. `--input NAME` picks some.
 - `--replay FILE` runs the pipeline over the replay in FILE instead of the fixed inputs, and names the
-  input after the file. It can be given more than once. Run a replay exported from an OpenXR session
-  with `--arrival_timing reported --drawn_pose reported`, because the OpenXR source uses those two
-  stages (`reference\recording_analysis.md`, "A real moment through the pipeline").
+  input after the file. Use it more than once for more replays. Run a replay exported from an OpenXR
+  session with `--arrival_timing reported --drawn_pose reported`, because the OpenXR source uses
+  those two stages (`reference\recording_analysis.md`, "A real moment through the pipeline").
 - `--eye L,R,U,D` sets the game's field of view, in degrees from straight ahead. The OpenXR layer's
   log writes these four angles after `fov` in its `view 0` line, and their signs are ignored. The eye
   that this sets isn't turned against the head. Without `--eye`, the run uses the eye that the e2e
   fake runtime reports.
 - `--dump FILE` writes a CSV file with one line for each output frame of the pipeline. The comment on
   `DumpOutput` in `runs_pipeline.cpp` lists its columns.
-- The slot check and the cockpit correction are given the replays' true slots' poses (`arrival_slot`:
-  the slot each frame arrived for). To replay them on the real thumbnails, use `--stage drawn_pose`.
+- The slot check and the cockpit correction receive the poses of the replays' true slots
+  (`arrival_slot`: the slot each frame arrived for). To replay them on the real thumbnails, use
+  `--stage drawn_pose`.
 
 It scores each input from the pipeline's numbers alone (`scores.*`). Lower is better in every measure:
 
@@ -184,7 +185,7 @@ compare the two golden files:
 python -I vr_mirror\e2e\pipeline_replay\golden_compare.py out\pipeline_replay\golden_main.txt out\pipeline_replay\golden_new.txt
 ```
 
-It names each run that changed, is new or is gone, and exits with 1 when the files differ. A difference
+It lists each run that changed, is new or is gone, and exits with 1 when the files differ. A difference
 is a behaviour change until shown otherwise. The e2e suite still decides at the end.
 
 **The expected output.** `vr_mirror\e2e\pipeline_replay\golden_expected.txt` holds the SHA-256 of each run
@@ -223,7 +224,7 @@ one the plugin recorded.
 vr_mirror\e2e\bin\pipeline_replay.exe --stage frame_picker [--frame_picker K] [--trace TICKS FRAMES ...]
 ```
 
-It runs the frame picker as the OBS plugin does: the fixed delay, unless `--frame_picker` names another.
+It runs the frame picker as the OBS plugin does: the fixed delay, unless `--frame_picker` selects another.
 - **Its inputs:** OBS frame traces, each an `_ticks.csv` with its `_pimax.csv` or `_openxr.csv` (the
   ticks and the frame arrivals), synthetic frames from a 90 Hz headset with OBS at 50, 59.94, 60, 90 and 144 fps, and
   from a 144 Hz headset with OBS at 60 fps. So OBS ticks slower than the headset in four runs, at its
@@ -240,10 +241,11 @@ It runs the frame picker as the OBS plugin does: the fixed delay, unless `--fram
 - **Each input runs three ways:** the frames copied as they arrive (the Pimax source), each held
   until the next one arrives and then copied (a reference for what holding costs), and only the
   frames the forecast says a tick shows copied, while the picker's record asks for that (the OpenXR
-  source): those it can tell as they arrive at once, the others held until the next one. A held frame
-  with no next one within two display periods is copied then. The first line of a run names the
-  second and third ways. With an OpenXR trace, a copy begun after the layer wrote the frame's image
-  over (its texture's frame three on ended, by the F rows) fails, and the second line counts those.
+  source): the frames it can decide on at arrival are copied at once, and the others are held until
+  the next one. A held frame with no next one within two display periods is copied then. For the
+  second and third ways, the first line of a run shows the way's name. With an OpenXR trace, a copy
+  begun after the layer wrote the frame's image over (its texture's frame three on ended, by the F
+  rows) fails, and the second line counts those.
 - **It prints** the picks by kind per run and the delay it fixed, how far each tick's moment trails the
   shown image's slot (median), and the largest jump of the moments apart from the ticks' own step
   (without a smoothing change).
@@ -277,7 +279,7 @@ It runs the frame picker as the OBS plugin does: the fixed delay, unless `--fram
    predictions for each slot. Frames that look normal have lag 0.
    - The file's `slot` is what the mirror app's arrival timing decided at the time, not anything the
      game reported. Lag 0, the export's default, means trusting that decision.
-   - So where the bug is in that decision itself (`late_frame_same_slot`: two frames given one slot),
+   - So where the bug is in that decision itself (`late_frame_same_slot`: two frames assigned one slot),
      the exported slot *is* the bug's output, and only the lag column puts the truth in.
    - Set the lag from the video (`window.py`, or the head pose step between the slots against the jolt
      measured). Never set it from the trace's own slots, or the replay passes on the build it should
@@ -324,4 +326,4 @@ out, without its road vibration.
   outside the windows turning as the car corners (up to 40°/s).
 - **`queue_lag`:** after a dropped slot the game often stays a slot further behind, and catches up now
   and then. Its frames arrive 4 ms later while behind, which is the slot lead's shift the timing gate
-  looks for. `fake.log` gives each frame's lag.
+  looks for. `fake.log` shows each frame's lag.

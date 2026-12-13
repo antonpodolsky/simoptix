@@ -16,9 +16,9 @@
 // the user sync offset.
 //
 // The cut shows LMU's menus, with cars and tracks, so it stays in the data folder: in the folder
-// AUTO_SYNC_MENU_CUT names, else SIMOPTIX_DATA\auto_sync_menu_cut. Needs OBS installed and a sound output
-// device, OBS and LMU closed, and no other sound playing. The menus' sound is heard. Takes about half a
-// minute.
+// AUTO_SYNC_MENU_CUT specifies, else SIMOPTIX_DATA\auto_sync_menu_cut. Needs OBS installed and a sound
+// output device, OBS and LMU closed, and no other sound playing. The menus' sound is heard. Takes about
+// half a minute.
 //
 // Usage: auto_sync_e2e.exe, from anywhere. It works in vr_mirror\e2e\out\auto_sync\.
 #include <windows.h>

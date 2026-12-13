@@ -1,7 +1,7 @@
 # Claude Code's hooks
 
-Terms: `reference\terms.md`. A skill tells an agent a rule, and the agent can still break it out of
-habit. Claude Code runs a hook before each tool call, and the hook can block the call. So a rule that
+Terms: `reference\terms.md`. A skill states a rule for an agent, and the agent can still break it out
+of habit. Claude Code runs a hook before each tool call, and the hook can block the call. So a rule that
 a script can check on the call itself is also a hook. The agent sees why the call was blocked, and
 makes it again the way the rule asks. This file has the hooks, how they run, and how to add a rule to
 them.
@@ -36,15 +36,15 @@ the hook lets it run. For that case the rule is in the skill alone.
 
 ## Adding a rule
 
-A rule belongs in a hook when it is always wrong and can be told from the command alone, such as a
-command that writes a file with `Set-Content`. A rule that needs judgment stays in the skills only.
+A rule belongs in a hook when every command that breaks it is wrong, and a script can see the break in
+the command alone, such as a command that writes a file with `Set-Content`. A rule that needs judgment stays in the skills only.
 
 1. Write the rule in the skills first. The hook enforces a rule the skills state, and its message
-   names where.
+   states the skill and the section that contain the rule.
 2. Add it to the hook's `RULES`: the patterns that all match a command that breaks it, and the reason
    the agent reads.
    The reason says what goes wrong and what to do instead, in one or two sentences.
-3. Match the command as it is run, not a mention of it. `git grep "Set-Content"` names the cmdlet and
+3. Match the command as it is run, not a mention of it. `git grep "Set-Content"` mentions the cmdlet and
    runs `git`, so the pattern for `Set-Content` matches it only at the start of a statement or a
    pipeline stage.
 4. Add cases to `hooks\test_hooks.py`: commands the rule blocks, and commands close to them that it
