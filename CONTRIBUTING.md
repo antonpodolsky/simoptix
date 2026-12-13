@@ -209,9 +209,10 @@ Say in the pull request what you checked, with numbers, and what you couldn't ch
   title has the same form ("The title" in `.agents\skills\pull-requests\SKILL.md`).
 - Docs move with the code. When behaviour, settings or files change, update the matching README in the
   same commit. READMEs describe what the project is and does. How to work on it, and the rules, go here
-  and in `.agents\skills\dev\`. Write docs by `.agents\skills\docs\SKILL.md`, and run its check script
-  before committing. Record approaches that were tried and dropped, with the measured reason, in the
-  part's findings file (`.agents\skills\dev\findings\<part>.md`).
+  and in `.agents\skills\dev\`. Write docs by `.agents\skills\docs\SKILL.md`. Before committing, do
+  all of its check ("The check before you commit a doc"). The check script is only its first step.
+  Record approaches that were tried and dropped, with the measured reason, in the part's findings
+  file (`.agents\skills\dev\findings\<part>.md`).
 - Never commit build output, captures or local `.ini` files.
 - Sign off every commit ("Sign-off", below).
 - Send changes as a pull request against `main`. Say what changed and why. Also say what you
@@ -244,6 +245,9 @@ Say in the pull request what you checked, with numbers, and what you couldn't ch
   - If only contributors notice it, label it `documentation` (contributors' docs, the skills,
     findings) or `maintenance` (tests, refactors, the build, the checks), and leave the Changelog
     section empty.
+- GitHub Copilot reviews each pull request that is not a draft, when it opens and again after each
+  push. Answer each of its comments. If the comment finds a problem, correct it and answer with the
+  commit. If not, answer with the reason.
 - Keep personal information out of everything public: every file in the repo, commit messages, branch
   names, pull requests, issues and comments. That means recording names, dates and times (of your
   sessions and of your work on the code alike), tracks, cars and local paths. Git and GitHub keep every version.

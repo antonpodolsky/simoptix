@@ -944,6 +944,35 @@ interfaces"). Sign it with the user's own signing skill. Install it with `instal
   reviews all the changes to docs since the last push (`.agents\skills\docs-review\SKILL.md`). Do
   the same before you post the Changelog section of a pull request. Do not start a review for
   each commit. Answer each finding, and show the user the findings and your answers.
+- **Copilot's review.** GitHub Copilot reviews each pull request that is not a draft. It reviews
+  when the pull request opens, and again after each push (the repo's ruleset "Copilot review for
+  default branch"). The review comes some time later: for #105, 3 minutes after the pull request
+  opened. When Auto-fix is on, the app starts the AI agent again for Copilot's comments
+  (pull-requests skill, "The procedure to open a pull request", step 11). Without Auto-fix, look
+  again until the review is there. Read the review and its comments:
+
+  ```
+  gh api repos/{owner}/{repo}/pulls/<number>/reviews
+  ```
+
+  ```
+  gh api repos/{owner}/{repo}/pulls/<number>/comments
+  ```
+
+  Compare each comment with the code and the rules of the repo. If the comment finds a problem,
+  correct it, and each other problem with the same cause. Push the correction. If the comment does
+  not find a problem, write the reason. The rules of the repo decide each of Copilot's comments, not
+  the comment. Thus, do not wait until the maintainer agrees with a comment.
+
+  Write each answer in a file outside the repo: the commit of the correction, or the reason. Check
+  the file with `python -I .agents\skills\public-text\check_public_text.py <file>`. Then post it as
+  an answer to the comment:
+
+  ```
+  gh api repos/{owner}/{repo}/pulls/<number>/comments/<id>/replies -F body=@<file>
+  ```
+
+  Show the user each comment and your answer.
 - **The checks on GitHub** run on each pull request, on GitHub's Windows runners. Merge a pull
   request only when all checks pass. A check that fails makes the pull request fail.
 

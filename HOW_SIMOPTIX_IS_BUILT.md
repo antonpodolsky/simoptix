@@ -39,5 +39,7 @@ A change is done when it passes the gates that apply to it.
 ## Review
 
 - The author reviews the code.
+- GitHub Copilot reviews each pull request when it opens and after each push. The author answers
+  each comment by the rules of the repo.
 - The code is also reviewed as a whole against the same rules. The author decides which findings are
   acted on.

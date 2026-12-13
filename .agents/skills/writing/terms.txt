@@ -139,6 +139,8 @@ diff
 merge
 conflict
 pull request
+draft
+ruleset
 issue
 label
 type label
@@ -187,6 +189,7 @@ shader
 quaternion
 git
 GitHub
+Copilot
 Claude Code
 SimOptix
 bug
