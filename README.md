@@ -25,10 +25,9 @@
     - No OpenXR layer is required.
   - **SimOptix: Performance Overlay** shows FPS and GPU/CPU headroom.
     - The SimOptix OpenXR layer is required to measure the performance.
-  - **SimOptix: Coach Overlay** shows, for each corner, the share of time under and over the car's
-    grip, and then what to change, for example "Spare grip on entry: Turn in earlier, carry more speed".
+  - **SimOptix: Coach Overlay** analyzes grip usage during cornering and suggests what to improve.
     - No OpenXR layer is required.
-    - Its grip limits are those of one GT3 car. With other cars, its advice is less correct.
+    - Tuned for one GT3 car.
 
 ## Installation
 
