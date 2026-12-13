@@ -944,16 +944,22 @@ interfaces"). Sign it with the user's own signing skill. Install it with `instal
   reviews all the changes to docs since the last push (`.agents\skills\docs-review\SKILL.md`). Do
   the same before you post the Changelog section of a pull request. Do not start a review for
   each commit. Answer each finding, and show the user the findings and your answers.
-- **Copilot's review.** GitHub Copilot reviews each pull request that is not a draft. It reviews
-  when the pull request opens, and again after each push (the repo's ruleset "Copilot review for
-  default branch"). Each review is for one commit. The review comes some minutes after the pull
-  request opens or after the push. On #105, it came 3 minutes after the pull request opened, and 4
-  minutes after a push.
+- **Copilot's review.** GitHub Copilot reviews each pull request that is not a draft. The repo's
+  ruleset "Copilot review for default branch" asks for a review when the pull request opens, and
+  again after a push. Each review is for one commit. The review comes some minutes after the
+  request. On #105, it came 3 minutes after the pull request opened, and 4 minutes after a push.
 
-  On #105, Auto-fix did not start the AI agent again for Copilot's comments on a push. Thus, look
-  for Copilot's review of the branch's head commit every minute. Do this after you open a pull
-  request that is not a draft, and after each push. Do not end your work before this review is
-  there:
+  The ruleset does not ask for a review after each push. On #105, it asked for no review after the
+  last two pushes, which were 23 seconds apart. The second push was a merge of `main`. Copilot
+  wrote no review in the 17 minutes until the merge. The cause is not known.
+
+  On #105, Auto-fix started the AI agent again for Copilot's comments 21 to 31 minutes after
+  Copilot wrote them. A review comes some minutes after a push, thus this delay is too long. Do not
+  wait for Auto-fix. Look for Copilot's review of the branch's head commit every minute, for a
+  maximum of 20 minutes after the push. Stop when the review is on the pull request. If the review
+  is not there after 20 minutes, tell the user that Copilot did not review the head commit. Do this
+  after you open a pull request that is not a draft, and after each push. To find the reviews, run
+  this command:
 
   ```
   gh api --paginate repos/{owner}/{repo}/pulls/<number>/reviews
