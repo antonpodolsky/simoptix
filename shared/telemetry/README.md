@@ -18,7 +18,7 @@ file. Both plugins compile this folder in.
 | telemetry model | The one description of the car and the session that every game is turned into (`telemetry_model.h`) |
 | under, over | Under: a moment of a corner with grip use below 85 %, in which no pedal is at its end and the G changes at less than 1.5 G/s. Over: a moment in which an axle's slip angle is more than 2 times the tyre's peak, or a wheel is off the road |
 | verdict | What the Coach Overlay shows after a corner: the finding (what happened, for example "Spare grip on entry") and the action (what to do, for example "Turn in earlier, carry more speed") |
-| corner script | One made-up corner, or a lift that does not count as a corner, that the fake LMU plays with `--corners`, with the verdict that the corner analysis must find for it (`shared\telemetry\games\lmu\fake\corner_scripts.h`) |
+| corner script | One made-up corner, or a lift that does not count as a corner, that the fake LMU plays with `--corners` (`shared\telemetry\games\lmu\fake\corner_scripts.cpp`) |
 
 ## One reader for the whole of OBS
 

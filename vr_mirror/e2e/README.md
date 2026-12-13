@@ -12,7 +12,7 @@ Two tests are separate. Each runs the real OBS plugins in a private copy of OBS 
 - `auto_sync_e2e.exe` has a fake game that plays a real recording of LMU's menus. It checks how the
   plugin puts the game's sound in step with the view by itself (below).
 
-The Overlays plugin's tests are in `overlays\e2e\`.
+The Overlays plugin's tests are in `overlays\e2e\` (`overlays\e2e\README.md`).
 
 ## Terms
 
@@ -301,8 +301,8 @@ the frame trace, the lines that the OBS log has with Debug on and with Debug off
 recording. It runs the plugins and the layer as built, with `%LOCALAPPDATA%` pointed at a test folder
 that already holds older files of each kind.
 - **The plugins** run in OBS 32.2.2, in a copy of the installed OBS in `shared\e2e\out\obs_portable\`,
-  made on the first run (`shared\e2e\private_obs.*`). The copy runs in OBS's portable mode, with settings of its own made fresh for each run.
-  It loads the plugins from this build and no installed plugin, so the user's own OBS stays as it was.
+  made on the first run of any test that runs OBS (`shared\e2e\private_obs.*`). The copy runs in
+  OBS's portable mode, with settings of its own made fresh for each run. It loads the plugins from this build and no installed plugin, so the user's own OBS stays as it was.
   The Pimax source reads the fake runtime, which sits beside the copy's `obs64.exe`.
 - **The layer** runs in `bin\fake_layer_game\Le Mans Ultimate.exe`. The fake game loads the layer's DLL
   and makes the OpenXR loader's first call to it, without a runtime or a headset. Nothing reads the
@@ -328,7 +328,7 @@ that already holds older files of each kind.
 | `layer` | The fake game three times: with the first OpenXR call, without it, and with a call for another layer, which the layer refuses | The first two starts leave no log. The refusal is a failure, so the third start writes a log that starts with the failure, without the lines that the layer buffers while no reader has Debug on. Of 12 older logs and the new one, the newest 10 are left. The layer's logs with older names stay |
 
 Each case also checks that files of other names stay. OBS and LMU must be closed. A run takes about a
-minute, and the first run takes longer while it copies OBS. Each case's files, OBS's log among them, are
+minute. The first run of any test that runs OBS takes longer while it copies OBS. Each case's files, OBS's log among them, are
 in `out\local_files\<case>\`.
 
 ## Files
@@ -339,7 +339,7 @@ in `out\local_files\<case>\`.
 | `fake_game\` | What `fake_pvr\` and `fake_openxr\` share: the head motion (`fake_game_motion.h`) and the game's image (`fake_game_image.*`: the direction codes or the cockpit, stored as the faked source stores it) |
 | `fake_layer_game\` | `Le Mans Ultimate.exe`: the fake game that loads the real OpenXR layer's DLL, for the local files test |
 | `fake_openxr\` | `fake_openxr.exe`: the fake game with the OpenXR layer's frames, through the layer's own frame code (`fake_openxr_layer.*` makes the game's calls into it). Without its render thread, the layer also times its frames for the performance overlay while the overlay reads. For the local files test, it starts the layer's own log, and four of its threads log 12 lines each at the same moment when VR Mirror connects with Debug on (`log_burst`). For the auto sync test, it plays a cut of a real recording (`fake_openxr_recording.*`) and its sound (`fake_openxr_sound.*`) |
-| `local_files\` | `local_files_e2e.exe`: the local files test. Its cases (`local_files_e2e.cpp`), and the older files it makes and the files it reads (`local_files_folder.*`). Its copy of OBS is in `shared\e2e\` |
+| `local_files\` | `local_files_e2e.exe`: the local files test. Its cases (`local_files_e2e.cpp`), and the older files it makes and the files it reads (`local_files_folder.*`). The code that makes and runs its copy of OBS is in `shared\e2e\private_obs.*` |
 | `fake_pvr\` | `libPVRClient64.dll`: the fake PVR runtime and game, with replays of real sessions (`fake_pvr_replay.h`) and their real thumbnails (`fake_pvr_thumbs.h`) |
 | `runner\` | `e2e_runner.exe`: the scenarios (`scenarios.*`), running the mirror app (`tool_process.*`), capturing its window (`capture.h`, `patches.h`), the measures (`analysis.*`), and the comparison with Instant (`compare.*`) |
 | `auto_sync_e2e\` | `auto_sync_e2e.exe`: the auto sync test. It writes the fake game's plan from the cut, runs OBS with the fake game, and grades what auto sync settled at |

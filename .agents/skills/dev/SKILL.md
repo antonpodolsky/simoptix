@@ -320,8 +320,9 @@ hooks in `hooks\` adjacent to this file. The hooks block the commands that break
 - **End-to-end tests, not unit tests.** The automated tests are end to end, not a unit-test layer.
   Each part has its tests in its own `e2e\` folder: VR Mirror's in `vr_mirror\e2e\`, the Overlays
   plugin's in `overlays\e2e\`. A new test goes in the folder of the part that it tests. The code that
-  the tests of both parts use, such as the private copy of OBS, is in `shared\e2e\`.
-- **End-to-end (`vr_mirror\e2e\`):** the real `simoptix_vr_mirror.exe`, with no changes, runs
+  the tests of both parts use, for example the code that makes and runs the private copy of OBS, is
+  in `shared\e2e\`.
+- **The scenarios (`vr_mirror\e2e\bin\e2e_runner.exe`):** the real `simoptix_vr_mirror.exe`, with no changes, runs
   against the fake PVR runtime (`vr_mirror\e2e\fake_pvr`). The suite captures its window, as OBS
   does. The suite covers the `vr_mirror\core\` pipeline: frames, smoothing, lag, horizon and black
   borders.
@@ -351,7 +352,8 @@ hooks in `hooks\` adjacent to this file. The hooks block the commands that break
     - the file adjacent to a recording
 
     Give such a change a case or a check in the test.
-  - It takes about one minute. OBS and LMU must be closed. Its first run copies OBS (466 MB).
+  - It takes about one minute. OBS and LMU must be closed. The first run of any test that runs OBS
+    copies OBS (466 MB).
 - **The auto sync test (`vr_mirror\e2e\bin\auto_sync_e2e.exe`):** the real, built OBS plugin runs in
   a private copy of OBS. A fake game plays a clip of a real recording of LMU's menus, from the data
   folder. The test checks the value that auto sync settles at (`vr_mirror\e2e\README.md`, "The
@@ -370,10 +372,10 @@ hooks in `hooks\` adjacent to this file. The hooks block the commands that break
     (`shared\telemetry\analyses\corner_analysis.*`), the Coach Overlay's source or view, or the
     fake LMU.
   - A new verdict, or a new rule of the corner analysis, gets a corner script and a row in
-    `kExpected`. While you write the script, run `coach_e2e.exe --scripts`. It makes the same checks without
-    OBS or the fake LMU, in less than a second, through the same analysis.
-  - It takes about two minutes, and its first run copies OBS (466 MB). OBS and LMU must be closed.
-    It needs the fake LMU, which builds only with LMU's headers.
+    `kExpected`. While you write the script, run `coach_e2e.exe --scripts`. It makes the same
+    checks without OBS or the fake LMU, in less than a second, through the same analysis.
+  - It takes about two minutes. OBS and LMU must be closed. Build both plugins, the fake LMU and
+    `overlays\e2e\build.bat` first. The fake LMU builds only with LMU's headers.
 - **What gets a scenario:**
   - New behaviour in the pipeline gets a scenario, or a new measurement in a scenario that exists.
   - A pipeline bug gets a scenario that reproduces it before the fix, if the fake runtime can make

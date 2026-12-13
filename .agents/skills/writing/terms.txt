@@ -789,6 +789,9 @@ corner analysis
 corner script
 grip
 grip use
+throttle
+brake
+G
 slip angle
 understeer
 lift

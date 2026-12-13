@@ -108,9 +108,10 @@ the install then stops with "cannot install", and it has to run as administrator
 
 ## Test
 
-SimOptix is tested by the end-to-end suite in `vr_mirror\e2e\` rather than by unit tests
-(`vr_mirror\e2e\README.md` says what each scenario checks). It runs the real mirror
-app against the fake runtime, which plays synthetic head motion or a replay. It captures the window the
+SimOptix is tested end to end, not by unit tests. Each part has its tests in its own `e2e\` folder:
+VR Mirror's in `vr_mirror\e2e\`, the Overlays plugin's in `overlays\e2e\`. The code that both use to
+run OBS is in `shared\e2e\`. The suite in `vr_mirror\e2e\` (`vr_mirror\e2e\README.md` says what each
+scenario checks) runs the real mirror app against the fake runtime, which plays synthetic head motion or a replay. It captures the window the
 way OBS does and measures what a viewer would see.
 
 1. Build `vr_mirror\mirror_app\build.bat`, then `vr_mirror\e2e\build.bat`.
@@ -130,16 +131,17 @@ telemetry, crash dumps and the layer's logs. It also checks the settings and the
 OBS's log has with Debug on and with Debug off, and the file beside a recording. It runs the built
 plugins in a private copy of OBS, and the built layer in a fake game.
 Build both plugins, the layer and `vr_mirror\e2e\build.bat` first, and close OBS and LMU. It takes about
-a minute, and its first run copies OBS (466 MB).
+a minute. The first run of any test that runs OBS copies OBS (466 MB).
 
 The auto sync test (`vr_mirror\e2e\bin\auto_sync_e2e.exe`) checks auto sync in the built plugin, in a
 private copy of OBS, with a fake game that plays a cut of a real recording of LMU's menus. The cut
 stays in the data folder, so it runs only where it is. Run it after a change to `vr_mirror\obs_plugin\auto_sync\`.
 It takes about half a minute, and its sound is heard. Play no other sound meanwhile: it drowns the ticks.
 
-The coach test (`overlays\e2e\bin\coach_e2e.exe`) checks what the Coach Overlay shows after each corner, in the built
-plugin, in a private copy of OBS, with the fake LMU's made-up corners. Run it after a change to the
-corner analysis, the Coach Overlay or the fake LMU. It needs the fake LMU, which builds only with LMU's
+The coach test (`overlays\e2e\bin\coach_e2e.exe`) checks what the Coach Overlay shows after each
+corner, in the built plugin, in a private copy of OBS, with the fake LMU's made-up corners. Run it
+after a change to the corner analysis, the Coach Overlay or the fake LMU. Build both plugins, the fake
+LMU and `overlays\e2e\build.bat` first, and close OBS and LMU. The fake LMU builds only with LMU's
 headers. It takes about two minutes. With `--scripts`, it makes the same checks without OBS in less
 than a second.
 
