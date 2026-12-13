@@ -17,6 +17,18 @@ namespace {
         return TheTelemetryArea();
     }
 
+    // Counts one more user in `users` (`on` true), or one fewer, never below zero.
+    void Count(std::atomic<int32_t>* users, bool on) {
+        if (on) {
+            users->fetch_add(1);
+            return;
+        }
+
+        int32_t n = users->load();
+        while (n > 0 && !users->compare_exchange_weak(n, n - 1)) {
+        }
+    }
+
 }
 
 void Telemetry::Acquire() {
@@ -36,16 +48,11 @@ void Telemetry::Release() {
 }
 
 void Telemetry::SetDebug(bool on) {
-    std::atomic<int32_t>& debugUsers = TheTelemetryArea()->debugUsers;
+    Count(&TheTelemetryArea()->debugUsers, on);
+}
 
-    if (on) {
-        debugUsers.fetch_add(1);
-        return;
-    }
-
-    int32_t n = debugUsers.load();
-    while (n > 0 && !debugUsers.compare_exchange_weak(n, n - 1)) {
-    }
+void Telemetry::SetFullTelemetry(bool on) {
+    Count(&TheTelemetryArea()->fullTelemetryUsers, on);
 }
 
 void Telemetry::Shutdown() {

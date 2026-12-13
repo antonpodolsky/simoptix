@@ -86,16 +86,23 @@ void TraceWriter::Printf(const char* fmt, ...) {
     if (n <= 0) {
         return;
     }
-    const size_t len = std::min(size_t(n), sizeof(row) - 1);
+
+    Write(row, std::min(size_t(n), sizeof(row) - 1));
+}
+
+void TraceWriter::Write(const char* row, size_t length) {
+    if (!open_.load()) {
+        return;
+    }
 
     std::lock_guard<std::mutex> lock(mutex_);
-    if (fill_.size() - used_ < len) {
+    if (fill_.size() - used_ < length) {
         dropped_++;
         return;
     }
 
-    memcpy(fill_.data() + used_, row, len);
-    used_ += len;
+    memcpy(fill_.data() + used_, row, length);
+    used_ += length;
 }
 
 // Writer thread: swaps the filled buffer out every 200 ms and writes it outside the lock.

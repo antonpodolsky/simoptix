@@ -15,7 +15,7 @@ rem Telemetry is ..\..\shared\telemetry (the model, the one reader both plugins 
 rem reads), listed by its sources.bat, which also finds LMU's headers (without them the plugin builds
 rem without LMU and reads no game). The G-meter's demo lap is ..\..\shared\telemetry\demo_lap.cpp.
 rem Plus the rest of ..\..\shared (logging, the view's delay the plugins share, the crash dump, the
-rem files kept in %%LOCALAPPDATA%%\simoptix).
+rem files kept in %%LOCALAPPDATA%%\simoptix, and the writer of debug files such as LMU's full telemetry).
 rem Its version comes from ..\..\shared\build\version.bat (version.txt at the repo's root, and git),
 rem and goes into the DLL's version resource (version.rc).
 rem Writes bin\manifest.json from manifest.json with the version filled in, for OBS 32 and later.
@@ -49,7 +49,7 @@ cl /nologo /std:c++17 /EHsc /O2 /W3 /MD /DUNICODE /D_UNICODE /DNOMINMAX /D_CRT_S
    %C%\meter_draw.cpp %C%\meter_text.cpp %C%\meter_image.cpp %C%\overlay_box.cpp ^
    %C%\properties_preview.cpp ..\..\shared\text_raster.cpp ^
    ..\..\shared\log.cpp ..\..\shared\shared_memory.cpp ..\..\shared\program_delay.cpp ^
-   ..\..\shared\crash_dump.cpp ..\..\shared\local_files.cpp ^
+   ..\..\shared\crash_dump.cpp ..\..\shared\local_files.cpp ..\..\shared\trace_writer.cpp ^
    /LD /Fe:bin\%NAME%.dll ^
    /link obj\gmeter.res obj\performance.res obj\version.res obj\obs.lib shlwapi.lib dwrite.lib d3d11.lib user32.lib ^
    gdi32.lib gdiplus.lib dbghelp.lib || exit /b 1

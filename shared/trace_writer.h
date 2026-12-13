@@ -1,8 +1,8 @@
 // Copyright (C) 2026 Anton Podolsky
 // SPDX-License-Identifier: GPL-2.0-or-later
 // TraceWriter: a diagnostic trace file written on its own thread, so the threads producing rows
-// (PimaxSource's poll thread, OBS's graphics thread) never wait on the disk. A row is formatted on
-// the caller's stack and copied into a preallocated buffer under a briefly held lock; the writer
+// (PimaxSource's poll thread, OBS's graphics thread, the telemetry reader) never wait on the disk. A row is
+// formatted on the caller's stack and copied into a preallocated buffer under a briefly held lock; the writer
 // thread empties the buffer to the file every 200 ms. If the disk falls that far behind and the
 // buffer fills up, rows are dropped (and counted in the log on Close) rather than waited for.
 // Knows nothing about what the rows mean.
@@ -29,12 +29,16 @@ public:
     // One row, printf-style, up to 511 characters (include the newline). Any thread; never waits
     // on the disk. Does nothing while closed.
     void Printf(const char* fmt, ...);
+    // One row already formatted, of `length` characters (include the newline): for rows longer than
+    // Printf's. Any thread; never waits on the disk. Does nothing while closed.
+    void Write(const char* row, size_t length);
 
 private:
     void Run();
 
-    static constexpr size_t kBuffer = 4 << 20;  // ~1 min of the busiest trace
-    std::mutex mutex_;                          // guards fill_, used_, dropped_, stop_
+    // ~1 min of the busiest frame trace, ~16 s of LMU's full telemetry at its longest rows
+    static constexpr size_t kBuffer = 4 << 20;
+    std::mutex mutex_;  // guards fill_, used_, dropped_, stop_
     std::condition_variable wake_;
     std::vector<char> fill_;  // rows waiting for the writer thread
     size_t used_ = 0;

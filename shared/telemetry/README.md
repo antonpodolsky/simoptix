@@ -2,12 +2,14 @@
 
 This folder reads the game's telemetry: what the car is doing (G-forces, speed, pedals, ABS and TC)
 and where the session is (practice or race, the start lights, the finish). The G-meter (Overlays), race
-auto-record and the lap recorder for VR Mirror's demo read it. Both plugins compile this folder in.
+auto-record and the lap recorder for VR Mirror's demo read it. For debugging, it also writes the full
+telemetry to a file. Both plugins compile this folder in.
 
 ## Terms
 
 | Term | Meaning |
 |---|---|
+| full telemetry | Every field that the game gives for the player's car, written to a CSV file with one row for each update of the game, while a VR Mirror source is shown with Debug on |
 | auto sync | How a VR Mirror source puts the game's sound in step with its view by itself. It times the ticks of LMU's menus against the items that light up under the pointer |
 | output delay | How far VR Mirror's view runs behind the game: about 0.5 s with Look-ahead, none with Instant, and 0 while the source is hidden. The G-meter, race auto-record and OBS's audio follow it |
 | telemetry model | The one description of the car and the session that every game is turned into (`telemetry_model.h`) |
@@ -22,12 +24,14 @@ are.
   holds nothing up: not the game, not the reader, not OBS's drawing.
 - **When it runs.** The block also keeps a tally of what needs telemetry right now. Each G-meter on
   screen counts one, and race auto-record counts one while it is switched on. A VR Mirror source counts
-  one while it shows the game, for auto sync, and one while it records a lap. The first of these, in
+  one while it shows the game, for auto sync, and one while it records a lap. It also counts one while
+  it is shown with Debug on, for the full telemetry ("The full telemetry", below). The first of these, in
   either plugin, starts the reader in its own plugin. The reader keeps running while the tally is above
   zero and stops by itself when it reaches zero.
 - **When it logs.** The tally also counts which of those users have Debug on: a G-meter with its
-  Debug ticked, a VR Mirror source's auto sync or lap recording while that source has Debug on, and
-  race auto-record while a source that has it ticked has Debug on. Each user calls
+  Debug ticked, a VR Mirror source's auto sync or lap recording while that source has Debug on, a VR
+  Mirror source that is shown with Debug on, and race auto-record while a source that has it ticked has
+  Debug on. Each user calls
   `Telemetry::SetDebug` before `Telemetry::Acquire`, so that the reader knows on its first pass
   whether to log. The reader writes its lines to the OBS log only while at least one user has Debug on. A
   failure, such as "telemetry: the other plugin is a different build", is always written.
@@ -112,6 +116,56 @@ interface exists.
 
   `--session` picks LMU's session type (default 10, a race).
 
+## The full telemetry
+
+While a VR Mirror source is shown with Debug on, the reader writes the full telemetry to a file, for an
+analysis of the car's data. No overlay reads the file.
+
+- **The file.** `%LOCALAPPDATA%\simoptix\traces\full_telemetry_<time>_lmu.csv`, with the time when the
+  file starts.
+  - A file starts when the reader connects to the game while such a source is shown, and when such a
+    source is shown while the reader is connected. It stops when the game disconnects, or when no such
+    source is shown.
+  - The OBS log gives the file's path and how many older files were deleted ("full telemetry: ..."),
+    and at its end, its number of rows ("full telemetry closed: ... rows").
+  - The newest 10 files are kept. When a file starts, the oldest beyond 10 are deleted.
+- **Who asks for it.** The tally counts the VR Mirror sources that are shown with Debug on
+  (`Telemetry::SetFullTelemetry`). Each one is also a user of the telemetry with Debug on. The reader
+  writes the file while at least one of them is shown, so the plugin that runs the reader writes it.
+  Debug in a G-meter doesn't start the full telemetry.
+- **Rows.** One row for each update of LMU that gives the player's car a new telemetry step
+  (`mElapsedTime`), or a change in its scoring. So the rate of the rows is LMU's own rate. The fake LMU
+  gives 100 updates a second.
+- **Columns.** The first line is the column header.
+  - `t` is the time when the reader read the update, in performance-counter seconds, the clock of all
+    the times in SimOptix's code.
+  - `telemetry.<field>` is each field of LMU's `TelemInfoV01` for the player's car, in the order of
+    LMU's header. Each wheel has its columns, `telemetry.mWheel[<i>].<field>`, in LMU's order of the
+    wheels: front left, front right, rear left, rear right.
+  - `scoring.<field>` is each field of the player's `VehicleScoringInfoV01`. These columns are empty
+    while the player isn't in LMU's scoring.
+  - A vector has three columns (`.x`, `.y`, `.z`), and an array has one column for each item (`[<i>]`).
+    Text is in double quotes. A number is written with all its digits, so a value read back from the
+    file is the same value. The values are in LMU's units and axes, not in those of the telemetry
+    model.
+  - LMU's reserved bytes (`mExpansion`, `mUnused`) aren't written. When the reader starts a file, it
+    examines LMU's structs for bytes that no column holds, for example the fields of a newer LMU. The
+    OBS log then says where they are: "full telemetry: LMU has fields that it doesn't write
+    (TelemInfoV01: 8 byte(s) at 524)".
+  - LMU's force feedback value and the scoring of the whole session (`ScoringInfoV01`) aren't in the
+    file, because they aren't values of the car.
+- **The driver.** The file contains the driver's name and Steam ID, from LMU's scoring. It stays on the
+  PC.
+- **Cost.**
+  - The reader copies the update under LMU's lock, and formats the row after it lets go of the lock,
+    in a buffer that it makes once.
+  - The file is written to disk on its own thread (`shared\trace_writer.*`), so the reader never waits
+    for the disk. If the disk falls behind by 4 MB, rows are dropped, and the OBS log says how many when
+    the file closes.
+  - A row is 0.8 to 2.5 KB. At 100 updates a second, the file is 0.3 to 0.9 GB per hour. These sizes
+    come from the fake LMU's rows and from rows in which each value has all its digits. They aren't
+    measured with LMU.
+
 ## Files
 
 | File | What |
@@ -124,7 +178,7 @@ interface exists.
 | `telemetry_reader.*` | The one reading thread |
 | `session_count.h` | Numbers the driving sessions |
 | `game_adapter.h`, `game_registry.*` | What each game's reading code does, and the list of games |
-| `games\lmu\` | Le Mans Ultimate: reads its shared memory (`lmu_telemetry.*`), converts its terms (`lmu_convert.h`) and finds its headers (`find_lmu_sdk.ps1`) |
+| `games\lmu\` | Le Mans Ultimate: reads its shared memory (`lmu_telemetry.*`), converts its terms (`lmu_convert.h`), writes the full telemetry (`lmu_full_telemetry.*`, with its columns in `lmu_full_telemetry_columns.*`) and finds its headers (`find_lmu_sdk.ps1`) |
 | `games\lmu\fake\` | The fake LMU (`lmu_fake.cpp`, `build.bat`) |
 | `demo_lap.*` | The G-meter's made-up 12 s lap |
 | `qpc_clock.h` | The clock every time is on |

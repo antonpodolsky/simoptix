@@ -61,8 +61,8 @@ public:
     );
     ~MirrorView();
 
-    // Sets core's settings, and Debug, which turns on the frame-number stamp, the frame trace and the
-    // source's log lines.
+    // Sets core's settings, and Debug, which turns on the frame-number stamp, the frame trace, the game's
+    // full telemetry (FollowFullTelemetry) and the source's log lines.
     void SetSettings(const MirrorSettings& settings, bool debug);
     // The view's Debug setting, which is the log gate flag of every thread that works for the view
     // (ScopedLogGate, shared\log.h). AnyDebug returns whether any VR Mirror source has Debug on. Audio sync
@@ -113,6 +113,7 @@ private:
     bool FollowSource(SessionWorker::State state);
     void FollowLap();
     void FollowTelemetryDebug();
+    void FollowFullTelemetry();
     bool WaitsForGame() const;
     EmptyText EmptyTextNow();
     void StopSession(const char* why);
@@ -156,6 +157,8 @@ private:
     std::atomic<bool> demoWanted_{false}, lapWanted_{false};
     std::atomic<bool> telemetryHeld_{false};   // acquired for the lap recorder (Telemetry::Acquire)
     std::atomic<bool> telemetryDebug_{false};  // the value last passed to Telemetry::SetDebug
+    // Acquired for the game's full telemetry (FollowFullTelemetry): the graphics thread, then the destructor.
+    std::atomic<bool> fullTelemetryHeld_{false};
     LapRecorder recorder_;
     std::atomic<bool> lapRecorded_{false};          // a lap is recorded (FindLap)
     EmptyState emptyState_;                         // graphics thread

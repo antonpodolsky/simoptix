@@ -31,6 +31,12 @@ public:
     // false before Release. The reader thread, in either plugin, writes its log lines only while at least
     // one user has Debug on.
     static void SetDebug(bool on);
+    // Counts the caller as a telemetry user that wants the game's full telemetry in a file (`on` true) or
+    // not (false): every field the game gives for the player's car, at each of its updates
+    // (GameAdapter::SetFullTelemetry). A user calls it with true before Acquire, and with false before
+    // Release. While the reader is connected to a game and at least one user wants it, the reader writes
+    // it, in whichever plugin the reader runs.
+    static void SetFullTelemetry(bool on);
     // This plugin is unloading: stops its reader if it runs (the other plugin then takes over).
     static void Shutdown();
 

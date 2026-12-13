@@ -17,6 +17,10 @@
 // turns, but its update signal isn't documented as waking more than one waiter per update (the fake in
 // shared\telemetry\games\lmu\fake wakes one), so two readers might each see only some of the updates.
 //
+// While a user wants the full telemetry (GameAdapter::SetFullTelemetry), Read also copies all of the
+// player car's telemetry and its scoring under the lock, and LmuFullTelemetry (lmu_full_telemetry.h)
+// writes them to its file after the lock is let go.
+//
 // Raw data only: no slip maths, filtering, learning or decisions here. LMU leaves the tyre forces and
 // the tyre load at zero (measured in LMU), so they aren't copied; the vertical tyre deflection
 // stands in for load.

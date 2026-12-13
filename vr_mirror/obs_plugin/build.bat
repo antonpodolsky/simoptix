@@ -14,8 +14,8 @@ rem OBS), the lap recorder for the demo (lap_recorder\: lap_finder.cpp finds the
 rem lap_recorder.cpp runs both), plus the frame sources (..\frame_sources\pimax, openxr and demo, each
 rem listed in its .rsp), the VR
 rem Mirror's core (..\core, its sources listed in ..\core\build\*.rsp) and ..\..\shared (the view's
-rem delay the plugins share, the crash dump, the files kept in %%LOCALAPPDATA%%\simoptix, and the game's
-rem telemetry listed by
+rem delay the plugins share, the crash dump, the files kept in %%LOCALAPPDATA%%\simoptix, the writer of
+rem debug files such as the frame trace, and the game's telemetry listed by
 rem ..\..\shared\telemetry\sources.bat, which also finds LMU's headers: LMU_SDK; without them the plugin
 rem builds without LMU, and race auto-record reads no game).
 rem Its version comes from ..\..\shared\build\version.bat (version.txt at the repo's root, and git),

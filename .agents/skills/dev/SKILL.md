@@ -167,7 +167,8 @@ hooks in `hooks\` adjacent to this file. The hooks block the commands that break
   install and run alone.
   - Neither plugin includes the other's code. Neither loads or calls the other at run time.
   - The code that both need is in `shared\`, and each plugin compiles it in. This code is the
-    logging, the CPU counters, the crash dump, the list of libobs functions and the game's telemetry.
+    logging, the CPU counters, the crash dump, the writer of the debug files (`shared\trace_writer.*`),
+    the list of libobs functions and the game's telemetry.
   - At run time, the plugins share data only through two named memory blocks in the OBS process.
     The first plugin creates each block, and the other plugin opens the same block. One block
     contains the output delay (`shared\shared_memory.h`, `shared\program_delay.h`). The other
@@ -331,7 +332,8 @@ hooks in `hooks\` adjacent to this file. The hooks block the commands that break
 
   `vr_mirror\e2e\README.md`, "The local files test", describes it.
   - Run it at the end of a change to one of these items:
-    - `shared\local_files.*`, the crash dump, the frame trace's files or the layer's log
+    - `shared\local_files.*`, the crash dump, the frame trace's files, the full telemetry's file or
+      the layer's log
     - the lines that a plugin logs with Debug on or off
     - the lines that log a source's settings and the game's eye
     - the file adjacent to a recording
@@ -622,7 +624,7 @@ the build's `obj\`. This file is never committed.
 | Changed | Build | e2e at the end |
 |---|---|---|
 | `vr_mirror\core\`, `vr_mirror\frame_sources\pimax\` | Both plugins (step 4), `vr_mirror\mirror_app\build.bat`, `vr_mirror\e2e\build.bat` | Yes |
-| `shared\` | The same items. Also `shared\telemetry\games\lmu\fake\build.bat` for a telemetry change, and `vr_mirror\frame_sources\openxr\build.bat` for `shared\log.*` and `shared\local_files.*` | If the mirror app or e2e use the file. The local files test for `shared\local_files.*` and the crash dump |
+| `shared\` | The same items. Also `shared\telemetry\games\lmu\fake\build.bat` for a telemetry change, and `vr_mirror\frame_sources\openxr\build.bat` for `shared\log.*` and `shared\local_files.*` | If the mirror app or e2e use the file. The local files test for `shared\local_files.*`, `shared\trace_writer.*`, the crash dump and the full telemetry |
 | `vr_mirror\obs_plugin\`, `overlays\` | Both plugins (step 4) | The local files test for the frame trace's files, and for the lines that a plugin logs with Debug on or off. The same test for the lines that log a source's settings and the game's eye, and for the file adjacent to a recording. The auto sync test for `vr_mirror\obs_plugin\auto_sync\`. If not, no. Verify as step 5 describes |
 | `vr_mirror\mirror_app\` | `vr_mirror\mirror_app\build.bat`. If `simoptix_vr_mirror.exe` runs, build `simoptix_vr_mirror_dev.exe` | Yes, for changes of behaviour |
 | `vr_mirror\e2e\` | `vr_mirror\e2e\build.bat` | The scenarios that changed |

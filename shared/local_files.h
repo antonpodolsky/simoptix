@@ -10,8 +10,9 @@
 
 #include <cstddef>
 
-// A recorded lap is two files of one second: its video (.mp4) and its frames' times and poses (.csv).
-enum class LocalFileKind { kFrameTrace, kCrashDump, kLayerLog, kRecordedLap };
+// A recorded lap is two files of one second: its video (.mp4) and its frames' times and poses (.csv). The
+// full telemetry is the game's every field for the player's car (shared\telemetry\game_adapter.h).
+enum class LocalFileKind { kFrameTrace, kCrashDump, kLayerLog, kRecordedLap, kFullTelemetry };
 
 // How many files of `kind` are kept.
 int LocalFilesKept(LocalFileKind kind);

@@ -103,6 +103,7 @@ namespace {
         GameUpdate u = {};
         while (Wanted(a)) {
             FollowDebug(a);
+            game->SetFullTelemetry(a->fullTelemetryUsers.load() > 0);
             const GameRead read = game->Read(kReadWaitMs, &u);
             if (read == GameRead::Gone) {
                 break;

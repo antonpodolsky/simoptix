@@ -773,6 +773,14 @@ event
 minute
 hour
 flicker
+full telemetry
+telemetry step
+scoring
+driver
+Steam ID
+force feedback
+disk
+array
 
 # Technical verbs
 verb:build

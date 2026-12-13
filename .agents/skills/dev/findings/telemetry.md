@@ -58,3 +58,26 @@ Checked with the fake LMU and no headset.
 - Race auto-record behaved as before with `lmu_fake --race`.
 - The G-meter's axis conversion is exact: only the signs and the order of the axes change. Not
   checked: its image before and after.
+
+## The full telemetry
+
+Checked with the fake LMU (`lmu_fake --race`) in the local files test, case `pimax_game`, and with a
+separate program that formats rows. LMU itself wasn't running.
+
+- **Rows.** In 14.2 s the file got 1,418 rows, 100.0 a second: one for each of the fake's updates. The
+  telemetry steps were 9.0 to 10.9 ms apart, and no step was written twice.
+- **Size.**
+  - The header has 364 columns, in 10,269 characters.
+  - The fake's rows were 814 bytes on average, because most of its fields are 0.
+  - A row with every value at all its digits was 2,441 characters. LMU's real rows are between the
+    two. So the file is 0.3 to 0.9 GB per hour at 100 updates a second.
+- **Cost on the reader's thread.**
+  - Formatting a row with every value at all its digits took 16 us (an optimized build), 0.16% of one
+    core at 100 rows a second.
+  - The reader's footprint with the full telemetry on was 0.34% and 0.51% of one core in two runs, at
+    100 wake-ups a second. Earlier runs without it measured 0.03 to 0.04% ("One reader for both plugins"
+    and "The games behind one interface", above).
+- **The check for LMU's new fields.** With one field removed from the column list of each struct, the
+  check reported "TelemInfoV01: 8 byte(s) at 524" and "VehicleScoringInfoV01: 1 byte(s) at 199". With
+  the full list, it reports nothing. So the padding of LMU's structs isn't taken for a field.
+- Not checked: LMU's own update rate and the size of its rows.

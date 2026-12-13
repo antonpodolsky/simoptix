@@ -98,6 +98,13 @@ MirrorView::~MirrorView() {
         FollowTelemetryDebug();
         Telemetry::Release();
     }
+
+    if (fullTelemetryHeld_.exchange(false)) {
+        Telemetry::SetFullTelemetry(false);
+        Telemetry::SetDebug(false);
+        Telemetry::Release();
+    }
+
     obs_enter_graphics();
     if (effect_) {
         gs_effect_destroy(effect_);
@@ -506,6 +513,31 @@ void MirrorView::FollowTelemetryDebug() {
     }
 }
 
+// Holds the telemetry while the source runs with Debug on, and asks meanwhile for the game's full telemetry
+// in a file (Telemetry::SetFullTelemetry). The reader writes the file while it is connected to the game,
+// in whichever plugin it runs. A holder with Debug on also counts as a telemetry user with Debug on, so
+// the reader logs. Graphics thread, every tick.
+void MirrorView::FollowFullTelemetry() {
+    const bool want = started_ && debug_;
+
+    if (want == fullTelemetryHeld_) {
+        return;
+    }
+
+    fullTelemetryHeld_ = want;
+
+    if (want) {
+        Telemetry::SetDebug(true);
+        Telemetry::SetFullTelemetry(true);
+        Telemetry::Acquire();
+        return;
+    }
+
+    Telemetry::SetFullTelemetry(false);
+    Telemetry::SetDebug(false);
+    Telemetry::Release();
+}
+
 // What the game source's runtime reported as it started, until the game is measured: the empty state has
 // the headset before the game has run with the source. The game's stay while the headset reads alike:
 // they are what it really did. A reading that differs replaces them, because the headset's resolution or
@@ -598,6 +630,7 @@ void MirrorView::Tick() {
     FollowVideoSettings();  // also while hidden: OBS lays the source out by its size
     StartStop();
     FollowLap();
+    FollowFullTelemetry();
     if (!started_) {
         return;
     }
