@@ -90,9 +90,8 @@ has two themes, picked by its **Theme**.
 - **The highest G** reached in each direction (braking, acceleration, left, right) stands outside the
   outer ring. It resets when a new driving session starts (the game's session or track changes, or the
   session restarts). All G-meters show the same values. The values come only from the time while at
-  least one G-meter was shown. They also reset when OBS closes the plugin that runs the telemetry
-  reader, and the other plugin starts it again (`shared\telemetry\README.md`). The demo has its own
-  highest values (**Start demo / Stop demo**, below).
+  least one G-meter was shown. The demo has its own highest values (**Start demo / Stop demo**,
+  below).
 - **Brake and throttle** fill two faint tracks near the 3G ring: brake on the left in red, throttle on
   the right in green. While ABS or TC intervenes, its bar turns a darker red or green. On OLED the
   bars light in 40 steps, one segment of the track at a time.
@@ -141,7 +140,8 @@ Rebuilding the four highest values and the live G at once takes 0.3–0.6 ms on 
   The demo works with or without the game running. It isn't saved, so it is off again when OBS
   restarts. Starting or stopping it clears the tail. The demo has its own highest values, which start
   at 0 each time that the demo starts, so demo numbers never mix with real ones. When the demo stops,
-  the meter shows the game's highest values of the driving session again. The lap is in
+  the meter shows the game's highest values of the driving session again, also while the game is
+  paused. The lap is in
   `shared\telemetry\demo_lap.cpp`.
 - **Debug:** while it is ticked, the G-meter writes its lines to the OBS log, and so does the telemetry
   reader while the G-meter is shown (`shared\telemetry\README.md`). With Debug off, the plugin writes

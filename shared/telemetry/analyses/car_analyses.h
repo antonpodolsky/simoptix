@@ -2,8 +2,12 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // CarAnalyses: computes the kinds of data that the users read (telemetry_data.h) from the car's samples,
 // one sample at a time, in their order. Each kind has its own analysis in this folder, which keeps its
-// state between samples. The reader runs one CarAnalyses for all the users of both plugins
-// (telemetry_reader.cpp); the G-meter's demo lap runs one of its own (demo_telemetry.h).
+// state between samples. The reader runs one CarAnalyses for all the users of both plugins, kept in the
+// telemetry area (telemetry_area.h) so that its state carries on when the reader moves to the other
+// plugin; the G-meter's demo lap runs one of its own (demo_telemetry.h).
+//
+// Plain data, and all zero is the start of each analysis: the area is a block of memory that both
+// plugins map, made zeroed and never constructed.
 //
 // Logic only: samples in, values out. Knows nothing about the reader, the shared memory or the clock.
 #pragma once

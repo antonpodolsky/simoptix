@@ -107,6 +107,11 @@ namespace {
         DemoTelemetry demoTelemetry;  // the demo lap's data, while the demo runs
         GForce gForce = {};           // the newest
         bool hasValue = false;        // gForce holds a value
+        // The game's values from before the demo started, shown again when it stops if the telemetry has
+        // no newer sample of the car (the game paused, or no car).
+        GForce gameGForce = {};
+        bool gameHasValue = false;
+        PedalState gamePedals;
         Trail trail;
         std::atomic<ThemeChoice> wantedChoice{ThemeChoice::kChrono};  // set from the settings (UI thread)
         ThemeChoice choice = ThemeChoice::kChrono;  // graphics thread: which theme `theme` is
@@ -127,16 +132,29 @@ namespace {
         const double now = demo ? QpcNow() : Telemetry::Shown();
         m->lastRender = now;
 
-        // The demo starting or stopping starts afresh: no tail or values carried between the demo and real
-        // telemetry, and only telemetry newer than the switch. The demo's highest values start again with
-        // it; the game's are the driving session's.
+        // The demo starting or stopping clears the tail, so no tail is carried between the demo and real
+        // telemetry. The demo starts afresh, with only its own samples and its own highest values. When it
+        // stops, the game's values come back: those from before the demo, and then the game's samples in
+        // the telemetry, read again from the oldest, so that the newest one shows its highest values of the
+        // driving session.
         if (demo != m->demoRunning) {
             m->demoRunning = demo;
-            m->lastSample = now;
-            m->demoTelemetry.Start(now);
-            m->hasValue = false;
-            m->gForce = {};
             m->trail.clear();
+            if (demo) {
+                m->gameGForce = m->gForce;
+                m->gameHasValue = m->hasValue;
+                m->gamePedals = m->pedals;
+                m->lastSample = now;
+                m->demoTelemetry.Start(now);
+                m->hasValue = false;
+                m->gForce = {};
+                m->pedals = {};
+            } else {
+                m->lastSample = 0;
+                m->gForce = m->gameGForce;
+                m->hasValue = m->gameHasValue;
+                m->pedals = m->gamePedals;
+            }
             CoreLog("G-Meter Overlay: demo %s", demo ? "started" : "stopped");
         }
 

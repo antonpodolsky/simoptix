@@ -40,7 +40,9 @@ are.
 - **When its plugin unloads first** (OBS closing), the reader stops. The other plugin starts it again
   the next time it reads, if it still needs it.
 - **Driving sessions** are numbered by the reader, and the number is kept in the shared block. So a new
-  session is never seen just because the reader moved from one plugin to the other.
+  session is never seen just because the reader moved from one plugin to the other. The reader can move
+  without an unload too: it stops when no user of either plugin needs telemetry, and the plugin that
+  needs it next starts it.
 - **Different builds.** The block starts with a version number and its size. If the two plugins come
   from different builds and disagree, each reads the game on its own and the OBS log says so:
   "telemetry: the other plugin is a different build". Install both from one build.
@@ -77,8 +79,8 @@ in the shared block counts the users of each kind.
 - **The state of an analysis.** Each kind of computed data has its analysis, which keeps its state
   from one sample to the next (for example, the highest values of the driving session). An analysis
   keeps its state while no user reads its kind, and continues from it when a user reads the kind
-  again. When the reader moves to the other plugin (its plugin unloads), the analyses start again with
-  no state.
+  again. The analyses are kept in the shared block, so when the reader moves to the other plugin, they
+  continue from the same state.
 - **The G-force** is the force that the driver feels, in G, opposite to the car's acceleration. It
   points forward when the car brakes, and to the right when it turns left. It is smoothed with an
   80 ms filter, because the raw acceleration is noisy over kerbs. It has the highest value in each of

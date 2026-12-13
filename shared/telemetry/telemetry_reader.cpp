@@ -10,7 +10,6 @@
 #include <thread>
 
 #include "shared/log.h"
-#include "shared/telemetry/analyses/car_analyses.h"
 #include "shared/telemetry/game_adapter.h"
 #include "shared/telemetry/game_registry.h"
 #include "shared/telemetry/qpc_clock.h"
@@ -33,11 +32,8 @@ namespace {
 
         // Reader thread only.
         std::atomic<bool> logging{false};  // the thread's log gate flag, true while a user has Debug on
-        // The data computed from the car's samples, for every user of both plugins. It keeps its state while
-        // no game is connected, so the highest values of a driving session outlast a short disconnection.
-        CarAnalyses analyses;
-        int wakeups = 0;       // passes since the last footprint line
-        double footSince = 0;  // performance-counter seconds; 0: not started
+        int wakeups = 0;                   // passes since the last footprint line
+        double footSince = 0;              // performance-counter seconds; 0: not started
         uint64_t footClock = 0, footCycles = 0;
 
         // This plugin's mark in the area's `reader`: the address of its Reader, which no other DLL shares.
@@ -129,7 +125,7 @@ namespace {
                 continue;
             }
 
-            const CarData car = analyses.Step(u.car, needs);
+            const CarData car = a->analyses.Step(u.car, needs);
             RingWrite(&a->ring, u.session, &car);
         }
 
