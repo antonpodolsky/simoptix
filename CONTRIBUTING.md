@@ -245,9 +245,9 @@ Say in the pull request what you checked, with numbers, and what you couldn't ch
   - If only contributors notice it, label it `documentation` (contributors' docs, the skills,
     findings) or `maintenance` (tests, refactors, the build, the checks), and leave the Changelog
     section empty.
-- GitHub Copilot reviews each pull request that is not a draft, when it opens and again after each
-  push. Answer each of its comments. If the comment finds a problem, correct it and answer with the
-  commit. If not, answer with the reason.
+- GitHub Copilot reviews each pull request that is not a draft, when it opens and after a push,
+  but not after each push. Answer each of its comments. If the comment finds a problem, correct it
+  and answer with the commit. If not, answer with the reason.
 - Keep personal information out of everything public: every file in the repo, commit messages, branch
   names, pull requests, issues and comments. That means recording names, dates and times (of your
   sessions and of your work on the code alike), tracks, cars and local paths. Git and GitHub keep every version.
