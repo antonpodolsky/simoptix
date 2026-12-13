@@ -19,7 +19,11 @@ inline CarVector CarVectorFromLmu(double x, double y, double z) {
 // 3 dirt, 4 gravel, 5 rumble strip, 6 special.
 inline CarWheel
 CarWheelFromLmu(double longitudinalGroundVel, double lateralGroundVel, unsigned char surface) {
-    return {float(-longitudinalGroundVel), float(lateralGroundVel), surface >= 2 && surface <= 4};
+    return {
+        static_cast<float>(-longitudinalGroundVel),
+        static_cast<float>(lateralGroundVel),
+        surface >= 2 && surface <= 4
+    };
 }
 
 // mSession: 0 test day, 1-4 practice, 5-8 qualifying, 9 warm-up, 10-13 race.

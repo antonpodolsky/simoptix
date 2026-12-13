@@ -81,7 +81,7 @@ namespace {
     }
 
     int Share(float part, float time) {
-        return time > 0 ? int(std::lround(100.0 * part / time)) : 0;
+        return time > 0 ? static_cast<int>(std::lround(100.0 * part / time)) : 0;
     }
 
     // Which of two moments a column shows: the worse state, then the worse value.
@@ -154,7 +154,9 @@ CoachView ViewOf(const CornerData& corner, const CoachHistory& history, double n
     view.hasCorner = true;
     const double last = corner.ended ? corner.end : now;
     const double span = std::max(kMinSpanS, last - corner.lift);
-    auto column = [&](double t) { return float((t - corner.lift) / span * CoachView::kColumns); };
+    auto column = [&](double t) {
+        return static_cast<float>((t - corner.lift) / span * CoachView::kColumns);
+    };
 
     // The trace: each column's worst moment.
     CoachMoment worst[CoachView::kColumns];
@@ -165,7 +167,7 @@ CoachView ViewOf(const CornerData& corner, const CoachHistory& history, double n
         if (m.t < corner.lift || m.t > last) {
             continue;
         }
-        const int c = std::min(int(column(m.t)), CoachView::kColumns - 1);
+        const int c = std::min(static_cast<int>(column(m.t)), CoachView::kColumns - 1);
         if (!any[c] || Worse(m, worst[c])) {
             worst[c] = m;
             any[c] = true;
@@ -179,7 +181,7 @@ CoachView ViewOf(const CornerData& corner, const CoachHistory& history, double n
     }
 
     // The stage line and its notches, kept apart.
-    view.ruleEnd = std::min(column(last), float(CoachView::kColumns));
+    view.ruleEnd = std::min(column(last), static_cast<float>(CoachView::kColumns));
     const double points[3] = {corner.turnIn, corner.slowest, corner.fullThrottle};
     float previous = -kNotchGap;
     // Where each stage starts on the line, and where the last ends: -1 while unknown.
@@ -200,15 +202,15 @@ CoachView ViewOf(const CornerData& corner, const CoachHistory& history, double n
         view.overShare = Share(corner.over, corner.time);
         view.underColour = corner.underFound ? CoachColour::kUnder : CoachColour::kWhite;
         view.overColour = corner.overFound ? CoachColour::kOver : CoachColour::kWhite;
-        view.underDetail = corner.under > 0 ? kStageUpper[int(corner.underStage)] : "";
+        view.underDetail = corner.under > 0 ? kStageUpper[static_cast<int>(corner.underStage)] : "";
 
         if (corner.over > 0) {
             snprintf(
                 view.overDetail,
                 sizeof(view.overDetail),
                 "%s %s",
-                kOverName[int(corner.overStageKind)],
-                kStageLower[int(corner.overStage)]
+                kOverName[static_cast<int>(corner.overStageKind)],
+                kStageLower[static_cast<int>(corner.overStage)]
             );
         }
         return view;
@@ -229,12 +231,12 @@ CoachView ViewOf(const CornerData& corner, const CoachHistory& history, double n
         sizeof(view.why),
         "%s %s",
         FindingName(corner.finding),
-        kStageLower[int(corner.findingStage)]
+        kStageLower[static_cast<int>(corner.findingStage)]
     );
-    view.share = int(std::lround(100.0 * corner.findingShare));
+    view.share = static_cast<int>(std::lround(100.0 * corner.findingShare));
 
     // The finding's stage on the stage line: between its notches (the next known one ends it).
-    const int st = int(corner.findingStage);
+    const int st = static_cast<int>(corner.findingStage);
     if (stageAt[st] >= 0) {
         int next = st + 1;
         while (stageAt[next] < 0) {
@@ -262,8 +264,8 @@ void VerdictText(const CornerData& corner, char* out, size_t size) {
         size,
         "%s %s, %d %%%s%s",
         FindingName(corner.finding),
-        kStageLower[int(corner.findingStage)],
-        int(std::lround(100.0 * corner.findingShare)),
+        kStageLower[static_cast<int>(corner.findingStage)],
+        static_cast<int>(std::lround(100.0 * corner.findingShare)),
         *action ? ": " : "",
         action
     );

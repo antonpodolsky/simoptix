@@ -40,8 +40,10 @@ namespace {
     constexpr float kMaxDt = 0.05f;
 
     float SlipAngle(const CarWheel& w) {
-        const double forward = std::max(std::abs(double(w.forwardGroundSpeed)), kMinSlipSpeed);
-        return float(std::atan2(double(w.leftGroundSpeed), forward) * kDegreesPerRadian);
+        const double forward = std::max(std::abs(static_cast<double>(w.forwardGroundSpeed)), kMinSlipSpeed);
+        return static_cast<float>(
+            std::atan2(static_cast<double>(w.leftGroundSpeed), forward) * kDegreesPerRadian
+        );
     }
 
     float Sign(float x) {
@@ -49,7 +51,7 @@ namespace {
     }
 
     size_t Largest(const float* values, size_t count) {
-        return size_t(std::max_element(values, values + count) - values);
+        return static_cast<size_t>(std::max_element(values, values + count) - values);
     }
 
 }
@@ -83,9 +85,11 @@ CornerData CornerAnalysis::Step(const CarSample& sample) {
 
     Raw raw = {};
     raw.t = sample.t;
-    raw.speed = float(std::hypot(double(sample.velocity.x), double(sample.velocity.y)));
-    raw.lateralG = float(sample.accel.y / kG);
-    raw.forwardG = float(sample.accel.x / kG);
+    raw.speed = static_cast<float>(
+        std::hypot(static_cast<double>(sample.velocity.x), static_cast<double>(sample.velocity.y))
+    );
+    raw.lateralG = static_cast<float>(sample.accel.y / kG);
+    raw.forwardG = static_cast<float>(sample.accel.x / kG);
     raw.frontSlip = 0.5f * (SlipAngle(sample.wheels[kFrontLeft]) + SlipAngle(sample.wheels[kFrontRight]));
     raw.rearSlip = 0.5f * (SlipAngle(sample.wheels[kRearLeft]) + SlipAngle(sample.wheels[kRearRight]));
     raw.steering = sample.steering;
@@ -152,18 +156,20 @@ CornerAnalysis::Moment CornerAnalysis::Rate(CornerData* out) const {
     const double lateralLimit = LateralLimitG(now.speed);
     const double brakingLimit = BrakingLimitG(now.speed);
     const double forwardLimit = now.forwardG < 0 ? brakingLimit : lateralLimit;
-    const float use = float(std::hypot(now.lateralG / lateralLimit, now.forwardG / forwardLimit));
+    const float use = static_cast<float>(
+        std::hypot(now.lateralG / lateralLimit, now.forwardG / forwardLimit)
+    );
 
     const double span = history_[m + 1].t - history_[m - 1].t;
     const double rate = span > 0 ? std::hypot(
-                                       double(after.lateralG - before.lateralG),
-                                       double(after.forwardG - before.forwardG)
+                                       static_cast<double>(after.lateralG - before.lateralG),
+                                       static_cast<double>(after.forwardG - before.forwardG)
                                    ) / span
                                  : 0;
 
     Moment moment = {};
     moment.t = raw.t;
-    moment.dt = std::clamp(float(history_[m + 1].t - raw.t), 0.0f, kMaxDt);
+    moment.dt = std::clamp(static_cast<float>(history_[m + 1].t - raw.t), 0.0f, kMaxDt);
     moment.speed = raw.speed;  // the slowest point is the lowest speed of a sample, not of a mean
     moment.lateralG = now.lateralG;
     moment.steering = std::abs(steering);
@@ -191,7 +197,7 @@ CornerAnalysis::Moment CornerAnalysis::Rate(CornerData* out) const {
                     : std::abs(frontSlip) >= std::abs(rearSlip) ? OverKind::kFrontSlide
                                                                 : OverKind::kRearSlide;
     out->gripUse = use;
-    out->slip = float(std::max(std::abs(frontSlip), std::abs(rearSlip)) / kPeakSlip);
+    out->slip = static_cast<float>(std::max(std::abs(frontSlip), std::abs(rearSlip)) / kPeakSlip);
     return moment;
 }
 
@@ -362,7 +368,7 @@ void CornerAnalysis::Summarize(CornerData* out) const {
 
     for (size_t j = 0; j < e; j++) {
         const Moment& mo = moments_[j];
-        const int s = int(stageOf(j));
+        const int s = static_cast<int>(stageOf(j));
         time += mo.dt;
         understeer[s] += mo.understeer;
         understeerCount[s] += 1;
@@ -373,9 +379,9 @@ void CornerAnalysis::Summarize(CornerData* out) const {
         if (mo.state == GripState::kOver) {
             over[s] += mo.dt;
             overTotal += mo.dt;
-            kinds[s][int(OverKind::kOffRoad)] += mo.offRoad ? mo.dt : 0;
-            kinds[s][int(OverKind::kFrontSlide)] += mo.frontSlide ? mo.dt : 0;
-            kinds[s][int(OverKind::kRearSlide)] += mo.rearSlide ? mo.dt : 0;
+            kinds[s][static_cast<int>(OverKind::kOffRoad)] += mo.offRoad ? mo.dt : 0;
+            kinds[s][static_cast<int>(OverKind::kFrontSlide)] += mo.frontSlide ? mo.dt : 0;
+            kinds[s][static_cast<int>(OverKind::kRearSlide)] += mo.rearSlide ? mo.dt : 0;
         }
     }
 
@@ -436,7 +442,7 @@ void CornerAnalysis::Summarize(CornerData* out) const {
         return;
     }
 
-    const int s = int(underStage);
+    const int s = static_cast<int>(underStage);
     const bool understeers = understeerCount[s] > 0 && understeer[s] / understeerCount[s] > kUndersteerDeg;
     out->findingStage = out->underStage;
     out->findingShare = time > 0 ? underTotal / time : 0;

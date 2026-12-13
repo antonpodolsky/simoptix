@@ -173,7 +173,7 @@ namespace {
         s->velocity = CarVectorFromLmu(v.mLocalVel.x, v.mLocalVel.y, v.mLocalVel.z);
         s->throttle = float(v.mUnfilteredThrottle);
         s->brake = float(v.mUnfilteredBrake);
-        s->steering = float(v.mUnfilteredSteering);
+        s->steering = static_cast<float>(v.mUnfilteredSteering);
         s->tcActive = v.mTCActive;
         s->absActive = v.mABSActive;
 

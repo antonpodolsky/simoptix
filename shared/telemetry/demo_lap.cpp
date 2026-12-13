@@ -35,7 +35,7 @@ namespace {
     constexpr int kKeyCount = sizeof(kKeys) / sizeof(kKeys[0]);
 
     constexpr double kStartSpeed = 70;  // m/s at the lap's start
-    constexpr int kSpeedSteps = int(kDemoLapS / kStep);
+    constexpr int kSpeedSteps = static_cast<int>(kDemoLapS / kStep);
 
     // Steering per unit of path curvature (1/m): a 2.6 m wheelbase and 17.5 degrees of wheel angle per
     // unit of steering, as a GT3 car in LMU.
@@ -90,7 +90,7 @@ namespace {
 
         double At(double t) const {
             const double step = t / kStep;
-            const int i = std::min(int(step), kSpeedSteps - 1);
+            const int i = std::min(static_cast<int>(step), kSpeedSteps - 1);
             return speed[i] + (speed[i + 1] - speed[i]) * (step - i);
         }
     };
@@ -156,19 +156,21 @@ size_t DemoSamples(double start, double since, double now, CarSample* out, size_
         sample.accel.y = float(demo.lateralG * kG);
         sample.accel.x = float(-demo.longitudinalG * kG);
 
-        sample.velocity.x = float(demo.speed);
+        sample.velocity.x = static_cast<float>(demo.speed);
 
         sample.brake = float(demo.brake);
         sample.throttle = float(demo.throttle);
-        sample.steering = float(demo.steering);
+        sample.steering = static_cast<float>(demo.steering);
         sample.absActive = demo.abs;
         sample.tcActive = demo.tc;
 
         // The contact patch slides to the right (-y) in a left turn.
         for (int w = 0; w < kWheels; w++) {
             const double slip = w < kRearLeft ? demo.frontSlip : demo.rearSlip;
-            sample.wheels[w].forwardGroundSpeed = float(demo.speed);
-            sample.wheels[w].leftGroundSpeed = float(-demo.speed * std::tan(slip * kRadiansPerDegree));
+            sample.wheels[w].forwardGroundSpeed = static_cast<float>(demo.speed);
+            sample.wheels[w].leftGroundSpeed = static_cast<float>(
+                -demo.speed * std::tan(slip * kRadiansPerDegree)
+            );
         }
 
         sample.session = kDemoSession;
