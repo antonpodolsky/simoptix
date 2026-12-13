@@ -19,12 +19,13 @@ enum TelemetryData : uint32_t {
     kTelemetryGForce = 1u << 2,   // the force that the driver feels (CarData::gForce), computed
     // The game's full telemetry, written to a file (GameAdapter::SetFullTelemetry), not to the ring.
     kTelemetryFullFile = 1u << 3,
+    kTelemetryCorner = 1u << 4,  // the corner: the car's grip, moment by moment (CarData::corner), computed
 };
 
-constexpr int kTelemetryDataKinds = 4;
+constexpr int kTelemetryDataKinds = 5;
 
 // The kinds that the reader computes from the car's samples.
-constexpr uint32_t kTelemetryComputed = kTelemetryGForce;
+constexpr uint32_t kTelemetryComputed = kTelemetryGForce | kTelemetryCorner;
 
 using TelemetryNeeds = uint32_t;  // a set of TelemetryData bits
 
@@ -37,9 +38,86 @@ struct GForce {
     float maxForward, maxBack, maxLeft, maxRight;
 };
 
+// How a moment used the car's grip (analyses\corner_analysis.h has the rules).
+enum class GripState : uint8_t {
+    kNotRated,  // less than 85 % of the grip, but a pedal is at its end or the G is changing fast
+    kAtLimit,   // 85 % of the grip or more, and no axle sliding
+    kUnder,     // less than 85 % of the grip, with nothing that limits it
+    kOver,      // an axle sliding, or a wheel off the road
+};
+
+// What went past the grip, in the order that they are checked.
+enum class OverKind : uint8_t { kOffRoad, kFrontSlide, kRearSlide };
+
+// The stages of a corner: braking from the lift to the turn-in, entry to the slowest point, exit to full
+// throttle, and full throttle to the corner's end.
+enum class CornerStage : uint8_t { kBraking, kEntry, kExit, kFullThrottle };
+constexpr int kCornerStages = 4;
+
+// What happened in a corner, when it ended.
+enum class CornerFinding : uint8_t {
+    kNone,  // the corner hasn't ended
+    kAtLimit,
+    kSpareGrip,
+    kUndersteer,
+    kFrontSlide,
+    kRearSlide,
+    kOffRoad,
+};
+
+// What to do in that corner next time.
+enum class CornerAction : uint8_t {
+    kNone,
+    kBrakeHarderAndShorter,
+    kTurnInEarlier,  // turn in earlier, carry more speed
+    kLessLock,       // the front is scrubbing
+    kFullThrottleSooner,
+    kRotateThenThrottle,     // rotate the car, then full throttle
+    kBrakeOffBeforeSlowest,  // brake off before the slowest point
+    kTurnInSlower,           // turn in slower, with less lock
+    kLessLockBeforeThrottle,
+    kReleaseBrakeSlower,
+    kLessThrottleLater,
+    kLessEntrySpeed,  // less entry speed, or a later apex
+};
+
+// The grip in the moment `t`, and the corner that it belongs to or that came last. The moment is 13
+// samples (0.13 s at 100 a second) before the sample that has it: the analysis averages the G over
+// 0.25 s around a moment, so it can rate the moment only 0.13 s later.
+struct CornerData {
+    bool hasMoment;  // false for the first samples after a gap, before a moment can be rated
+    double t;        // performance-counter seconds of the moment
+    GripState state;
+    OverKind overKind;  // if `state` is kOver
+    float gripUse;      // the share of the grip that the car used (1 = the limit)
+    float slip;         // the larger axle's slip angle, in times its peak (2 and more: sliding)
+
+    // The corner: it counts once the lateral G passes 0.8 G after the lift. `corner` counts them in the
+    // driving session (0: none yet); a new number is a new corner.
+    unsigned corner;
+    bool ended;  // the corner is over, and its verdict is set
+    // Performance-counter seconds of the corner's points, 0 while unknown. The turn-in and the slowest
+    // point are known 0.3 s after the slowest point, or at full throttle.
+    double lift, turnIn, slowest, fullThrottle, end;
+    float time, under, over;  // seconds from the lift up to this moment, or up to the end
+    // The stage that holds most of the under time and of the over time, and whether it holds 0.3 s or more
+    // (the size of a finding). `overStageKind` is the kind of most of that stage's over time.
+    CornerStage underStage, overStage;
+    OverKind overStageKind;
+    bool underFound, overFound;
+
+    // The verdict, once `ended`: the finding, its stage and its share of the corner's time (0 for
+    // kAtLimit), and the action.
+    CornerFinding finding;
+    CornerStage findingStage;
+    float findingShare;
+    CornerAction action;
+};
+
 // One sample of the player's car, with the data computed from it.
 struct CarData {
     CarSample sample;
     TelemetryNeeds computed;  // the computed kinds (kTelemetryComputed) that this sample has
     GForce gForce;            // if `computed` has kTelemetryGForce
+    CornerData corner;        // if `computed` has kTelemetryCorner
 };

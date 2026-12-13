@@ -11,5 +11,10 @@ CarData CarAnalyses::Step(const CarSample& sample, TelemetryNeeds needs) {
         data.computed |= kTelemetryGForce;
     }
 
+    if (needs & kTelemetryCorner) {
+        data.corner = corner_.Step(sample);
+        data.computed |= kTelemetryCorner;
+    }
+
     return data;
 }

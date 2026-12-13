@@ -12,6 +12,7 @@
 // Logic only: samples in, values out. Knows nothing about the reader, the shared memory or the clock.
 #pragma once
 
+#include "corner_analysis.h"
 #include "g_force_analysis.h"
 #include "shared/telemetry/telemetry_data.h"
 
@@ -23,4 +24,5 @@ public:
 
 private:
     GForceAnalysis gForce_;
+    CornerAnalysis corner_;
 };

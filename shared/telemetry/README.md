@@ -66,6 +66,7 @@ in the shared block counts the users of each kind.
 | `kTelemetryCar` | The car's samples, as the game publishes them (`CarData::sample`) | The G-meter: the pedals, ABS and TC |
 | `kTelemetryGForce` | The G-force, computed (`CarData::gForce`) | The G-meter |
 | `kTelemetryFullFile` | The full telemetry, in its file ("The full telemetry", below) | A VR Mirror source that is shown with Debug on |
+| `kTelemetryCorner` | The corner: the car's grip, moment by moment, and each corner's under and over time with its verdict, computed (`CarData::corner`) | None yet: it is for the Coach Overlay |
 
 - **Computed one time, only while a user reads it.** The reader computes each kind of computed data
   only while at least one user reads that kind. It computes the data on its own thread, one time for
@@ -86,6 +87,18 @@ in the shared block counts the users of each kind.
   80 ms filter, because the raw acceleration is noisy over kerbs. It has the highest value in each of
   the four directions, from the samples that the reader computed in the driving session. These values
   start again at 0 in a new driving session (`analyses\g_force_analysis.*`).
+- **The corner** rates each moment against the car's own grip, with no reference lap
+  (`analyses\corner_analysis.*`, which has the rules):
+  - over: an axle's slip angle above 2 times the tyre's peak, or a wheel off the road
+  - at the limit: 85 % of the grip or more
+  - not rated: less, but a pedal is at its end or the G changes fast
+  - under: all other moments
+
+  A corner goes from the lift to the first moment after full throttle with the lateral G below
+  0.5 G. Its data has its under and over time, the stage that holds most of each, and at its end a
+  verdict: what happened and what to change. The G is averaged over 0.25 s around each moment, so a
+  sample has the data of the moment 13 samples before it (`CornerData::t`). The car's grip limits and
+  its tyres' peak slip angle are those of one GT3 car: learning them for each car isn't designed yet.
 - **The G-meter's demo lap.** The G-meter computes the data of its demo lap itself
   (`demo_telemetry.*`), with the same analyses, because the demo plays without the reader. The demo
   lap is not telemetry from the reader.
@@ -218,7 +231,7 @@ analysis of the car's data. No overlay reads the file.
 | `shown_moment.h` | The moment the view shows |
 | `telemetry_model.h` | The description of the car and the session that every game is turned into |
 | `telemetry_data.h` | The kinds of data that the users read, and the car's data with its computed data |
-| `analyses\` | The computed data: `car_analyses.*` runs the analysis of each kind that a user reads, and `g_force_analysis.*` computes the G-force |
+| `analyses\` | The computed data: `car_analyses.*` runs the analysis of each kind that a user reads, `g_force_analysis.*` computes the G-force, and `corner_analysis.*` the corner |
 | `telemetry_area.*` | The block of memory both plugins share |
 | `telemetry_ring.*` | The recent updates in that block, read without waiting |
 | `telemetry_reader.*` | The one reading thread |

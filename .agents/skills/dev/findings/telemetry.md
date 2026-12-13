@@ -107,3 +107,33 @@ bit:
   fake LMU.
 - Checked in OBS: the G-meter's demo. Not checked: the G-meter with LMU's telemetry, the same highest
   values in two G-meters, and the game's highest values after the demo stops.
+
+## The corner analysis
+
+The corner analysis (`shared\telemetry\analyses\corner_analysis.*`) runs the rules of a Python
+reference that was written in a data folder outside the repo, on recordings of one GT3 car. The car's
+limits and peak slip angle in the code come from that reference's fit to the same recordings: lateral
+1.274 + 2.198e-4 v² G, braking 1.635 + 1.029e-4 v² G, peak slip angle 3.0° on both axles.
+
+- **Signs, in recordings A and B.** LMU's longitudinal ground speed is negative when the car goes
+  forward. Its lateral ground speed is negative in left turns, with the car's lateral velocity, as
+  the contact patch slides to the outside. The steering is negative in left turns, as LMU's header
+  says. With these signs, the understeer angle at more than 1 G is 0.5° at the median: toward
+  understeer.
+- **Against the reference.** A separate program fed each row of the recordings to the analysis as a
+  car sample. Build: the commit that added the analysis.
+
+  | Recording | Corners, reference | Corners, analysis | Largest difference of lift, full throttle, end and slowest point | Largest difference of under and over |
+  |---|---|---|---|---|
+  | A | 21 | 21 | 0 s | 0 s |
+  | B | 32 | 32 | 0 s | 0.01 s |
+
+  - The 0.01 s comes from the time of each moment: the analysis counts the time to the next sample,
+    and the reference counts 0.01 s for each sample.
+  - The first version took the slowest point from the speed averaged over 0.25 s. It differed by up
+    to 0.08 s from the reference, which takes it from the speed of each sample.
+- **The verdicts** in the 53 corners: 38 at the limit, 4 front slides on entry, 2 rear slides on
+  entry, 2 spare grip under braking, 2 spare grip on exit, and one each of spare grip on entry,
+  understeer on exit, front slide on exit, off road on exit and off road at full throttle. The
+  reference has no verdicts, so nothing was compared.
+- Not checked: the analysis in the reader in OBS, and with LMU itself.
