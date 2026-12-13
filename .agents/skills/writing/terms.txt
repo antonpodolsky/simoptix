@@ -472,6 +472,7 @@ itself
 libobs
 library
 state machine
+state
 maths
 pitfall
 pixel
@@ -835,6 +836,7 @@ verb:nest
 verb:outlive
 verb:terminate
 verb:unload
+verb:pause
 verb:destroy
 verb:transfer
 verb:capture

@@ -140,9 +140,9 @@ Rebuilding the four highest values and the live G at once takes 0.3–0.6 ms on 
   The demo works with or without the game running. It isn't saved, so it is off again when OBS
   restarts. Starting or stopping it clears the tail. The demo has its own highest values, which start
   at 0 each time that the demo starts, so demo numbers never mix with real ones. When the demo stops,
-  the meter shows the game's highest values of the driving session again, also while the game is
-  paused. The lap is in
-  `shared\telemetry\demo_lap.cpp`.
+  the meter shows the game's highest values of the driving session again. It shows them also while
+  the game publishes no new samples of the car, for example while the game is paused or the player
+  has no car. Not checked in OBS with LMU. The lap is in `shared\telemetry\demo_lap.cpp`.
 - **Debug:** while it is ticked, the G-meter writes its lines to the OBS log, and so does the telemetry
   reader while the G-meter is shown (`shared\telemetry\README.md`). With Debug off, the plugin writes
   only its version when OBS loads it, and a line when something fails, such as "overlay image ...
