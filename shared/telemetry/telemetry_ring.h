@@ -1,7 +1,7 @@
 // Copyright (C) 2026 Anton Podolsky
 // SPDX-License-Identifier: GPL-2.0-or-later
 // TelemetryRing: the game's recent updates (about 10 s at LMU's 100 a second), each with its session
-// state and, when it brought one, the player car's sample. One thread writes (the reader, in whichever
+// state and, when it had one, the player car's sample. One thread writes (the reader, in whichever
 // plugin runs it); any thread of either plugin reads, and never waits: each update carries a sequence
 // number, written before and after it, so a reader that copied an update while it was being overwritten
 // sees that and drops the copy (a seqlock). Plain data and logic: no Win32, OBS or clock. It lives in the
@@ -31,7 +31,7 @@ struct TelemetryRing {
 
 static_assert(std::atomic<int64_t>::is_always_lock_free, "the ring is shared between DLLs: lock-free only");
 
-// The writing thread: one update, its session state and the car's sample (nullptr if it brought none).
+// The writing thread: one update, its session state and the car's sample (nullptr if it had none).
 void RingWrite(TelemetryRing* r, const SessionState& session, const CarSample* car);
 
 // Copies the car samples of the updates after `since` and up to `upTo` (performance-counter seconds),

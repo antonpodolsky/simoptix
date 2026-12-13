@@ -29,7 +29,7 @@ commit whose `version.txt` says 0.2.0.
 | The layer's log, written while an OpenXR Mirror source has Debug on | `XR_APILAYER_SIMOPTIX_frame_source 0.2.0 loaded into Le Mans Ultimate.exe, ...` |
 | SimOptix Setup (`setup\`) | Its own version in the exe's version resource, after its window's title, and as `DisplayVersion` in its entry in Windows' installed apps. Each row shows the installed part's version, read from that DLL's version resource |
 
-The version names a build for people, and decides nothing at run time. Whether parts fit together is
+The version identifies a build for people, and decides nothing at run time. Whether parts fit together is
 checked by the layout versions of the memory they share, which change only with that layout
 (`openxr_share::kVersion` and `TelemetryArea::kVersion`).
 
@@ -67,7 +67,7 @@ A change to a README that users read, such as a corrected install step, is `chan
 pull request is `maintenance`. A pull request with changes of two types takes the label of the change
 that users notice most.
 
-The Changelog section gives the heading of each line in `CHANGELOG.md` (`HEADINGS` in `release.py`).
+The Changelog section specifies the heading of each line in `CHANGELOG.md` (`HEADINGS` in `release.py`).
 Each line starts with `- `, under a `###` line with one of these headings:
 
 | Heading | Its lines |

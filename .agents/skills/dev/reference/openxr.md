@@ -15,8 +15,8 @@ vr_mirror\frame_sources\openxr\build.bat
 
 The check program runs the freshly built layer the way the game will, before the layer goes anywhere
 near the game.
-- It loads a real OpenXR loader (SteamVR's, or the one `--loader` names), and switches the layer on for
-  itself only.
+- It loads a real OpenXR loader (SteamVR's, or the one that `--loader` specifies), and switches the
+  layer on for itself only.
 - It behaves like LMU: the same name and extensions, a D3D11 session, one image buffer per eye in the
   game's format and usage, and five seconds of frames. It fills each eye with a colour that encodes
   the frame's number and the eye.
@@ -41,7 +41,7 @@ near the game.
     30 s (`findings\obs_plugin.md`, "The empty state's facts"). The check program itself hasn't been
     run with a Quest 3, nor has a Quest 3 disconnected or with Link not running.
 
-Afterwards the layer's log, which the check names in its last line (the newest
+Afterwards the layer's log, whose path the check prints in its last line (the newest
 `%LOCALAPPDATA%\simoptix\openxr_frame_source_<date>_<time>.log`), should show the runtime, the time
 conversion asked for, the session, both buffers, the frame layout, the frame source's lines, and no
 errors. The copy time it logs is not the game's: an image cleared to one colour is stored
@@ -133,4 +133,4 @@ Where to look after each start:
   layer loaded. The layer writes its log only while that source has Debug on.
 - **Easy Anti-Cheat's launcher log**, in `%APPDATA%\EasyAntiCheat\` under the game's folder:
   "Easy Anti-Cheat successfully loaded in-game".
-- **Windows' System log**, event 26: an "Untrusted system file" popup names a refused DLL.
+- **Windows' System log**, event 26: an "Untrusted system file" popup shows the path of a refused DLL.

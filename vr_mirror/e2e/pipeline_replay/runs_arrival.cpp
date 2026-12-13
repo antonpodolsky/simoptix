@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // pipeline_replay --stage arrival_timing: the arrival timing (stage 1) over the frame arrivals of OBS
 // frame traces (_pimax.csv F rows: arrival and the runtime's next display slot then, and what the
-// plugin's own arrival timing gave). Scores the timing noise it removes (its result against the raw
+// plugin's own arrival timing returned). Scores the timing noise it removes (its result against the raw
 // arrival, rms; and the spacing of the results against the display grid) and how often its slot
 // agrees with the one the plugin recorded. Reset after 2 s without a frame, as PimaxSource does when
 // it goes idle. Knows nothing about PVR.

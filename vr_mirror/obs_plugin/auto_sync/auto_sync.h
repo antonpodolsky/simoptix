@@ -11,7 +11,7 @@
 // Windows' output device). A change while it measures starts the measuring over. Once the measure is done,
 // it only watches the setup. Meanwhile the values from before apply.
 //
-// It runs only while the source is shown, and gives the measure what it looks at (SyncInputs): grey copies
+// It runs only while the source is shown, and feeds the measure what it looks at (SyncInputs): grey copies
 // of the frames on the copy thread (FrameRing::SetGreyCopies), the last two seconds of each audio source's
 // sound (AudioTap), and whether the player is driving (the telemetry). It steps the measure every 250 ms
 // and reads the setup every 2 s, on a thread of its own at below-normal priority. Between sources shown,

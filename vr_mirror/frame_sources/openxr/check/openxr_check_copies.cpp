@@ -121,7 +121,8 @@ void OpenXrCheckCopies::Poll() {
         return;
     }
 
-    // Reads as VR Mirror with Debug on, so that the layer writes the log that the check names at the end.
+    // Reads as VR Mirror with Debug on, so that the layer writes the log whose path the check prints at the
+    // end.
     header_->readerDebug.store(1);
     const int64_t now = Counter();
 

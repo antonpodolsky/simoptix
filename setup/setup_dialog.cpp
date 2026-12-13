@@ -194,7 +194,7 @@ namespace {
                 const int id = LOWORD(wParam);
                 const int buttonCount = static_cast<int>(buttons_.size());
 
-                // Enter and Escape give the default answer.
+                // Enter and Escape choose the default answer.
                 if (id == IDOK || id == IDCANCEL) {
                     Choose(spec_.defaultButton);
                 } else if (id >= kFirstButtonId && id < kFirstButtonId + buttonCount) {

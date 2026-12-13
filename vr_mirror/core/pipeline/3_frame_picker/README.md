@@ -2,7 +2,7 @@
 
 This stage picks which stored game frame a host shows each time it can draw, and when that frame is
 due. The OBS plugin draws on each of OBS's ticks. The mirror app draws whenever its loop wakes. The
-stage also gives the moment on the timeline that the tick stands for. That is the tick minus the
+stage also returns the moment on the timeline that the tick stands for. That is the tick minus the
 output delay. The view follows the head at that moment, and the eye image is re-projected from its
 own pose. Finally, it says how long the output runs behind the game, which the host's audio sync
 follows, and how many stored frames it needs.
@@ -30,24 +30,25 @@ next frame has arrived (through the OpenXR layer, not Pimax's single mirror imag
 **Out:**
 - `Pick`: the store entry to show, the kind of pick (`kNext`, `kRepeat`, `kJump`, `kHeld`, `kNone`,
   for the host's 10 s stats), the tick's moment and when the frame was due.
-- The output delay (`OutDelay`). When it changes, the host logs it and gives the picker's `Report`.
+- The output delay (`OutDelay`). When it changes, the host logs it, and then logs the picker's `Report`.
 - The entries in use (`SlotsInUse`). They can change at any tick, and the host resizes its store when
   they do. The fixed delay changes them when it fixes its delay, and during the warm-up when the
   display period changes.
 - The entries it would settle at for another smoothing (`SlotsFor`), from what it has measured: the
-  OBS plugin shows them as video memory in a source's properties. The fixed delay gives 0 until it
+  OBS plugin shows them as video memory in a source's properties. The fixed delay returns 0 until it
   has fixed its copy delay. Its sizing is `FixedDelaySlots` and `FixedDelayCopiesShownOnly`, which it
   uses itself.
 - A forecast of its picks (`MakeForecast`, a `ShowForecast`), for the host to run where it sees the
-  frames arrive. It is told of every frame as it arrives (`Arrived`), and says whether a tick will
-  show it even with the next frame on time. Once the next frame has arrived, it says whether any tick
-  will show the frame before (`WillShow`). The picker's `Record` after each tick tells it where the
-  picker stands: the frame shown, the tick, the tick period, the display period, the output delay,
-  whether that delay is settled, whether the host is to copy only the frames shown, and a count of
-  restarts. It is plain data, so the host can hand a copy to the thread that copies frames. To copy
-  only the frames shown, the host copies at once a frame `Arrived` says is shown, holds the others
-  until the next one arrives, and copies one only if `WillShow` says so. A picker without a forecast
-  gives none, and the host copies every frame. A forecast that can't tell says yes.
+  frames arrive. The host passes it every frame as it arrives (`Arrived`), and the forecast says whether a tick
+  will show that frame even with the next frame on time. Once the next frame has arrived, it says
+  whether any tick will show the frame before (`WillShow`). Both calls get the picker's newest
+  `Record`, its state after the last tick: the frame shown, the tick, the tick period, the display period,
+  the output delay, whether that delay is settled, whether the host is to copy only the frames shown,
+  and a count of restarts. It is plain data, so the host can hand a copy to the thread that copies
+  frames. To copy only the frames shown, the host copies at once a frame `Arrived` says is shown,
+  holds the others until the next one arrives, and copies one only if `WillShow` says so. A picker
+  without a forecast returns none, and the host copies every frame. When a forecast can't be sure, it
+  says yes.
 - Through the shared report, once, the tick at which the delay was fixed (`TakeDelayFixed`, for the
   host's log line).
 
@@ -60,8 +61,8 @@ next frame has arrived (through the OpenXR layer, not Pimax's single mirror imag
 | `fixed_delay_picker.h/.cpp` | `FixedDelayPicker` (and `WarmupSlots`) | `FramePickerKind::kFixedDelay` | The OBS plugin. Each frame is shown a fixed delay after its de-jittered arrival. The delay is the copy delay measured over a 2 s warm-up (the 95th percentile of the copies made since it started, each counted once, plus 2 ms, between 4 and 45 ms, and until then the one the host starts it with, or else 40 ms), plus the smoothing's delay. It shows one frame per tick in order: the next one unless it is clearly not due (4 ms slack). It catches up only when two frames are clearly overdue. Its helper `fixed_delay_picker_ahead.h/.cpp` holds that rule (`FixedDelayStep`) and its forecast, the rule run ahead on the host's ticks (`FixedDelayAhead`), which keep to a grid of output frame periods: whether it shows a frame depends only on the frames up to the next one, so the forecast answers once the next frame has arrived, assuming every copy is ready when due. It keeps its own list of the frames from the one shown on, and passes over a frame only once the next one's copy is certainly done (0.1 s after it arrived), so only with Look-ahead. Then it asks a host that can to copy only the frames shown, and once the frames copied before are past, the store holds those: the frames in the delay at the slower of the display's and the ticks' rate, plus one tick and 3 more |
 
 `ConfigFor(settings, clock)` chooses the implementation from how the host draws:
-- `OutputClock::kTicks` (the OBS plugin) gives the fixed delay.
-- `OutputClock::kFrames` (the mirror app's window) gives the newest frame with Instant and the held
+- `OutputClock::kTicks` (the OBS plugin) selects the fixed delay.
+- `OutputClock::kFrames` (the mirror app's window) selects the newest frame with Instant and the held
   frames with Look-ahead.
 
 The OBS plugin runs the stage every tick (`obs_plugin\mirror_view.cpp`, `Prepare`). It passes the

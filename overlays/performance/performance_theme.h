@@ -7,7 +7,7 @@
 // design's 312 x 164 box, in design pixels scaled to screen pixels by `k`.
 //
 // Knows nothing about OBS sources, settings or where the readings come from: it draws the PerformanceView
-// it is given. Graphics thread only.
+// passed to it. Graphics thread only.
 #pragma once
 
 #include <vector>

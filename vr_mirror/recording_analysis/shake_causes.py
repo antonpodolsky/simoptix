@@ -178,7 +178,7 @@ def _Run(npz, rec, video_name, threshold, out):
             f"{100 * e2[m].sum() / e2.sum():11.1f}% {np.nanpercentile(step[m], 99) if m.any() else 0:9.2f}"
         )
 
-    # By cause, as far as the video and the log can tell. A repeated game frame keeps its image, so a
+    # By cause, as far as the video and the log show. A repeated game frame keeps its image, so a
     # jump on it is the warp pose changing; on a new frame during a fast head turn the view itself
     # accelerates (and the smooth-path measure is least exact); the rest are new frames whose warp
     # pose is off from their neighbours', split by whether the frame matching was re-timing frames

@@ -106,7 +106,7 @@ Before the fake's fix the same pattern held, less steadily:
   - The slot timeline (C) halves the jitter, by bringing the moments onto the images. What is left is
     the fast shake. There the shown image is the runtime's prediction, which overshoots on reversals,
     while the planning checked the measured head.
-- **Edges against the shown image** (D, E) remove the hidden clip, but bring their own problems.
+- **Edges against the shown image** (D, E) remove the hidden clip, but have their own problems.
   - With the fixed delay (D), the view trails the shown image by 16 ms of head motion. So the planning
     acts on nearly every tick (90 per second through seconds 1–9), and the counted limit acts now and
     then (0–1.19%, 27% at Instant).
@@ -433,9 +433,9 @@ agrees with the mirror app in e2e on 97% of frames at Instant.
 - **Hindsight can't recover it.** With a second of frames after each (Smoothest), 4.3% stay wrong: lag
   1 for the queue's first 23 frames, the 2 → 1 change found 10 frames late, and the 1 → 0 change 4
   frames late. After a delay of 5 / 10 / 20 frames: 6.6 / 5.4 / 4.3%.
-- **The timing doesn't tell either.** Lag changes come at frames with a two-period gap or a slot jump.
-  But most such frames inside the queue change nothing (630889, 898, 912, 915, 940, 943, 949–951, 957,
-  963), and the change at 630941 comes a frame after one. Allowing changes only there reaches 3.9%
+- **The timing doesn't show it either.** Lag changes come at frames with a two-period gap or a slot
+  jump. But most such frames inside the queue change nothing (630889, 898, 912, 915, 940, 943,
+  949–951, 957, 963), and the change at 630941 comes a frame after one. Allowing changes only there reaches 3.9%
   offline, with no margin. The slot lead overlaps for all three lags (19–31 ms in the queue, 23–27 ms
   after it), as found before ("Tried and dropped: telling late frames by timing alone", below).
 - **What could: more detail per frame.** The thumbnails are the plugin's own size, 64×32 of the middle
@@ -516,7 +516,7 @@ passed, and the replays were within their earlier ranges. Instant / Smooth / Smo
 - **The fake is harsher than the real races here.** While the game is behind, the mirror app's arrival
   timing puts its frames a slot later than the game's own (arrivals 4 ms late). So a frame two slots
   behind is warped from a pose three slots off, and the fake's predictions overshoot in the glances
-  (137°/s). That gives slot errors of 3–5°, against the 0.2–0.6° measured in real races.
+  (137°/s). That causes slot errors of 3–5°, against the 0.2–0.6° measured in real races.
 - **Its time:** 0.36 ms of the measuring thread per frame while it corrects (`tool.log`: "cockpit
   correction: ..."), and nothing while frames arrive regularly.
 - **The replays can't judge it.** They hold only 64×32 thumbnails of the middle of each real frame,
@@ -531,7 +531,7 @@ passed, and the replays were within their earlier ranges. Instant / Smooth / Smo
 
 ### Replaced: imitating real images in the fake
 
-- Before replays brought the real thumbnails, the fake drew things real images have:
+- Before replays held the real thumbnails, the fake drew things real images have:
   - a swaying "scenery" band
   - sharp cockpit HUD panels
   - fine cockpit texture: contrast towards grey, spared where the runner reads the view

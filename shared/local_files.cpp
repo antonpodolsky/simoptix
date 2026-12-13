@@ -61,7 +61,7 @@ namespace {
         return true;
     }
 
-    // The length of the part of `file` that names its kind and second ("trace_20261109_133311"), or 0 if
+    // The length of the part of `file` that shows its kind and second ("trace_20261109_133311"), or 0 if
     // the name is of another form: the kind's name, the time, then '_' or '.', ending in its extension.
     size_t StemLength(const Kind& kind, const wchar_t* file) {
         const size_t nameChars = wcslen(kind.name);

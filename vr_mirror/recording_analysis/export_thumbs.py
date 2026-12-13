@@ -3,8 +3,8 @@
 r"""The real thumbnails of an e2e replay's game frames, rebuilt from the session's recording, for the
 fake runtime to show (vr_mirror\e2e\README.md, "Real images in replays"): one 64x32 tile per F row of the
 replay file, in its order, in a PNG next to it (<replay>.thumbs.png, 64 wide, 32 rows per frame).
-RGB is the displayed colour of the linear average of each texel's samples, so a flat block of it
-gives the tool exactly that texel. Alpha 255 where the recording covers the texel; 128 where it
+RGB is the displayed colour of the linear average of each texel's samples, so the tool makes
+exactly that texel from a flat block of it. Alpha 255 where the recording covers the texel; 128 where it
 doesn't (outside the recorded crop, under OBS overlays) and a smooth extension of the covered
 texels' colours was filled in. A frame the recording never showed takes its neighbour's tile
 (counted).

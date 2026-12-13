@@ -19,7 +19,7 @@ fill, in the video's pixels. --search: how far the dial may move from where it w
 read only around the dial and the G-meter. --out: a folder for what was read (hud_rows.npy,
 gear_digits.npy) and the gear changes (gear_changes.json). --saved: read hud_rows.npy and gear_digits.npy
 from --out instead of the video. --jobs: the number of processes that read the video in parallel (half
-the CPU's logical processors by default). ffmpeg: the one FFMPEG names, else the one on PATH.
+the CPU's logical processors by default). ffmpeg: the one FFMPEG specifies, else the one on PATH.
 """
 
 import argparse

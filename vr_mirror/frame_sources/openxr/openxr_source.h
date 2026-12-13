@@ -119,7 +119,7 @@ private:
     // A frame whose image copy is finished, as the hosts get it: its record and where its image is.
     struct Finished {
         GameFrame frame;
-        uint64_t layerFrame = 0;    // the layer's frame number (which the texture's mark names)
+        uint64_t layerFrame = 0;    // the layer's frame number (which the texture's mark holds)
         int width = 0, height = 0;  // the image's size in the texture (pixels, from 0, 0)
     };
 

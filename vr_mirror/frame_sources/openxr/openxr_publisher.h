@@ -76,7 +76,7 @@ public:
     // publisher's own thread. `clock` reads the runtime's clock (any thread). False, with nothing made,
     // if the memory can't be made.
     bool Start(ID3D11Device* device, ClockReading clock, void* clockContext);
-    // The session ends (the game's thread): tells the readers, stops the thread, lets go of everything.
+    // The session ends (the game's thread): notifies the readers, stops the thread, lets go of everything.
     void Stop();
     bool Started() const { return static_cast<bool>(header_); }
 

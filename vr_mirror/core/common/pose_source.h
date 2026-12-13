@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // PoseSource: where the pipeline gets head poses from: the head at any time, and the pose the
 // runtime predicted for a display slot (what the game rendered that slot's frame with). PimaxSource
-// gives them from the live session; sims and replays can give them from recorded poses, so they run
+// returns them from the live session; sims and replays can return them from recorded poses, so they run
 // the real pipeline. Interface only: knows nothing about PVR, threads or D3D.
 #pragma once
 

@@ -66,16 +66,16 @@ With SteamVR as the OpenXR runtime, LMU renders 5084×4168 per eye, and SteamVR'
 mirror of it.
 
 - **Connecting without touching the game:** load SteamVR's own `openvr_api.dll` from the runtime
-  folder named in `%LOCALAPPDATA%\openvr\openvrpaths.vrpath` (`<runtime>\bin\win64\`). Call
+  folder listed in `%LOCALAPPDATA%\openvr\openvrpaths.vrpath` (`<runtime>\bin\win64\`). Call
   `VR_InitInternal2` as `VRApplication_Background`, which never starts SteamVR and isn't the scene
   app. `Init_NoServerForBackgroundApp` means SteamVR isn't running yet: try again every 2 s.
-- **The image:** `IVRCompositor::GetMirrorTextureD3D11(Eye_Left, device)` gives a shader resource view
+- **The image:** `IVRCompositor::GetMirrorTextureD3D11(Eye_Left, device)` returns a shader resource view
   of a shared texture (release it with `ReleaseMirrorTextureD3D11`).
   - Each time `GetFrameTiming` reported a new frame index, mip 0 of slice 0 was copied.
   - There is no image event, so the copy thread polled every millisecond.
   - The mirror was reopened every 5 s, and `VREvent_Quit` was acknowledged.
-- **Its place in the game eye:** `IVRSystem::GetProjectionRaw(Eye_Left)` gives SteamVR's tangents (top
-  is negative in OpenVR). Against the Pimax eye's tangents l, r, u, d, the image covers x
+- **Its place in the game eye:** `IVRSystem::GetProjectionRaw(Eye_Left)` returns SteamVR's tangents
+  (top is negative in OpenVR). Against the Pimax eye's tangents l, r, u, d, the image covers x
   (l − tL)/(l + r) to (l + tR)/(l + r), and y (u − tU)/(u + d) to (u + tD)/(u + d).
 - **Pairing and output:** as for the game window, with no colour fix.
 

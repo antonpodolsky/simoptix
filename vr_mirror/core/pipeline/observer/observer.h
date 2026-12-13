@@ -6,7 +6,7 @@
 // asks for them; an observer turns them into whatever helps debugging (a trace row, the number the
 // frame-number stamp shows). It never changes what the pipeline does. Interface and its data;
 // implementations beside it, made by the builder (PipelineConfig::observer). Knows nothing about
-// files, D3D, OBS or the stages' methods: a host gives it a place to write (TraceSink) and draws the
+// files, D3D, OBS or the stages' methods: a host sets where it writes (TraceSink) and draws the
 // stamp it numbers.
 #pragma once
 

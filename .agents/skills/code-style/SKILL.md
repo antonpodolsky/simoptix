@@ -212,12 +212,14 @@ skill ("1b. Names").
   file is, and what the file does not know about, by design (refer to
   `vr_mirror\core\pipeline\pipeline.h`). A `.cpp` file with a header of the same name has no such
   comment. The main file of a program, and a `.cpp` file with no header, have the full comment.
-- **A comment on a member that belongs to one thread identifies the thread:** `// graphics thread`.
+- **A comment on a member that belongs to one thread states the thread:** `// graphics thread`.
 - **Full sentences above code** start with a capital letter and end with a full stop. A trailing
   comment is a phrase in lowercase.
 - **Use only line comments.** Use a block comment only for the name of an unused parameter
   (`/*prefix*/`).
 - **No commented-out code.** Git keeps it.
+- **A comment uses the exact verb** (writing skill, "Exact verbs"): "returns the path", not "gives
+  the path".
 - **Comments, help text and test data are public text** (public-text skill,
   `.agents\skills\public-text\SKILL.md`).
 - **When you move code, do not change the words of its comments.** When you change code, update the

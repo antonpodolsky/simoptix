@@ -20,8 +20,8 @@ own README. The e2e side of most findings here is in `findings\e2e.md`.
 
 ### Fixed: a single late frame takes the free slot before
 
-Rounding to the nearest slot gave a frame that arrived more than half a period late the *next* slot.
-The frame after it then took that slot too. Two frames sat on one slot, and the first was lined up
+Rounding to the nearest slot put a frame that arrived more than half a period late on the *next*
+slot. The frame after it then took that slot too. Two frames sat on one slot, and the first was lined up
 from the next slot's head pose: a one-frame jolt, 3.5 px at 1080p at 7:39 of race F
 (`vr_mirror\e2e\replay\late_frame_same_slot.csv`).
 
@@ -35,7 +35,7 @@ Measured over 4.4 h of traced driving and in e2e:
 | Measure | Nearest slot | The rule |
 |---|---|---|
 | Two consecutive frames on one slot, race F / session E traces | 87 / 150 | 52 / 116 |
-| Frames given another slot, race F / session E | – | 122 / 152 (0.02% / 0.02%) |
+| Frames moved to another slot, race F / session E | – | 122 / 152 (0.02% / 0.02%) |
 | e2e `replay_late_frame_same_slot`, frames from the wrong pose, Instant / Smooth / Smoothest | 1 / 1 / 1 (0.17°) | 0 / 0 / 0 |
 | e2e `replay_queued_late_frames_smooth`, frames from the wrong pose, several runs | 4.0–5.7% | 4.1–4.9% |
 
@@ -51,12 +51,12 @@ recording has one pair, at 7:39. Not checked: whether the drawn pose stage catch
 
 **Tried and dropped on the way:**
 - **Without the "previous frame on time" condition.** It took more pairs (87 → 29, 150 → 56). Every
-  moved frame whose true slot session E's video tells (19) was indeed drawn earlier. But many of them
+  moved frame whose true slot session E's video shows (19) was indeed drawn earlier. But many of them
   were frames in a queue: 8 of the 19 were three slots early. There the drawn pose stage counts its
   lag from this stage's slot, so the two corrections added up. e2e `replay_queued_late_frames_smooth`
   went to 7.0–7.3% from the wrong pose (limit 7%, failing), against 4.0–5.7%.
-- **Also never giving a frame the previous frame's slot (giving it the next one then).** It moved
-  550–2,000 frames forward to remove the same pairs, each moved frame pushing the next. In a burst of
+- **Also never putting a frame on the previous frame's slot (putting it on the next one then).** It
+  moved 550–2,000 frames forward to remove the same pairs, each moved frame pushing the next. In a burst of
   queued frames the truth is the other way: they were drawn for earlier slots.
 
 The scripts and numbers are in the data folder's investigation of the stutter with smoothing 2 (`snapping.py`,
@@ -80,7 +80,7 @@ display time the game drew them for, and its pose.
     look-ahead's path then ran through moments out of step with the images.
     `openxr_dropped_frames_smooth`: jitter 0.93 of the head's (limit 0.1, Pimax 0.02).
 - **What replaced it, as for Pimax:**
-  - Stage 1 gives the arrival measured on the display grid (the phase's circular median), and the
+  - Stage 1 returns the arrival measured on the display grid (the phase's circular median), and the
     slot the frame is shown in at that rhythm, which is the drawn slot when the frame is on time.
   - Stage 2 takes the pose of the drawn slot, which travels in the frame's record (`drawnSlot`).
   - `stage_replay --pipeline --arrival_timing reported --drawn_pose reported`, with each frame
@@ -315,8 +315,9 @@ An offline bench of the e2e fake's cockpit and queue, 15 s, measured in visible 
 - **OpenXR traces replay in `stage_replay`, as the plugin had them.** Their frames' de-jittered
   arrivals, rebuilt by the source's arrival timing, match the plugin's to within the trace's 0.001 ms
   at the median and the 99th percentile, over 615,148 and 520,199 ticks of two traces. 6 and 12
-  ticks are off by more than 1 ms, all within a few frames of a new game session. Restarting the
-  arrival timing at every pause over 1 s instead gave 1,129 and 1,462: the source doesn't.
+  ticks are off by more than 1 ms, all within a few frames of a new game session. With the arrival
+  timing restarted at every pause over 1 s instead, 1,129 and 1,462 ticks were off by more than 1 ms: the source doesn't
+  restart it.
 - **The fixed delay, run ahead, says which frames no tick will show, and picks as before.** Its rule
   (`FixedDelayStep`) runs over the coming ticks on OBS's grid (`FixedDelayAhead`). Whether it shows
   frame N depends only on the frames up to N+1, so `WillShow` answers once N+1 has arrived. The picks
@@ -338,7 +339,7 @@ An offline bench of the e2e fake's cockpit and queue, 15 s, measured in visible 
   - At 60 fps it says no to about 3 of every 4 frames never shown. The rest come during the
     warm-ups (2 s after each start and smoothing switch), when it can't decide yet.
   - At the headset's own rate, or faster, it never says no: every frame is shown.
-  - With all copies at 1–3 ms, the 90 Hz synthetic runs give 0 or 1 frames shown after a no: those
+  - With all copies at 1–3 ms, the 90 Hz synthetic runs have 0 or 1 frames shown after a no: those
     are late copies, which the run ahead assumes ready.
   - At 144 Hz the store-size and shrink fixes (above) cut the frames shown after a no from 102 to
     15. What is left are late copies, as at the other rates.
@@ -432,13 +433,13 @@ An offline bench of the e2e fake's cockpit and queue, 15 s, measured in visible 
   - A repeat after a dropped game frame shows the game as it was, and is allowed (#27). Counting only
     the repeats with a newer frame due by the tick, the tick plan has 8 / 12 / 7 at 60 / 59.94 / 50
     fps against the fixed delay's 3 / 4 / 3, and 4 against 2 at 144 Hz. They are late copies: the
-    newer frame was still being copied, where the fixed delay, often a frame behind, gives a late
+    newer frame was still being copied, where the fixed delay, often a frame behind, leaves a late
     copy more time.
   - At 144 fps it counts 140 against 22. 111 of those are the synthetic ticks' ±0.25 ms jitter: the
     picker judges a frame due by the tick's grid time, and the frame became due between the grid time
     and the jittered tick. Real OBS ticks lie on the grid to within 0.002 ms (above). The other 29
-    are late copies. With the ticks on the exact grid, the same frames give 28 against 21, and the
-    other runs change by 2 or less. The ±0.25 ms runs stay, because they show how the tick plan
+    are late copies. With the ticks on the exact grid, it counts 28 against 21 on the same frames,
+    and the other runs change by 2 or less. The ±0.25 ms runs stay, because they show how the tick plan
     depends on the ticks keeping to the grid.
 - **The fixed delay's moments trail their images and jump once. The slot timeline's didn't**
   (`stage_replay --stage frame_picker --frame_picker K`, the shorter of those OBS traces and
@@ -528,8 +529,9 @@ stopped at the edge, by at most 0.0002°. The fakes keep `RotationAngleAtan2`.
 - **Cause:** the view looked along the eye's own axis and was as wide as the image's narrower side
   allows, divided by the zoom (`GeometryFor`). The two sources describe the same left eye image from
   different axes:
-  - Pimax gives its tangents from the eye turned 2.0° outward: 50.1° out and 49.6° in.
-  - LMU through OpenXR gives the game's own field of view, from straight ahead: 52.6° out and 47.6° in.
+  - Pimax reports its tangents from the eye turned 2.0° outward: 50.1° out and 49.6° in.
+  - LMU through OpenXR reports the game's own field of view, from straight ahead: 52.6° out and 47.6°
+    in.
   - Turned by the 2.0°, Pimax's are 52.1° out and 47.6° in, the same image within 0.5°.
   - At zoom 1.25 the Pimax view was 86.4° wide, looking 2.0° outward. The OpenXR view was 82.4° wide,
     looking straight ahead, with 11.4° of room outward and 6.4° inward.
@@ -590,7 +592,8 @@ stopped at the edge, by at most 0.0002°. The fakes keep `RotationAngleAtan2`.
     had no pull.
 - **Since,** both run inside each smoothing, in the same order and with the same numbers. Instant pulls
   its filter along in the same frame instead of the next.
-- `stage_replay --golden` gave every view, pose and warp of every run byte for byte the same as before.
+- `stage_replay --golden` showed every view, pose and warp of every run byte for byte the same as
+  before.
   Only the count changed, on the 14 runs drawn on OBS ticks, where it now includes the stops against
   the shown image.
 - The experimental second implementation, `ShownPictureEdges`, went with the stage. It took the room

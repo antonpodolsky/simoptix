@@ -17,7 +17,7 @@ import numpy as np
 
 P = 1 / 90  # display period (s): the Pimax at 90 Hz
 
-# ffmpeg.exe, with ffprobe.exe beside it: the one FFMPEG names, else the one on PATH.
+# ffmpeg.exe, with ffprobe.exe beside it: the one FFMPEG specifies, else the one on PATH.
 FFMPEG = os.environ.get("FFMPEG") or shutil.which("ffmpeg") or "ffmpeg"
 CACHE = os.environ.get(
     "TRACE_CACHE", os.path.join(os.environ.get("TEMP", "."), "simoptix_recording_analysis")
@@ -256,7 +256,7 @@ def FrameLag(row, slot, S, drawn_slot):
 
 def DrawnLags(ticks, F, S, drawn_slot):
     """Per game frame (first tick showing it): serial, tick time, the lag the plugin drew it with
-    (display periods; 0 = the slot timing gave, -1 = one slot earlier; FrameLag), arrival gap, slot
+    (display periods; 0 = what the slot timing assigned, -1 = one slot earlier; FrameLag), arrival gap, slot
     step and slot lead (ms)."""
 
     fidx = {int(s): i for i, s in enumerate(F[:, F_SERIAL])}

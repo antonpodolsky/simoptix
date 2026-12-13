@@ -5,7 +5,7 @@
 // picker every time it could draw (the OBS plugin on each of OBS's ticks, the mirror app whenever its
 // loop wakes); the picker also says how long the output runs behind the game (the delay the host's
 // sound follows) and how many stored frames it needs. It can also hand out a forecast of its picks
-// (ShowForecast), which tells from the frames as they arrive whether any tick will show one, so a
+// (ShowForecast), which predicts from the frames as they arrive whether any tick will show one, so a
 // host need not copy a frame no tick shows. Interface only; implementations beside it. Knows nothing
 // about textures, OBS, PVR or threads: the store's entries come in as plain data (StoredFrame), times
 // as source seconds.
@@ -27,13 +27,13 @@ struct TickRecord {
     double outDelay = 0;        // as OutDelay
     bool delaySettled = false;  // the output delay stays as it is until a restart
     // The host is to copy only the frames the forecast says a tick shows: it copies a frame Arrived
-    // says is shown at once, and holds the others until the next one arrives and WillShow tells.
+    // says is shown at once, and holds the others until the next one arrives and WillShow decides.
     // False: it copies each frame as it arrives.
     bool copiesShownOnly = false;
     uint32_t restarts = 0;  // changes at every Restart
 };
 
-// Whether any coming tick will show a frame, told from the frames as they arrive and the picker's
+// Whether any coming tick will show a frame, predicted from the frames as they arrive and the picker's
 // newest TickRecord (`record`, the newest one the picker wrote). One per host, on the thread that sees
 // the frames arrive. Logic only.
 class ShowForecast {
@@ -41,10 +41,10 @@ public:
     virtual ~ShowForecast() = default;
     // A new frame, before it is copied: every frame, in arrival order. True if a tick will show it even
     // with the next frame on time; false if that depends on when the next one comes. A forecast that
-    // can't tell says true.
+    // can't decide says true.
     virtual bool Arrived(const TickRecord& record, const StoredFrame& frame) = 0;
     // The frame after the newest one Arrived has come (`next`, before its own Arrived): whether a tick
-    // will show the newest one. A forecast that can't tell says true.
+    // will show the newest one. A forecast that can't decide says true.
     virtual bool WillShow(const TickRecord& record, const StoredFrame& next) = 0;
 };
 
@@ -65,7 +65,7 @@ public:
     // SlotsInUse are in use); `period` the display's.
     virtual Pick Tick(double tick, double period, const StoredFrame* frames, int total) = 0;
     // How long the output runs behind the frames' arrival (s): the copy delay plus the smoothing's.
-    // When it changes (a picker that measures its delay fixed it), a host logs it and gives the
+    // When it changes (a picker that measures its delay fixed it), a host logs it and the
     // picker's Report right away.
     virtual double OutDelay() const = 0;
     // Store entries in use. It can change at any tick (the delay fixed, the display's period
@@ -73,7 +73,7 @@ public:
     virtual int SlotsInUse() const = 0;
     // The store entries it would settle at after a Restart with the smoothing's delay
     // `smoothingDelayS` and `copiesShownOnly` (Restart's), from what it measured so far (the
-    // display's period, its copy delay, the host's ticks); 0 while it hasn't measured enough to tell.
+    // display's period, its copy delay, the host's ticks); 0 while it hasn't measured enough.
     virtual int SlotsFor(double /*smoothingDelayS*/, bool /*copiesShownOnly*/) const { return SlotsInUse(); }
     // The copy delay it measured and fixed (s), which sizes its store with the display's and the host's
     // periods (FixedDelaySlots); 0 until fixed, or for a picker without one.

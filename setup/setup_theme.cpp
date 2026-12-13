@@ -29,7 +29,7 @@ namespace {
         return CreateFontIndirectW(&font);
     }
 
-    // True when Windows gave the font the face it was asked for, and not a substitute.
+    // True when Windows made the font with the face it was asked for, and not a substitute.
     bool HasFace(HFONT font, const wchar_t* name) {
         const ScreenDc screen;
 
