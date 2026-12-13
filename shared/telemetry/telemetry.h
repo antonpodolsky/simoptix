@@ -32,7 +32,7 @@ public:
     // one user has Debug on.
     static void SetDebug(bool on);
     // Counts the caller as a telemetry user that wants the game's full telemetry in a file (`on` true) or
-    // not (false): every field the game gives for the player's car, at each of its updates
+    // not (false): every field the game publishes for the player's car, at each of its updates
     // (GameAdapter::SetFullTelemetry). A user calls it with true before Acquire, and with false before
     // Release. While the reader is connected to a game and at least one user wants it, the reader writes
     // it, in whichever plugin the reader runs.

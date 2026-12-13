@@ -16,7 +16,7 @@
 //    version, the settings, the eye and the frame trace. The run lasts more than 10 s, so the 10 s stats
 //    are written into the trace and not into OBS's log. OBS's log has the G-meter's lines, and the
 //    telemetry reader's lines from its first pass. The fake LMU runs a race meanwhile: one new full
-//    telemetry file is written, named in OBS's log, with the column header and a row for each of the
+//    telemetry file is written, with its path in OBS's log, the column header and a row for each of the
 //    fake's updates, the player's scoring in them. Of it and 12 older files, the newest 10 are left.
 //  - no_debug: the same sources as in pimax_game run with Debug off, and OBS records. No notes file is
 //    written beside the recording and no frame trace is written. OBS's log has no VR Mirror, Overlays or
@@ -403,7 +403,7 @@ namespace {
         }
 
         const std::vector<std::wstring> logged = TracesLogged(log);
-        Check(logged.size() == 1 && logged[0] == made[0], "OBS's log names it");
+        Check(logged.size() == 1 && logged[0] == made[0], "OBS's log shows its path");
 
         const size_t ticks = Lines(c.traces / (made[0] + L"_ticks.csv")).size();
         Check(ticks > 50, "its _ticks file has rows (" + std::to_string(ticks) + " lines)");
@@ -515,9 +515,9 @@ namespace {
         Check(scoring, "...and the player's scoring in each row");
     }
 
-    // Checks the full telemetry that VR Mirror's Debug wrote while the fake LMU ran: one new file, named in
-    // OBS's log, with its lines as CheckFullTelemetryLines says. Of it and `seeded` older files, the newest
-    // 10 are left.
+    // Checks the full telemetry that VR Mirror's Debug wrote while the fake LMU ran: one new file, with its
+    // path in OBS's log and its lines as CheckFullTelemetryLines says. Of it and `seeded` older files, the
+    // newest 10 are left.
     void CheckFullTelemetry(const Case& c, const std::string& log, int seeded) {
         const std::vector<std::wstring> files = TimedFiles(c.traces, L"full_telemetry", L".csv");
         std::vector<std::wstring> made;
@@ -537,7 +537,7 @@ namespace {
         Check(
             log.find("full telemetry: ") != std::string::npos
                 && log.find(Narrow(made[0])) != std::string::npos,
-            "OBS's log names it"
+            "OBS's log shows its path"
         );
         Check(log.find("full telemetry closed: ") != std::string::npos, "...and its end");
         Check(

@@ -9,7 +9,7 @@ telemetry to a file. Both plugins compile this folder in.
 
 | Term | Meaning |
 |---|---|
-| full telemetry | Every field that the game gives for the player's car, written to a CSV file with one row for each update of the game, while a VR Mirror source is shown with Debug on |
+| full telemetry | Every field that the game publishes for the player's car, written to a CSV file with one row for each update of the game, while a VR Mirror source is shown with Debug on |
 | auto sync | How a VR Mirror source puts the game's sound in step with its view by itself. It times the ticks of LMU's menus against the items that light up under the pointer |
 | output delay | How far VR Mirror's view runs behind the game: about 0.5 s with Look-ahead, none with Instant, and 0 while the source is hidden. The G-meter, race auto-record and OBS's audio follow it |
 | telemetry model | The one description of the car and the session that every game is turned into (`telemetry_model.h`) |
@@ -126,16 +126,16 @@ analysis of the car's data. No overlay reads the file.
   - A file starts when the reader connects to the game while such a source is shown, and when such a
     source is shown while the reader is connected. It stops when the game disconnects, or when no such
     source is shown.
-  - The OBS log gives the file's path and how many older files were deleted ("full telemetry: ..."),
+  - The OBS log shows the file's path and how many older files were deleted ("full telemetry: ..."),
     and at its end, its number of rows ("full telemetry closed: ... rows").
   - The newest 10 files are kept. When a file starts, the oldest beyond 10 are deleted.
 - **Who asks for it.** The tally counts the VR Mirror sources that are shown with Debug on
   (`Telemetry::SetFullTelemetry`). Each one is also a user of the telemetry with Debug on. The reader
   writes the file while at least one of them is shown, so the plugin that runs the reader writes it.
   Debug in a G-meter doesn't start the full telemetry.
-- **Rows.** One row for each update of LMU that gives the player's car a new telemetry step
+- **Rows.** One row for each update of LMU that has a new telemetry step for the player's car
   (`mElapsedTime`), or a change in its scoring. So the rate of the rows is LMU's own rate. The fake LMU
-  gives 100 updates a second.
+  publishes 100 updates a second.
 - **Columns.** The first line is the column header.
   - `t` is the time when the reader read the update, in performance-counter seconds, the clock of all
     the times in SimOptix's code.

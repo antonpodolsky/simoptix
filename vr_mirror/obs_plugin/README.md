@@ -35,7 +35,7 @@ The two sources show the same view. They differ in where the game's image comes 
 | observer | The debugging code in VR Mirror that numbers the stamp and writes the frame trace |
 | stamp | The frame number drawn as 15 small squares in the top-left corner of the view, when Debug is on |
 | frame trace | The CSV file Debug writes, with one row per drawn frame: its poses and timing |
-| full telemetry | Every field that the game gives for the player's car, in a CSV file that Debug writes, with one row for each update of the game |
+| full telemetry | Every field that the game publishes for the player's car, in a CSV file that Debug writes, with one row for each update of the game |
 | recorded lap | One full lap of the game that a VR Mirror source recorded for its demo. It contains the raw image of the source's eye in each frame, and the head pose that the game drew it with. The demo plays it in place of the game |
 | frame ring | The store that keeps a copy of each game frame until OBS shows it. The OBS log names it this way |
 
@@ -664,15 +664,16 @@ all its files. The OBS log says how many it deleted, in the "frame trace:" line.
 ### Debug: the full telemetry
 
 While a source is shown with **Debug** on and LMU runs, the full telemetry is written to
-`%LOCALAPPDATA%\simoptix\traces\full_telemetry_<time>_lmu.csv`. Each row is one update of LMU, with
-all the fields that LMU gives for the player's car: its telemetry, its four wheels and its scoring. Its
-first column, `t`, is the time when the update was read.
+`%LOCALAPPDATA%\simoptix\traces\full_telemetry_<time>_lmu.csv`. Each row is one update of LMU. It
+has all the fields that LMU publishes for the player's car: its telemetry, its four wheels and its
+scoring. The first column, `t`, is the time when the update was read.
 
 - A new file starts each time LMU connects, and when the first such source is shown. One file serves
   all the sources, in both plugins. The plugin that reads the telemetry writes it, and the OBS log
-  gives its path ("full telemetry: ...").
+  shows its path ("full telemetry: ...").
 - The file contains the driver's name and Steam ID, from LMU. It stays on the PC.
 - The newest 10 files are kept. At 100 updates a second, a file takes 0.3 to 0.9 GB per hour
   (estimated, not measured with LMU).
 
-`shared\telemetry\README.md`, "The full telemetry", gives the columns and how the file is written.
+`shared\telemetry\README.md`, "The full telemetry", lists the columns and describes how the reader
+writes the file.

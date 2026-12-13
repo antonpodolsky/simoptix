@@ -1,6 +1,6 @@
 // Copyright (C) 2026 Anton Podolsky
 // SPDX-License-Identifier: GPL-2.0-or-later
-// LMU's full telemetry as the columns of a CSV file: every field that LMU's shared memory gives for the
+// LMU's full telemetry as the columns of a CSV file: every field that LMU's shared memory has for the
 // player's car, in the order of LMU's own structs. First `t`, when the reader read it, then the car's
 // telemetry (TelemInfoV01 with its four wheels, as `telemetry.<field>`) and its entry in the scoring
 // (VehicleScoringInfoV01, as `scoring.<field>`). A vector is three columns (`.x`, `.y`, `.z`), an array

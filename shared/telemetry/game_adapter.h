@@ -48,7 +48,7 @@ public:
     // the adapter decides when silence means the game has quit.
     virtual GameRead Read(int timeoutMs, GameUpdate* out) = 0;
     // While `on`, writes the game's full telemetry into a file of its own (LocalFileKind::kFullTelemetry):
-    // every field the game gives for the player's car, one row for each update that brings a new value.
+    // every field the game publishes for the player's car, one row for each update that has a new value.
     // The reader calls it before each Read while connected, with whether a user wants it now. Close ends
     // the file.
     virtual void SetFullTelemetry(bool on) = 0;

@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // LmuFullTelemetry: LMU's full telemetry file, full_telemetry_<time>_lmu.csv in
 // %LOCALAPPDATA%\simoptix\traces. LocalFiles (shared\local_files.h) names it and keeps the newest. The file
-// has the column header (lmu_full_telemetry_columns.h), then one row for each update of LMU's that brings the
-// player's car a new telemetry step (mElapsedTime) or a change in its scoring. A row is formatted on the
+// has the column header (lmu_full_telemetry_columns.h), then one row for each update of LMU's that has a new
+// telemetry step for the player's car (mElapsedTime) or a change in its scoring. A row is formatted on the
 // reader's thread into a buffer made once, and written to disk on the file's own thread (TraceWriter), so the
 // reader never waits on the disk. Knows nothing about when it is wanted (the adapter, lmu_telemetry.cpp,
 // decides).
