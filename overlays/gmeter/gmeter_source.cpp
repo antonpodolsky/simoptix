@@ -12,8 +12,10 @@
 // Its properties hold only the theme and the demo lap's button; the rest is
 // fixed here (the constants below). The dot moves the way the driver is pushed (braking: forward, a
 // left turn: right), as those in-car meters do. Drawn on OBS's frame clock from the telemetry of the
-// moment the view shows, lightly smoothed (raw acceleration is noisy over kerbs). Only holds
-// telemetry while the source is shown. Labels are set in Bahnschrift (Windows' DIN typeface) with
+// moment the view shows. It computes nothing from the telemetry: the force, its smoothing and the highest
+// values are the telemetry's G-force (shared\telemetry\telemetry_data.h), which the reader computes for
+// every user. The demo lap's G-force comes from the same analysis (demo_telemetry.h). Only holds telemetry
+// while the source is shown. Labels are set in Bahnschrift (Windows' DIN typeface) with
 // DirectWrite and placed by their ink, so gaps are exact.
 //
 // Always drawn at the size it is shown on the canvas, so it stays sharp however it is scaled: in OBS
@@ -27,9 +29,7 @@
 #include <graphics/vec2.h>
 #include <obs-module.h>
 
-#include <algorithm>
 #include <atomic>
-#include <cmath>
 #include <cstdio>
 #include <cstring>
 #include <memory>
@@ -45,19 +45,20 @@
 #include "shared/guarded.h"
 #include "shared/log.h"
 #include "shared/source_icon.h"
-#include "shared/telemetry/demo_lap.h"
+#include "shared/telemetry/demo_telemetry.h"
 #include "shared/telemetry/qpc_clock.h"
 #include "shared/telemetry/telemetry.h"
+#include "shared/telemetry/telemetry_data.h"
 
 namespace {
-
-    constexpr float kG = 9.80665f;
 
     // The meter's layout size in OBS (its width and height before the scene item's scale), pixels.
     constexpr uint32_t kLayoutSize = 300;
 
-    // The dot's smoothing: the time constant of its exponential filter, seconds. The tail's length, seconds.
-    constexpr float kSmoothingS = 0.080f;
+    // The data that the meter reads: whether a game is connected, the pedals and aids, and the G-force.
+    constexpr TelemetryNeeds kGMeterNeeds = kTelemetrySession | kTelemetryCar | kTelemetryGForce;
+
+    // The tail's length, seconds.
     constexpr float kTailS = 1;
 
     // The themes, as the Theme setting saves them ("chrono", "oled").
@@ -100,21 +101,19 @@ namespace {
         PreviewFit fit;  // UI thread
 
         double lastSample = 0,
-               lastRender = 0;     // performance-counter seconds, on the view's clock (Update)
-        bool connected = false;    // a game was connected at lastRender
-        bool demoRunning = false;  // the demo as this thread last saw it
-        double demoStart = 0;      // performance-counter seconds: the demo lap's time 0
-        float gx = 0, gy = 0;
-        bool hasValue = false;
+               lastRender = 0;        // performance-counter seconds, on the view's clock (Update)
+        bool connected = false;       // a game was connected at lastRender
+        bool demoRunning = false;     // the demo as this thread last saw it
+        DemoTelemetry demoTelemetry;  // the demo lap's data, while the demo runs
+        GForce gForce = {};           // the newest
+        bool hasValue = false;        // gForce holds a value
         Trail trail;
-        float maxRight = 0, maxLeft = 0, maxForward = 0, maxBack = 0;  // highest G reached each way
-        unsigned session = 0;  // driving session of the last sample: a new one resets the maxima
         std::atomic<ThemeChoice> wantedChoice{ThemeChoice::kChrono};  // set from the settings (UI thread)
         ThemeChoice choice = ThemeChoice::kChrono;  // graphics thread: which theme `theme` is
         std::unique_ptr<MeterTheme> theme = MakeTheme(ThemeChoice::kChrono);  // graphics thread
         MeterBatch batch;  // everything drawn this frame, uploaded once
         // new telemetry each frame: sized once, so nothing is allocated per frame
-        std::vector<CarSample> samples;
+        std::vector<CarData> samples;
         PedalState pedals;          // from the newest sample
         std::vector<float> shapes;  // drawing buffer, kept across frames
     };
@@ -128,51 +127,43 @@ namespace {
         const double now = demo ? QpcNow() : Telemetry::Shown();
         m->lastRender = now;
 
-        // The demo starting or stopping starts afresh: no tail or highest values carried between the demo
-        // and real telemetry, and only telemetry newer than the switch.
+        // The demo starting or stopping starts afresh: no tail or values carried between the demo and real
+        // telemetry, and only telemetry newer than the switch. The demo's highest values start again with
+        // it; the game's are the driving session's.
         if (demo != m->demoRunning) {
             m->demoRunning = demo;
-            m->demoStart = m->lastSample = now;
+            m->lastSample = now;
+            m->demoTelemetry.Start(now);
             m->hasValue = false;
-            m->gx = m->gy = 0;
+            m->gForce = {};
             m->trail.clear();
-            m->maxRight = m->maxLeft = m->maxForward = m->maxBack = 0;
             CoreLog("G-Meter Overlay: demo %s", demo ? "started" : "stopped");
         }
 
-        const size_t
-            count = demo ? DemoSamples(m->demoStart, m->lastSample, now, m->samples.data(), m->samples.size())
-                         : Telemetry::Since(m->lastSample, now, m->samples.data(), m->samples.size());
+        CarData* samples = m->samples.data();
+        const size_t max = m->samples.size();
+        const size_t count = demo ? m->demoTelemetry.Since(m->lastSample, now, kGMeterNeeds, samples, max)
+                                  : Telemetry::Since(m->lastSample, now, samples, max);
 
         if (!demo) {
             m->connected = Telemetry::SessionAt(now).connected;
         }
+
         for (size_t i = 0; i < count; i++) {
-            const CarSample& s = m->samples[i];
+            const CarData& data = samples[i];
+            m->lastSample = data.sample.t;
 
-            // The meter: x right, y up (forward). It shows the force the driver feels, against the
-            // acceleration: pushed right when the car accelerates left (+y, a left turn), forward when it
-            // accelerates backwards (-x, braking).
-            const float x = s.accel.y / kG, y = -s.accel.x / kG;
-            float a = 1;
-            if (m->hasValue) {
-                a = 1 - std::exp(-float(s.t - m->lastSample) / kSmoothingS);
-            }
-            m->gx += a * (x - m->gx);
-            m->gy += a * (y - m->gy);
-            if (s.session != m->session) {
-                m->session = s.session;
-                m->maxRight = m->maxLeft = m->maxForward = m->maxBack = 0;
+            // A sample from before the reader computed the G-force (the meter has just appeared) has none.
+            if (!(data.computed & kTelemetryGForce)) {
+                continue;
             }
 
+            // The meter: x right, y up (forward), the way the driver is pushed.
+            m->gForce = data.gForce;
             m->hasValue = true;
-            m->lastSample = s.t;
-            m->maxRight = std::max(m->maxRight, m->gx);
-            m->maxLeft = std::max(m->maxLeft, -m->gx);
-            m->maxForward = std::max(m->maxForward, m->gy);
-            m->maxBack = std::max(m->maxBack, -m->gy);
-            m->trail.push_back({s.t, m->gx, m->gy});
-            m->pedals = {s.brake, s.throttle, s.absActive, s.tcActive};
+            m->trail.push_back({data.sample.t, -data.gForce.left, data.gForce.forward});
+            m->pedals =
+                {data.sample.brake, data.sample.throttle, data.sample.absActive, data.sample.tcActive};
         }
 
         while (!m->trail.empty() && m->trail.front().t < now - kTailS) {
@@ -282,7 +273,7 @@ namespace {
         }
 
         if (m->started) {
-            Telemetry::Release();
+            Telemetry::Release(kGMeterNeeds);
             m->started = false;
         }
     }
@@ -300,7 +291,7 @@ namespace {
         }
 
         if (!m->started) {
-            Telemetry::Acquire();
+            Telemetry::Acquire(kGMeterNeeds);
             m->started = true;
         }
     }
@@ -451,15 +442,15 @@ namespace {
             view.size = float(m->box.DrawHeight());
             view.now = m->lastRender;
             view.live = (m->demoRunning || m->connected) && m->hasValue;
-            view.gx = m->gx;
-            view.gy = m->gy;
+            view.gx = -m->gForce.left;
+            view.gy = m->gForce.forward;
             view.trail = &m->trail;
             view.trailS = kTailS;
 
-            view.maxForward = m->maxForward;
-            view.maxBack = m->maxBack;
-            view.maxRight = m->maxRight;
-            view.maxLeft = m->maxLeft;
+            view.maxForward = m->gForce.maxForward;
+            view.maxBack = m->gForce.maxBack;
+            view.maxRight = m->gForce.maxRight;
+            view.maxLeft = m->gForce.maxLeft;
             view.pedals = m->pedals;
 
             gs_blend_state_push();

@@ -15,6 +15,7 @@ if not defined LMU_SDK (
 )
 set TELEMETRY_FILES="%T%telemetry.cpp" "%T%telemetry_ring.cpp" "%T%telemetry_area.cpp"
 set TELEMETRY_FILES=%TELEMETRY_FILES% "%T%telemetry_reader.cpp" "%T%game_registry.cpp"
+set TELEMETRY_FILES=%TELEMETRY_FILES% "%T%analyses\car_analyses.cpp" "%T%analyses\g_force_analysis.cpp"
 set "TELEMETRY_FLAGS="
 rem LMU's own files, set here: a block in parentheses expands each variable once, before it runs.
 set LMU_FILES="%T%games\lmu\lmu_telemetry.cpp" "%T%games\lmu\lmu_full_telemetry.cpp"

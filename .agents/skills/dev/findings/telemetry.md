@@ -81,3 +81,25 @@ separate program that formats rows. LMU itself wasn't running.
   check reported "TelemInfoV01: 8 byte(s) at 524" and "VehicleScoringInfoV01: 1 byte(s) at 199". With
   the full list, it reports nothing. So the padding of LMU's structs isn't taken for a field.
 - Not checked: LMU's own update rate and the size of its rows.
+
+## The computed data
+
+The G-meter's smoothing and highest values moved from the G-meter into the telemetry's G-force
+analysis (`shared\telemetry\analyses\g_force_analysis.*`). A separate program ran the G-meter's
+earlier code and the analysis on the same samples, and compared the values bit for bit:
+
+| Samples | Count | Different values |
+|---|---|---|
+| The demo lap, 120 s at 100 samples a second | 12,001 | 0 |
+| The first recorded session, as 2 driving sessions | 37,511 | 0 |
+| The second recorded session, as 3 driving sessions | 62,914 | 0 |
+
+- In each recorded session, the first sample had a lateral G of exactly 0. The earlier code gave +0 and
+  the analysis gives -0, which is the same value. All other values were identical, bit for bit.
+- In OBS, with the fake LMU, a G-meter shown and a VR Mirror source with Debug on (the full telemetry
+  on): the reader's footprint was 0.24 % of one core at 96 wake-ups a second, and 0.36 to 0.47 % in a
+  run with screenshots taken during it. The full telemetry got 100.1 rows a second. With the
+  screenshots, the fake LMU itself published only 64 updates a second.
+- The local files test passed, with the full telemetry file and the reader's connection to the fake
+  LMU.
+- Not checked: the G-meter's image in OBS before and after.

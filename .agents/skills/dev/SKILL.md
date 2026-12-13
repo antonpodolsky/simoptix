@@ -219,10 +219,16 @@ hooks in `hooks\` adjacent to this file. The hooks block the commands that break
   - The hosts (`vr_mirror\obs_plugin\`, `vr_mirror\mirror_app\`) are thin glue. They supply the D3D
     device, the render target, the settings storage, the UI, and the time to draw.
   - Telemetry (`shared\telemetry\`): game adapters (`shared\telemetry\games\`) send data to one
-    reader in each OBS process. The reader sends data to:
+    reader in each OBS process. The reader computes the computed data (`shared\telemetry\analyses\`).
+    It sends the data to:
     - the overlays (`overlays\gmeter\`, with `overlays\obs_plugin\` as their OBS module)
     - race auto-record (`vr_mirror\obs_plugin\race_auto_record\`)
     - the lap recorder for the demo (`vr_mirror\obs_plugin\lap_recorder\`)
+
+    Each of these specifies the kinds of data that it reads, and computes nothing from the telemetry.
+    Data that a user computes from the telemetry is computed data. It goes in an analysis in
+    `shared\telemetry\analyses\` (step 5e), so that all users read the same values and the reader
+    computes them one time.
   - These are standalone programs: `vr_mirror\e2e\`, `vr_mirror\recording_analysis\`, the fake LMU,
     the OpenXR layer's check program, the test game (`game\`) and SimOptix Setup (`setup\`). The
     test game includes only the layer's OpenXR declarations for Direct3D 11 (`openxr_d3d11.h`).
@@ -236,8 +242,8 @@ hooks in `hooks\` adjacent to this file. The hooks block the commands that break
     `vr_mirror\e2e\` can drive it directly, most of all `pipeline_replay`.
   - Adapters are thin and make no decisions. Examples are the PVR session, the reader of LMU's
     shared memory, OBS callbacks, D3D drawing and GDI+ text.
-  - For example, the G-meter's smoothing, its highest values and its session detection are logic.
-    The reader thread and the OBS source are adapters.
+  - For example, the telemetry's G-force analysis is logic: the smoothing, the highest values and
+    the session detection that the G-meter shows. The reader thread and the OBS source are adapters.
 - **One responsibility per file.**
   - A header's first comment describes what the file is, and what it does not know about, by design
     (code-style skill, "Comments").
@@ -901,6 +907,21 @@ game, because a new build of the DLL is unsigned (Rules, "Access the game only t
 interfaces"). Sign it with the user's own signing skill. Install it with `install.ps1`, because
 `install.bat` first builds an unsigned layer. Record what each start of the game showed in
 `findings\openxr.md`.
+
+## 5e. Add a kind of computed data
+
+1. Add a bit for the kind in `shared\telemetry\telemetry_data.h`, and increase `kTelemetryDataKinds`.
+   Add the bit to `kTelemetryComputed`, and add a field for its values to `CarData`.
+2. Add its analysis in `shared\telemetry\analyses\`, as logic: a class that gets the car's samples in
+   their sequence and returns the values. Add its `.cpp` file to `shared\telemetry\sources.bat`.
+3. Add one step to `CarAnalyses::Step` (`car_analyses.cpp`) that runs the analysis when the kind is
+   in `needs`.
+4. Increase `TelemetryArea::kVersion` (`telemetry_area.h`), because the shared block changes.
+5. The user adds the bit to the kinds that it reads (`Telemetry::Acquire` and `Telemetry::Release`).
+   It reads the values from `CarData`, and only when `CarData::computed` contains the bit.
+
+Add the field that the analysis reads to the telemetry model only when the model does not have it
+(`shared\telemetry\README.md`, "The telemetry model").
 
 ## 6. Commit
 

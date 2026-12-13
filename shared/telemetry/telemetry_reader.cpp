@@ -10,6 +10,7 @@
 #include <thread>
 
 #include "shared/log.h"
+#include "shared/telemetry/analyses/car_analyses.h"
 #include "shared/telemetry/game_adapter.h"
 #include "shared/telemetry/game_registry.h"
 #include "shared/telemetry/qpc_clock.h"
@@ -32,8 +33,11 @@ namespace {
 
         // Reader thread only.
         std::atomic<bool> logging{false};  // the thread's log gate flag, true while a user has Debug on
-        int wakeups = 0;                   // passes since the last footprint line
-        double footSince = 0;              // performance-counter seconds; 0: not started
+        // The data computed from the car's samples, for every user of both plugins. It keeps its state while
+        // no game is connected, so the highest values of a driving session outlast a short disconnection.
+        CarAnalyses analyses;
+        int wakeups = 0;       // passes since the last footprint line
+        double footSince = 0;  // performance-counter seconds; 0: not started
         uint64_t footClock = 0, footCycles = 0;
 
         // This plugin's mark in the area's `reader`: the address of its Reader, which no other DLL shares.
@@ -103,7 +107,8 @@ namespace {
         GameUpdate u = {};
         while (Wanted(a)) {
             FollowDebug(a);
-            game->SetFullTelemetry(a->fullTelemetryUsers.load() > 0);
+            const TelemetryNeeds needs = NeededData(a);
+            game->SetFullTelemetry((needs & kTelemetryFullFile) != 0);
             const GameRead read = game->Read(kReadWaitMs, &u);
             if (read == GameRead::Gone) {
                 break;
@@ -118,7 +123,14 @@ namespace {
                 u.car.session = CountSession(&a->sessions, u.sessionKey, u.sessionClock);
             }
             u.session.session = a->sessions.session;
-            RingWrite(&a->ring, u.session, u.hasCar ? &u.car : nullptr);
+
+            if (!u.hasCar) {
+                RingWrite(&a->ring, u.session, nullptr);
+                continue;
+            }
+
+            const CarData car = analyses.Step(u.car, needs);
+            RingWrite(&a->ring, u.session, &car);
         }
 
         game->Close();

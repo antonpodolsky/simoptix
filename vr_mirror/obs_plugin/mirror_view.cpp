@@ -23,6 +23,9 @@
 
 namespace {
 
+    // The telemetry that the lap recorder reads: the session, for the player's lap.
+    constexpr TelemetryNeeds kLapNeeds = kTelemetrySession;
+
     double Seconds(uint64_t ns) {
         return double(ns) * 1e-9;
     }
@@ -96,13 +99,12 @@ MirrorView::~MirrorView() {
 
     if (telemetryHeld_.exchange(false)) {
         FollowTelemetryDebug();
-        Telemetry::Release();
+        Telemetry::Release(kLapNeeds);
     }
 
     if (fullTelemetryHeld_.exchange(false)) {
-        Telemetry::SetFullTelemetry(false);
         Telemetry::SetDebug(false);
-        Telemetry::Release();
+        Telemetry::Release(kTelemetryFullFile);
     }
 
     obs_enter_graphics();
@@ -209,7 +211,7 @@ void MirrorView::SetRecordLap(bool on) {
     // Released on the graphics thread once the recorder has stopped (FollowLap).
     if (on && !telemetryHeld_.exchange(true)) {
         FollowTelemetryDebug();
-        Telemetry::Acquire();
+        Telemetry::Acquire(kLapNeeds);
     }
 }
 
@@ -498,7 +500,7 @@ void MirrorView::FollowLap() {
 
     if (!lapWanted_ && !lapStarted_ && telemetryHeld_.exchange(false)) {
         FollowTelemetryDebug();
-        Telemetry::Release();
+        Telemetry::Release(kLapNeeds);
     }
 }
 
@@ -513,10 +515,10 @@ void MirrorView::FollowTelemetryDebug() {
     }
 }
 
-// Holds the telemetry while the source runs with Debug on, and asks meanwhile for the game's full telemetry
-// in a file (Telemetry::SetFullTelemetry). The reader writes the file while it is connected to the game,
-// in whichever plugin it runs. A holder with Debug on also counts as a telemetry user with Debug on, so
-// the reader logs. Graphics thread, every tick.
+// Holds the telemetry while the source runs with Debug on, as a user of the game's full telemetry in a file
+// (kTelemetryFullFile). The reader writes the file while it is connected to the game, in whichever plugin
+// it runs. A holder with Debug on also counts as a telemetry user with Debug on, so the reader logs.
+// Graphics thread, every tick.
 void MirrorView::FollowFullTelemetry() {
     const bool want = started_ && debug_;
 
@@ -528,14 +530,12 @@ void MirrorView::FollowFullTelemetry() {
 
     if (want) {
         Telemetry::SetDebug(true);
-        Telemetry::SetFullTelemetry(true);
-        Telemetry::Acquire();
+        Telemetry::Acquire(kTelemetryFullFile);
         return;
     }
 
-    Telemetry::SetFullTelemetry(false);
     Telemetry::SetDebug(false);
-    Telemetry::Release();
+    Telemetry::Release(kTelemetryFullFile);
 }
 
 // What the game source's runtime reported as it started, until the game is measured: the empty state has

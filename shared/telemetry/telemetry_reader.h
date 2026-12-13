@@ -10,8 +10,9 @@
 // in between (no busy loop); once one connects, it runs that game's adapter until the game has gone, then
 // looks again. It knows no game: only GameAdapter. While connected it logs its own footprint every 10 s
 // (CPU, and wake-ups: each update from the game or a wait running out). While no game runs it logs nothing
-// past one "waiting" line. While connected and a user wants the full telemetry (Telemetry::SetFullTelemetry),
-// the game's adapter writes it to its file.
+// past one "waiting" line. For each sample of the car, it computes the kinds of data that at least one user
+// reads (telemetry_data.h, analyses\car_analyses.h). While connected and a user reads the full telemetry
+// (kTelemetryFullFile), the game's adapter writes it to its file.
 //
 // Ensure, Wake and Shutdown: any thread (Telemetry calls them, telemetry.h).
 #pragma once

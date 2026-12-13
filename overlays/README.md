@@ -10,6 +10,7 @@ performance overlay needs the OpenXR API layer in the game (`vr_mirror\frame_sou
 | Term | Meaning |
 |---|---|
 | output delay | How far VR Mirror's view runs behind the game: about 0.5 s with Look-ahead, none with Instant, and 0 while the source is hidden. The G-meter, race auto-record and OBS's audio follow it |
+| computed data | Data that the telemetry reader computes from the car's samples, one time for all the users that read it, for example the G-force (`shared\telemetry\README.md`, "The data that each user reads") |
 | headroom | The part of a frame's time budget left on the CPU or the GPU: 100 × (budget − time) / budget, in percent, where the budget is one frame's time at the target rate. Negative when a frame takes longer than its budget |
 
 The stabilized headset view comes from a separate plugin, VR Mirror (`vr_mirror\obs_plugin\README.md`).
@@ -84,11 +85,15 @@ has two themes, picked by its **Theme**.
 - **The force the driver feels,** as in-car G-meters show it. Braking moves the dot forward (up), and a
   left turn moves it right.
 - **The dot is lightly smoothed** (an 80 ms filter), because raw acceleration is noisy over kerbs.
+  The telemetry computes the force, its smoothing and the highest values one time for every G-meter
+  (computed data, "Telemetry" below). The G-meter only shows them.
 - **The comet tail** is the dot's last second, shrinking and fading. It shows how braking blends into
   cornering.
 - **The highest G** reached in each direction (braking, acceleration, left, right) stands outside the
   outer ring. It resets when a new driving session starts (the game's session or track changes, or the
-  session restarts), and when the demo starts or stops.
+  session restarts). All G-meters show the same values, from the time that the first G-meter of the
+  driving session was shown. The demo has its own highest values, which start at 0 each time that the
+  demo starts.
 - **Brake and throttle** fill two faint tracks near the 3G ring: brake on the left in red, throttle on
   the right in green. While ABS or TC intervenes, its bar turns a darker red or green. On OLED the
   bars light in 40 steps, one segment of the track at a time.
@@ -135,8 +140,9 @@ Rebuilding the four highest values and the live G at once takes 0.3–0.6 ms on 
   - a shorter brake into a left-hander
 
   The demo works with or without the game running. It isn't saved, so it is off again when OBS
-  restarts. Starting or stopping it clears the tail and the highest values, so demo numbers never mix
-  with real ones. The lap is in `shared\telemetry\demo_lap.cpp`.
+  restarts. Starting or stopping it clears the tail. The demo has its own highest values, so demo
+  numbers never mix with real ones. When the demo stops, the meter shows the game's highest values of
+  the driving session again. The lap is in `shared\telemetry\demo_lap.cpp`.
 - **Debug:** while it is ticked, the G-meter writes its lines to the OBS log, and so does the telemetry
   reader while the G-meter is shown (`shared\telemetry\README.md`). With Debug off, the plugin writes
   only its version when OBS loads it, and a line when something fails, such as "overlay image ...
@@ -144,7 +150,7 @@ Rebuilding the four highest values and the live G at once takes 0.3–0.6 ms on 
 
 Everything else is fixed in the code (`gmeter_source.cpp`, the constants at its top):
 - The dot shows the force the driver feels.
-- The dot is smoothed over 80 ms.
+- The dot is smoothed over 80 ms (the telemetry's `shared\telemetry\analyses\g_force_analysis.cpp`).
 - The tail is 1 s long.
 - Brake, throttle, ABS and TC are always shown.
 
@@ -236,6 +242,10 @@ so they don't shift as the numbers change.
 The G-meter reads LMU's shared memory, the official interface for outside tools, through the telemetry
 both plugins share (`shared\telemetry\README.md`). One reader serves the whole of OBS, and runs only
 while something needs it: a G-meter on screen, or race auto-record switched on.
+
+Each G-meter specifies the data that it reads: the session, the car's samples (the pedals, ABS and
+TC) and the G-force. The reader computes the G-force only while a G-meter reads it, one time for all
+the G-meters. The G-meter only shows the values.
 
 The plugin that runs the telemetry reader logs the reader's footprint every 10 s, with that plugin's
 tag ("footprint: telemetry thread (Le Mans Ultimate) ..."). It logs the footprint while the reader is
