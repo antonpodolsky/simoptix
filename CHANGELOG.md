@@ -7,6 +7,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). While the version starts with 0, a
 new minor version, such as 0.2.0, may also change how you set SimOptix up or what it needs.
 
+## [0.2.0] - 2026-12-13
+
+### Added
+
+- OpenXR Mirror has a Headset Eye setting: Left or Right. It needs the OpenXR layer from the same release.
+- The Debug setting has a hint.
+
+### Changed
+
+- **Record a lap** records the lap at the dimensions of the left eye image of the game, not at a maximum of 2560 pixels wide. With OpenXR Mirror, the demo thus shows the full resolution of the game.
+
 ## [0.1.1] - 2026-11-29
 
 ### Added
@@ -16,4 +27,5 @@ new minor version, such as 0.2.0, may also change how you set SimOptix up or wha
 - The signed SimOptix OpenXR layer, which the OpenXR Mirror and Performance Overlay sources need.
 - SimOptix Setup, which installs or removes both plugins and the OpenXR layer.
 
+[0.2.0]: https://github.com/antonpodolsky/simoptix/releases/tag/v0.2.0
 [0.1.1]: https://github.com/antonpodolsky/simoptix/releases/tag/v0.1.1
