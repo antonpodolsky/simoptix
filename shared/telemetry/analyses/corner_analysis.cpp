@@ -32,13 +32,12 @@ namespace {
     constexpr float kUndersteerDeg = 1;      // an under is understeer above this mean understeer angle
     constexpr float kBrakeOn = 0.05f;        // the brake is on above this
 
-    constexpr int kGHalf = 12;                    // the G and the speed: 25 samples centred on the moment
-    constexpr int kSlipHalf = 5;                  // the slip angles and the steering: 11 samples
-    constexpr int kMiddle = kGHalf + 1;           // the moment's place in the history
-    constexpr size_t kHistory = 2 * kMiddle + 1;  // its rate of change needs one more each side
-    constexpr double kGapS = 0.5;                 // a gap this long between samples: the history starts again
+    constexpr int kGHalf = 12;           // the G and the speed: 25 samples centred on the moment
+    constexpr int kSlipHalf = 5;         // the slip angles and the steering: 11 samples
+    constexpr int kMiddle = kGHalf + 1;  // the moment's place in the history
+    static_assert(CornerAnalysis::kHistory == 2 * kMiddle + 1, "its rate of change needs one more each side");
+    constexpr double kGapS = 0.5;  // a gap this long between samples: the history starts again
     constexpr float kMaxDt = 0.05f;
-    constexpr size_t kMaxMoments = 12000;  // 2 minutes at 100 a second
 
     float SlipAngle(const CarWheel& w) {
         const double forward = std::max(std::abs(double(w.forwardGroundSpeed)), kMinSlipSpeed);
@@ -61,11 +60,6 @@ double LateralLimitG(double speed) {
 
 double BrakingLimitG(double speed) {
     return kBrakingLimit + kBrakingLimitPerV2 * speed * speed;
-}
-
-CornerAnalysis::CornerAnalysis() {
-    history_.reserve(kHistory + 1);
-    moments_.reserve(kMaxMoments);
 }
 
 CornerData CornerAnalysis::Step(const CarSample& sample) {
@@ -104,10 +98,10 @@ CornerData CornerAnalysis::Step(const CarSample& sample) {
         raw.offRoad = raw.offRoad || w.offRoad;
     }
 
-    history_.push_back(raw);
-    if (history_.size() > kHistory) {
-        history_.erase(history_.begin());
+    if (history_.size() == kHistory) {
+        history_.pop_front();
     }
+    history_.push_back(raw);
 
     CornerData out = {};
     if (history_.size() < kHistory) {

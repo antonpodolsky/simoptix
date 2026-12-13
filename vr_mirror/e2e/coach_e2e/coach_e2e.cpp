@@ -24,6 +24,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -237,7 +238,7 @@ namespace {
     std::string RunScripts() {
         constexpr double kG = 9.80665, kPi = 3.14159265358979323846;
         const double end = kScriptLeadS + CornerScriptStart(CornerScriptCount()) + 5;
-        CornerAnalysis analysis;
+        const auto analysis = std::make_unique<CornerAnalysis>();  // 480 KB: not on the stack
         unsigned logged = 0;
         std::string log;
 
@@ -262,7 +263,7 @@ namespace {
                 );
             }
 
-            const CornerData c = analysis.Step(car);
+            const CornerData c = analysis->Step(car);
             if (c.closed && c.corner != logged) {
                 logged = c.corner;
                 char verdict[96], line[192];

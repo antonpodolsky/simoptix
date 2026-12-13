@@ -24,7 +24,8 @@
 // Logic only: samples in, values out. Knows nothing about the reader, the shared memory or the clock.
 #pragma once
 
-#include <vector>
+#include <algorithm>
+#include <cstddef>
 
 #include "shared/telemetry/telemetry_data.h"
 
@@ -33,9 +34,31 @@
 double LateralLimitG(double speed);
 double BrakingLimitG(double speed);
 
+// A list with room for N items, kept in the object, for an analysis that must be plain data
+// (car_analyses.h). All zero is an empty list.
+template <typename T, size_t N>
+struct FixedList {
+    T items[N];
+    size_t count;
+
+    size_t size() const { return count; }
+    bool empty() const { return count == 0; }
+    void clear() { count = 0; }
+    void push_back(const T& item) { items[count++] = item; }  // only while size() < N
+    void pop_front() {
+        std::copy(items + 1, items + count, items);
+        count--;
+    }
+    T& operator[](size_t i) { return items[i]; }
+    const T& operator[](size_t i) const { return items[i]; }
+    const T& front() const { return items[0]; }
+    const T& back() const { return items[count - 1]; }
+};
+
 class CornerAnalysis {
 public:
-    CornerAnalysis();
+    static constexpr size_t kHistory = 27;        // the samples that rate one moment (corner_analysis.cpp)
+    static constexpr size_t kMaxMoments = 12000;  // 2 minutes at 100 a second
 
     // The data after `sample`, the next sample of the car: its moment 13 samples before, and the corner.
     CornerData Step(const CarSample& sample);
@@ -75,19 +98,19 @@ private:
     void Summarize(CornerData* out) const;
 
     // The last samples, oldest first: a moment needs 13 on each side, and its rate of change one more.
-    std::vector<Raw> history_;
+    FixedList<Raw, kHistory> history_ = {};
     unsigned session_ = 0;
     bool hasSession_ = false;
 
     // The current corner, or the one being looked at: the moments from its lift.
     enum class Phase { kIdle, kOff, kOn };  // no lift; the throttle off; the throttle back
     Phase phase_ = Phase::kIdle;
-    std::vector<Moment> moments_;  // made room for once; a corner longer than that is dropped
-    size_t fullAt_ = 0;            // the first moment of full throttle (while kOn)
-    size_t endAt_ = 0;             // the corner's end, if `ended_`
-    double onSince_ = 0;           // performance-counter seconds: full throttle since
-    float lateralMax_ = 0;         // the largest lateral G while the throttle was off
-    float onLateralMax_ = 0;       // the same while the throttle is back (it counts if the corner goes on)
+    FixedList<Moment, kMaxMoments> moments_ = {};  // a corner longer than that is dropped
+    size_t fullAt_ = 0;                            // the first moment of full throttle (while kOn)
+    size_t endAt_ = 0;                             // the corner's end, if `ended_`
+    double onSince_ = 0;                           // performance-counter seconds: full throttle since
+    float lateralMax_ = 0;                         // the largest lateral G while the throttle was off
+    float onLateralMax_ = 0;  // the same while the throttle is back (it counts if the corner goes on)
     bool counted_ = false;
     bool ended_ = false;
     unsigned corners_ = 0;  // the corners counted in the driving session
