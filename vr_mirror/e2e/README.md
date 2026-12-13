@@ -48,7 +48,7 @@ test", below).
 | golden file | The file `pipeline_replay --golden` writes: every output of the pipeline over a fixed set of inputs, to compare byte for byte |
 | auto sync | How a VR Mirror source puts the game's sound in step with its view by itself. It times the ticks of LMU's menus against the items that light up under the pointer |
 | data folder | The folder `SIMOPTIX_DATA` names, outside the repo, where analyses of recordings are kept |
-| corner script | One made-up corner, or a lift that is no corner, that the fake LMU plays with `--corners`, with the verdict that the corner analysis must give it (`shared\telemetry\games\lmu\fake\corner_scripts.h`) |
+| corner script | One made-up corner, or a lift that is no corner, that the fake LMU plays with `--corners`, with the verdict that the corner analysis must find for it (`shared\telemetry\games\lmu\fake\corner_scripts.h`) |
 
 ## The tests
 

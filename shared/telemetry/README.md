@@ -16,7 +16,7 @@ debugging, it also writes the full telemetry to a file. Both plugins compile thi
 | auto sync | How a VR Mirror source puts the game's sound in step with its view by itself. It times the ticks of LMU's menus against the items that light up under the pointer |
 | output delay | How far VR Mirror's view runs behind the game: about 0.5 s with Look-ahead, none with Instant, and 0 while the source is hidden. The G-meter, race auto-record and OBS's audio follow it |
 | telemetry model | The one description of the car and the session that every game is turned into (`telemetry_model.h`) |
-| corner script | One made-up corner, or a lift that is no corner, that the fake LMU plays with `--corners`, with the verdict that the corner analysis must give it (`shared\telemetry\games\lmu\fake\corner_scripts.h`) |
+| corner script | One made-up corner, or a lift that is no corner, that the fake LMU plays with `--corners`, with the verdict that the corner analysis must find for it (`shared\telemetry\games\lmu\fake\corner_scripts.h`) |
 
 ## One reader for the whole of OBS
 

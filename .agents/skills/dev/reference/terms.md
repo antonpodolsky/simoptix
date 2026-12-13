@@ -47,7 +47,7 @@ A new term goes here, and into the table of every README that uses it.
 | computed data | Data that the telemetry reader computes from the car's samples, one time for all the users that read it, for example the G-force (`shared\telemetry\README.md`, "The data that each user reads") |
 | grip use | The share of the car's grip that it uses: its G against an ellipse of its lateral and braking limits, which grow with the square of the speed. 1 is the limit (`shared\telemetry\analyses\corner_analysis.h`) |
 | under, over | A moment of a corner in which the car used less than 85 % of its grip with nothing to limit it (under), or in which an axle slid past 2 times the tyre's peak slip angle or a wheel left the road (over). The under time and the over time of a corner are the seconds in these states |
-| corner script | One made-up corner, or a lift that is no corner, that the fake LMU plays with `--corners`, with the verdict that the corner analysis must give it (`shared\telemetry\games\lmu\fake\corner_scripts.h`) |
+| corner script | One made-up corner, or a lift that is no corner, that the fake LMU plays with `--corners`, with the verdict that the corner analysis must find for it (`shared\telemetry\games\lmu\fake\corner_scripts.h`) |
 | fake runtime | The stand-in for Pimax's client library (`vr_mirror\e2e\fake_pvr\`) that the e2e tests use in place of a headset and a game |
 | replay | A real session played back through the fake runtime: its head poses, the runtime's predictions, and every game frame at its real arrival time and with the slot it was really drawn for |
 | pipeline replay | `pipeline_replay.exe`. It runs the pipeline's stages offline, without the mirror app, the fake runtime or the GPU |
