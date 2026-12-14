@@ -115,7 +115,7 @@ ZonePass CornerReference::Step(const CarSample& sample, LapDistance distance) {
             save_ = true;
         }
 
-        StartLap(sample, distance.distance, fromLine);
+        StartLap(sample, distance.distance, fromLine, now);
     }
 
     Fill(distance.distance, now);
@@ -165,7 +165,11 @@ void CornerReference::AddCorner(float from, float to) {
         track_.zones[at + 1].hasBest = false;
     }
 
-    nextZone_ = NextZone();
+    // The zone that the car is in may end behind it now: it is finished at the next step. (A corner counts
+    // only after the car has left it, so the zone before the new one ends halfway to a corner that the car
+    // has passed.)
+    const size_t current = at <= nextZone_ ? nextZone_ + 1 : nextZone_;
+    nextZone_ = std::min(NextZone(), current);
     changed_ = true;
 }
 
@@ -185,17 +189,19 @@ size_t CornerReference::EndPoint(size_t zone) const {
     return PointAt(0.5f * (track_.zones[zone].cornerTo + track_.zones[zone + 1].cornerFrom));
 }
 
-void CornerReference::StartLap(const CarSample& sample, float distance, bool fromLine) {
+void CornerReference::StartLap(const CarSample& sample, float distance, bool fromLine, const Point& now) {
     hasLap_ = true;
     lap_ = sample.lap;
     lapStart_ = sample.lapStart;
 
-    if (fromLine) {
-        // The pass starts at the line, at the lap's start, with the values of the line's sample.
+    if (fromLine || distance < kStep) {
+        // The pass starts at the line, at the lap's start, with the values of the line's sample: the last
+        // one, or this one if the pass starts with it, less than a point after the line.
+        const Point& line = fromLine ? last_ : now;
         firstPoint_ = 0;
         nextPoint_ = 0;
         lastDistance_ = 0;
-        last_ = {0, last_.speed, last_.brake, last_.throttle, last_.cut};
+        last_ = {0, line.speed, line.brake, line.throttle, line.cut};
     } else {
         firstPoint_ = nextPoint_ = std::min(PointAt(distance), kMaxPoints);
         lastDistance_ = distance;

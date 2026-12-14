@@ -132,7 +132,9 @@ in the shared block counts the users of each kind.
     time (`CornerData::pass`). The time that the car lost is divided at the best pass's slowest point,
     into entry and exit. The pass also has the differences in the braking point, the slowest speed and
     the point of full throttle. A pass becomes the zone's best if it is faster, and if no point of it
-    had 2 wheels or more off the road.
+    had 2 wheels or more off the road. A corner counts only after the car has left it, so a new zone's
+    neighbour before it can end behind the car: that pass ends when the new zone is added. Thus the lap
+    that finds the zones also has their first passes.
   - **The file.** The reader keeps the corner reference of each car and track in
     `%LOCALAPPDATA%\simoptix\references\corner_reference_<car> at <track>.bin`, by the game's names of
     the car's model and the track. It loads the file when the car or the track changes. It saves the

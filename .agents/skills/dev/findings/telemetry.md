@@ -164,13 +164,17 @@ track, 7 laps, 78001 physics steps of 10 ms. Build: pull request #104.
 The same replay of recording C through the corner reference (`shared\telemetry\analyses\corner_reference.*`),
 two times, the second time with the zones and best passes of the first. Build: pull request #104.
 
-- **The zones.** 8 zones. A chicane of three corners gave three zones. The zones did not change in the
-  second run.
-- **The best passes** add up to 109.65 s. The best lap was 109.92 s.
-- **The passes.** From the third lap, the passes lost -0.07 to +0.12 s against the best pass, except
-  0.45 s in the zone of a spin. For example, one pass of the first zone lost 0.12 s, all of it before
-  the best pass's slowest point, with a slowest speed 2.5 km/h lower. The pass with the spin lost
-  0.45 s after the slowest point, with a slowest speed 43 km/h lower.
+- **The zones.** 7 zones, with the corner rules of "The rear slide and the chicane at full throttle",
+  below. The zones did not change in the second run.
+- **The first passes.** A zone ends halfway to the next corner, and the next corner counts only after
+  the car has left that point. The first version did not finish a zone that the car had left when the
+  next corner counted. Thus the lap that found the zones had no passes. Now the zone is finished then.
+  The out lap holds the first passes of 5 zones, and lap 1 compares from its third zone.
+- **The best passes** add up to 109.73 s. The best lap was 109.92 s.
+- **The passes.** From lap 3, the passes lost -0.08 to +0.15 s against the best pass, except 1.16 s in
+  the zone of a spin. For example, one pass of the last zone lost 0.15 s, 0.10 s of it before the best
+  pass's slowest point, with the brakes on 10 m earlier and a slowest speed 3.1 km/h lower. The pass
+  with the spin lost 1.26 s after the slowest point, with a slowest speed 59 km/h lower.
 - Not checked in OBS with LMU.
 
 ## The rear slide and the chicane at full throttle

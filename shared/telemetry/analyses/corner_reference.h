@@ -77,7 +77,7 @@ public:
 private:
     size_t StartPoint(size_t zone) const;  // the zone's first point
     size_t EndPoint(size_t zone) const;    // the first point after the zone
-    void StartLap(const CarSample& sample, float distance, bool fromLine);
+    void StartLap(const CarSample& sample, float distance, bool fromLine, const Point& now);
     void Fill(float distance, const Point& now);
     // The car left `zone` at `endTime` (s from the lap's start), with its points up to `end`, not included.
     void Finish(size_t zone, float endTime, size_t end);
