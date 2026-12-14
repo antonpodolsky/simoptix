@@ -166,7 +166,7 @@ Work in a worktree from `main` (`SKILL.md`, step 0), named `release_v<version>`.
    plugins too, and puts them and the signed layer in setup. It ends with "The OpenXR layer in setup
    is signed (Valid)." and no warning. The PC needs LMU's headers, or the plugins read no game. Then
    sign `setup\bin\simoptix_setup.exe` the same way as the layer, with the same certificate, because
-   Windows warns about a downloaded program that has no signature.
+   Windows warns about a downloaded program that is unsigned.
 8. Pack the built files, write the notes, and create the GitHub Release, all in a folder outside the
    repo:
 
