@@ -193,12 +193,13 @@ hooks in `hooks\` adjacent to this file. The hooks block the commands that break
     thin input and output glue, as core's adapters are. They can include core, and core never
     includes them. Each frame source is included from the repo root
     (`#include "vr_mirror/frame_sources/pimax/pimax_source.h"`), and lists its own `.cpp` files
-    (`pimax\pimax.rsp`). The OpenXR layer is a separate DLL in the game, and it includes no code of
-    core.
+    (`pimax\CMakeLists.txt`). The OpenXR layer is a separate DLL in the game, and it includes no code
+    of core.
   - In `vr_mirror\core\`:
-    - Includes are relative to core's root, with the `/I..\core` that each build has:
-      `#include "common/rot.h"` and `#include "pipeline/4_smoothing/smoothing.h"`. `shared\` is
-      included from the repo root, which each build adds as `/I..\..`: `#include "shared/log.h"`.
+    - Includes are relative to core's root, which each target that uses core adds to its include
+      folders: `#include "common/rot.h"` and `#include "pipeline/4_smoothing/smoothing.h"`.
+      `shared\` is included from the repo root, which each target also adds:
+      `#include "shared/log.h"`.
     - A stage folder contains only its stage:
       - `<stage>.h`: the interface and the types that are specific to this stage
       - one `<implementation>.h/.cpp` pair for each implementation, with a name that describes what it
@@ -214,14 +215,12 @@ hooks in `hooks\` adjacent to this file. The hooks block the commands that break
       stages are permitted (the smoothings call `image_room\image_room.h`). Only the glue
       (`pipeline.*`) and the builder (`pipeline_builder.*`) know about more than one stage. Only the
       builder knows about the implementations.
-    - The `.cpp` files' basenames are unique across core, the frame sources and each host.
-      The cause is that each build writes its object files into one flat `obj\` folder (`/Fo:obj\`).
-    - **The build lists.** The three build scripts (`vr_mirror\obs_plugin\build.bat`,
-      `vr_mirror\mirror_app\build.bat`, `vr_mirror\e2e\build.bat`) each run in a folder adjacent to
-      core. Thus the response files' paths (`..\core\...` and `..\..\shared\log.cpp`) are correct
-      for all three. Add a new `.cpp` file to the applicable `vr_mirror\core\build\*.rsp`.
-      `pipeline.rsp` contains only pure logic. Thus `pipeline_replay` can link it without the PVR or
-      D3D libraries.
+    - **The build lists.** `vr_mirror\core\CMakeLists.txt` lists core's `.cpp` files. Add a new
+      `.cpp` file to the applicable list there. The `pipeline_sources` list makes the static library
+      `pipeline`. It also makes `pipeline_md` for the OBS plugin, which links the C runtime as a DLL
+      (`/MD`). `core_common` and `core_adapters` are source lists that each host compiles with its
+      own flags. The pipeline contains only pure logic. Thus `pipeline_replay` can link it without
+      the PVR or D3D libraries.
   - The hosts (`vr_mirror\obs_plugin\`, `vr_mirror\mirror_app\`) are thin glue. They supply the D3D
     device, the render target, the settings storage, the UI, and the time to draw.
   - Telemetry (`shared\telemetry\`): game adapters (`shared\telemetry\games\`) send data to one
@@ -498,7 +497,6 @@ that breaks it.
   - The name of a file that is the only one of its type describes what it is (`runner\analysis.cpp`,
     `common\rot.h`).
   - The type names are the same words in PascalCase (`OpenXrPublisher`, `GridArrivalTiming`).
-  - This convention also keeps the `.cpp` names unique across the builds.
 - **"PVR" for the code that wraps Pimax's client interface, "Pimax" for the rest.**
   - The project's code that wraps the interface's own items has the interface's name
     (`libPVRClient64.dll`):
@@ -589,31 +587,55 @@ that breaks it.
 The automated tests are the e2e suite (step 5).
 
 **Necessary to build** (also in `CONTRIBUTING.md`, "What you need"):
-- Visual Studio 2019 or later, or its Build Tools, with the C++ tools. Each `build.bat` finds the
-  newest version through `shared\build\vs_env.bat`. Only 2019 was tried.
-- LMU's headers. `shared\telemetry\sources.bat` finds them in `Support\SharedMemoryInterface` in the
-  game's folder, in any Steam library. `LMU_SDK` overrides this search. Without the headers, both
-  plugins build, state this, and read no game (the G-meter's demo lap still plays).
-- The formatters, clang-format and ruff, from PyPI for the current user. Nothing goes into the repo.
-  Versions 23.1.5 and 0.17.4 were tried.
+- Visual Studio 2019 or later, or its Build Tools, with the C++ tools. `shared\build\build.ps1` finds
+  the newest version through `shared\build\vs_env.bat`. Only 2019 was tried.
+- CMake 3.21 or later and Ninja. Versions 4.5.1 and 1.13.2 were tried, and the checks on GitHub use
+  them. The CMake of Visual Studio 2019 is too old.
+- LMU's headers. `shared\telemetry\CMakeLists.txt` finds them in `Support\SharedMemoryInterface` in
+  the game's folder, in any Steam library. `LMU_SDK` overrides this search. Without the headers, the
+  configure step states this. Both plugins build and read no game (the G-meter's demo lap still
+  plays).
+- The formatters, clang-format and ruff. Versions 23.1.5 and 0.17.4 were tried.
 
-  ```
-  python -m pip install --user clang-format ruff
-  ```
+Install CMake, Ninja and the formatters from PyPI for the current user. Nothing goes into the repo.
 
-  pip puts `clang-format.exe` and `ruff.exe` in the user's Python `Scripts` folder. It shows a
-  warning when that folder is not on `PATH`.
+```
+python -m pip install --user cmake==4.5.1 ninja==1.13.2 clang-format ruff
+```
+
+pip puts `cmake.exe`, `ninja.exe`, `clang-format.exe` and `ruff.exe` in the user's Python `Scripts`
+folder. It shows a warning when that folder is not on `PATH`. Add the folder to `PATH`.
+
+One CMake project in the repo's root builds all parts. The `CMakeLists.txt` in each part's folder
+contains the part's files and flags. `CMakePresets.json` contains the settings: Ninja, Release and
+the `build\` folder. `shared\build\build.ps1` runs `vs_env.bat` and copies the compiler's
+environment from it. Then it configures and builds the project with the preset:
+
+```
+powershell -NoProfile -ExecutionPolicy Bypass -File shared\build\build.ps1
+```
+
+- With no option, it builds all parts. `-Target` builds only the given targets and the items that
+  they need, for example `-Target openxr_layer` or `-Target mirror_app,e2e_runner`. The table below
+  shows the targets. Each e2e test needs the programs that it runs, thus its target builds them too.
+- The build writes its object files, and the files that it makes from the sources, into `build\`
+  in the repo's root. Each part's programs and DLLs go to its own `bin\` folder or adjacent to its
+  sources. Thus, use only one build folder in each working copy. A build in a second build folder
+  writes the same programs and DLLs.
+- The build stops when the compiler, the linker or the resource compiler shows a warning. A build
+  must end with no warnings. The checks on GitHub run `build.ps1` (step 7).
+- Ninja builds again only the items that changed. To build all again, delete `build\`.
 
 The plugin builds make OBS's import library from `shared\obs_lib\obs.def`.
 
 **The version.** `version.txt` in the repo's root contains SimOptix's version, one number for all
-parts (`0.1.0`). `shared\build\version.bat` reads it, and adds the number of commits since the
+parts (`0.1.0`). `shared\build\version.cmake` reads it, and adds the number of commits since the
 release tag and the commit, as `git describe --tags` shows them (`0.1.0+12.gabc1234`). A build
 exactly on the release tag gets the plain number.
 
-Each `build.bat` that makes a shipped file calls
-`version.bat`: both plugins and the OpenXR layer. It writes the version into `simoptix_version.h` in
-the build's `obj\`. This file is never committed.
+Each build runs `version.cmake`. It writes the version into `simoptix_version.h` in
+`build\generated\`, but only when the version changed. Both plugins, the OpenXR layer and setup
+include this header. This file is never committed.
 - Each of the three DLLs contains the version in its version resource (VERSIONINFO). Windows shows
   it in the file's Properties. `shared\build\version_info.rc` is that resource. Each DLL's own `.rc`
   contains the file name and includes `version_info.rc`. The file version is
@@ -626,60 +648,57 @@ the build's `obj\`. This file is never committed.
 - `reference\release.md` describes the files that contain the version, when to increase it, and how
   to make a release.
 
-| Changed | Build | e2e at the end |
+| Changed | Build (targets) | e2e at the end |
 |---|---|---|
-| `vr_mirror\core\`, `vr_mirror\frame_sources\pimax\` | Both plugins (step 4), `vr_mirror\mirror_app\build.bat`, `vr_mirror\e2e\build.bat` | Yes |
-| `shared\` | The same items. Also `shared\telemetry\games\lmu\fake\build.bat` for a telemetry change, and `vr_mirror\frame_sources\openxr\build.bat` for `shared\log.*` and `shared\local_files.*` | If the mirror app or e2e use the file. The local files test for `shared\local_files.*` and the crash dump |
-| `vr_mirror\obs_plugin\`, `overlays\` | Both plugins (step 4) | The local files test for the frame trace's files, and for the lines that a plugin logs with Debug on or off. The same test for the lines that log a source's settings and the game's eye, and for the file adjacent to a recording. The auto sync test for `vr_mirror\obs_plugin\auto_sync\`. If not, no. Verify as step 5 describes |
-| `vr_mirror\mirror_app\` | `vr_mirror\mirror_app\build.bat`. If `simoptix_vr_mirror.exe` runs, build `simoptix_vr_mirror_dev.exe` | Yes, for changes of behaviour |
-| `vr_mirror\e2e\` | `vr_mirror\e2e\build.bat` | The scenarios that changed |
-| `vr_mirror\frame_sources\pimax\pvr_interface.h` | As for `vr_mirror\frame_sources\pimax\`, then `vr_mirror\frame_sources\pimax\check\build.bat`: the layout check. It needs a PC with Pimax's public PC SDK 1.26.1 (`pvr_windows_sdk_setup.exe` from developer.pimax.com) in `C:\Program Files\Pimax\Sdk`. `PVR_SDK` sets a different `Include` folder. Without the SDK, the check is skipped, with a message | Yes |
-| `vr_mirror\frame_sources\openxr\` | `vr_mirror\frame_sources\openxr\build.bat`, then its check program. If the layer goes into the game, sign it (`reference\openxr.md`) | The local files test for the layer's log. If not, no |
-| `vr_mirror\recording_analysis\` | `build.bat` in that folder, for `patch_shift.exe` and `grid_shift.exe` | No |
-| `game\`, `vr_mirror\frame_sources\openxr\openxr_d3d11.h` | `game\build.bat`, for `simoptix_game.exe` | No. Run it with the headset on, and look at the grid in each eye |
-| `setup\` | `setup\build.bat`, after `vr_mirror\frame_sources\openxr\build.bat` and the signature. Setup uses the layer with no change, because a new build of the layer replaces a signed DLL with an unsigned DLL. Setup builds both plugins itself, and puts all three in `simoptix_setup.exe`. A new worktree has no layer build, so first build and sign the layer there. The build ends with a warning when the layer in it has no valid signature, or has a different version from the plugins | No. Run it (Windows asks for administrator rights). Check its buttons, and the items that Install, Update and Uninstall leave on the PC |
+| `vr_mirror\core\`, `vr_mirror\frame_sources\pimax\` | Both plugins (step 4), `mirror_app` and the e2e targets: `e2e_runner`, `fake_pvr`, `fake_openxr`, `fake_layer_game`, `local_files_e2e`, `auto_sync_e2e` and `pipeline_replay` | Yes |
+| `shared\` | The same items. Also `lmu_fake` for a telemetry change, and `openxr_layer` for `shared\log.*` and `shared\local_files.*` | If the mirror app or e2e use the file. The local files test for `shared\local_files.*` and the crash dump |
+| `vr_mirror\obs_plugin\`, `overlays\` | Both plugins (step 4): `vr_mirror_obs_plugin` and `overlays_obs_plugin` | The local files test for the frame trace's files, and for the lines that a plugin logs with Debug on or off. The same test for the lines that log a source's settings and the game's eye, and for the file adjacent to a recording. The auto sync test for `vr_mirror\obs_plugin\auto_sync\`. If not, no. Verify as step 5 describes |
+| `vr_mirror\mirror_app\` | `mirror_app`. If `simoptix_vr_mirror.exe` runs, build `mirror_app_dev` (`simoptix_vr_mirror_dev.exe`), which a build of all parts does not build | Yes, for changes of behaviour |
+| `vr_mirror\e2e\` | The e2e targets | The scenarios that changed |
+| `vr_mirror\frame_sources\pimax\pvr_interface.h` | As for `vr_mirror\frame_sources\pimax\`. A build of all parts also builds and runs `pvr_layout_check`: the layout check. It needs a PC with Pimax's public PC SDK 1.26.1 (`pvr_windows_sdk_setup.exe` from developer.pimax.com) in `C:\Program Files\Pimax\Sdk`. `PVR_SDK` sets a different `Include` folder. Without the SDK, there is no `pvr_layout_check` target, and the configure step shows a message | Yes |
+| `vr_mirror\frame_sources\openxr\` | `openxr_layer` and `openxr_check`, then run the check program. If the layer goes into the game, sign it (`reference\openxr.md`) | The local files test for the layer's log. If not, no |
+| `vr_mirror\recording_analysis\` | `patch_shift` and `grid_shift` | No |
+| `game\`, `vr_mirror\frame_sources\openxr\openxr_d3d11.h` | `game`, for `simoptix_game.exe` | No. Run it with the headset on, and look at the grid in each eye |
+| `setup\` | `setup`, after `openxr_layer` and the signature. It also builds both plugins (refer to the text below the table) | No. Run it (Windows asks for administrator rights). Check its buttons, and the items that Install, Update and Uninstall leave on the PC |
 
-- From PowerShell, run the build scripts through `cmd /c "<full path>\build.bat"`. PowerShell does
-  not find a `build.bat` with no path from a different folder.
-- A build must end with no new warnings.
-- `shared\build\build_all.ps1` builds all parts in the table's sequence, the layer before setup. It
-  fails when a build fails, or when the compiler, the linker or the resource compiler shows a
-  warning. The checks on GitHub run it (step 7). Each build's output goes to
-  `shared\build\obj\logs\`.
-
-  ```
-  powershell -NoProfile -ExecutionPolicy Bypass -File shared\build\build_all.ps1
-  ```
-
-  It builds the layer and setup without a signature. Thus, run it before you sign, never after.
-  Without LMU's headers, the plugins build without LMU, and the fake LMU does not build. Each build
-  states this in its log.
+- `setup` builds both plugins and the layer when their files changed, and puts all three in
+  `simoptix_setup.exe`. The build never signs the layer. Ninja links the layer again only when one
+  of its files changed. A new version changes the layer's files. Each commit makes a new version.
+  The first change to a tracked file after a commit also makes a new version (`.dirty`).
+- Thus, build all parts, then sign the layer, then build `setup`. Do not change a file between these
+  steps. If the layer in setup has no valid signature, or has a different version from the plugins,
+  the build ends with a warning. Then sign the layer and build `setup` again.
+- Without LMU's headers, the plugins build without LMU, and the fake LMU does not build. The
+  configure step shows this.
 - Before you commit code, run the formatters on the files that the change affects, as the
   code-style skill describes ("The formatters").
 
 ## 4. Install the OBS plugins
 
-`build.bat install` in `vr_mirror\obs_plugin\` and in `overlays\obs_plugin\` builds the plugin, and
-copies its DLL to `C:\ProgramData\obs-studio\plugins\<its name>\bin\64bit`. It also copies these
-files to the plugin's `data` folder, adjacent to `bin`:
-- the `manifest.json` that the build wrote into its own `bin` folder, with the version. OBS 32 and
-  later read it in the `data` folder.
+`cmake --install build` in the repo's root copies each plugin's DLL to
+`C:\ProgramData\obs-studio\plugins\<its name>\bin\64bit`. It does not build: build the plugins first
+(step 3). It also copies these files to the plugin's `data` folder, adjacent to `bin`:
+- the `manifest.json` that the build wrote into the plugin's own `bin` folder, with the version. OBS
+  32 and later read it in the `data` folder.
 - the sources' icons, from the plugin's own `data\icons` folder to `data\icons`
 
-OBS must be closed, because it holds the DLLs. Install both plugins from one build, because the
-telemetry that both plugins read checks that they agree.
+`--component simoptix_vr_mirror` or `--component simoptix_overlays` installs only one plugin.
+`--prefix <folder>` installs to a different folder. OBS must be closed, because it holds the DLLs.
+Install both plugins from one build, because the telemetry that both plugins read checks that they
+agree.
 
-When SimOptix Setup installed the plugins, the administrators own them, and `build.bat install`
-stops with "cannot install". Then copy each plugin's DLL, `manifest.json` and icons to those folders
-with administrator rights. Use a PowerShell script that `Start-Process -Verb RunAs` starts, which
-Windows asks the user to permit. Then check the version in the installed `manifest.json`.
+When SimOptix Setup installed the plugins, the administrators own them, and the install stops with
+"cannot install". Then run `cmake --install build` with administrator rights. Use a PowerShell
+script that `Start-Process -Verb RunAs` starts, which Windows asks the user to permit. Then check
+the version in the installed `manifest.json`.
 
-1. Build both plugins first. If a build fails, do not touch OBS.
+1. Build both plugins first (`-Target vr_mirror_obs_plugin,overlays_obs_plugin`). If the build
+   fails, do not touch OBS.
 2. If OBS runs, close it as its close button does, never by force. In PowerShell, run
    `(Get-Process obs64).CloseMainWindow()`, then wait up to 20 s for the process to stop. If it does
    not stop, a recording or a dialog is possibly open. Tell the user and stop. Do not ask the user to
    close OBS.
-3. Run `build.bat install` for both plugins.
+3. Run `cmake --install build`.
 4. If you closed OBS in step 2, start `C:\Program Files\obs-studio\bin\64bit\obs64.exe` again. Use
    its folder as the working directory.
    Then, in its new log, look for the plugins' lines with an error, a failure, a crash or an
@@ -722,18 +741,21 @@ overlay in the same way.
   Then look at `#preview`.
 - **The plugin embeds the images** by name. `overlays\gmeter\gmeter.rc` embeds them as RCDATA:
   `GMETER_BASE` is `gmeter_base.png`, `GMETER_GLASS` is `gmeter_glass.png` and `GMETER_OLED_BASE` is
-  `gmeter_oled_base.png`. `overlays\common\meter_image.cpp` reads them. `overlays\obs_plugin\build.bat`
-  compiles the `.rc`. Thus, after you render a layer again, build and install the plugin (steps 3
-  and 4). A new layer (for example, a different reflection) needs its own RCDATA line, and its own
-  `MeterImage` in its theme's header (`meter_chrono.h`, `meter_oled.h`). If the user selects it, it
-  also needs a setting (and a change in `overlays\README.md`).
+  `gmeter_oled_base.png`. `overlays\common\meter_image.cpp` reads them. The build compiles the
+  `.rc` (`overlays\obs_plugin\CMakeLists.txt`). It compiles the `.rc` again when an image in its
+  `DEPENDS` list changes. Thus, after you render a layer again, build and install the plugin (steps
+  3 and 4). A new layer (for example,
+  a different reflection) needs its own RCDATA line, and its own `MeterImage` in its theme's header
+  (`meter_chrono.h`, `meter_oled.h`). Add its image to the `.rc`'s `DEPENDS` list in
+  `overlays\obs_plugin\CMakeLists.txt`. If the user selects it, it also needs a setting (and a
+  change in `overlays\README.md`).
 - **The live parts are code.** Each theme draws them (`meter_chrono.cpp`, `meter_oled.cpp`) from
   constants in design pixels. These constants are on the 480 px board, with its centre at
   (240, 240), and with angles clockwise from up (as in `meter_draw.h`). Keep those constants and the
   tables in `overlays\gmeter\design\README.md` the same, and change both at the same time.
 - **A new theme** is a `MeterTheme` (`meter_theme.h`) in its own `meter_<theme>.h/.cpp`, with its
   layers in the design folder. It adds one choice to the Theme list, and one case in `MakeTheme`
-  (`gmeter_source.cpp`). It also adds its `.cpp` to `overlays\obs_plugin\build.bat`.
+  (`gmeter_source.cpp`). It also adds its `.cpp` to `overlays\obs_plugin\CMakeLists.txt`.
 - **Text** is drawn live and is never in an image. In an image, the text becomes smaller with the
   image and becomes soft. DirectWrite (`shared\text_raster.cpp`) rasterises it at the size that the
   canvas shows. `meter_text.cpp` makes labels from it, and puts them by their ink to a fraction of a
@@ -894,7 +916,7 @@ while LMU is closed. Thus, the plugins read it exactly as they read LMU (through
 
 Add a folder in `shared\telemetry\games\` with code that implements `GameAdapter`
 (`game_adapter.h`). Add one entry in `game_registry.cpp` (and its include), and add its source file
-to `shared\telemetry\sources.bat`. Nothing else changes. When the game's SDK cannot be shipped, the
+to `shared\telemetry\CMakeLists.txt`. Nothing else changes. When the game's SDK cannot be shipped, the
 build compiles the game's code only when it finds the SDK, and then defines `HAVE_<GAME>`. Before its
 support ships, read the game's terms about external tools (Rules, "Other games").
 
@@ -904,8 +926,8 @@ Build the layer, run its check program, sign it, install it and test it with Eas
 `reference\openxr.md` describes. Sign the layer again after each change, before it goes into the
 game, because a new build of the DLL is unsigned (Rules, "Access the game only through its official
 interfaces"). Sign it with the user's own signing skill. Install it with `install.ps1`, because
-`install.bat` first builds an unsigned layer. Record what each start of the game showed in
-`findings\openxr.md`.
+`install.bat` first builds the layer, and a layer that the build links again is unsigned. Record
+what each start of the game showed in `findings\openxr.md`.
 
 ## 6. Commit
 
@@ -994,7 +1016,7 @@ interfaces"). Sign it with the user's own signing skill. Install it with `instal
   | Check | What it runs |
   |---|---|
   | Changes | Lists the files that the pull request changes, and shows whether Build runs |
-  | Build | All parts, with no warnings (`shared\build\build_all.ps1`, step 3) |
+  | Build | All parts, with no warnings (`shared\build\build.ps1`, step 3) |
   | Format | clang-format and ruff, at the versions in step 3 |
   | Docs | `check_docs.py` |
   | Hooks | `test_hooks.py`: each of Claude Code's hooks on its cases (`reference\hooks.md`) |

@@ -5,7 +5,7 @@
 #include "shared/telemetry/game_adapter.h"
 
 // A game whose SDK can't be shipped with the source is compiled only when its SDK is found (see
-// overlays\obs_plugin\build.bat), and defines HAVE_<GAME> then.
+// shared\telemetry\CMakeLists.txt), and defines HAVE_<GAME> then.
 #ifdef HAVE_LMU
 #include "shared/telemetry/games/lmu/lmu_telemetry.h"
 #endif

@@ -16,7 +16,7 @@ them.
 - a heredoc or here-string with an unquoted end marker (`<<EOF`) that holds a backslash
 - `python -c` with a backslash in its code
 - Python code in a quoted heredoc (`<<'EOF'`) with a Windows path in backslashes: a drive letter, or
-  two folders (`shared\build\version.bat`)
+  two folders (`shared\build\version.cmake`)
 - `Set-Content` or `Out-File` at the start of a statement or a pipeline stage
 
 A path with one backslash (`shared\build`) looks the same as an escape such as a newline, so

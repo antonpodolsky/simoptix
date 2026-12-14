@@ -1,6 +1,6 @@
 ---
 name: code-style
-description: How SimOptix's code looks (C++, HLSL, Python, batch and PowerShell). The formatters that set the layout (clang-format, ruff), and the rules that the formatters cannot apply: paragraphs, names and comments. With examples from the repo. Use this skill when you write, change or review code.
+description: How SimOptix's code looks (C++, HLSL, Python, CMake, batch and PowerShell). The formatters that set the layout (clang-format, ruff), and the rules that the formatters cannot apply: paragraphs, names and comments. With examples from the repo. Use this skill when you write, change or review code.
 ---
 
 # How SimOptix's code looks
@@ -45,8 +45,8 @@ Do these items by hand, because the formatters do not do them:
 - **A checked call that does not fit on one line with its check** goes into its own statement
   (refer to the `D3D11CreateDevice` example in "Paragraphs").
 - **The formatters do not format HLSL in a C++ raw string.** Format it as in `warp.hlsli`.
-- **Batch files, PowerShell files and response files** have no formatter (refer to "Batch,
-  PowerShell and response files").
+- **CMake files, batch files and PowerShell files** have no formatter (refer to "CMake, batch
+  and PowerShell files").
 
 ## Paragraphs
 
@@ -257,13 +257,23 @@ other tools. The scripts run as `python -I script.py`.
   party (`numpy`), the repo's modules. A script that imports modules from its own folder puts
   the `sys.path.insert` immediately above these imports.
 
-## Batch, PowerShell and response files
+## CMake, batch and PowerShell files
 
-- **Batch files** (`build.bat`) start with `@echo off`, the copyright lines as `rem`, and a `rem`
-  paragraph that describes the build. A command that can fail ends with `|| exit /b 1`. Break a long
-  command with `^`. Indent each continuation line by three spaces. Keep each line shorter than 110
-  columns.
+- **CMake files** (`CMakeLists.txt`, `*.cmake`) start with the copyright lines as `#` comments, and
+  a comment that describes what the file builds or does.
+  - Commands, functions, targets and the variables of one file are in `snake_case`
+    (`add_library`, `simoptix_resource`, `core_common`). The repo's own functions start with
+    `simoptix_`. Cache variables, the variables of a `-D` option, the variables that other files
+    read and the keywords of a command are in `UPPER_SNAKE_CASE` (`LMU_SDK`, `SIMOPTIX_ROOT`,
+    `PRIVATE`).
+  - Each target sets its own flags with the `target_*` commands, in the `CMakeLists.txt` of its
+    part. Only the root `CMakeLists.txt` sets flags for all targets.
+  - Indent by four spaces. When a call does not fit on one line, put its arguments on the next
+    lines. Put the `)` on a line of its own. Keep each line shorter than 110 columns.
+- **Batch files** (`install.bat`) start with `@echo off`, the copyright lines as `rem`, and a `rem`
+  paragraph that describes what the file does. A command that can fail ends with `|| exit /b 1`.
+  Break a long command with `^`. Indent each continuation line by three spaces. Keep each line
+  shorter than 110 columns.
 - **PowerShell scripts** start with the copyright lines as `#` comments, and a comment that describes
   the script. A script that changes a system sets `$ErrorActionPreference = 'Stop'`. Variables are
   `camelCase`.
-- **Response files** (`*.rsp`) contain one path on each line, in the order of the folder structure.

@@ -315,7 +315,13 @@ comma
 raw string
 HLSL
 batch file
-response file
+CMake
+CMake file
+Ninja
+preset
+build folder
+configure step
+static library
 blank line
 block
 multi-line statement
@@ -875,6 +881,8 @@ verb:create
 verb:guess
 verb:save
 verb:compile
+verb:configure
+verb:link
 verb:cover
 verb:cross
 verb:unbind

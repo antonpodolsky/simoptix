@@ -24,8 +24,9 @@ Paths below are relative to `vr_mirror\recording_analysis\`. Run the scripts wit
 - Python with numpy.
 - ffmpeg, with `ffprobe.exe` beside it. The scripts use the `ffmpeg.exe` at the full path that `FFMPEG`
   is set to. If `FFMPEG` is not set, they use the one on PATH.
-- `build.bat` builds `patch_shift.exe` and `grid_shift.exe` (Visual Studio's C++ tools).
-  `analyse_recording.py` runs it by itself the first time.
+- The `patch_shift` and `grid_shift` targets build `patch_shift.exe` and `grid_shift.exe`
+  (`shared\build\build.ps1`, the dev skill's step 3). `analyse_recording.py` builds `grid_shift`
+  by itself the first time.
 - Extracted frames and trace parts are cached in `%TEMP%\simoptix_recording_analysis` (`TRACE_CACHE`
   moves it). Delete it when done: a few seconds of video are hundreds of MB, and a whole trace's parsed
   copy is about as big as the trace.

@@ -15,7 +15,7 @@
 
 #include "shared/guarded.h"
 #include "shared/log.h"
-#include "simoptix_version.h"  // written into obj\ by shared\build\version.bat
+#include "simoptix_version.h"  // written into the build folder by shared\build\version.cmake
 
 namespace {
 

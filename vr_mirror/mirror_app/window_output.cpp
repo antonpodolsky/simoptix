@@ -8,7 +8,7 @@
 #include <cstdio>
 #include <cstring>
 
-#include "warp_hlsli.h"  // generated from vr_mirror\core\pipeline\5_warp\warp.hlsli by build.bat
+#include "warp_hlsli.h"  // generated from vr_mirror\core\pipeline\5_warp\warp.hlsli by the build
 
 using Microsoft::WRL::ComPtr;
 

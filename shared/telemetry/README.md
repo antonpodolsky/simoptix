@@ -125,7 +125,7 @@ interface exists.
 | `session_count.h` | Numbers the driving sessions |
 | `game_adapter.h`, `game_registry.*` | What each game's reading code does, and the list of games |
 | `games\lmu\` | Le Mans Ultimate: reads its shared memory (`lmu_telemetry.*`), converts its terms (`lmu_convert.h`) and finds its headers (`find_lmu_sdk.ps1`) |
-| `games\lmu\fake\` | The fake LMU (`lmu_fake.cpp`, `build.bat`) |
+| `games\lmu\fake\` | The fake LMU (`lmu_fake.cpp`, `CMakeLists.txt`) |
 | `demo_lap.*` | The G-meter's made-up 12 s lap |
 | `qpc_clock.h` | The clock every time is on |
-| `sources.bat` | The source list both plugin builds use, and LMU's headers |
+| `CMakeLists.txt` | The source list both plugin builds use, and LMU's headers |

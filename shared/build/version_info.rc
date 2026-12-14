@@ -3,8 +3,8 @@
 // The Windows version resource (VERSIONINFO) of a shipped SimOptix file, which Windows shows in the
 // file's Properties, under Details. The file's own .rc defines SIMOPTIX_FILE_NAME and
 // SIMOPTIX_FILE_DESCRIPTION, then includes this. A program (SimOptix Setup) also defines
-// SIMOPTIX_FILE_TYPE as VFT_APP. The numbers come from simoptix_version.h, which version.bat writes
-// into the build's obj\ folder.
+// SIMOPTIX_FILE_TYPE as VFT_APP. The numbers come from simoptix_version.h, which version.cmake writes
+// into the build folder.
 
 #include <winver.h>
 
