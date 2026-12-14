@@ -910,10 +910,10 @@ interfaces"). Sign it with the user's own signing skill. Install it with `instal
 ## 6. Commit
 
 - Commit each finished change separately. Do not wait until the user tells you to commit.
-- The subject is `type(scope): what changed`. The body states the reason for the change. An AI agent
-  ends the message with the attribution line from its own instructions, if they have one. Write the
-  message by the pull-requests skill ("Commit messages"). Before you push a branch, check its
-  messages.
+- The subject is `type(scope): summary`, with the summary in the imperative mood. The body states the
+  reason for the change. An AI agent ends the message with the attribution line from its own
+  instructions, if they have one. Write the message by the pull-requests skill ("Commit messages").
+  Before you push a branch, check its messages.
 - Each contributor and each AI agent commits with `git commit -s`. This adds a `Signed-off-by:` line
   with the name and the email from the git configuration. The line certifies the Developer
   Certificate of Origin (`CONTRIBUTING.md`, "Sign-off"). An amend or a rebase keeps the line. To add
@@ -1029,7 +1029,7 @@ interfaces"). Sign it with the user's own signing skill. Install it with `instal
   - the e2e suite and the local files test
   - the checks in OBS and in the headset
 - **Write the pull request by the pull-requests skill** (`.agents\skills\pull-requests\SKILL.md`):
-  - its title (`type(scope): what changed`)
+  - its title (`type(scope): summary`, with the summary in the imperative mood)
   - its description from the template, about this change only
   - its one type label, which the changelog uses
 

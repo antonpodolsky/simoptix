@@ -396,4 +396,5 @@ Before you commit a doc, also make sure that:
   with the code").
 - A change for users has one to three changelog lines in its pull request and one type label.
 - A different pull request has the label `documentation` or `maintenance`.
-- The commit subject is `docs(<scope>): what changed`.
+- The commit subject is `docs(<scope>): summary`, with the summary in the imperative mood
+  (pull-requests skill, "The title").

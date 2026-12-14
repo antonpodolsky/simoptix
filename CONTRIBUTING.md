@@ -204,9 +204,10 @@ Say in the pull request what you checked, with numbers, and what you couldn't ch
 
 ## Commits and pull requests
 
-- Make one small commit per change. The subject is `type(scope): what changed` (for example
-  `fix(overlays): the G-meter's live G moved up 1 px`), and the body says why. The pull request's
-  title has the same form ("The title" in `.agents\skills\pull-requests\SKILL.md`).
+- Make one small commit per change. The subject is `type(scope): summary`. Write the summary in the
+  imperative mood and in plain words, in 50 characters at most, for example
+  `fix(overlays): move the G-meter's live G up 1 px`. The body says why. The pull request's title has
+  the same form ("The title" in `.agents\skills\pull-requests\SKILL.md`).
 - Docs move with the code. When behaviour, settings or files change, update the matching README in the
   same commit. READMEs describe what the project is and does. How to work on it, and the rules, go here
   and in `.agents\skills\dev\`. Write docs by `.agents\skills\docs\SKILL.md`. Before committing, do

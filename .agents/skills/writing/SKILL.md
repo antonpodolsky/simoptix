@@ -1,6 +1,6 @@
 ---
 name: writing
-description: The language of SimOptix's docs. Use this skill when you write or change a doc.
+description: The language of SimOptix's docs, the text that STE does not apply to, and SimOptix's words. Use this skill when you write or change a doc.
 ---
 
 # The language of the docs
@@ -18,6 +18,10 @@ The text must read naturally to its reader as a whole: each paragraph, list and 
 each sentence. When a word must change and the text becomes hard to read, do not replace only that
 word. Write the sentence again, and also the text around it when necessary.
 
+When an approved word makes a phrase that a person does not say, use the natural word. Add it to
+the terms file. A word that STE does not approve is not a problem when it is the natural, precise
+word.
+
 Before you add or change text in a section, read all of the section. After the change, read the
 section again as a whole, and make sure that:
 - Each fact is in its correct section, and no other section of the doc states it again.
@@ -31,6 +35,26 @@ complete").
 
 Make each sentence correct and clear by the rules of STE. A script result without errors does not
 show this. Do not change a sentence only to remove an error from a script result.
+
+## Where STE applies
+
+STE is for the sentences of the docs (docs skill), and of the issues and their comments (issues
+skill). These items do not use the rules of STE. Write them in plain English:
+
+- The titles of the pull requests and of the issues, and the subjects of the commit messages. The
+  pull-requests skill ("The title") and the issues skill ("The contents of an issue") contain their
+  rules.
+- The descriptions of the pull requests, except their Changelog section, and the bodies of the
+  commit messages.
+- The names in SimOptix, and the text that SimOptix shows in OBS. Examples are the names of the
+  sources and the settings, and the source name "SimOptix: VR Mirror".
+
+## SimOptix's words
+
+Use the names of SimOptix's functions, and the words that drivers use for them, in all text.
+Examples are "G-meter", "Headset Eye", "race auto-record", "lap", "corner" and "braking point". Add
+each of these words that STE does not approve to the terms file. Do not replace it with an approved
+word, or with a description of how the code operates.
 
 ## Exact verbs
 
