@@ -99,7 +99,7 @@ The only title that does not obey these rules is the title of a release's pull r
 |---|---|---|
 | `feat(openxr): a Headset Eye setting shows the left or the right eye` | Not in the imperative mood. It describes what the setting does, not the change | `feat(openxr): add a Headset Eye setting` |
 | `test(e2e): the OBS copy makes its folder, so tests run in a new checkout` | Not in the imperative mood, and two clauses | `test(e2e): run the tests in a new checkout` |
-| `docs(dev): Copilot's review, as Auto-fix and the ruleset really work` | Not in the imperative mood. The reader cannot see the change | `docs(dev): look for Copilot's review for 20 minutes` |
+| `docs(dev): Copilot's review, as Auto-fix and the ruleset really work` | Not in the imperative mood. The reader cannot see the change | `docs(dev): poll for Copilot's review` |
 | `fix(overlays): the G-meter's live G moved up 1 px` | Not in the imperative mood | `fix(overlays): move the G-meter's live G up 1 px` |
 
 If the pull request has one commit, the title is the subject of that commit. If the pull request
