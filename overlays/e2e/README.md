@@ -59,7 +59,9 @@ overlay writes a line:
 ```
 
 The test checks that:
-- each lap passes through the 3 zones in their order, 9 lines in all
+- each lap passes through the 3 zones in their order, 9 lines in all. After lap 3, the car crosses
+  the start line and leaves the track, and the test waits 10 s more: a lap with no corners would make
+  false best passes, so no zone line may come
 - lap 1 has no best passes to compare with, and laps 2 and 3 do
 - in lap 2, the second zone is 0.05 s or more slower, with a slowest speed 5 km/h or more lower
 - in lap 3, the second zone is 0.05 s or more faster, with a higher slowest speed, and becomes the

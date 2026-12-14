@@ -248,11 +248,12 @@ interface exists.
   Coach Overlay's verdict for each.
 
   Then it plays 3 laps of a track with 3 corners at the limit, for the corner reference. In lap 2,
-  the second corner's slowest speed is 3 m/s less than in lap 1. In lap 3, it is 3 m/s more. The
-  corner scripts before the laps have no track (a lap's length of 0). With `--corners`, the fake LMU
-  also publishes the lap: its number and start at each step, and its distance in the scoring 5 times
-  a second. The car's name is `lmu_fake car`, and the track's name is `lmu_fake`. With `--corners`,
-  `--start` picks the scripts' time to begin at.
+  the second corner's slowest speed is 3 m/s less than in lap 1. In lap 3, it is 3 m/s more. Then
+  the car crosses the start line, which ends lap 3's last zone, and 1 s later it leaves the track.
+  The corner scripts before the laps, and the straight after them, have no track (a lap's length of
+  0). With `--corners`, the fake LMU also publishes the lap: its number and start at each step, and
+  its distance in the scoring 5 times a second. The car's name is `lmu_fake car`, and the track's
+  name is `lmu_fake`. With `--corners`, `--start` picks the scripts' time to begin at.
 
 ## The full telemetry
 

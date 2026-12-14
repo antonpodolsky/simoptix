@@ -14,6 +14,9 @@ namespace {
     constexpr double kStep = 0.001;      // a pedal's step: two keys this far apart
     constexpr double kStraight = 60;     // m/s, on the straights
     constexpr double kLapStraightS = 5;  // the laps' last straight, to the line, at the speeds of lap 1
+    // After the last lap, the car leaves the track this long after the line. The new lap ends the last
+    // zone, and a lap with no corners would make false best passes.
+    constexpr double kLeaveS = 1;
     constexpr int kLaps = 3;
 
     struct Key {
@@ -555,11 +558,12 @@ ScriptSample CornerScriptsAt(double t) {
         }
     }
 
-    // The straight before the scripts, with no track, and after them, in the lap after the last.
+    // The straight before the scripts, and after them, with no track. Just after the scripts, it is in the
+    // lap after the last, until the car leaves the track.
     ScriptSample straight = {};
     straight.car.speed = kStraight;
     straight.car.throttle = 1;
-    if (t >= run.end) {
+    if (t >= run.end && t < run.end + kLeaveS) {
         straight.lap = run.lastLap + 1;
         straight.lapStart = run.end;
         straight.lapDistance = kStraight * (t - run.end);

@@ -440,7 +440,8 @@ namespace {
     // overlay logs them (coach_source.cpp, LogCorner, LogPass and SpeakPass).
     std::string RunScripts() {
         constexpr double kG = 9.80665, kPi = 3.14159265358979323846;
-        const double end = kScriptLeadS + CornerScriptStart(CornerScriptCount()) + 5;
+        // On past the line after the last lap, where no zone pass may come (CheckPasses).
+        const double end = kScriptLeadS + CornerScriptStart(CornerScriptCount()) + kAfterS;
         const auto analyses = std::make_unique<CarAnalyses>();  // about 1 MB: not on the stack
         unsigned logged = 0, lastPass = 0;
         double lapDistance = 0;
@@ -584,7 +585,9 @@ int wmain(int argc, wchar_t** argv) {
     run.holdUntilLogged = kPass;
     run.holdUntilTimes = kZones * kLaps;
     run.holdUntilMs = static_cast<DWORD>((scriptsS + kAfterS) * 1000);
-    run.holdMs = 1000;
+    // Then long enough for the first zone of the lap after the last, whose pass must not come
+    // (CheckPasses).
+    run.holdMs = 10000;
 
     std::string log;
     const bool ran = RunObs(obs, run, &log, &error);

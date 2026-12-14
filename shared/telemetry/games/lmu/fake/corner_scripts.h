@@ -14,7 +14,8 @@
 // limit, for the corner reference (shared\telemetry\analyses\corner_reference.h): lap 1 learns the zones
 // and their best passes. In lap 2 the second corner's slowest speed is 3 m/s lower, and in lap 3 it is 3 m/s
 // higher. The last corner of each lap goes on to the line at the straight's speed, so each lap has the same
-// length. Then the car drives on the straight in lap 4.
+// length. Then the car crosses the line into lap 4, which ends lap 3's last zone, and 1 s later it leaves
+// the track: the samples have no track again, so lap 4 has no zone passes.
 //
 // Logic only: time in, car out. Knows nothing about LMU or OBS.
 #pragma once
@@ -46,6 +47,6 @@ size_t CornerScriptCount();
 const char* CornerScriptName(size_t i);
 // Seconds from the start of the scripts (after the lead) to script i's start.
 double CornerScriptStart(size_t i);
-// The car `t` seconds after the start of the run: the lead, then the scripts in order, then a straight in
-// the lap after the last.
+// The car `t` seconds after the start of the run: the lead, then the scripts in order, then a straight,
+// 1 s of it in the lap after the last.
 ScriptSample CornerScriptsAt(double t);
