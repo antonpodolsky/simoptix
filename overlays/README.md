@@ -19,6 +19,7 @@ the game (`vr_mirror\frame_sources\openxr\README.md`).
 | zone pass | One pass of the car through a zone, from the zone's start to its end |
 | best pass | The fastest zone pass of a zone in which no point had 2 wheels or more off the road |
 | corner reference | The zones of one car on one track, and the best pass through each zone. The reader keeps them in one file for each car and track |
+| voice line | What the Coach Overlay speaks with Voice on, after a zone pass that was 0.05 s or more slower than the zone's best pass, for example "3 tenths on entry. Braked 8 metres early. Brake harder and shorter." |
 | headroom | The part of a frame's time budget left on the CPU or the GPU: 100 × (budget − time) / budget, in percent, where the budget is one frame's time at the target rate. Negative when a frame takes longer than its budget |
 
 The stabilized headset view comes from a separate plugin, VR Mirror (`vr_mirror\obs_plugin\README.md`).
@@ -39,7 +40,7 @@ this out from the delay alone, not by looking at the view. Without VR Mirror the
 | `obs_plugin\` | The OBS module (`plugin.cpp` registers the sources), the DLL's version resource (`version.rc`), `build.bat`, and the icons OBS shows beside the sources (`data\icons\`, one SVG for OBS's dark themes and one for its light themes) |
 | `gmeter\` | The G-meter: the source (`gmeter_source.cpp`), its two themes (`meter_theme.h`: Chrono in `meter_chrono.*`, OLED in `meter_oled.*`), the dot both draw (`meter_dot.*`), the values it draws (`meter_view.h`), and its image layers, embedded by `gmeter.rc` from `design\` |
 | `performance\` | The performance overlay: the source (`performance_source.cpp`), its Chrono and OLED themes (`performance_theme.*`), what each cell shows (`performance_view.*`), and its image layers, embedded by `performance.rc` from `design\`. The frame times it reads are in `shared\performance\` |
-| `coach\` | The Coach Overlay: the source (`coach_source.cpp`), its Chrono and OLED themes (`coach_theme.*`), what it shows of the corner and the verdict's words (`coach_view.*`), and its image layers, embedded by `coach.rc` from `design\`. The corner analysis that it reads is in `shared\telemetry\analyses\` |
+| `coach\` | The Coach Overlay: the source (`coach_source.cpp`), its Chrono and OLED themes (`coach_theme.*`), what it shows of the corner and the verdict's words (`coach_view.*`), its voice line (`coach_voice.*`), the adapter to Windows' text-to-speech (`sapi_speaker.*`), and its image layers, embedded by `coach.rc` from `design\`. The corner analysis that it reads is in `shared\telemetry\analyses\` |
 | `e2e\` | The Overlays plugin's end-to-end tests: the coach test (`e2e\README.md`) |
 | `common\` | What any overlay can reuse: shapes (`meter_draw.*`), labels (`meter_text.*`), image layers (`meter_image.*`), the box on the canvas that keeps an overlay drawn at its shown size and places a new one (`overlay_box.*`), and the 1:1 properties preview (`properties_preview.*`). Text is rasterised by `shared\text_raster.*`, which VR Mirror uses too |
 
@@ -254,9 +255,10 @@ so they don't shift as the numbers change.
 The corner analysis rates each moment of a corner against the car's own grip, not against a reference
 lap. The Coach Overlay shows the result, and after the corner it shows what to change. Separately, the
 corner reference compares each zone pass with the zone's best pass. After each zone, the overlay shows
-the time against the best pass. It has the
-performance overlay's two themes, **Chrono** and **OLED**. The corner analysis is computed data
-(`shared\telemetry\README.md`, "The data that each user reads").
+the time against the best pass. With the **Voice** setting on, after a slower zone pass it also speaks
+the time lost, the main cause and what to change. It has the performance overlay's two themes,
+**Chrono** and **OLED**. The corner analysis is computed data (`shared\telemetry\README.md`, "The data
+that each user reads").
 
 ### What it shows
 
@@ -326,6 +328,40 @@ its laps (`.agents\skills\dev\findings\telemetry.md`, "The corner analysis"). Wi
 the verdicts are less correct. The over state comes only from the slip angles and from wheels off the
 road, so a locked or spinning wheel is not over. ABS and TC were on in those recordings.
 
+### What it says
+
+With **Voice** on, the Coach Overlay speaks one voice line when the car leaves a corner's zone. It
+speaks only when the zone has a best pass and the zone pass was 0.05 s or more slower than it. Thus the
+first pass through a zone, and a faster pass, get no voice line. The Coach Overlay speaks only while OBS
+shows it. A new voice line stops the voice line that the overlay speaks at that time.
+
+Windows' text-to-speech speaks the voice line in Windows' default voice, on Windows' default audio
+device, for example the headset. The recording and the stream have the voice line only when OBS
+captures that device. The voice line follows the output delay, as the rest of the overlay does: the
+driver hears it one output delay after the car leaves the zone.
+
+The voice line has these parts, in this sequence. Each voice line has the first two parts:
+
+- The time that the pass lost, rounded to a tenth of a second. Less than 1 s is in tenths
+  ("3 tenths"), and 1 s or more is in seconds ("1 second", "1.4 seconds").
+- The part of the zone that lost more of the time: "on entry" or "on exit". The entry part is the zone
+  before the best pass's slowest point, with the braking. The exit part is the zone after that point.
+  These two parts are different from the stages of the stage line.
+- One cause in that part, from the table that follows, if its value gets to the limit.
+- The action of the corner's verdict, if the corner ended before the car left the zone and its verdict
+  has an action.
+
+For example: "1.4 seconds on exit. Full throttle 12 metres later. Full throttle sooner."
+
+| Cause | Limit | Words, for example |
+|---|---|---|
+| Braking point | On entry: 5 m or more before the best pass's braking point | "Braked 8 metres early." |
+| Full throttle | On exit: 5 m or more after the best pass's full throttle | "Full throttle 12 metres later." |
+| Slowest speed | On entry when the braking point is not a cause, or on exit when full throttle is not a cause: 3 km/h or more lower than the best pass's slowest speed | "Slowest speed 4 kilometres an hour lower." |
+
+The voice line gives the distances in whole metres and the speed in whole km/h. A cause counts when its
+rounded value is at or above its limit.
+
 ### How it is drawn
 
 The bezel, the face, the faint band round the line, and Chrono's glass are the design's image layers
@@ -342,6 +378,8 @@ rows' stage text and the verdict in Bahnschrift SemiCondensed.
   lift for the left-hander comes less than 1.5 s after full throttle. The demo works with or without the
   game running. It is not saved, so it is off again when OBS restarts. When you start or stop the demo,
   the trace, the rows and the verdict are cleared.
+- **Voice:** while it is ticked, the Coach Overlay speaks the voice lines ("What it says"). It is off by
+  default.
 - **Debug:** while it is ticked, the Coach Overlay writes its lines to the OBS log, and so does the
   telemetry reader while the overlay is shown (`shared\telemetry\README.md`). The Coach Overlay writes
   each corner when its verdict can no longer change: 1.5 s after full throttle with no new lift, or at
@@ -358,6 +396,15 @@ rows' stage text and the verdict in Bahnschrift SemiCondensed.
   ```
   [simoptix_overlays] Coach Overlay: zone 7: 21.06 s, +0.15 s (entry +0.10 s, exit +0.04 s), brakes +10.0 m earlier, slowest speed +3.1 km/h lower, full throttle +0.0 m later
   [simoptix_overlays] Coach Overlay: zone 7: 21.06 s, the first pass
+  ```
+
+  With Voice on, it writes "Coach Overlay: voice: ready" after it connects to Windows' text-to-speech.
+  It also writes each voice line, with "(not spoken)" at the end when the speaker did not take the
+  line: it was busy, or Windows' text-to-speech failed. A failure of the text-to-speech gives a line
+  that starts with "Coach Overlay: voice:", also with Debug off:
+
+  ```
+  [simoptix_overlays] Coach Overlay: voice: 3 tenths on entry. Braked 8 metres early. Brake harder and shorter.
   ```
 
   With Debug off, the plugin writes only its version when OBS loads it, and a line when something

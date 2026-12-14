@@ -88,8 +88,9 @@ namespace {
     }
 
     // Returns a scene collection that shows each source of `run` at the canvas's top left, with Debug on or
-    // off as `run` says, Instant smoothing (no output delay), race auto-record off, and the OpenXR source on
-    // the eye `run` says. It adds Desktop Audio if `run` asks for it.
+    // off as `run` says, Instant smoothing (no output delay), race auto-record off, the OpenXR source on
+    // the eye `run` says, and the Coach Overlay's Voice as `run` says. It adds Desktop Audio if `run` asks
+    // for it.
     std::string SceneCollection(const ObsRun& run) {
         std::string items, list;
         int id = 0;
@@ -98,11 +99,13 @@ namespace {
             const std::string eye = source == "simoptix_openxr_mirror"
                                         ? ",\"eye\":" + std::to_string(run.openXrEye)
                                         : "";
+            const std::string voice = source == "simoptix_coach_overlay" && run.coachVoice ? ",\"voice\":true"
+                                                                                           : "";
             const SceneSource mirror = {
                 DisplayName(source),
                 source,
                 std::string("{\"debug\":") + (DebugOf(run, source) ? "true" : "false")
-                    + ",\"smoothing\":1,\"auto_record\":false" + eye + "}"
+                    + ",\"smoothing\":1,\"auto_record\":false" + eye + voice + "}"
             };
             AddSource(++id, mirror, &items, &list);
         }

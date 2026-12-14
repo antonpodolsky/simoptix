@@ -143,13 +143,14 @@ private copy of OBS, with a fake game that plays a cut of a real recording of LM
 stays in the data folder, so it runs only where it is. Run it after a change to `vr_mirror\obs_plugin\auto_sync\`.
 It takes about half a minute, and its sound is heard. Play no other sound meanwhile: it drowns the ticks.
 
-The coach test (`overlays\e2e\bin\coach_e2e.exe`) checks what the Coach Overlay shows after each
-corner and each zone pass, in the built plugin, in a private copy of OBS, with the fake LMU's
-made-up corners and laps. It also checks the corner reference's file. Run it after a change to the
-corner analysis, the lap distance, the corner reference, the Coach Overlay or the fake LMU. Build
-both plugins, the fake LMU and `overlays\e2e\build.bat` first, and close OBS and LMU. The fake LMU
-builds only with LMU's headers. It takes about four minutes. With `--scripts`, it makes the same
-checks without OBS in less than a second.
+The coach test (`overlays\e2e\bin\coach_e2e.exe`) runs the built plugin in a private copy of OBS,
+with the fake LMU's made-up corners and laps. It checks what the Coach Overlay shows after each corner
+and each zone pass, what it speaks, and the corner reference's file. Run it after a change to the
+corner analysis, the lap distance, the corner reference, the Coach Overlay or the fake LMU. Build both
+plugins, the fake LMU and `overlays\e2e\build.bat` first, and close OBS and LMU. The fake LMU builds
+only with LMU's headers. It takes about four minutes, and the Coach Overlay speaks one line on
+Windows' default audio device. With `--scripts`, it makes the same checks without OBS, except the
+reference file and Windows' text-to-speech, in less than a second.
 
 The pipeline replay (`vr_mirror\e2e\bin\pipeline_replay.exe`) runs in about a second. Use it to find out why
 a scenario fails, to check that a refactor changes nothing, and to see what another setting would have

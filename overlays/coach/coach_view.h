@@ -88,6 +88,9 @@ struct CoachView {
 // `pass`: the zone pass that ended after the corner, or null for none.
 CoachView ViewOf(const CornerData& corner, const ZonePass* pass, const CoachHistory& history, double now);
 
+// The action in words, as the verdict shows it: "Brake harder and shorter", or "" for none.
+const char* ActionText(CornerAction action);
+
 // The verdict in words, for the log: "Understeer on exit, 24 %: Brake off before the slowest point".
 void VerdictText(const CornerData& corner, char* out, size_t size);
 
