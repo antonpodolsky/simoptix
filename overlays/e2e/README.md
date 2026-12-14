@@ -51,17 +51,18 @@ The share in each line is not checked, because it depends on the analysis's mean
 stage.
 
 The laps are for the corner reference (`shared\telemetry\README.md`, "The corner reference"). The
-corner scripts before them have no track, so the reference ignores them. For each zone pass, the
-overlay writes a line:
+corner scripts before them have no track, so the reference ignores them. After lap 3, the car crosses
+the start line into lap 4, and after 1 s it has no track again. Thus lap 4 has no zone passes. Zone
+passes on a straight at full speed are faster than the passes of the laps, and they become the best
+passes. For each zone pass, the overlay writes a line:
 
 ```
 [simoptix_overlays] Coach Overlay: zone 2: 7.08 s, +0.07 s (entry +0.06 s, exit +0.01 s), brakes +0.0 m earlier, slowest speed +10.4 km/h lower, full throttle -2.0 m later
 ```
 
 The test checks that:
-- each lap passes through the 3 zones in their order, 9 lines in all. After lap 3, the car crosses
-  the start line and leaves the track, and the test waits 10 s more: a lap with no corners would make
-  false best passes, so no zone line may come
+- each lap passes through the 3 zones in their order, 9 lines in all
+- no line of a zone pass comes after lap 3. In OBS, the test waits 10 s after the 9th line
 - lap 1 has no best passes to compare with, and laps 2 and 3 do
 - in lap 2, the second zone is 0.05 s or more slower, with a slowest speed 5 km/h or more lower
 - in lap 3, the second zone is 0.05 s or more faster, with a higher slowest speed, and becomes the

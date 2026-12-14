@@ -249,11 +249,13 @@ interface exists.
 
   Then it plays 3 laps of a track with 3 corners at the limit, for the corner reference. In lap 2,
   the second corner's slowest speed is 3 m/s less than in lap 1. In lap 3, it is 3 m/s more. Then
-  the car crosses the start line, which ends lap 3's last zone, and 1 s later it leaves the track.
-  The corner scripts before the laps, and the straight after them, have no track (a lap's length of
-  0). With `--corners`, the fake LMU also publishes the lap: its number and start at each step, and
-  its distance in the scoring 5 times a second. The car's name is `lmu_fake car`, and the track's
-  name is `lmu_fake`. With `--corners`, `--start` picks the scripts' time to begin at.
+  the car crosses the start line into lap 4, which ends lap 3's last zone. After 1 s on the
+  straight, the car has no track again (a lap's length of 0), as in the corner scripts before the
+  laps. Thus lap 4 has no zone passes. Zone passes on a straight at full speed are faster than the
+  passes of the laps, and they become the best passes. With `--corners`, the fake LMU also publishes
+  the lap. It publishes the lap's number and start at each step, and its distance in the scoring 5
+  times a second. The car's name is `lmu_fake car`, and the track's name is `lmu_fake`. With
+  `--corners`, `--start` picks the scripts' time to begin at.
 
 ## The full telemetry
 
