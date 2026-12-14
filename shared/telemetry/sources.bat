@@ -14,9 +14,10 @@ if not defined LMU_SDK (
    for /f "usebackq delims=" %%d in (`powershell -NoProfile -ExecutionPolicy Bypass -File "%T%games\lmu\find_lmu_sdk.ps1"`) do set "LMU_SDK=%%d"
 )
 set TELEMETRY_FILES="%T%telemetry.cpp" "%T%telemetry_ring.cpp" "%T%telemetry_area.cpp"
-set TELEMETRY_FILES=%TELEMETRY_FILES% "%T%telemetry_reader.cpp" "%T%game_registry.cpp"
+set TELEMETRY_FILES=%TELEMETRY_FILES% "%T%telemetry_reader.cpp" "%T%game_registry.cpp" "%T%reference_file.cpp"
 set TELEMETRY_FILES=%TELEMETRY_FILES% "%T%analyses\car_analyses.cpp" "%T%analyses\g_force_analysis.cpp"
-set TELEMETRY_FILES=%TELEMETRY_FILES% "%T%analyses\corner_analysis.cpp"
+set TELEMETRY_FILES=%TELEMETRY_FILES% "%T%analyses\lap_distance_analysis.cpp"
+set TELEMETRY_FILES=%TELEMETRY_FILES% "%T%analyses\corner_analysis.cpp" "%T%analyses\corner_reference.cpp"
 set "TELEMETRY_FLAGS="
 rem LMU's own files, set here: a block in parentheses expands each variable once, before it runs.
 set LMU_FILES="%T%games\lmu\lmu_telemetry.cpp" "%T%games\lmu\lmu_full_telemetry.cpp"

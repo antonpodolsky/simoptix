@@ -19,6 +19,11 @@ struct CarVector {
     float x, y, z;  // car axes: x forward, y left, z up
 };
 
+// A point fixed to the track, in the game's world: x and y level, z up.
+struct WorldVector {
+    float x, y, z;  // m
+};
+
 // One wheel's contact patch.
 struct CarWheel {
     // m/s, the ground's speed at the contact patch, in the wheel's own axes: forward, and to the left.
@@ -38,7 +43,15 @@ struct CarSample {
     float steering;         // -1 to 1, the driver's steering (unfiltered): -1 full lock left, 1 right
     bool tcActive, absActive;
     CarWheel wheels[kWheels];  // in CarWheelIndex order
-    unsigned session;          // the driving session it belongs to (SessionState::session)
+    WorldVector position;      // where the car is
+    // The lap: its number as the game counts it, and the performance-counter seconds when the car crossed
+    // the line to start it.
+    int lap;
+    double lapStart;
+    // m: the distance along the lap as the game last measured it, which can change less often than the
+    // samples (LMU: 5 times a second), and the lap's length (0 while unknown).
+    float lapDistance, trackLength;
+    unsigned session;  // the driving session it belongs to (SessionState::session)
 };
 
 enum class SessionKind : uint8_t { Other, Practice, Qualifying, Race };  // Other: test day, warm-up, ...
@@ -75,6 +88,9 @@ struct SessionState {
     int lap;
     double lapStart;
     bool inPits;
+    // The car's model and the track, as the game names them ("" while unknown).
+    char car[64];
+    char track[64];
 };
 
 inline bool Finished(PlayerResult r) {

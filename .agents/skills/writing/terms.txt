@@ -787,6 +787,12 @@ Coach Overlay
 corner
 corner analysis
 corner script
+corner reference
+zone
+lap distance
+best pass
+braking point
+line
 grip
 grip use
 throttle

@@ -14,6 +14,7 @@
 
 #include "corner_analysis.h"
 #include "g_force_analysis.h"
+#include "lap_distance_analysis.h"
 #include "shared/telemetry/telemetry_data.h"
 
 class CarAnalyses {
@@ -22,7 +23,11 @@ public:
     // that isn't needed doesn't see the sample, and keeps its state until it is needed again.
     CarData Step(const CarSample& sample, TelemetryNeeds needs);
 
+    // The corner analysis's zones and their best passes, for the reader to load and save.
+    CornerReference& Reference() { return corner_.Reference(); }
+
 private:
     GForceAnalysis gForce_;
+    LapDistanceAnalysis lapDistance_;
     CornerAnalysis corner_;
 };

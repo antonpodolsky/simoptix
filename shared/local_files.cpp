@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <cstring>
 #include <cwchar>
 #include <string>
 #include <vector>
@@ -21,13 +22,15 @@ namespace {
 
     // In LocalFileKind's order. Each kind keeps 10, as OBS keeps 10 of its own logs. A trace is 100-300 MB
     // per hour, a dump a few MB, a layer log a few KB, the full telemetry 0.3-0.9 GB per hour at 100 updates
-    // a second. A recorded lap is a GB or more, and the demo plays only the newest, so only it is kept.
+    // a second. A recorded lap is a GB or more, and the demo plays only the newest, so only it is kept. A
+    // corner reference (about 160 KB) is kept for each car and track.
     constexpr Kind kKinds[] = {
         {L"traces", L"trace", L".csv", 10},
         {L"", L"obs", L".dmp", 10},
         {L"", L"openxr_frame_source", L".log", 10},
         {L"recorded_laps", L"recorded_lap", L"", 1},
         {L"traces", L"full_telemetry", L".csv", 10},
+        {L"references", L"corner_reference", L".bin", 0},
     };
 
     constexpr size_t kTimeChars = 15;  // yyyymmdd_hhmmss
@@ -160,6 +163,29 @@ bool NewLocalFilePath(LocalFileKind kind, wchar_t* path, size_t size) {
         t.wSecond
     );
 
+    return n > 0;
+}
+
+bool NamedLocalFilePath(LocalFileKind kind, const char* name, wchar_t* path, size_t size) {
+    const Kind& k = KindOf(kind);
+    wchar_t wide[128];
+
+    if (!Folder(k, path, size)) {
+        return false;
+    }
+
+    // MultiByteToWideChar doesn't add the end when the length is given.
+    const int chars = MultiByteToWideChar(CP_UTF8, 0, name, static_cast<int>(strnlen(name, 127)), wide, 127);
+    wide[chars > 0 ? chars : 0] = 0;
+
+    for (wchar_t* c = wide; *c; c++) {
+        if (*c < 32 || wcschr(L"<>:\"/\\|?*", *c)) {
+            *c = L'_';
+        }
+    }
+
+    const size_t used = wcslen(path);
+    const int n = swprintf(path + used, size - used, L"\\%s_%s%s", k.name, wide, k.extension);
     return n > 0;
 }
 

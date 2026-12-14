@@ -13,6 +13,7 @@
 #include "shared/telemetry/game_adapter.h"
 #include "shared/telemetry/game_registry.h"
 #include "shared/telemetry/qpc_clock.h"
+#include "shared/telemetry/reference_file.h"
 #include "shared/telemetry/telemetry_area.h"
 #include "shared/thread_cpu.h"
 
@@ -50,6 +51,13 @@ namespace {
         void Follow(TelemetryArea* a, GameAdapter* game);
         // A pass while connected: counts it, and every 10 s logs the thread's CPU and wake-ups.
         void CountPass(const char* game);
+        // While a user reads the corner: loads the corner reference of the session's car and track when
+        // they change, after it saves the last one's changes.
+        void FollowReference(TelemetryArea* a, const SessionState& session);
+        // Saves the corner reference, and logs a failure once until a save works again.
+        void SaveReferenceOf(TelemetryArea* a);
+
+        bool referenceFailed = false;  // the reader's thread: the last save of the corner reference failed
     };
 
     // Never destroyed: the thread is stopped by Shutdown, and joining a thread while the DLL unloads could
@@ -97,6 +105,41 @@ namespace {
         wakeups = 0;
     }
 
+    void Reader::FollowReference(TelemetryArea* a, const SessionState& session) {
+        CornerReference::Track& reference = a->analyses.Reference().Reference();
+
+        if (!session.car[0] || !session.track[0]
+            || (strcmp(session.car, reference.car) == 0 && strcmp(session.track, reference.track) == 0)) {
+            return;
+        }
+
+        if (reference.car[0] && a->analyses.Reference().Unsaved()) {
+            SaveReferenceOf(a);
+        }
+
+        const bool loaded = LoadReference(session.car, session.track, &reference);
+        a->analyses.Reference().Saved();
+        CoreLog(
+            "telemetry: corner reference for %s at %s: %s, %u zones",
+            session.car,
+            session.track,
+            loaded ? "loaded" : "new",
+            reference.zoneCount
+        );
+    }
+
+    void Reader::SaveReferenceOf(TelemetryArea* a) {
+        CornerReference& reference = a->analyses.Reference();
+        const bool saved = SaveReference(reference.Reference());
+        reference.Saved();
+
+        if (!saved && !referenceFailed) {
+            CoreLogError("telemetry: couldn't save the corner reference (error %lu)", GetLastError());
+        }
+
+        referenceFailed = !saved;
+    }
+
     void Reader::Follow(TelemetryArea* a, GameAdapter* game) {
         footSince = 0;  // the footprint counts from here
         CoreLog("telemetry: connected to %s", game->Name());
@@ -125,8 +168,22 @@ namespace {
                 continue;
             }
 
+            const bool corner = (needs & kTelemetryCorner) != 0;
+
+            if (corner) {
+                FollowReference(a, u.session);
+            }
+
             const CarData car = a->analyses.Step(u.car, needs);
             RingWrite(&a->ring, u.session, &car);
+
+            if (corner && a->analyses.Reference().SaveDue()) {
+                SaveReferenceOf(a);
+            }
+        }
+
+        if (a->analyses.Reference().Reference().car[0] && a->analyses.Reference().Unsaved()) {
+            SaveReferenceOf(a);
         }
 
         game->Close();

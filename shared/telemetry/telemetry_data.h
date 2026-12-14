@@ -20,12 +20,14 @@ enum TelemetryData : uint32_t {
     // The game's full telemetry, written to a file (GameAdapter::SetFullTelemetry), not to the ring.
     kTelemetryFullFile = 1u << 3,
     kTelemetryCorner = 1u << 4,  // the corner: the car's grip, moment by moment (CarData::corner), computed
+    kTelemetryLapDistance = 1u
+        << 5,  // the distance along the lap at each sample (CarData::lapDistance), computed
 };
 
-constexpr int kTelemetryDataKinds = 5;
+constexpr int kTelemetryDataKinds = 6;
 
 // The kinds that the reader computes from the car's samples.
-constexpr uint32_t kTelemetryComputed = kTelemetryGForce | kTelemetryCorner;
+constexpr uint32_t kTelemetryComputed = kTelemetryGForce | kTelemetryCorner | kTelemetryLapDistance;
 
 using TelemetryNeeds = uint32_t;  // a set of TelemetryData bits
 
@@ -36,6 +38,12 @@ using TelemetryNeeds = uint32_t;  // a set of TelemetryData bits
 struct GForce {
     float forward, left;  // G: - backwards, - to the right
     float maxForward, maxBack, maxLeft, maxRight;
+};
+
+// The car's distance along the lap at its sample (analyses\lap_distance_analysis.h).
+struct LapDistance {
+    bool known;      // false until the game's first value in the driving session, or after a gap
+    float distance;  // m from the line
 };
 
 // How a moment used the car's grip (analyses\corner_analysis.h has the rules).
@@ -81,6 +89,21 @@ enum class CornerAction : uint8_t {
     kLessEntrySpeed,  // less entry speed, or a later apex
 };
 
+// The car's last pass through a zone: the stretch of track around one corner, against the best pass
+// through it with this car on this track (analyses\corner_reference.h).
+struct ZonePass {
+    unsigned count;  // the passes in the driving session (0: none yet); a new number is a new pass
+    unsigned zone;   // 1 for the first zone after the line
+    float time;      // s through the zone
+    bool compared;   // the zone had a best pass to compare with
+    bool best;       // this pass is the zone's best now
+    // If `compared`: the time against the best pass (s, + slower), the part of it up to the best pass's
+    // slowest point and the part after it, and where the pass differed from the best: the brakes on
+    // earlier (m), the slowest speed lower (m/s) and full throttle later (m). Each is - for the other way.
+    float lost, lostEntry, lostExit;
+    float brakeEarlier, slowerApex, throttleLater;
+};
+
 // The grip in the moment `t`, and the corner that it belongs to or that came last. The moment is 13
 // samples (0.13 s at 100 a second) before the sample that has it: the analysis averages the G over
 // 0.25 s around a moment, so it can rate the moment only 0.13 s later.
@@ -115,6 +138,9 @@ struct CornerData {
     CornerStage findingStage;
     float findingShare;
     CornerAction action;
+
+    // The last pass through a zone: it comes when the car leaves the zone, after the corner's end.
+    ZonePass pass;
 };
 
 // One sample of the player's car, with the data computed from it.
@@ -123,4 +149,5 @@ struct CarData {
     TelemetryNeeds computed;  // the computed kinds (kTelemetryComputed) that this sample has
     GForce gForce;            // if `computed` has kTelemetryGForce
     CornerData corner;        // if `computed` has kTelemetryCorner
+    LapDistance lapDistance;  // if `computed` has kTelemetryLapDistance
 };

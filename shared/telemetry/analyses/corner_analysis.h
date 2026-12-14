@@ -18,6 +18,9 @@
 // Two lifts less than 1.5 s apart are one corner, so a corner that ended starts again at such a lift.
 // Under is counted up to full throttle, over up to the corner's end.
 //
+// The corner analysis adds each corner that it closes to its zones (corner_reference.h), which compare
+// each pass through the stretch of track around a corner with the best pass. This needs the lap distance.
+//
 // The car's limits and its tyres' peak slip angle are fixed here: those of the GT3 car in the
 // recordings (findings\telemetry.md). Learning them for each car isn't designed yet.
 //
@@ -27,6 +30,7 @@
 #include <algorithm>
 #include <cstddef>
 
+#include "corner_reference.h"
 #include "shared/telemetry/telemetry_data.h"
 
 // The car's grip limits at `speed` (m/s), in G: sideways, and braking. Accelerating, the car has its
@@ -60,8 +64,11 @@ public:
     static constexpr size_t kHistory = 27;        // the samples that rate one moment (corner_analysis.cpp)
     static constexpr size_t kMaxMoments = 12000;  // 2 minutes at 100 a second
 
-    // The data after `sample`, the next sample of the car: its moment 13 samples before, and the corner.
-    CornerData Step(const CarSample& sample);
+    // The data after `sample`, the next sample of the car at the lap distance `distance`: its moment 13
+    // samples before, the corner, and the last pass through a zone.
+    CornerData Step(const CarSample& sample, LapDistance distance);
+
+    CornerReference& Reference() { return reference_; }
 
     // One sample's values that the moments are made from.
     struct Raw {
@@ -73,6 +80,8 @@ public:
         float throttle, brake;
         bool pedal;    // a pedal at its end, or ABS or TC
         bool offRoad;  // a wheel off the road
+        LapDistance distance;
+        int lap;
     };
 
     // A rated moment of a corner.
@@ -86,6 +95,8 @@ public:
         bool off;          // the throttle below 98 %
         GripState state;
         bool frontSlide, rearSlide, offRoad;
+        LapDistance distance;
+        int lap;
     };
 
 private:
@@ -116,4 +127,5 @@ private:
     unsigned corners_ = 0;  // the corners counted in the driving session
 
     CornerData last_ = {};  // the last summary, kept while no corner counts
+    CornerReference reference_;
 };

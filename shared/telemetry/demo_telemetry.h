@@ -8,6 +8,7 @@
 #pragma once
 
 #include <cstddef>
+#include <memory>
 
 #include "shared/telemetry/analyses/car_analyses.h"
 #include "shared/telemetry/telemetry_data.h"
@@ -25,6 +26,6 @@ private:
     static constexpr size_t kMaxSamples = 256;  // more than 2 s at 100 samples a second
 
     double start_ = 0;
-    CarAnalyses analyses_;
+    std::unique_ptr<CarAnalyses> analyses_ = std::make_unique<CarAnalyses>();  // about 1 MB: not on the stack
     CarSample samples_[kMaxSamples];  // a buffer for Since, kept so that nothing is allocated for each frame
 };

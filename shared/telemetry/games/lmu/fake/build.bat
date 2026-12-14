@@ -21,4 +21,5 @@ if not exist obj mkdir obj
 cl /nologo /std:c++17 /EHsc /O2 /W3 /DNOMINMAX /D_CRT_SECURE_NO_WARNINGS /Fo:obj\ ^
    /I"%LMU_SDK%" /I..\..\..\..\.. ^
    lmu_fake.cpp corner_scripts.cpp ..\..\..\demo_lap.cpp ..\..\..\analyses\corner_analysis.cpp ^
+   ..\..\..\analyses\corner_reference.cpp ^
    /Fe:lmu_fake.exe /link winmm.lib || exit /b 1

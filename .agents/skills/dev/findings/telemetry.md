@@ -139,3 +139,36 @@ slip angle of 3.0° on both axles. Build: pull request #104.
   reference has no verdicts, so nothing was compared.
 - Checked by the coach test: the analysis in the reader in OBS, with the fake LMU's corner scripts.
   Not checked: the analysis with LMU itself.
+
+## The lap distance
+
+LMU's lap distance (`mLapDist`, in the player's scoring) was measured in recording C: one GT3 car on one
+track, 7 laps, 78001 physics steps of 10 ms. Build: pull request #104.
+
+- **Rate.** `mLapDist` changed 3811 times, every 200 ms at the median: 5 times a second. The world
+  position (`mPos`) changed in 97.6 % of the physics steps.
+- **No delay.** The distance that the car's speed adds up to was compared with each new value. Each
+  value was compared with the median of its 10 neighbours, for delays of -300 to 200 ms. The best fit
+  was no delay: the difference was 0.28 m rms, against 0.38 m at 200 ms. Thus each new value is the
+  distance at the physics step that brings it, and the lap distance analysis adds only the distance
+  that the speed gives between two values.
+- **Not the car's path.** In each full lap, `mLapDist` covered 5749 to 5760 m, but the car's speed and
+  its world position covered 5723 to 5734 m: 0.4 to 0.5 % less. The game measures the distance along a
+  line of the track, not along the car's path. Thus the distance from the speed alone drifts by up to
+  30 m in a lap, and the game's values correct it 5 times a second.
+- **The analysis on the recording.** A replay of recording C through the analyses, as the reader runs
+  them: when a new value came, the lap distance went back by 1.84 m at most.
+
+## The corner reference
+
+The same replay of recording C through the corner reference (`shared\telemetry\analyses\corner_reference.*`),
+two times, the second time with the zones and best passes of the first. Build: pull request #104.
+
+- **The zones.** 8 zones. A chicane of three corners gave three zones. The zones did not change in the
+  second run.
+- **The best passes** add up to 109.65 s. The best lap was 109.92 s.
+- **The passes.** From the third lap, the passes lost -0.07 to +0.12 s against the best pass, except
+  0.45 s in the zone of a spin. For example, one pass of the first zone lost 0.12 s, all of it before
+  the best pass's slowest point, with a slowest speed 2.5 km/h lower. The pass with the spin lost
+  0.45 s after the slowest point, with a slowest speed 43 km/h lower.
+- Not checked in OBS with LMU.

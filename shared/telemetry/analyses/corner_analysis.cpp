@@ -64,7 +64,7 @@ double BrakingLimitG(double speed) {
     return kBrakingLimit + kBrakingLimitPerV2 * speed * speed;
 }
 
-CornerData CornerAnalysis::Step(const CarSample& sample) {
+CornerData CornerAnalysis::Step(const CarSample& sample, LapDistance distance) {
     if (!hasSession_ || sample.session != session_) {
         hasSession_ = true;
         session_ = sample.session;
@@ -102,6 +102,10 @@ CornerData CornerAnalysis::Step(const CarSample& sample) {
         raw.offRoad = raw.offRoad || w.offRoad;
     }
 
+    raw.distance = distance;
+    raw.lap = sample.lap;
+    const ZonePass pass = reference_.Step(sample, distance);
+
     if (history_.size() == kHistory) {
         history_.pop_front();
     }
@@ -110,12 +114,14 @@ CornerData CornerAnalysis::Step(const CarSample& sample) {
     CornerData out = {};
     if (history_.size() < kHistory) {
         Summarize(&out);
+        out.pass = pass;
         return out;
     }
 
     const Moment moment = Rate(&out);
     Follow(moment);
     Summarize(&out);
+    out.pass = pass;
     return out;
 }
 
@@ -179,6 +185,8 @@ CornerAnalysis::Moment CornerAnalysis::Rate(CornerData* out) const {
     moment.frontSlide = std::abs(frontSlip) > kOverSlip * kPeakSlip;
     moment.rearSlide = std::abs(rearSlip) > kOverSlip * kPeakSlip;
     moment.offRoad = raw.offRoad;
+    moment.distance = raw.distance;
+    moment.lap = raw.lap;
 
     if (moment.frontSlide || moment.rearSlide || moment.offRoad) {
         moment.state = GripState::kOver;
@@ -303,6 +311,14 @@ void CornerAnalysis::Close() {
             ended_ = true;
         }
         Summarize(&last_);
+
+        // The corner's stretch of track, from the lift to the end, if both are on the same lap.
+        const Moment& lift = moments_.front();
+        const Moment& end = moments_[std::min(endAt_, moments_.size() - 1)];
+
+        if (lift.distance.known && end.distance.known && lift.lap == end.lap) {
+            reference_.AddCorner(lift.distance.distance, end.distance.distance);
+        }
     }
     phase_ = Phase::kIdle;
     moments_.clear();

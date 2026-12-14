@@ -540,7 +540,9 @@ that breaks it.
   capitals (`SIMOPTIX_VR_MIRROR_TRACE`). Each file that a plugin or the layer writes goes into
   `%LOCALAPPDATA%\simoptix\` (traces go into its `traces\`). `shared\local_files.*` sets each such
   file's name to `<kind>_<date>_<time>...`, and keeps the newest 10 files of each kind. Add a new kind
-  of file in `shared\local_files.*`.
+  of file in `shared\local_files.*`. The corner references are the exception: one file for each car and
+  track, with their names in place of the time, and all of them are kept
+  (`shared\telemetry\README.md`, "The corner reference").
   - The only exception is the files on a GitHub Release: `SimOptixSetup-<version>.exe`,
     `SimOptixOBSPlugins-<version>.zip` and `SimOptixOpenXRLayer-<version>.zip`. Their names have the
     usual form of the downloads of Windows programs (`OculusSetup.exe`, `SimHubSetup_<version>.exe`).

@@ -34,7 +34,7 @@
 #include "overlays/coach/coach_view.h"
 #include "shared/e2e/child_processes.h"
 #include "shared/e2e/private_obs.h"
-#include "shared/telemetry/analyses/corner_analysis.h"
+#include "shared/telemetry/analyses/car_analyses.h"
 #include "shared/telemetry/games/lmu/fake/corner_scripts.h"
 #include "shared/telemetry/games/lmu/lmu_convert.h"
 #include "shared/unique_handle.h"
@@ -279,7 +279,7 @@ namespace {
     std::string RunScripts() {
         constexpr double kG = 9.80665, kPi = 3.14159265358979323846;
         const double end = kScriptLeadS + CornerScriptStart(CornerScriptCount()) + 5;
-        const auto analysis = std::make_unique<CornerAnalysis>();  // 480 KB: not on the stack
+        const auto analyses = std::make_unique<CarAnalyses>();  // about 1 MB: not on the stack
         unsigned logged = 0;
         std::string log;
 
@@ -304,7 +304,7 @@ namespace {
                 );
             }
 
-            const CornerData c = analysis->Step(car);
+            const CornerData c = analyses->Step(car, kTelemetryCorner).corner;
             if (c.closed && c.corner != logged) {
                 logged = c.corner;
                 char verdict[96], line[192];

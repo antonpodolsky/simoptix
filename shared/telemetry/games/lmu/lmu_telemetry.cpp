@@ -47,6 +47,15 @@ namespace {
         return nullptr;
     }
 
+    // Copies LMU's text `from`, which may fill its array with no end, into `to` (room for `size`).
+    template <size_t N>
+    void CopyName(char* to, size_t size, const char (&from)[N]) {
+        const size_t length = strnlen(from, N);
+        const size_t kept = length < size ? length : size - 1;
+        memcpy(to, from, kept);
+        to[kept] = 0;
+    }
+
     // Copies the session state under LMU's lock (all but connected, t and session), read at `now`
     // (performance-counter seconds).
     void CopySession(const SharedMemoryLayout* layout, double now, SessionState* r) {
@@ -69,6 +78,7 @@ namespace {
         r->speed = 0;
         r->lap = -1;
         r->lapStart = 0;
+        r->car[0] = 0;
 
         if (r->hasCar) {
             const TelemInfoV01& car = tel.telemInfo[idx];
@@ -79,7 +89,10 @@ namespace {
             // The lap's start on the game's session clock, put on the performance counter by how long ago
             // it was at the physics step read now.
             r->lapStart = now - (car.mElapsedTime - car.mLapStartET);
+            CopyName(r->car, sizeof(r->car), car.mVehicleModel);
         }
+
+        CopyName(r->track, sizeof(r->track), scoring.mTrackName);
     }
 
     class Lmu : public GameAdapter {
@@ -91,8 +104,9 @@ namespace {
         void Close() override;
 
     private:
-        // Copies the player car's sample under LMU's lock. Returns false for no car.
-        bool Copy(CarSample* s, double* elapsed, long* sessionType, char* track);
+        // Copies the player car's sample under LMU's lock, read at `now` (performance-counter seconds).
+        // Returns false for no car.
+        bool Copy(double now, CarSample* s, double* elapsed, long* sessionType, char* track);
         // Copies all of the player car's telemetry and scoring for the full telemetry, under LMU's lock,
         // after Copy found the car.
         void CopyFull();
@@ -161,7 +175,7 @@ namespace {
         map_.Reset();
     }
 
-    bool Lmu::Copy(CarSample* s, double* elapsed, long* sessionType, char* track) {
+    bool Lmu::Copy(double now, CarSample* s, double* elapsed, long* sessionType, char* track) {
         const SharedMemoryTelemetryData& tel = layout_->data.telemetry;
         const int idx = tel.playerVehicleIdx;
         if (!tel.playerHasVehicle || idx < 0 || idx >= 104) {
@@ -186,7 +200,17 @@ namespace {
             );
         }
 
+        // The lap's number and start come with each physics step. Its distance comes from the scoring,
+        // which LMU updates 5 times a second: each new value is the distance at the step that brings it
+        // (findings\telemetry.md, "The lap distance").
+        s->position = WorldVectorFromLmu(v.mPos.x, v.mPos.y, v.mPos.z);
+        s->lap = static_cast<int>(v.mLapNumber);
+        s->lapStart = now - (v.mElapsedTime - v.mLapStartET);
+        const VehicleScoringInfoV01* player = PlayerScoring(layout_.Get());
+        s->lapDistance = player ? static_cast<float>(player->mLapDist) : 0;
+
         const ScoringInfoV01& scoring = layout_->data.scoring.scoringInfo;
+        s->trackLength = static_cast<float>(scoring.mLapDist);
         *sessionType = scoring.mSession;
         memcpy(track, scoring.mTrackName, 64);
         track[63] = 0;
@@ -221,7 +245,7 @@ namespace {
         double elapsed = -1;
         long sessionType = 0;
         char track[64];
-        const bool has = Copy(&out->car, &elapsed, &sessionType, track);
+        const bool has = Copy(now, &out->car, &elapsed, &sessionType, track);
         const bool full = has && full_.IsOpen();
 
         if (full) {
