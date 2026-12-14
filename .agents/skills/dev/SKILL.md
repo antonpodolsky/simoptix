@@ -363,20 +363,22 @@ hooks in `hooks\` adjacent to this file. The hooks block the commands that break
     During the test, no other sound may play, because it drowns the ticks, and nobody may use the
     PC. Thus, ask the user before you start it.
 - **The coach test (`overlays\e2e\bin\coach_e2e.exe`):** the real, built Overlays plugin runs in a
-  private copy of OBS, with the Coach Overlay and its Debug on. The fake LMU plays the corner scripts
-  (`shared\telemetry\games\lmu\fake\corner_scripts.*`): one made-up corner for each verdict, lifts
-  that do not count as a corner, a chicane at full throttle, and 3 laps for the corner reference. The
-  test checks the corner lines in OBS's log against the table `kExpected` in `coach_e2e.cpp`: each
-  corner's number, finding and action. It also checks the zone pass lines and the corner reference's
-  file (`overlays\e2e\README.md`, "The coach test").
+  private copy of OBS, with the Coach Overlay and its Debug and Voice on. The fake LMU plays the
+  corner scripts (`shared\telemetry\games\lmu\fake\corner_scripts.*`): one made-up corner for each
+  verdict, lifts that do not count as a corner, a chicane at full throttle, and 3 laps for the corner
+  reference. The test checks the corner lines in OBS's log against the table `kExpected` in
+  `coach_e2e.cpp`: each corner's number, finding and action. It also checks the zone pass lines, the
+  voice line and the corner reference's file (`overlays\e2e\README.md`, "The coach test").
   - Run it at the end of a change to the corner analysis
     (`shared\telemetry\analyses\corner_analysis.*`), the lap distance or the corner reference
     (`lap_distance_analysis.*`, `corner_reference.*`, `shared\telemetry\reference_file.*`), the Coach
-    Overlay's source or view, or the fake LMU.
+    Overlay's source, view or voice (`coach_voice.*`, `sapi_speaker.*`), or the fake LMU.
   - A new verdict, or a new rule of the corner analysis, gets a corner script and a row in
     `kExpected`. While you write the script, run `coach_e2e.exe --scripts`. It makes the same
-    checks without OBS or the fake LMU, in less than a second, through the same analysis.
-  - It takes about four minutes. OBS and LMU must be closed. Build both plugins, the fake LMU and
+    checks without OBS or the fake LMU, except the reference file and Windows' text-to-speech, in
+    less than a second, through the same analysis.
+  - It takes about four minutes, and the Coach Overlay speaks one voice line on Windows' default
+    audio device. OBS and LMU must be closed. Build both plugins, the fake LMU and
     `overlays\e2e\build.bat` first. The fake LMU builds only with LMU's headers.
 - **What gets a scenario:**
   - New behaviour in the pipeline gets a scenario, or a new measurement in a scenario that exists.

@@ -9,7 +9,8 @@
 // reference: in lap 2 the second corner is slower, in lap 3 faster.
 // The overlay writes each corner to OBS's log once its verdict is final. The test checks each line against
 // kExpected, below: the corner's number, the finding and the action, and that the lifts that do not count
-// as a corner have no number. The overlay also writes each zone pass (CheckPasses, below). After the run,
+// as a corner have no number. The overlay also writes each zone pass (CheckPasses, below). Its Voice is on:
+// only lap 2's slower pass gets a voice line, and the speaker takes it (CheckVoice). After the run,
 // the test reads the reference file that the reader saved in OBS's private %LOCALAPPDATA%: 3 zones, each
 // with a best pass.
 //
@@ -18,8 +19,8 @@
 //
 // With --scripts it makes the same checks without OBS or the fake LMU, in less than a second: it runs the
 // scripts through the corner analysis as the fake LMU publishes them and the reader converts them, and
-// writes each closed corner and each zone pass as the overlay does. For writing a script: the run in OBS is
-// too slow for each try.
+// writes each closed corner, each zone pass and each voice line as the overlay does. For writing a script:
+// the run in OBS is too slow for each try.
 //
 // Usage: coach_e2e.exe [--scripts], from anywhere. It works in overlays\e2e\out\coach\.
 #include <windows.h>
@@ -36,6 +37,7 @@
 #include <vector>
 
 #include "overlays/coach/coach_view.h"
+#include "overlays/coach/coach_voice.h"
 #include "shared/e2e/child_processes.h"
 #include "shared/e2e/private_obs.h"
 #include "shared/telemetry/analyses/car_analyses.h"
@@ -95,6 +97,8 @@ namespace {
     constexpr const char* kWaiting = "telemetry: waiting for a game";
     constexpr const char* kCorner = "Coach Overlay: corner ";
     constexpr const char* kPass = "Coach Overlay: zone ";
+    constexpr const char* kVoice = "Coach Overlay: voice: ";
+    constexpr const char* kVoiceReady = "Coach Overlay: voice: ready";
 
     // The fake LMU runs this much longer than its scripts, and OBS holds this much longer for the last
     // corner (the reader looks for a game once a second, and the corner closes 1.5 s after full throttle).
@@ -364,6 +368,51 @@ namespace {
         }
     }
 
+    // Checks the voice lines in `log`. The overlay writes each one after the line of its zone pass. Only the
+    // slower pass, the second zone in lap 2, gets one, with a lower slowest speed as its cause. `inObs`: the
+    // speaker also connected to Windows' text-to-speech, took the line, and logged no failure.
+    void CheckVoice(const std::string& log, bool inObs) {
+        const unsigned slower = kZones + 2;  // the slower pass's number in the log, from 1
+        unsigned passes = 0, lines = 0;
+
+        for (size_t start = 0; start < log.size();) {
+            size_t end = log.find('\n', start);
+            end = end == std::string::npos ? log.size() : end;
+            std::string line = log.substr(start, end - start);
+            start = end + 1;
+            while (!line.empty() && line.back() == '\r') {
+                line.pop_back();
+            }
+
+            const size_t voice = line.find(kVoice);
+            if (line.find(kPass) != std::string::npos) {
+                passes++;
+            } else if (voice != std::string::npos && line.find(kVoiceReady) == std::string::npos) {
+                const std::string text = line.substr(voice);
+                lines++;
+                Check(
+                    passes == slower && text.find("kilometres an hour lower") != std::string::npos
+                        && text.find("not spoken") == std::string::npos,
+                    "a voice line after zone pass " + std::to_string(passes) + ", for pass "
+                        + std::to_string(slower) + " (lap 2, zone 2), with its slowest speed: " + text
+                );
+            }
+        }
+
+        Check(lines == 1, "voice lines that the overlay wrote: " + std::to_string(lines) + ", of 1");
+
+        if (inObs) {
+            Check(
+                log.find(kVoiceReady) != std::string::npos,
+                "the speaker connected to Windows' text-to-speech"
+            );
+            Check(
+                log.find("ISpVoice::Speak failed") == std::string::npos,
+                "no failure of the text-to-speech"
+            );
+        }
+    }
+
     // Reads the reference that the reader saved for the scripts' car and track, in `localAppData`: 3 zones,
     // each with a best pass.
     void CheckReferenceFile(const fs::path& localAppData) {
@@ -387,8 +436,8 @@ namespace {
 
     // The scripts through the corner analysis, without OBS: each sample as the fake LMU publishes it
     // (lmu_fake.cpp, PublishStep) and the reader converts it (lmu_convert.h), 100 a second, with the lap
-    // distance 5 times a second. Returns the closed corners' and the zone passes' lines as the overlay logs
-    // them (coach_source.cpp, LogCorner and LogPass).
+    // distance 5 times a second. Returns the closed corners', the zone passes' and the voice lines as the
+    // overlay logs them (coach_source.cpp, LogCorner, LogPass and SpeakPass).
     std::string RunScripts() {
         constexpr double kG = 9.80665, kPi = 3.14159265358979323846;
         const double end = kScriptLeadS + CornerScriptStart(CornerScriptCount()) + 5;
@@ -449,6 +498,9 @@ namespace {
                 char text[192];
                 PassText(c.pass, text, sizeof(text));
                 log += std::string("Coach Overlay: ") + text + "\n";
+                if (VoiceLine(c.pass, c.ended ? &c : nullptr, text, sizeof(text))) {
+                    log += std::string(kVoice) + text + "\n";
+                }
             }
         }
 
@@ -464,6 +516,7 @@ int wmain(int argc, wchar_t** argv) {
             const std::string log = RunScripts();
             CheckCorners(log);
             CheckPasses(log);
+            CheckVoice(log, false);
         }
         printf("%s (%d failed)\n", g_failures ? "FAILED" : "passed", g_failures);
         return g_failures ? 1 : 0;
@@ -520,6 +573,7 @@ int wmain(int argc, wchar_t** argv) {
 
     ObsRun run;
     run.sources = {"simoptix_coach_overlay"};
+    run.coachVoice = true;  // it speaks one line, on the default audio device
     run.localAppData = out / "appdata";
     fs::create_directories(run.localAppData, ec);  // the reader makes only its own folder in it
     // The scripts start once the reader waits for a game, so that no corner goes by before.
@@ -541,6 +595,7 @@ int wmain(int argc, wchar_t** argv) {
 
     CheckCorners(log);
     CheckPasses(log);
+    CheckVoice(log, true);
     CheckReferenceFile(run.localAppData);
 
     printf(

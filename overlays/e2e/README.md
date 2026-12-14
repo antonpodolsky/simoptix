@@ -1,7 +1,8 @@
 # Overlays: end-to-end tests
 
 The coach test in this folder runs the real, built plugins in a private copy of OBS, with the fake LMU
-in place of LMU, and checks what the Coach Overlay shows after each corner and each zone pass.
+in place of LMU, and checks what the Coach Overlay shows after each corner and each zone pass, and
+what it speaks.
 
 ## Terms
 
@@ -13,11 +14,13 @@ in place of LMU, and checks what the Coach Overlay shows after each corner and e
 | best pass | The fastest zone pass of a zone in which no point had 2 wheels or more off the road |
 | corner reference | The zones of one car on one track, and the best pass through each zone. The reader keeps them in one file for each car and track |
 | verdict | What the Coach Overlay shows after a corner: the finding (what happened, for example "Spare grip on entry") and the action (what to do, for example "Turn in earlier, carry more speed") |
+| voice line | What the Coach Overlay speaks with Voice on, after a zone pass that was 0.05 s or more slower than the zone's best pass, for example "3 tenths on entry. Braked 8 metres early. Brake harder and shorter." |
 
 ## The coach test
 
 `bin\coach_e2e.exe` checks the Coach Overlay (`overlays\README.md`, "Coach Overlay") end to end. It runs
-the plugins as built in a private copy of OBS, with only the Coach Overlay in its scene and its Debug on.
+the plugins as built in a private copy of OBS, with only the Coach Overlay in its scene, with the
+overlay's Debug and Voice on.
 When the OBS log has `telemetry: waiting for a game`, the test starts the fake LMU with `--corners`. The
 fake LMU then plays the corner scripts on LMU's interface, after a straight of 4 s. The overlay reads
 them through the real telemetry reader. When the verdict of a corner can no longer change, the overlay
@@ -35,7 +38,7 @@ writes the corner to the OBS log:
 | Two lifts, one corner | A corner at the limit with a full-throttle burst of 0.6 s in it, with the lateral G below the exit's 0.5 G | One line, at the limit, with a time of 4.5 s or more, so it holds both lifts |
 | Rear breaks away on exit | The rear's slip angle at 4.5° for 0.6 s: below 6° (2 times the peak), but 2.5° more than the front's | A rear slide on exit |
 | Chicane at full throttle | A corner at the limit, then at full throttle the lateral G goes through 0 G to the other side, for 0.25 s below the exit's 0.5 G | One line, at the limit, with a time of 5.5 s or more, so it holds both parts |
-| 3 laps (9) | 3 laps of a track with 3 corners at the limit. In lap 2, the second corner's slowest speed is 3 m/s (10.8 km/h) less than in lap 1. In lap 3, it is 3 m/s more | A line at the limit for each corner, and the zone passes (below) |
+| 3 laps (9) | 3 laps of a track with 3 corners at the limit. In lap 2, the second corner's slowest speed is 3 m/s (10.8 km/h) less than in lap 1. In lap 3, it is 3 m/s more | A line at the limit for each corner, the zone passes and the voice line (below) |
 
 The 11 verdict scripts with under or over time:
 - spare grip under braking, on entry and on exit
@@ -64,10 +67,28 @@ The test checks that:
 - after the run, the reference file of `lmu_fake car` at `lmu_fake` in the test `%LOCALAPPDATA%` has
   3 zones, each with a best pass
 
+With Voice on, the overlay writes each voice line after the line of its zone pass
+(`overlays\README.md`, "What it says"):
+
+```
+[simoptix_overlays] Coach Overlay: voice: 1 tenth on entry. Slowest speed 10 kilometres an hour lower.
+```
+
+The test checks that:
+- only the second zone in lap 2 gets a voice line, 1 line in all, with the lower slowest speed as its
+  cause
+- the overlay connected to Windows' text-to-speech (`Coach Overlay: voice: ready`), and the speaker
+  took the line: the line does not end with "(not spoken)"
+- the log has no failure of the text-to-speech (`ISpVoice::Speak failed`)
+
+In lap 1, no zone has a best pass. In laps 2 and 3, the other passes are faster, or less than 0.05 s
+slower.
+
 With `--scripts`, the test makes the same checks in less than a second, without OBS or the fake LMU,
-except the check of the reference file. It runs the scripts through the corner analysis, as the fake
-LMU publishes them and the reader converts them. Then it writes each corner's line and each zone
-pass's line as the overlay does. Use it while you write a script.
+except the checks of the reference file and of Windows' text-to-speech. It runs the scripts through
+the corner analysis, as the fake LMU publishes them and the reader converts them. Then it writes each
+corner's line, each zone pass's line and each voice line as the overlay does. Use it while you write a
+script.
 
 A new verdict, or a new rule of the corner analysis, gets a script and a row in two files:
 - **What the car does** in each script is in `shared\telemetry\games\lmu\fake\corner_scripts.cpp`,
@@ -78,9 +99,9 @@ A new verdict, or a new rule of the corner analysis, gets a script and a row in 
   table has a row for each script, in the scripts' order.
 
 The run in OBS needs the fake LMU, which is built only with LMU's headers. Without it, the test says so
-and stops. It needs OBS installed, and OBS and LMU closed. A run takes about four minutes. The first run
-of any test that runs OBS takes longer, because it copies OBS (466 MB) into
-`shared\e2e\out\obs_portable\`. The coach test's files are in `out\coach\`, with OBS's log and the fake
+and stops. It needs OBS installed, and OBS and LMU closed. A run takes about four minutes. The run in
+OBS also speaks the voice line one time, on Windows' default audio device. The first run of any test
+that runs OBS takes longer, because it copies OBS (466 MB) into `shared\e2e\out\obs_portable\`. The coach test's files are in `out\coach\`, with OBS's log and the fake
 LMU's output.
 
 ## Files
