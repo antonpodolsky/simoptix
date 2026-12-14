@@ -299,6 +299,7 @@ bool PrepareObs(
         printf("copying OBS from %ls to %ls (once)\n", installed, obs->dir.c_str());
         const fs::path partial = obs->dir.wstring() + L".partial";
         fs::remove_all(partial, ec);
+        fs::create_directories(obs->dir.parent_path(), ec);  // a new checkout has no out folder yet
         fs::copy(installed, partial, fs::copy_options::recursive, ec);
 
         if (ec) {
