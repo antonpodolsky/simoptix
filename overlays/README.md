@@ -13,7 +13,7 @@ the game (`vr_mirror\frame_sources\openxr\README.md`).
 | output delay | How far VR Mirror's view runs behind the game: about 0.5 s with Look-ahead, none with Instant, and 0 while the source is hidden. The G-meter, the Coach Overlay, race auto-record and OBS's audio follow it |
 | computed data | Data that the telemetry reader computes from the car's samples, one time for all the users that read it, for example the G-force (`shared\telemetry\README.md`, "The data that each user reads") |
 | grip use | The car's G as a share of its grip limit at its speed. The limit is an ellipse of the car's lateral and braking limits, which increase with the square of the speed. 100 % is the limit |
-| under, over | Under: a moment of a corner with grip use below 85 %, in which no pedal is at its end and the G changes at less than 1.5 G/s. Over: a moment in which an axle's slip angle is more than 2 times the tyre's peak, or a wheel is off the road |
+| under, over | Under: a moment of a corner with grip use below 85 %, in which no pedal is at its end and the G changes at less than 1.5 G/s. Over: a moment in which an axle's slip angle is more than 2 times the tyre's peak, the rear slides (above 3.5°, and 2° more than the front or with opposite lock), or a wheel is off the road |
 | verdict | What the Coach Overlay shows after a corner: the finding (what happened, for example "Spare grip on entry") and the action (what to do, for example "Turn in earlier, carry more speed") |
 | headroom | The part of a frame's time budget left on the CPU or the GPU: 100 × (budget − time) / budget, in percent, where the budget is one frame's time at the target rate. Negative when a frame takes longer than its budget |
 
@@ -255,15 +255,16 @@ performance overlay's two themes, **Chrono** and **OLED**. The corner analysis i
 ### What it shows
 
 A corner starts at the lift (throttle below 98 %). It counts as a corner when it is 0.5 s long or more
-and the lateral G gets to 0.8 G. It ends at the first moment after full throttle with the lateral G at
-0.5 G or less. A lift less than 1.5 s after full throttle continues the same corner.
+and the lateral G gets to 0.8 G. It ends after full throttle, at the first moment of 0.5 s with the
+lateral G at 0.5 G or less. Thus a chicane at full throttle is one corner. A lift less than 1.5 s after
+full throttle continues the same corner.
 
 - **The trace** shows the corner from the lift, one column for each 1/200 of 12 s, or of the corner's
   time if it is longer. A column shows its worst moment. The table lists the states from the worst:
 
   | State | Rule | Column |
   |---|---|---|
-  | Over | An axle's slip angle above 2 times the tyre's peak, or a wheel off the road | Red, above the line. Its height increases with the slip angle, from 1 to 3 times the peak. Off the road: full height |
+  | Over | An axle's slip angle above 2 times the tyre's peak, or a wheel off the road. The rear also slides above 3.5° if it is 2° more than the front's toward the turn, or with opposite lock | Red, above the line. Its height increases with the slip angle, from 1 to 3 times the peak. Off the road: full height |
   | Under | Grip use below 85 %, no pedal at its end, and the G changes at less than 1.5 G/s | Amber, below the line. Its depth increases as the grip use decreases from 100 % to 50 % |
   | At the limit | Grip use 85 % or more | Green, just below the line, in the faint band round it |
   | Not rated | Grip use below 85 %, but a pedal is at its end (full throttle, full brake, ABS, TC), or the G changes at 1.5 G/s or more, because the load moves before the G can | White at 16 %, at the depth of its grip use |

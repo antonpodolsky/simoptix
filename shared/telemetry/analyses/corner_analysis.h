@@ -4,7 +4,9 @@
 // samples in their order.
 //
 // Each moment is rated against the car's own grip, with no reference lap:
-// - Over: an axle's slip angle above 2 times the tyre's peak slip angle, or a wheel off the road.
+// - Over: an axle's slip angle above 2 times the tyre's peak slip angle, or a wheel off the road. The
+//   rear also slides above 3.5 degrees, where its G falls, if it is 2 degrees more than the front's
+//   toward the turn, or with opposite lock.
 // - At the limit: 85 % of the grip or more.
 // - Not rated: less, but a pedal is at its end (full throttle, full brake, ABS, TC) or the G changes
 //   faster than 1.5 G/s: the load has to move before the G can.
@@ -14,7 +16,8 @@
 // the moment, the slip angles over 11 samples (0.11 s). So a moment is rated 13 samples after it.
 //
 // A corner starts at the lift (throttle below 98 %) and counts once it has lasted 0.5 s and the lateral
-// G has passed 0.8 G. It ends after full throttle, at the first moment with the lateral G at 0.5 G or less.
+// G has passed 0.8 G. It ends after full throttle, at the first moment of 0.5 s with the lateral G at
+// 0.5 G or less: a chicane at full throttle is one corner.
 // Two lifts less than 1.5 s apart are one corner, so a corner that ended starts again at such a lift.
 // Under is counted up to full throttle, over up to the corner's end.
 //
@@ -119,6 +122,8 @@ private:
     FixedList<Moment, kMaxMoments> moments_ = {};  // a corner longer than that is dropped
     size_t fullAt_ = 0;                            // the first moment of full throttle (while kOn)
     size_t endAt_ = 0;                             // the corner's end, if `ended_`
+    bool exiting_ = false;                         // full throttle, and the lateral G below the exit G
+    size_t exitAt_ = 0;                            // since this moment, while `exiting_`
     double onSince_ = 0;                           // performance-counter seconds: full throttle since
     float lateralMax_ = 0;                         // the largest lateral G while the throttle was off
     float onLateralMax_ = 0;  // the same while the throttle is back (it counts if the corner goes on)

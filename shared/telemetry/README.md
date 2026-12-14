@@ -16,7 +16,7 @@ file. Both plugins compile this folder in.
 | auto sync | How a VR Mirror source puts the game's sound in step with its view by itself. It times the ticks of LMU's menus against the items that light up under the pointer |
 | output delay | How far VR Mirror's view runs behind the game: about 0.5 s with Look-ahead, none with Instant, and 0 while the source is hidden. The G-meter, the Coach Overlay, race auto-record and OBS's audio follow it |
 | telemetry model | The one description of the car and the session that every game is turned into (`telemetry_model.h`) |
-| under, over | Under: a moment of a corner with grip use below 85 %, in which no pedal is at its end and the G changes at less than 1.5 G/s. Over: a moment in which an axle's slip angle is more than 2 times the tyre's peak, or a wheel is off the road |
+| under, over | Under: a moment of a corner with grip use below 85 %, in which no pedal is at its end and the G changes at less than 1.5 G/s. Over: a moment in which an axle's slip angle is more than 2 times the tyre's peak, the rear slides (above 3.5°, and 2° more than the front or with opposite lock), or a wheel is off the road |
 | verdict | What the Coach Overlay shows after a corner: the finding (what happened, for example "Spare grip on entry") and the action (what to do, for example "Turn in earlier, carry more speed") |
 | lap distance | The car's distance along the lap from the line, in metres, at each sample of the car |
 | zone | The stretch of track around one corner: from halfway after the last corner to halfway before the next corner ("The corner reference", below) |
@@ -97,13 +97,14 @@ in the shared block counts the users of each kind.
   start again at 0 in a new driving session (`analyses\g_force_analysis.*`).
 - **The corner data.** The corner analysis rates each moment against the car's own grip, with no
   reference lap (`analyses\corner_analysis.*`, which has the rules):
-  - over: an axle's slip angle above 2 times the tyre's peak, or a wheel off the road
+  - over: an axle's slip angle above 2 times the tyre's peak, or a wheel off the road. The rear also
+    slides above 3.5° if it is 2° more than the front's toward the turn, or with opposite lock
   - at the limit: 85 % of the grip or more
   - not rated: below 85 %, but a pedal is at its end or the G changes at 1.5 G/s or more
   - under: all other moments
 
-  A corner starts at the lift. It ends at the first moment after full throttle with the lateral G at
-  0.5 G or less. Its data has its under and over time, the stage that holds most of each, and at its
+  A corner starts at the lift. It ends after full throttle, at the first moment of 0.5 s with the
+  lateral G at 0.5 G or less, so a chicane at full throttle is one corner. Its data has its under and over time, the stage that holds most of each, and at its
   end a verdict. A lift less than 1.5 s after full throttle continues an ended corner. Thus the verdict
   is final only when the corner is closed (`CornerData::closed`): 1.5 s after full throttle with no
   lift, or at the next corner's lift. The G and the speed are averages over 25 samples (0.25 s)
@@ -218,9 +219,9 @@ interface exists.
 
   `--session` picks LMU's session type (default 10, a race).
 - With `--corners` it plays the corner scripts (`games\lmu\fake\corner_scripts.*`) in place of the
-  lap, after a straight of 4 s: one made-up corner for each of the corner analysis's verdicts, two lifts
-  that do not count as a corner (a short one, and one with little lateral G), and two lifts that are
-  one corner.
+  lap, after a straight of 4 s: one made-up corner for each of the corner analysis's verdicts, a rear
+  that breaks away below the slide's 6°, two lifts that do not count as a corner (a short one, and one
+  with little lateral G), two lifts that are one corner, and a chicane at full throttle.
   A script sets the car's G as a share of its grip at the corner analysis's own limits
   (`LateralLimitG`, `BrakingLimitG`), so it puts the car at, under or over the limit exactly. The coach
   test (`overlays\e2e\README.md`, "The coach test") checks the Coach Overlay's verdict for each.

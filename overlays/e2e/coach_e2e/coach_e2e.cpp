@@ -4,7 +4,8 @@
 // path. OBS (shared\e2e\private_obs.h) shows the Coach Overlay with Debug on. Once the telemetry reader
 // waits for a game, the fake LMU (lmu_fake.exe --corners) publishes the corner scripts on LMU's interface
 // (shared\telemetry\games\lmu\fake\corner_scripts.cpp, which has what the car does in each): one made-up
-// corner for each verdict, two lifts that do not count as a corner, and two lifts that are one corner.
+// corner for each verdict, a rear that breaks away, two lifts that do not count as a corner, two lifts that
+// are one corner, and a chicane at full throttle.
 // The overlay writes each corner to OBS's log once its verdict is final. The test checks each line against
 // kExpected, below: the corner's number, the finding and the action, and that the lifts that do not count
 // as a corner have no number.
@@ -66,8 +67,10 @@ namespace {
         {"front slide on exit", true, "Front slide on exit", "Less lock before the throttle", 0},
         {"rear slide under braking", true, "Rear slide under braking", "Release the brake more slowly", 0},
         {"rear slide on exit", true, "Rear slide on exit", "Less throttle, later", 0},
+        {"rear breaks away on exit", true, "Rear slide on exit", "Less throttle, later", 0},
         {"off road on exit", true, "Off road on exit", "Less entry speed, or a later apex", 0},
         {"two lifts, one corner", true, "At the limit", "", 4.5f},
+        {"chicane at full throttle", true, "At the limit", "", 5.5f},
     };
 
     constexpr const char* kWaiting = "telemetry: waiting for a game";

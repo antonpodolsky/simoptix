@@ -172,3 +172,22 @@ two times, the second time with the zones and best passes of the first. Build: p
   the best pass's slowest point, with a slowest speed 2.5 km/h lower. The pass with the spin lost
   0.45 s after the slowest point, with a slowest speed 43 km/h lower.
 - Not checked in OBS with LMU.
+
+## The rear slide and the chicane at full throttle
+
+Two rules of the corner analysis, checked on recording C (45 corners) with a replay through the analysis.
+Build: pull request #104.
+
+- **The rear slide.** In recording C, the rear's lateral G was highest at a slip angle of 2.5 to 3.0°
+  (1.74 G), and fell above about 3.5°. The front's G still increased at 5°, so its peak is not known.
+  The rule of 2 times the peak (6°) found a rear slide in only 2 events of the session. One corner had
+  the rear at 4.0 to 4.7° and the front at 1.3 to 2.4°, with opposite lock, for 0.5 s on exit, and the
+  analysis found no slide. Thus the rear also slides above 3.5° if it is 2° more than the front's
+  toward the turn, or with opposite lock. The front's rule did not change.
+- **The chicane at full throttle.** A corner ended at the first moment after full throttle with the
+  lateral G at 0.5 G or less. In a chicane at full throttle, that moment is where the lateral G goes
+  through 0 G. The second part of the chicane then belonged to no corner, and a spin in it got no
+  verdict. Now the lateral G must stay at 0.5 G or less for 0.5 s.
+- **The verdicts of recording C**, before and after the two rules: 45 corners both times. At the limit:
+  41, then 34. Rear slides: 1, then 8. The corner with the slide on exit and the corner with the spin
+  are now rear slides. The other verdicts did not change.

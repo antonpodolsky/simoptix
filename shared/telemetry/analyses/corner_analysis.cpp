@@ -16,16 +16,22 @@ namespace {
     constexpr double kBrakingLimit = 1.635, kBrakingLimitPerV2 = 1.029e-4;
     constexpr double kPeakSlip = 3.0;  // degrees, both axles
 
-    constexpr float kFullPedal = 0.98f;   // a pedal at or above this is at its end
-    constexpr float kUnderUse = 0.85f;    // grip use below this is under the limit
-    constexpr float kOverSlip = 2.0f;     // an axle's slip angle above this many times the peak slides
-    constexpr double kChangingGps = 1.5;  // G per second: the G changes too fast to rate low grip use
-    constexpr double kMinSlipSpeed = 3;   // m/s: the slip angle's speed at least this (no sign at rest)
+    constexpr float kFullPedal = 0.98f;  // a pedal at or above this is at its end
+    constexpr float kUnderUse = 0.85f;   // grip use below this is under the limit
+    constexpr float kOverSlip = 2.0f;    // an axle's slip angle above this many times the peak slides
+    // The rear also slides above this slip angle, where its G falls (findings\telemetry.md), when it is
+    // this much above the front's toward the turn, or with opposite lock.
+    constexpr float kRearSlideDeg = 3.5f, kOversteerDeg = 2;
+    constexpr float kOppositeLock = 0.02f;  // steering against the turn, above this
+    constexpr float kTurningG = 0.3f;       // the turn's direction is known above this lateral G
+    constexpr double kChangingGps = 1.5;    // G per second: the G changes too fast to rate low grip use
+    constexpr double kMinSlipSpeed = 3;     // m/s: the slip angle's speed at least this (no sign at rest)
 
     constexpr float kCornerG = 0.8f;         // a lift counts as a corner when the lateral G passes this
     constexpr double kMinOffS = 0.5;         // and the throttle is off this long
     constexpr double kMergeS = 1.5;          // lifts closer than this are one corner
     constexpr float kExitG = 0.5f;           // after full throttle, the corner ends below this lateral G
+    constexpr double kExitHoldS = 0.5;       // held this long: a chicane at full throttle is one corner
     constexpr double kStagesKnownS = 0.3;    // the slowest point is taken as known this long after it
     constexpr float kTurnInSteering = 0.3f;  // the turn-in: this share of the steering's peak
     constexpr float kFindingS = 0.3f;        // seconds of under or over in one stage that make a finding
@@ -71,7 +77,7 @@ CornerData CornerAnalysis::Step(const CarSample& sample, LapDistance distance) {
         history_.clear();
         phase_ = Phase::kIdle;
         moments_.clear();
-        counted_ = ended_ = false;
+        counted_ = ended_ = exiting_ = false;
         corners_ = 0;
         last_ = {};
     } else if (!history_.empty() && sample.t - history_.back().t > kGapS) {
@@ -80,7 +86,7 @@ CornerData CornerAnalysis::Step(const CarSample& sample, LapDistance distance) {
         history_.clear();
         phase_ = Phase::kIdle;
         moments_.clear();
-        counted_ = ended_ = false;
+        counted_ = ended_ = exiting_ = false;
     }
 
     Raw raw = {};
@@ -183,7 +189,13 @@ CornerAnalysis::Moment CornerAnalysis::Rate(CornerData* out) const {
     moment.understeer = Sign(-now.lateralG) * (frontSlip - rearSlip);
     moment.off = raw.throttle < kFullPedal;
     moment.frontSlide = std::abs(frontSlip) > kOverSlip * kPeakSlip;
-    moment.rearSlide = std::abs(rearSlip) > kOverSlip * kPeakSlip;
+
+    // Steering is - in left turns, and the lateral G +.
+    const bool oppositeLock = std::abs(now.lateralG) > kTurningG
+                              && Sign(now.lateralG) * steering > kOppositeLock;
+    const bool rearBreaks = std::abs(rearSlip) > kRearSlideDeg
+                            && (-moment.understeer > kOversteerDeg || oppositeLock);
+    moment.rearSlide = std::abs(rearSlip) > kOverSlip * kPeakSlip || rearBreaks;
     moment.offRoad = raw.offRoad;
     moment.distance = raw.distance;
     moment.lap = raw.lap;
@@ -201,9 +213,12 @@ CornerAnalysis::Moment CornerAnalysis::Rate(CornerData* out) const {
     out->hasMoment = true;
     out->t = raw.t;
     out->state = moment.state;
-    out->overKind = moment.offRoad                              ? OverKind::kOffRoad
-                    : std::abs(frontSlip) >= std::abs(rearSlip) ? OverKind::kFrontSlide
-                                                                : OverKind::kRearSlide;
+    const bool rearWins = moment.rearSlide
+                          && (!moment.frontSlide || std::abs(rearSlip) > std::abs(frontSlip));
+    out->overKind = moment.offRoad                                                   ? OverKind::kOffRoad
+                    : rearWins                                                       ? OverKind::kRearSlide
+                    : moment.frontSlide || std::abs(frontSlip) >= std::abs(rearSlip) ? OverKind::kFrontSlide
+                                                                                     : OverKind::kRearSlide;
     out->gripUse = use;
     out->slip = static_cast<float>(std::max(std::abs(frontSlip), std::abs(rearSlip)) / kPeakSlip);
     return moment;
@@ -243,7 +258,7 @@ void CornerAnalysis::Follow(const Moment& moment) {
                     }
                     phase_ = Phase::kOff;
                     lateralMax_ = std::max({lateralMax_, onLateralMax_, lateral});
-                    ended_ = false;
+                    ended_ = exiting_ = false;
                     Count(moment);
                     return;
                 }
@@ -263,10 +278,19 @@ void CornerAnalysis::Follow(const Moment& moment) {
             break;
     }
 
-    // Full throttle: the corner ends at the first moment below the exit G.
-    if (counted_ && !ended_ && lateral <= kExitG) {
-        endAt_ = moments_.size() - 1;
-        ended_ = true;
+    // Full throttle: the corner ends at the first moment of kExitHoldS below the exit G.
+    if (counted_ && !ended_) {
+        if (lateral > kExitG) {
+            exiting_ = false;
+        } else if (!exiting_) {
+            exiting_ = true;
+            exitAt_ = moments_.size() - 1;
+        }
+
+        if (exiting_ && moment.t - moments_[exitAt_].t >= kExitHoldS - 1e-6) {
+            endAt_ = exitAt_;
+            ended_ = true;
+        }
     }
 
     // No lift came soon enough to go on with the corner.
@@ -279,7 +303,7 @@ void CornerAnalysis::Start(const Moment& moment) {
     phase_ = Phase::kOff;
     moments_.clear();
     moments_.push_back(moment);
-    counted_ = ended_ = false;
+    counted_ = ended_ = exiting_ = false;
     lateralMax_ = std::abs(moment.lateralG);
     onLateralMax_ = 0;
     Count(moment);
@@ -289,7 +313,7 @@ bool CornerAnalysis::Add(const Moment& moment) {
     if (moments_.size() >= kMaxMoments) {
         phase_ = Phase::kIdle;
         moments_.clear();
-        counted_ = ended_ = false;
+        counted_ = ended_ = exiting_ = false;
         return false;
     }
     moments_.push_back(moment);
@@ -322,7 +346,7 @@ void CornerAnalysis::Close() {
     }
     phase_ = Phase::kIdle;
     moments_.clear();
-    counted_ = ended_ = false;
+    counted_ = ended_ = exiting_ = false;
 }
 
 void CornerAnalysis::Summarize(CornerData* out) const {

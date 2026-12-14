@@ -234,6 +234,12 @@ namespace {
         s.rearSlip = Slip(1.8, kL + 3, kL + 3.6, 7.5);
         all.push_back(s);
 
+        // The rear at 4.5 degrees, below the slide's 6, but 2.5 above the front: it breaks away.
+        s = AtLimit();
+        s.name = "rear breaks away on exit";
+        s.rearSlip = Slip(1.8, kL + 3, kL + 3.6, 4.5);
+        all.push_back(s);
+
         s = AtLimit();
         s.name = "off road on exit";
         s.offRoad = {{0, 0}, {kL + 3, 0}, {kL + 3 + kStep, 1}, {kL + 3.6, 1}, {kL + 3.6 + kStep, 0}, {7, 0}};
@@ -305,6 +311,74 @@ namespace {
         };
         s.frontSlip = {{0, 0}, {kL + 1.4, 0.5}, {kL + 2, 2}, {kL + 5, 2}, {kL + 5.6, 0.5}, {9, 0}};
         s.rearSlip = {{0, 0}, {kL + 1.4, 0.5}, {kL + 2, 1.8}, {kL + 5, 1.8}, {kL + 5.6, 0.5}, {9, 0}};
+        all.push_back(s);
+
+        // A chicane at full throttle: the lateral G crosses zero at kL + 4.3, and the second part, to the
+        // other side, starts 0.25 s later. One corner, which ends after the second part.
+        s = AtLimit();
+        s.name = "chicane at full throttle";
+        s.length = 9;
+        s.speed =
+            {{0, kStraight}, {kL, kStraight}, {kL + 1.4, 38}, {kL + 2.6, 34}, {kL + 6.4, 45}, {9, kStraight}};
+        s.use = {
+            {0, 0.1},
+            {kL, 0.1},
+            {kL + 0.3, 0.93},
+            {kL + 4, 0.93},
+            {kL + 4.3, 0.3},
+            {kL + 4.6, 0.93},
+            {kL + 5.8, 0.93},
+            {kL + 6.4, 0.3},
+            {9, 0.1}
+        };
+        s.angle = {
+            {0, 180},
+            {kL, 180},
+            {kL + kStep, 0},
+            {kL + 1.4, 0},
+            {kL + 2, 90},
+            {kL + 2.8, 90},
+            {kL + 4, 150},
+            {kL + 4.3, 180},
+            {kL + 4.6, 250},
+            {kL + 5.8, 250},
+            {kL + 6.4, 180},
+            {9, 180}
+        };
+        s.steering = {
+            {0, 0},
+            {kL + 1.4, 0},
+            {kL + 2, 0.4},
+            {kL + 2.8, 0.4},
+            {kL + 4, 0.15},
+            {kL + 4.3, 0},
+            {kL + 4.6, -0.3},
+            {kL + 5.8, -0.3},
+            {kL + 6.4, 0},
+            {9, 0}
+        };
+        s.frontSlip = {
+            {0, 0},
+            {kL + 1.4, 0.5},
+            {kL + 2, 2},
+            {kL + 4, 2},
+            {kL + 4.3, 0},
+            {kL + 4.6, -2},
+            {kL + 5.8, -2},
+            {kL + 6.4, 0},
+            {9, 0}
+        };
+        s.rearSlip = {
+            {0, 0},
+            {kL + 1.4, 0.5},
+            {kL + 2, 1.8},
+            {kL + 4, 1.8},
+            {kL + 4.3, 0},
+            {kL + 4.6, -1.8},
+            {kL + 5.8, -1.8},
+            {kL + 6.4, 0},
+            {9, 0}
+        };
         all.push_back(s);
 
         return all;

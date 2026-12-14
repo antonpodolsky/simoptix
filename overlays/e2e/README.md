@@ -29,6 +29,8 @@ writes the corner to the OBS log:
 | A short lift | The throttle off for 0.3 s, at 0.7 of the grip | No line, and the next corner gets the next number: the corner analysis counts a lift of 0.5 s or more |
 | Low G | The throttle off for 3 s at 0.55 G | No line, and the next corner gets the next number: the analysis counts a lift that gets to 0.8 G |
 | Two lifts, one corner | A corner at the limit with a full-throttle burst of 0.6 s in it, with the lateral G below the exit's 0.5 G | One line, at the limit, with a time of 4.5 s or more, so it holds both lifts |
+| Rear breaks away on exit | The rear's slip angle at 4.5° for 0.6 s, below the slide's 6°, but 2.5° more than the front's | A rear slide on exit |
+| Chicane at full throttle | A corner at the limit, then at full throttle the lateral G goes through 0 G to the other side, for 0.25 s below the exit's 0.5 G | One line, at the limit, with a time of 5.5 s or more, so it holds both parts |
 
 The 11 scripts with under or over time:
 - spare grip under braking, on entry and on exit
