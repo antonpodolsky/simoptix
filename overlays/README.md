@@ -13,8 +13,12 @@ the game (`vr_mirror\frame_sources\openxr\README.md`).
 | output delay | How far VR Mirror's view runs behind the game: about 0.5 s with Look-ahead, none with Instant, and 0 while the source is hidden. The G-meter, the Coach Overlay, race auto-record and OBS's audio follow it |
 | computed data | Data that the telemetry reader computes from the car's samples, one time for all the users that read it, for example the G-force (`shared\telemetry\README.md`, "The data that each user reads") |
 | grip use | The car's G as a share of its grip limit at its speed. The limit is an ellipse of the car's lateral and braking limits, which increase with the square of the speed. 100 % is the limit |
-| under, over | Under: a moment of a corner with grip use below 85 %, in which no pedal is at its end and the G changes at less than 1.5 G/s. Over: a moment in which an axle's slip angle is more than 2 times the tyre's peak, the rear slides (above 3.5°, and 2° more than the front or with opposite lock), or a wheel is off the road |
+| under, over | Under: a moment of a corner with grip use below 85 %, in which no pedal is at its end and the G changes at less than 1.5 G/s. Over: a moment in which an axle's slip angle is more than 2 times the tyre's peak, or a wheel is off the road. The rear is also over when its slip angle is above 3.5° and one of these is true: it is 2° more than the front's toward the turn, or the steering has opposite lock |
 | verdict | What the Coach Overlay shows after a corner: the finding (what happened, for example "Spare grip on entry") and the action (what to do, for example "Turn in earlier, carry more speed") |
+| zone | The part of the track around one corner: from halfway between the last corner and this corner, to halfway between this corner and the next corner |
+| zone pass | One pass of the car through a zone, from the zone's start to its end |
+| best pass | The fastest zone pass of a zone in which no point had 2 wheels or more off the road |
+| corner reference | The zones of one car on one track, and the best pass through each zone. The reader keeps them in one file for each car and track |
 | headroom | The part of a frame's time budget left on the CPU or the GPU: 100 × (budget − time) / budget, in percent, where the budget is one frame's time at the target rate. Negative when a frame takes longer than its budget |
 
 The stabilized headset view comes from a separate plugin, VR Mirror (`vr_mirror\obs_plugin\README.md`).
@@ -247,17 +251,20 @@ so they don't shift as the numbers change.
 
 ## Coach Overlay
 
-The corner analysis rates each moment of a corner against the car's own grip, with no reference lap.
-The Coach Overlay shows the result, and after the corner it shows what to change. It has the
+The corner analysis rates each moment of a corner against the car's own grip, not against a reference
+lap. The Coach Overlay shows the result, and after the corner it shows what to change. Separately, the
+corner reference compares each zone pass with the zone's best pass. After each zone, the overlay shows
+the time against the best pass. It has the
 performance overlay's two themes, **Chrono** and **OLED**. The corner analysis is computed data
 (`shared\telemetry\README.md`, "The data that each user reads").
 
 ### What it shows
 
 A corner starts at the lift (throttle below 98 %). It counts as a corner when it is 0.5 s long or more
-and the lateral G gets to 0.8 G. It ends after full throttle, at the first moment of 0.5 s with the
-lateral G at 0.5 G or less. Thus a chicane at full throttle is one corner. A lift less than 1.5 s after
-full throttle continues the same corner.
+and the lateral G gets to 0.8 G. After full throttle, the corner ends when the lateral G stays at
+0.5 G or less for 0.5 s. The end is the first moment of that 0.5 s. In a chicane at full throttle, the
+lateral G goes through 0 G in less than 0.5 s, so the chicane is one corner. A lift less than 1.5 s
+after full throttle continues the same corner.
 
 - **The trace** shows the last 12 s, one column for each 1/200 of it. Its right edge is the moment that
   the overlay shows, so the trace moves to the left as time goes on. A column shows its worst moment.
@@ -265,14 +272,15 @@ full throttle continues the same corner.
 
   | State | Rule | Column |
   |---|---|---|
-  | Over | An axle's slip angle above 2 times the tyre's peak, or a wheel off the road. The rear also slides above 3.5° if it is 2° more than the front's toward the turn, or with opposite lock | Red, above the line. Its height increases with the slip angle, from 1 to 3 times the peak. Off the road: full height |
+  | Over | An axle's slip angle above 2 times the tyre's peak, or a wheel off the road. The rear is also over when its slip angle is above 3.5° and one of these is true: it is 2° more than the front's toward the turn, or the steering has opposite lock | Red, above the line. Its height increases with the slip angle, from 1 to 3 times the peak. Off the road: full height |
   | Under | Grip use below 85 %, no pedal at its end, and the G changes at less than 1.5 G/s | Amber, below the line. Its depth increases as the grip use decreases from 100 % to 50 % |
   | At the limit | Grip use 85 % or more | Green, just below the line, in the faint band round it |
   | Not rated | Grip use below 85 %, but a pedal is at its end (full throttle, full brake, ABS, TC), or the G changes at 1.5 G/s or more, because the load moves before the G can | White at 16 %, at the depth of its grip use |
 
-- **The stage line** above the trace runs from the lift to now, or to the corner's end. It moves with
-  the trace, and goes off at its left edge. Its notches mark the turn-in, the
-  slowest point and full throttle, and cut it into four stages: braking, entry, exit and full throttle.
+- **The stage line** above the trace runs from the lift to now, or to the corner's end. It moves to
+  the left with the trace, and its start goes out of view at the trace's left edge. Its notches mark
+  the turn-in, the slowest point and full throttle, and cut it into four stages: braking, entry, exit
+  and full throttle.
   The turn-in is where the steering first gets to 30 % of its largest value before the slowest point.
   The analysis takes the slowest point as known 0.3 s after it, because the speed can still decrease
   until then. The turn-in comes from the slowest point. Thus both notches show 0.3 s after the slowest
@@ -286,11 +294,11 @@ full throttle continues the same corner.
 - **After the corner, the verdict** replaces the rows: the finding in the colour of its state (amber,
   red or green), with its share, and below it the action. The finding's stage is marked in the same
   colour on the stage line. The verdict stays until the next corner counts.
-- **When the car leaves the corner's zone, the time** replaces the verdict's share: the time through the
-  zone against the zone's best pass, for example "+0.15 s" (slower) or "–0.04 s" (faster), in the same
-  colour. The zones and their best passes are the telemetry's corner reference, kept for each car and
-  track (`shared\telemetry\README.md`). The first pass through a zone has no best pass to compare with,
-  so the verdict keeps its share.
+- **When the car leaves the corner's zone, the time** replaces the verdict's share. It is the
+  difference between the time through the zone and the zone's best pass, for example "+0.15 s"
+  (slower) or "–0.04 s" (faster). It is in the finding's colour. The corner reference keeps the zones
+  and their best passes for each car and track (`shared\telemetry\README.md`, "The corner
+  reference"). The first pass through a zone has no best pass, so the verdict keeps its share.
 
 The finding is the under time or the over time, whichever is larger, of those with 0.3 s or more in
 one stage. Its stage is the stage that holds most of it. If neither has 0.3 s in one stage, the finding
@@ -343,11 +351,13 @@ rows' stage text and the verdict in Bahnschrift SemiCondensed.
   [simoptix_overlays] Coach Overlay: corner 3: 4.15 s, under 0.69 s, over 0.00 s: Spare grip on entry, 17 %: Turn in earlier, carry more speed
   ```
 
-  It also writes each zone pass when the car leaves the zone, with how it differed from the zone's best
-  pass:
+  It also writes each zone pass when the car leaves the zone, with its differences from the zone's
+  best pass. The first pass through a zone has no best pass. A pass that becomes the zone's best pass
+  ends with ", the best pass":
 
   ```
   [simoptix_overlays] Coach Overlay: zone 7: 21.06 s, +0.15 s (entry +0.10 s, exit +0.04 s), brakes +10.0 m earlier, slowest speed +3.1 km/h lower, full throttle +0.0 m later
+  [simoptix_overlays] Coach Overlay: zone 7: 21.06 s, the first pass
   ```
 
   With Debug off, the plugin writes only its version when OBS loads it, and a line when something

@@ -130,7 +130,7 @@ Everything else is fixed in the code (the constants in `source_settings.h`, and 
 - Each frame is warped from the pose the game drew it with.
 - The Pimax source runs the slot check while the game is behind ("When the game falls behind", below).
 - The OpenXR source takes the slot and the pose each frame reports.
-- Instant's filter has a 0.5 Hz cutoff, beta 2 and a 0.5° dead zone, at Stabilization Strength 5.
+- Instant's filter has a 0.5 Hz cutoff, beta 2 and a 0.5° deadzone, at Stabilization Strength 5.
 
 ### Stabilization Method
 

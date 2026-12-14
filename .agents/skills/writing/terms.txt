@@ -393,6 +393,7 @@ vendored code
 third-party code
 try-lock
 dead end
+deadzone
 code signing certificate
 online play
 online session
@@ -792,7 +793,16 @@ zone
 lap distance
 best pass
 braking point
-line
+start line
+zone pass
+chicane
+opposite lock
+spin
+out lap
+world position
+median
+rms
+peak
 grip
 grip use
 throttle

@@ -8,6 +8,10 @@ in place of LMU, and checks what the Coach Overlay shows after each corner and e
 | Term | Meaning |
 |---|---|
 | corner script | One made-up corner, or a lift that does not count as a corner, that the fake LMU plays with `--corners` (`shared\telemetry\games\lmu\fake\corner_scripts.cpp`) |
+| zone | The part of the track around one corner: from halfway between the last corner and this corner, to halfway between this corner and the next corner |
+| zone pass | One pass of the car through a zone, from the zone's start to its end |
+| best pass | The fastest zone pass of a zone in which no point had 2 wheels or more off the road |
+| corner reference | The zones of one car on one track, and the best pass through each zone. The reader keeps them in one file for each car and track |
 | verdict | What the Coach Overlay shows after a corner: the finding (what happened, for example "Spare grip on entry") and the action (what to do, for example "Turn in earlier, carry more speed") |
 
 ## The coach test
@@ -29,11 +33,11 @@ writes the corner to the OBS log:
 | A short lift | The throttle off for 0.3 s, at 0.7 of the grip | No line, and the next corner gets the next number: the corner analysis counts a lift of 0.5 s or more |
 | Low G | The throttle off for 3 s at 0.55 G | No line, and the next corner gets the next number: the analysis counts a lift that gets to 0.8 G |
 | Two lifts, one corner | A corner at the limit with a full-throttle burst of 0.6 s in it, with the lateral G below the exit's 0.5 G | One line, at the limit, with a time of 4.5 s or more, so it holds both lifts |
-| Rear breaks away on exit | The rear's slip angle at 4.5° for 0.6 s, below the slide's 6°, but 2.5° more than the front's | A rear slide on exit |
+| Rear breaks away on exit | The rear's slip angle at 4.5° for 0.6 s: below 6° (2 times the peak), but 2.5° more than the front's | A rear slide on exit |
 | Chicane at full throttle | A corner at the limit, then at full throttle the lateral G goes through 0 G to the other side, for 0.25 s below the exit's 0.5 G | One line, at the limit, with a time of 5.5 s or more, so it holds both parts |
-| 3 laps (9) | 3 laps of a track with 3 corners at the limit. In lap 2 the second corner's slowest speed is 3 m/s lower, and in lap 3 it is 3 m/s higher | A line at the limit for each corner, and the zone passes (below) |
+| 3 laps (9) | 3 laps of a track with 3 corners at the limit. In lap 2, the second corner's slowest speed is 3 m/s (10.8 km/h) less than in lap 1. In lap 3, it is 3 m/s more | A line at the limit for each corner, and the zone passes (below) |
 
-The 11 scripts with under or over time:
+The 11 verdict scripts with under or over time:
 - spare grip under braking, on entry and on exit
 - understeer on entry, and on exit with the brake on at the slowest point and with it off
 - a front slide on entry and on exit
@@ -54,15 +58,16 @@ overlay writes a line:
 The test checks that:
 - each lap passes through the 3 zones in their order, 9 lines in all
 - lap 1 has no best passes to compare with, and laps 2 and 3 do
-- in lap 2 the second zone loses 0.05 s or more, with a slowest speed 5 km/h or more lower
-- in lap 3 the second zone gains 0.05 s or more, with a higher slowest speed, and is the best pass
-- after the run, the reference file of `lmu_fake car` at `lmu_fake` in OBS's private
-  `%LOCALAPPDATA%` has 3 zones, each with a best pass
+- in lap 2, the second zone is 0.05 s or more slower, with a slowest speed 5 km/h or more lower
+- in lap 3, the second zone is 0.05 s or more faster, with a higher slowest speed, and becomes the
+  best pass
+- after the run, the reference file of `lmu_fake car` at `lmu_fake` in the test `%LOCALAPPDATA%` has
+  3 zones, each with a best pass
 
-With `--scripts`, the test makes the same checks in less than a second, without OBS or the fake LMU.
-It runs the scripts through the corner analysis, as the fake LMU publishes them and the reader converts
-them. Then it writes each corner's line and each zone pass's line as the overlay does. It doesn't
-check the reference file. Use it while you write a script.
+With `--scripts`, the test makes the same checks in less than a second, without OBS or the fake LMU,
+except the check of the reference file. It runs the scripts through the corner analysis, as the fake
+LMU publishes them and the reader converts them. Then it writes each corner's line and each zone
+pass's line as the overlay does. Use it while you write a script.
 
 A new verdict, or a new rule of the corner analysis, gets a script and a row in two files:
 - **What the car does** in each script is in `shared\telemetry\games\lmu\fake\corner_scripts.cpp`,

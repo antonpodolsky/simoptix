@@ -51,7 +51,7 @@ inside the game's eye images by itself, so no black edge shows. The view it give
 
 | File | Class | Config value | When to use |
 |---|---|---|---|
-| `instant_smoothing.h/.cpp` | `InstantSmoothing` (with `OrientationFilter`) | `SmoothingKind::kInstant` (`smoothing` 1) | Live streaming, because it adds no delay. It is a causal two-stage One-Euro style filter with a dead zone and a soft lag limit (`kMinCutoffHz`, `kBeta`, `kDeadzoneDeg`, `kMaxAngleDeg`). It catches up faster as the view runs out of room, scaled to the head's speed (`kCatchUpHz`, `kCatchUpStart`) |
+| `instant_smoothing.h/.cpp` | `InstantSmoothing` (with `OrientationFilter`) | `SmoothingKind::kInstant` (`smoothing` 1) | Live streaming, because it adds no delay. It is a causal two-stage One-Euro style filter with a deadzone and a soft lag limit (`kMinCutoffHz`, `kBeta`, `kDeadzoneDeg`, `kMaxAngleDeg`). It catches up faster as the view runs out of room, scaled to the head's speed (`kCatchUpHz`, `kCatchUpStart`) |
 | `lookahead_smoothing.h/.cpp` | `LookaheadSmoothing` (with the path solver `LookaheadSmoother`) | `SmoothingKind::kLookahead` (`smoothing` 2, the default) | Recording. The view runs half a second behind the game. It comes from a jerk-penalised path over the head's poses around the frame, and the path's time constant adapts to the head's speed |
 
 `ConfigFor(settings)` maps `smoothing` onto the implementation: 0 and 1 give Instant, and 2 gives

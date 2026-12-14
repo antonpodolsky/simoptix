@@ -364,17 +364,19 @@ hooks in `hooks\` adjacent to this file. The hooks block the commands that break
     PC. Thus, ask the user before you start it.
 - **The coach test (`overlays\e2e\bin\coach_e2e.exe`):** the real, built Overlays plugin runs in a
   private copy of OBS, with the Coach Overlay and its Debug on. The fake LMU plays the corner scripts
-  (`shared\telemetry\games\lmu\fake\corner_scripts.*`): one made-up corner for each verdict, and
-  lifts that do not count as a corner. The test checks the corner lines in OBS's log against the
-  table `kExpected` in `coach_e2e.cpp`: each corner's number, finding and action
-  (`overlays\e2e\README.md`, "The coach test").
+  (`shared\telemetry\games\lmu\fake\corner_scripts.*`): one made-up corner for each verdict, lifts
+  that do not count as a corner, a chicane at full throttle, and 3 laps for the corner reference. The
+  test checks the corner lines in OBS's log against the table `kExpected` in `coach_e2e.cpp`: each
+  corner's number, finding and action. It also checks the zone pass lines and the corner reference's
+  file (`overlays\e2e\README.md`, "The coach test").
   - Run it at the end of a change to the corner analysis
-    (`shared\telemetry\analyses\corner_analysis.*`), the Coach Overlay's source or view, or the
-    fake LMU.
+    (`shared\telemetry\analyses\corner_analysis.*`), the lap distance or the corner reference
+    (`lap_distance_analysis.*`, `corner_reference.*`, `shared\telemetry\reference_file.*`), the Coach
+    Overlay's source or view, or the fake LMU.
   - A new verdict, or a new rule of the corner analysis, gets a corner script and a row in
     `kExpected`. While you write the script, run `coach_e2e.exe --scripts`. It makes the same
     checks without OBS or the fake LMU, in less than a second, through the same analysis.
-  - It takes about two minutes. OBS and LMU must be closed. Build both plugins, the fake LMU and
+  - It takes about four minutes. OBS and LMU must be closed. Build both plugins, the fake LMU and
     `overlays\e2e\build.bat` first. The fake LMU builds only with LMU's headers.
 - **What gets a scenario:**
   - New behaviour in the pipeline gets a scenario, or a new measurement in a scenario that exists.
@@ -539,11 +541,11 @@ that breaks it.
   (`[simoptix_vr_mirror]`), and shared memory and event names. Environment variables are the same in
   capitals (`SIMOPTIX_VR_MIRROR_TRACE`). Each file that a plugin or the layer writes goes into
   `%LOCALAPPDATA%\simoptix\` (traces go into its `traces\`). `shared\local_files.*` sets each such
-  file's name to `<kind>_<date>_<time>...`, and keeps the newest 10 files of each kind. Add a new kind
-  of file in `shared\local_files.*`. The corner references are the exception: one file for each car and
-  track, with their names in place of the time, and all of them are kept
-  (`shared\telemetry\README.md`, "The corner reference").
-  - The only exception is the files on a GitHub Release: `SimOptixSetup-<version>.exe`,
+  file's name to `<kind>_<date>_<time>...`, and keeps the newest 10 files of each kind. A corner
+  reference is different: its name has the car and the track in place of the date and the time, and
+  all the corner references stay (`shared\telemetry\README.md`, "The corner reference"). Add a new kind
+  of file in `shared\local_files.*`.
+  - The files on a GitHub Release also have different names: `SimOptixSetup-<version>.exe`,
     `SimOptixOBSPlugins-<version>.zip` and `SimOptixOpenXRLayer-<version>.zip`. Their names have the
     usual form of the downloads of Windows programs (`OculusSetup.exe`, `SimHubSetup_<version>.exe`).
     Thus, people who download them know what each file is. The files in them keep their names
@@ -656,7 +658,7 @@ the build's `obj\`. This file is never committed.
 | Changed | Build | e2e at the end |
 |---|---|---|
 | `vr_mirror\core\`, `vr_mirror\frame_sources\pimax\` | Both plugins (step 4), `vr_mirror\mirror_app\build.bat`, `vr_mirror\e2e\build.bat` | Yes |
-| `shared\` | The same items. Also `shared\telemetry\games\lmu\fake\build.bat` for a telemetry change, and `vr_mirror\frame_sources\openxr\build.bat` for `shared\log.*` and `shared\local_files.*` | If the mirror app or e2e use the file. The local files test for `shared\local_files.*`, `shared\trace_writer.*`, the crash dump and the full telemetry. The coach test for the corner analysis and the fake LMU |
+| `shared\` | The same items. Also `shared\telemetry\games\lmu\fake\build.bat` for a telemetry change, and `vr_mirror\frame_sources\openxr\build.bat` for `shared\log.*` and `shared\local_files.*` | If the mirror app or e2e use the file. The local files test for `shared\local_files.*`, `shared\trace_writer.*`, the crash dump, the full telemetry and the corner reference's file. The coach test for the corner analysis, the lap distance, the corner reference and the fake LMU |
 | `vr_mirror\obs_plugin\`, `overlays\` | Both plugins (step 4) | The local files test for the frame trace's files, and for the lines that a plugin logs with Debug on or off. The same test for the lines that log a source's settings and the game's eye, and for the file adjacent to a recording. The auto sync test for `vr_mirror\obs_plugin\auto_sync\`. The coach test for the Coach Overlay's source and view. If not, no. Verify as step 5 describes |
 | `vr_mirror\mirror_app\` | `vr_mirror\mirror_app\build.bat`. If `simoptix_vr_mirror.exe` runs, build `simoptix_vr_mirror_dev.exe` | Yes, for changes of behaviour |
 | `vr_mirror\e2e\` | `vr_mirror\e2e\build.bat` | The scenarios that changed |
