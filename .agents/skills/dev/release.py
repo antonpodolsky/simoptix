@@ -33,7 +33,7 @@ Usage, from anywhere inside the repo:
   --notes        print the notes of the version in version.txt from CHANGELOG.md again, changing nothing
   --notes-file   also write the notes to this file, in UTF-8 (for `gh release create --notes-file`)
   --check-pr     check one pull request's label and Changelog section as a release would, and that its
-                 title is type(scope): what changed with a type its label allows. Print the lines a
+                 title is type(scope): summary with a type its label allows. Print the lines a
                  release takes from it, changing nothing. The checks on GitHub run it on each pull
                  request
 
@@ -386,12 +386,12 @@ def make_release(args):
 
 
 def title_problems(pr):
-    """The problems of a pull request's title: the form type(scope): what changed, and a type its label allows."""
+    """The problems of a pull request's title: the form type(scope): summary, and a type its label allows."""
     name = f"#{pr['number']} {pr['title']}"
     match = TITLE_FORM.match(pr["title"])
 
     if not match:
-        return [f"{name}: the title must be type(scope): what changed, such as fix(telemetry): ..."]
+        return [f"{name}: the title must be type(scope): summary, such as fix(telemetry): ..."]
 
     # A wrong number of type labels is collect_entries' problem. The type is checked against one label.
     labels = [label["name"] for label in pr.get("labels", []) if label["name"] in TITLE_TYPES]

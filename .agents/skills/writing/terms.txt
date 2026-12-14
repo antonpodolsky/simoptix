@@ -12,6 +12,9 @@ checker
 meaning
 field
 rule
+imperative mood
+clause
+action
 
 # Docs and their parts
 doc
@@ -779,6 +782,9 @@ event
 minute
 hour
 flicker
+driver
+corner
+braking point
 
 # Technical verbs
 verb:build
