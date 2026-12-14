@@ -46,6 +46,11 @@ and before you show the user a result. It explains how to complete a task fully 
 
 Read `.agents\skills\writing\SKILL.md` before you write or change a doc.
 
+The STE checker can find a word that STE does not approve. If that word is the precise, natural
+word, keep it and add it to the terms file. Do not replace it with a different word. A correction to
+a sentence keeps the meaning of the sentence. Use this rule in your own check of a doc (docs skill)
+and when you answer a review (docs-review skill).
+
 The rules for docs are in `.agents\skills\docs\SKILL.md`. Read that skill when you write or change a
 README, `CONTRIBUTING.md` or a file in `.agents\skills\`. Before you push a change to a doc, a
 separate AI agent reviews it, as `.agents\skills\docs-review\SKILL.md` describes.
