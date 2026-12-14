@@ -31,9 +31,9 @@ box. In the other rows, they are from the face's top left, at (46, 46) in the bo
 
 | Part | Spec |
 |---|---|
-| Trace | x 10 to 210, one 1 px column for each 1/200 of the corner's span (12 s, or the corner's time if longer). Over: red `#ff5a4e`, up to 14 above the line. Under: amber `#ffb020`. At the limit: green `#3ddc84`. Not rated: white at 16 %. These three go down to 19 below the line, and are at least 1 high |
+| Trace | x 10 to 210, one 1 px column for each 1/200 of the last 12 s. x 210 is the moment shown. Over: red `#ff5a4e`, up to 14 above the line. Under: amber `#ffb020`. At the limit: green `#3ddc84`. Not rated: white at 16 %. These three go down to 19 below the line, and are at least 1 high |
 | Line | x 10 to 210, 0.8 high, centred on y 33. White at 45 %, over the trace |
-| Stage line | 0.8 high, centred on y 12, from x 10 to now. White at 30 % |
+| Stage line | 0.8 high, centred on y 12, from the lift (x 10 at the earliest) to now or to the corner's end. White at 30 % |
 | Notches | 0.8 × 3.6, centred on the stage line. White at 70 % |
 | Finding's stage | 1.2 high on the stage line, between its notches, in the finding's colour, over the notches |
 | Label | UNDER at y 56, OVER at y 72, from x 10. Bahnschrift Regular 9 px, letter spacing 0.1 em, white at 85 %. Ink middle 110.75 (126.75 for OVER) |

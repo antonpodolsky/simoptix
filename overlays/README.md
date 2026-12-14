@@ -259,8 +259,9 @@ and the lateral G gets to 0.8 G. It ends after full throttle, at the first momen
 lateral G at 0.5 G or less. Thus a chicane at full throttle is one corner. A lift less than 1.5 s after
 full throttle continues the same corner.
 
-- **The trace** shows the corner from the lift, one column for each 1/200 of 12 s, or of the corner's
-  time if it is longer. A column shows its worst moment. The table lists the states from the worst:
+- **The trace** shows the last 12 s, one column for each 1/200 of it. Its right edge is the moment that
+  the overlay shows, so the trace moves to the left as time goes on. A column shows its worst moment.
+  The table lists the states from the worst:
 
   | State | Rule | Column |
   |---|---|---|
@@ -269,7 +270,8 @@ full throttle continues the same corner.
   | At the limit | Grip use 85 % or more | Green, just below the line, in the faint band round it |
   | Not rated | Grip use below 85 %, but a pedal is at its end (full throttle, full brake, ABS, TC), or the G changes at 1.5 G/s or more, because the load moves before the G can | White at 16 %, at the depth of its grip use |
 
-- **The stage line** above the trace runs from the lift to now. Its notches mark the turn-in, the
+- **The stage line** above the trace runs from the lift to now, or to the corner's end. It moves with
+  the trace, and goes off at its left edge. Its notches mark the turn-in, the
   slowest point and full throttle, and cut it into four stages: braking, entry, exit and full throttle.
   The turn-in is where the steering first gets to 30 % of its largest value before the slowest point.
   The analysis takes the slowest point as known 0.3 s after it, because the speed can still decrease
@@ -283,7 +285,7 @@ full throttle continues the same corner.
   0.3 s or more of it. Before the first corner, the rows show a dash.
 - **After the corner, the verdict** replaces the rows: the finding in the colour of its state (amber,
   red or green), with its share, and below it the action. The finding's stage is marked in the same
-  colour on the stage line. The verdict and the trace stay until the next corner counts.
+  colour on the stage line. The verdict stays until the next corner counts.
 
 The finding is the under time or the over time, whichever is larger, of those with 0.3 s or more in
 one stage. Its stage is the stage that holds most of it. If neither has 0.3 s in one stage, the finding

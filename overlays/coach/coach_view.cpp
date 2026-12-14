@@ -8,11 +8,12 @@
 
 namespace {
 
-    constexpr double kMinSpanS = 12;     // the trace's span: at least this, or the corner's time
+    constexpr double kSpanS = 12;        // the trace's span, up to the moment shown
     constexpr float kNotchGap = 2;       // columns between notches, at least
     constexpr float kUnderRange = 0.5f;  // grip use from 100 % down to 50 % fills the room below the line
     constexpr float kSlipFrom = 1, kSlipRange = 2;  // slip from 1 to 3 times the peak fills the room above
     constexpr float kMinSize = 1.0f / 19;           // a column below the line is at least 1 px
+    constexpr float kUnknown = -1e6f;               // a point of the corner that isn't known yet
 
     const char* const kStageLower[kCornerStages] =
         {"under braking", "on entry", "on exit", "at full throttle"};
@@ -146,25 +147,16 @@ const CoachMoment& CoachHistory::At(size_t i) const {
 
 CoachView ViewOf(const CornerData& corner, const CoachHistory& history, double now) {
     CoachView view;
+    const double start = now - kSpanS;
+    auto column = [&](double t) { return static_cast<float>((t - start) / kSpanS * CoachView::kColumns); };
 
-    if (corner.corner == 0) {
-        return view;
-    }
-
-    view.hasCorner = true;
-    const double last = corner.ended ? corner.end : now;
-    const double span = std::max(kMinSpanS, last - corner.lift);
-    auto column = [&](double t) {
-        return static_cast<float>((t - corner.lift) / span * CoachView::kColumns);
-    };
-
-    // The trace: each column's worst moment.
+    // The trace: each column's worst moment, of the last 12 s.
     CoachMoment worst[CoachView::kColumns];
     bool any[CoachView::kColumns] = {};
 
     for (size_t i = 0; i < history.Count(); i++) {
         const CoachMoment& m = history.At(i);
-        if (m.t < corner.lift || m.t > last) {
+        if (m.t < start || m.t > now) {
             continue;
         }
         const int c = std::min(static_cast<int>(column(m.t)), CoachView::kColumns - 1);
@@ -180,21 +172,33 @@ CoachView ViewOf(const CornerData& corner, const CoachHistory& history, double n
         }
     }
 
-    // The stage line and its notches, kept apart.
+    if (corner.corner == 0) {
+        return view;
+    }
+
+    view.hasCorner = true;
+    const double last = corner.ended ? corner.end : now;
+
+    // The stage line and its notches, kept apart, while they are in the trace's span.
+    view.ruleStart = std::max(column(corner.lift), 0.0f);
     view.ruleEnd = std::min(column(last), static_cast<float>(CoachView::kColumns));
     const double points[3] = {corner.turnIn, corner.slowest, corner.fullThrottle};
-    float previous = -kNotchGap;
-    // Where each stage starts on the line, and where the last ends: -1 while unknown.
-    float stageAt[kCornerStages + 1] = {0, -1, -1, -1, view.ruleEnd};
+    float previous = column(corner.lift) - kNotchGap;
+    // Where each stage starts on the line, and where the last ends: kUnknown while unknown. A point before
+    // the trace's span has a column below 0.
+    float stageAt[kCornerStages + 1] = {column(corner.lift), kUnknown, kUnknown, kUnknown, view.ruleEnd};
 
     for (int i = 0; i < 3; i++) {
         if (points[i] <= 0) {
             continue;
         }
         const float x = std::max(column(points[i]), previous + kNotchGap);
-        view.notches[view.notchCount++] = x;
         stageAt[i + 1] = x;
         previous = x;
+
+        if (x >= 0) {
+            view.notches[view.notchCount++] = x;
+        }
     }
 
     if (!corner.ended) {
@@ -237,13 +241,13 @@ CoachView ViewOf(const CornerData& corner, const CoachHistory& history, double n
 
     // The finding's stage on the stage line: between its notches (the next known one ends it).
     const int st = static_cast<int>(corner.findingStage);
-    if (stageAt[st] >= 0) {
+    if (stageAt[st] > kUnknown) {
         int next = st + 1;
-        while (stageAt[next] < 0) {
+        while (stageAt[next] <= kUnknown) {
             next++;
         }
         view.marked = true;
-        view.markFrom = stageAt[st];
+        view.markFrom = std::max(stageAt[st], view.ruleStart);
         view.markTo = std::min(stageAt[next], view.ruleEnd);
         view.markColour = view.whyColour;
     }

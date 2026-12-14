@@ -2,12 +2,12 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // CoachView: what the coach overlay shows of the telemetry's corner (shared\telemetry\telemetry_data.h,
 // CornerData), part by part (design\README.md):
-// - the trace: one column for each 1/200 of the corner's span (12 s, or the corner's time if longer),
-//   from the lift. A column shows its moments' worst state: over, under, at the limit or not rated, in
+// - the trace: one column for each 1/200 of the last 12 s, up to the moment shown, so it moves to the
+//   left as time goes on. A column shows its moments' worst state: over, under, at the limit or not rated, in
 //   that order. Over rises above the line with the slip angle (1 to 3 times the peak), or to the top off
 //   the road. The others go below it with the grip use (100 % to 50 %).
-// - the stage line from the lift to now, with a notch at the turn-in, the slowest point and full
-//   throttle, at least 2 columns apart.
+// - the stage line from the lift to now, or to the corner's end, with a notch at the turn-in, the slowest
+//   point and full throttle, at least 2 columns apart. It moves with the trace, and leaves it at the left.
 // - during the corner, the UNDER and OVER rows: the stage that holds most of each, and its share of the
 //   corner's time. After it, the verdict: what happened and what to do, with the finding's stage marked
 //   on the stage line.
@@ -57,7 +57,7 @@ struct CoachView {
 
     bool hasCorner = false;  // a corner has counted
     CoachColumn columns[kColumns];
-    float ruleEnd = 0;  // the stage line's end, in columns from the trace's left
+    float ruleStart = 0, ruleEnd = 0;  // the stage line, in columns from the trace's left: none if not after
     int notchCount = 0;
     float notches[3] = {};
     bool marked = false;  // the finding's stage is marked on the stage line

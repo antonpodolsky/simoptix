@@ -151,10 +151,17 @@ void CoachTheme::DrawShapes(const CoachView& view, float k, MeterBatch& batch, s
     AddRect(v, k, kTraceX, kLineY - kLineHeight / 2, kRight, kLineY + kLineHeight / 2);
     AddColour(batch, v, kWhiteRgb, 0.45f);
 
-    if (view.hasCorner) {
+    if (view.hasCorner && view.ruleEnd > view.ruleStart) {
         // The stage line from the lift to now, its notches, and the finding's stage over them.
         v.clear();
-        AddRect(v, k, kTraceX, kRuleY - kRuleHeight / 2, kTraceX + view.ruleEnd, kRuleY + kRuleHeight / 2);
+        AddRect(
+            v,
+            k,
+            kTraceX + view.ruleStart,
+            kRuleY - kRuleHeight / 2,
+            kTraceX + view.ruleEnd,
+            kRuleY + kRuleHeight / 2
+        );
         AddColour(batch, v, kWhiteRgb, 0.3f);
 
         v.clear();
