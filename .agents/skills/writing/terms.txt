@@ -883,6 +883,7 @@ verb:save
 verb:compile
 verb:configure
 verb:link
+verb:carry
 verb:cover
 verb:cross
 verb:unbind
