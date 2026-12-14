@@ -163,10 +163,10 @@ Work in a worktree from `main` (`SKILL.md`, step 0), named `release_v<version>`.
    resource changed the DLL, so the release's layer is signed even if an earlier build was. Run its
    check program before the layer goes into the game.
 7. Build SimOptix Setup in the same worktree, `shared\build\build.ps1 -Target setup`. It builds both
-   plugins too, and carries them and the signed layer. It ends with "The OpenXR layer in setup is
-   signed (Valid)." and no warning. The PC needs LMU's headers, or the plugins read no game. Then
-   sign `setup\bin\simoptix_setup.exe` the same way as the layer, with the same certificate, because
-   Windows warns about a downloaded program that is unsigned.
+   plugins too. SimOptix Setup carries them and the signed layer. The build ends with "The OpenXR
+   layer in setup is signed (Valid)." and no warning. The PC needs LMU's headers, or the plugins
+   read no game. Then sign `setup\bin\simoptix_setup.exe` the same way as the layer, with the same
+   certificate, because Windows warns about a downloaded program that is unsigned.
 8. Pack the built files, write the notes, and create the GitHub Release, all in a folder outside the
    repo:
 

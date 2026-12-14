@@ -884,6 +884,7 @@ verb:compile
 verb:configure
 verb:link
 verb:carry
+verb:download
 verb:cover
 verb:cross
 verb:unbind
