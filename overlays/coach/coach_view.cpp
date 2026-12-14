@@ -40,34 +40,38 @@ namespace {
         }
     }
 
-    const char* ActionText(CornerAction a) {
-        switch (a) {
-            case CornerAction::kBrakeHarderAndShorter:
-                return "Brake harder and shorter";
-            case CornerAction::kTurnInEarlier:
-                return "Turn in earlier, carry more speed";
-            case CornerAction::kLessLock:
-                return "Less lock: the front is scrubbing";
-            case CornerAction::kFullThrottleSooner:
-                return "Full throttle sooner";
-            case CornerAction::kRotateThenThrottle:
-                return "Rotate the car, then full throttle";
-            case CornerAction::kBrakeOffBeforeSlowest:
-                return "Brake off before the slowest point";
-            case CornerAction::kTurnInSlower:
-                return "Turn in slower, with less lock";
-            case CornerAction::kLessLockBeforeThrottle:
-                return "Less lock before the throttle";
-            case CornerAction::kReleaseBrakeSlower:
-                return "Release the brake more slowly";
-            case CornerAction::kLessThrottleLater:
-                return "Less throttle, later";
-            case CornerAction::kLessEntrySpeed:
-                return "Less entry speed, or a later apex";
-            default:
-                return "";
-        }
+}
+
+const char* ActionText(CornerAction a) {
+    switch (a) {
+        case CornerAction::kBrakeHarderAndShorter:
+            return "Brake harder and shorter";
+        case CornerAction::kTurnInEarlier:
+            return "Turn in earlier, carry more speed";
+        case CornerAction::kLessLock:
+            return "Less lock: the front is scrubbing";
+        case CornerAction::kFullThrottleSooner:
+            return "Full throttle sooner";
+        case CornerAction::kRotateThenThrottle:
+            return "Rotate the car, then full throttle";
+        case CornerAction::kBrakeOffBeforeSlowest:
+            return "Brake off before the slowest point";
+        case CornerAction::kTurnInSlower:
+            return "Turn in slower, with less lock";
+        case CornerAction::kLessLockBeforeThrottle:
+            return "Less lock before the throttle";
+        case CornerAction::kReleaseBrakeSlower:
+            return "Release the brake more slowly";
+        case CornerAction::kLessThrottleLater:
+            return "Less throttle, later";
+        case CornerAction::kLessEntrySpeed:
+            return "Less entry speed, or a later apex";
+        default:
+            return "";
     }
+}
+
+namespace {
 
     CoachColour FindingColour(CornerFinding f) {
         switch (f) {

@@ -1,0 +1,21 @@
+// Copyright (C) 2026 Anton Podolsky
+// SPDX-License-Identifier: GPL-2.0-or-later
+// The Coach Overlay's voice: the line that it speaks when the car leaves a zone, with Voice on. The line
+// says the time that the pass lost against the zone's best pass, in tenths, and where: on entry (up to the
+// best pass's slowest point) or on exit. Then the main reason on that side, if one is large enough: the
+// brakes on earlier, the slowest speed lower or full throttle later. Then the action of the corner that the
+// pass went with: "3 tenths on entry. Braked 8 metres early. Brake harder and shorter."
+// A pass with no best pass to compare with, a pass that loses less than half a tenth and a faster pass get
+// no line.
+//
+// Plain logic: it knows nothing of OBS, the speech or the clock.
+#pragma once
+
+#include <cstddef>
+
+#include "shared/telemetry/telemetry_data.h"
+
+// The line for `pass`, the zone pass that has just ended. `corner`: the corner data with the corner that the
+// pass went with, if that corner had ended when the pass ended, or null. False, with no line, when the pass
+// gets none.
+bool VoiceLine(const ZonePass& pass, const CornerData* corner, char* out, size_t size);

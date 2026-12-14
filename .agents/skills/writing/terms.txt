@@ -831,6 +831,10 @@ over
 steering lock
 lock
 stage line
+voice
+voice line
+text-to-speech
+tenth
 
 # Technical verbs
 verb:build

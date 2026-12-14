@@ -7,8 +7,10 @@
 // lap's corners come from the same analysis (demo_telemetry.h). It keeps the rated moments of the last
 // 2 minutes for its trace. Only holds telemetry while the source is shown.
 //
-// Its properties hold the theme, Chrono or OLED (coach_theme.h), the demo lap's button and Debug. With
-// Debug on, it writes each corner to OBS's log once its verdict is final: its times and its verdict. Always
+// Its properties hold the theme, Chrono or OLED (coach_theme.h), the demo lap's button, Voice and Debug.
+// With Voice on, it speaks a line for each zone pass (coach_voice.h) through Windows' speech
+// (sapi_speaker.h). With Debug on, it writes each corner to OBS's log once its verdict is final: its times
+// and its verdict, and each line that it speaks. Always
 // drawn at the size it is shown on the canvas (overlay_box.h). In OBS it is 208 x 133, its size on a
 // 1080-pixel canvas: two thirds of the design's 312 x 200 box, which it scales into that size. A new one
 // starts at the right, below the performance overlay, with its bezel's right edge in line with the
@@ -24,8 +26,10 @@
 
 #include "coach_theme.h"
 #include "coach_view.h"
+#include "coach_voice.h"
 #include "meter_draw.h"
 #include "overlay_box.h"
+#include "sapi_speaker.h"
 #include "shared/guarded.h"
 #include "shared/log.h"
 #include "shared/source_icon.h"
@@ -60,6 +64,10 @@ namespace {
         // gate flag (ScopedLogGate, shared\log.h). While the overlay uses the telemetry, the telemetry
         // reader logs too if this is true.
         std::atomic<bool> debug{false};
+        // The Voice setting, which the UI thread sets. With it on, the speaker runs, and the overlay speaks a
+        // line for each zone pass (coach_voice.h).
+        std::atomic<bool> voice{false};
+        SapiSpeaker speaker;  // started and stopped by the UI thread, given lines by the graphics thread
         OverlayBox box{kLayoutWidth, kLayoutHeight, "Coach Overlay"};
 
         // Graphics thread.
@@ -99,6 +107,19 @@ namespace {
     // design pixels.
     float DesignScale(int drawHeight) {
         return drawHeight * kSize / kLayoutHeight;
+    }
+
+    // With Voice on, speaks the line for a zone pass that has just ended (coach_voice.h), and writes it to
+    // the log. `corner`: the corner data with the pass's ended corner, or null.
+    void SpeakPass(CoachOverlay* o, const ZonePass& pass, const CornerData* corner) {
+        char line[192];
+
+        if (!o->voice || !VoiceLine(pass, corner, line, sizeof(line))) {
+            return;
+        }
+
+        const bool said = o->speaker.Say(line);
+        CoreLog("Coach Overlay: voice: %s%s", line, said ? "" : " (not spoken)");
     }
 
     // Writes a closed corner (its verdict final) to the log: its number, times and verdict.
@@ -168,6 +189,7 @@ namespace {
                     LogPass(data.corner.pass);
                     o->passed = data.corner.ended;
                     o->pass = data.corner.pass;
+                    SpeakPass(o, data.corner.pass, data.corner.ended ? &data.corner : nullptr);
                 }
             }
             if (data.corner.hasMoment) {
@@ -261,17 +283,31 @@ namespace {
                 ToggleDemo,
                 data
             );
+            obs_properties_add_bool(p, "voice", "Voice");
             obs_properties_add_bool(p, "debug", "Debug");
             return p;
         });
     }
 
-    // Reads the theme and the Debug setting on the UI thread.
+    // UI thread: reads the Voice setting, and starts or stops the speaker with it.
+    void SetVoice(CoachOverlay* o, obs_data_t* settings) {
+        const bool voice = obs_data_get_bool(settings, "voice");
+        o->voice = voice;
+
+        if (voice) {
+            o->speaker.Start(&o->debug);
+        } else {
+            o->speaker.Stop();
+        }
+    }
+
+    // Reads the theme, the Voice setting and the Debug setting on the UI thread.
     void Update(void* data, obs_data_t* settings) {
         Guarded("update", [&] {
             CoachOverlay* o = static_cast<CoachOverlay*>(data);
             o->choice = static_cast<int>(ThemeOf(settings));
             o->debug = obs_data_get_bool(settings, "debug");
+            SetVoice(o, settings);
         });
     }
 
@@ -281,6 +317,7 @@ namespace {
             o->source = source;
             o->choice = static_cast<int>(ThemeOf(settings));
             o->debug = obs_data_get_bool(settings, "debug");
+            SetVoice(o.get(), settings);
             o->shapes.reserve(1 << 14);
             return o.release();  // OBS keeps the pointer as a void* until it passes it back to Destroy
         });
@@ -291,6 +328,7 @@ namespace {
             // the one place that frees a CoachOverlay
             std::unique_ptr<CoachOverlay> o(static_cast<CoachOverlay*>(data));
             const ScopedLogGate gate(&o->debug);  // destroyed before `o` frees the overlay
+            o->speaker.Stop();                    // its thread reads `o->debug` as its log gate flag
             ReleaseTelemetry(o.get());
             obs_enter_graphics();
             o->theme.Destroy();
