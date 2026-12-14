@@ -278,3 +278,35 @@ void VerdictText(const CornerData& corner, char* out, size_t size) {
         action
     );
 }
+
+namespace {
+
+    // `v` rounded to `step`, so that a value that rounds to 0 isn't written with a minus.
+    float Rounded(float v, float step) {
+        return std::round(v / step) * step + 0.0f;
+    }
+
+}
+
+void PassText(const ZonePass& p, char* out, size_t size) {
+    if (!p.compared) {
+        snprintf(out, size, "zone %u: %.2f s, the first pass", p.zone, p.time);
+        return;
+    }
+
+    snprintf(
+        out,
+        size,
+        "zone %u: %.2f s, %+.2f s (entry %+.2f s, exit %+.2f s), brakes %+.1f m earlier, slowest speed %+.1f "
+        "km/h lower, full throttle %+.1f m later%s",
+        p.zone,
+        p.time,
+        Rounded(p.lost, 0.01f),
+        Rounded(p.lostEntry, 0.01f),
+        Rounded(p.lostExit, 0.01f),
+        Rounded(p.brakeEarlier, 0.1f),
+        Rounded(p.slowerApex * 3.6f, 0.1f),
+        Rounded(p.throttleLater, 0.1f),
+        p.best ? ", the best pass" : ""
+    );
+}

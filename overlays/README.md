@@ -347,7 +347,7 @@ rows' stage text and the verdict in Bahnschrift SemiCondensed.
   pass:
 
   ```
-  [simoptix_overlays] Coach Overlay: zone 8: 21.06 s, +0.15 s (entry +0.10 s, exit +0.04 s), brakes +10.0 m earlier, slowest speed +3.1 km/h lower, full throttle +0.0 m later
+  [simoptix_overlays] Coach Overlay: zone 7: 21.06 s, +0.15 s (entry +0.10 s, exit +0.04 s), brakes +10.0 m earlier, slowest speed +3.1 km/h lower, full throttle +0.0 m later
   ```
 
   With Debug off, the plugin writes only its version when OBS loads it, and a line when something

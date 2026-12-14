@@ -115,25 +115,11 @@ namespace {
         );
     }
 
-    // Writes a zone pass to the log: its zone, time and comparison with the zone's best pass.
+    // Writes a zone pass to the log, as PassText has it.
     void LogPass(const ZonePass& p) {
-        if (!p.compared) {
-            CoreLog("Coach Overlay: zone %u: %.2f s, the first pass", p.zone, p.time);
-            return;
-        }
-        CoreLog(
-            "Coach Overlay: zone %u: %.2f s, %+.2f s (entry %+.2f s, exit %+.2f s), brakes %+.1f m earlier, "
-            "slowest speed %+.1f km/h lower, full throttle %+.1f m later%s",
-            p.zone,
-            p.time,
-            p.lost,
-            p.lostEntry,
-            p.lostExit,
-            p.brakeEarlier,
-            p.slowerApex * 3.6f,
-            p.throttleLater,
-            p.best ? ", the best pass" : ""
-        );
+        char text[192];
+        PassText(p, text, sizeof(text));
+        CoreLog("Coach Overlay: %s", text);
     }
 
     // Reads the samples since the last read: keeps each rated moment and the newest corner data.

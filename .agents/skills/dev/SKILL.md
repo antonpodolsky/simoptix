@@ -918,7 +918,7 @@ while LMU is closed. Thus, the plugins read it exactly as they read LMU (through
   race auto-record. Select **Record races automatically** in the Pimax source, and read the
   "LMU race auto-record:" lines in OBS's log.
 - **The corner scripts:** `lmu_fake.exe --corners` plays them, for the Coach Overlay. With its Debug
-  on, read the "Coach Overlay: corner" lines in OBS's log.
+  on, read the "Coach Overlay: corner" and "Coach Overlay: zone" lines in OBS's log.
 
 ## 5c. Add a game to the telemetry
 

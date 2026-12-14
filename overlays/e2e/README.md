@@ -1,7 +1,7 @@
 # Overlays: end-to-end tests
 
 The coach test in this folder runs the real, built plugins in a private copy of OBS, with the fake LMU
-in place of LMU, and checks what the Coach Overlay shows after each corner.
+in place of LMU, and checks what the Coach Overlay shows after each corner and each zone pass.
 
 ## Terms
 
@@ -31,6 +31,7 @@ writes the corner to the OBS log:
 | Two lifts, one corner | A corner at the limit with a full-throttle burst of 0.6 s in it, with the lateral G below the exit's 0.5 G | One line, at the limit, with a time of 4.5 s or more, so it holds both lifts |
 | Rear breaks away on exit | The rear's slip angle at 4.5° for 0.6 s, below the slide's 6°, but 2.5° more than the front's | A rear slide on exit |
 | Chicane at full throttle | A corner at the limit, then at full throttle the lateral G goes through 0 G to the other side, for 0.25 s below the exit's 0.5 G | One line, at the limit, with a time of 5.5 s or more, so it holds both parts |
+| 3 laps (9) | 3 laps of a track with 3 corners at the limit. In lap 2 the second corner's slowest speed is 3 m/s lower, and in lap 3 it is 3 m/s higher | A line at the limit for each corner, and the zone passes (below) |
 
 The 11 scripts with under or over time:
 - spare grip under braking, on entry and on exit
@@ -42,9 +43,26 @@ The 11 scripts with under or over time:
 The share in each line is not checked, because it depends on the analysis's means at the edges of a
 stage.
 
+The laps are for the corner reference (`shared\telemetry\README.md`, "The corner reference"). The
+corner scripts before them have no track, so the reference ignores them. For each zone pass, the
+overlay writes a line:
+
+```
+[simoptix_overlays] Coach Overlay: zone 2: 7.08 s, +0.07 s (entry +0.06 s, exit +0.01 s), brakes +0.0 m earlier, slowest speed +10.4 km/h lower, full throttle -2.0 m later
+```
+
+The test checks that:
+- each lap passes through the 3 zones in their order, 9 lines in all
+- lap 1 has no best passes to compare with, and laps 2 and 3 do
+- in lap 2 the second zone loses 0.05 s or more, with a slowest speed 5 km/h or more lower
+- in lap 3 the second zone gains 0.05 s or more, with a higher slowest speed, and is the best pass
+- after the run, the reference file of `lmu_fake car` at `lmu_fake` in OBS's private
+  `%LOCALAPPDATA%` has 3 zones, each with a best pass
+
 With `--scripts`, the test makes the same checks in less than a second, without OBS or the fake LMU.
 It runs the scripts through the corner analysis, as the fake LMU publishes them and the reader converts
-them. Then it writes each corner's line as the overlay does. Use it while you write a script.
+them. Then it writes each corner's line and each zone pass's line as the overlay does. It doesn't
+check the reference file. Use it while you write a script.
 
 A new verdict, or a new rule of the corner analysis, gets a script and a row in two files:
 - **What the car does** in each script is in `shared\telemetry\games\lmu\fake\corner_scripts.cpp`,
@@ -55,7 +73,7 @@ A new verdict, or a new rule of the corner analysis, gets a script and a row in 
   table has a row for each script, in the scripts' order.
 
 The run in OBS needs the fake LMU, which is built only with LMU's headers. Without it, the test says so
-and stops. It needs OBS installed, and OBS and LMU closed. A run takes about two minutes. The first run
+and stops. It needs OBS installed, and OBS and LMU closed. A run takes about four minutes. The first run
 of any test that runs OBS takes longer, because it copies OBS (466 MB) into
 `shared\e2e\out\obs_portable\`. The coach test's files are in `out\coach\`, with OBS's log and the fake
 LMU's output.

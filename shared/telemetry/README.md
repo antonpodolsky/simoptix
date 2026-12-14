@@ -223,7 +223,12 @@ interface exists.
 - With `--corners` it plays the corner scripts (`games\lmu\fake\corner_scripts.*`) in place of the
   lap, after a straight of 4 s: one made-up corner for each of the corner analysis's verdicts, a rear
   that breaks away below the slide's 6°, two lifts that do not count as a corner (a short one, and one
-  with little lateral G), two lifts that are one corner, and a chicane at full throttle.
+  with little lateral G), two lifts that are one corner, and a chicane at full throttle. Then 3 laps
+  of a track with 3 corners at the limit, for the corner reference: in lap 2 the second corner's
+  slowest speed is 3 m/s lower, and in lap 3 it is 3 m/s higher. The corner scripts before the laps
+  have no track (a lap's length of 0). With `--corners` the fake LMU also publishes the lap: its
+  number and start with each step, its distance in the scoring 5 times a second, and the names
+  `lmu_fake car` and `lmu_fake`. `--start` then picks the scripts' time to begin at.
   A script sets the car's G as a share of its grip at the corner analysis's own limits
   (`LateralLimitG`, `BrakingLimitG`), so it puts the car at, under or over the limit exactly. The coach
   test (`overlays\e2e\README.md`, "The coach test") checks the Coach Overlay's verdict for each.

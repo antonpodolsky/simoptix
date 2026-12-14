@@ -12,7 +12,10 @@
 // over 5 s and stands. Speed is 30 m/s on the formation lap, 50 when green.
 //
 // With --corners it publishes the corner scripts (corner_scripts.h) in place of the lap: one made-up corner
-// for each of the Coach Overlay's verdicts, and lifts that are no corner, after a straight of 4 s.
+// for each of the Coach Overlay's verdicts, and lifts that are no corner, after a straight of 4 s. Then 3
+// laps of a track with 3 corners, for the corner reference. It also publishes the lap: its number and start
+// with each step, and its distance in the scoring, 5 times a second as LMU does. --start then picks the
+// scripts' time to begin at.
 //
 // Only for when LMU isn't running: it refuses if LMU_Data already exists. Knows nothing about OBS or
 // the plugin; it fills only the fields the plugin reads.
@@ -134,10 +137,11 @@ namespace {
         return true;
     }
 
-    // Writes the made-up lap's car (or the corner scripts' car) at time t of the run and, in a race, the
-    // scoring. Returns the game phase (0 when not racing).
-    unsigned char PublishStep(FakeMemory& m, const Options& o, double t) {
-        const ScriptSample script = o.corners ? CornerScriptsAt(t)
+    // Writes the made-up lap's car (or the corner scripts' car) at time t of the run and, in a race or the
+    // corner scripts, the scoring. scoringStep: the lap distance in the scoring is updated (5 times a
+    // second). Returns the game phase (0 when not racing).
+    unsigned char PublishStep(FakeMemory& m, const Options& o, double t, bool scoringStep) {
+        const ScriptSample script = o.corners ? CornerScriptsAt(o.start + t)
                                               : ScriptSample{DemoLapAt(o.start + t), false};
         const DemoSample& s = script.car;
         m.lock->Lock();
@@ -146,7 +150,7 @@ namespace {
         tel.playerVehicleIdx = 0;
         tel.playerHasVehicle = true;
         TelemInfoV01& v = tel.telemInfo[0];
-        v.mElapsedTime = t;
+        v.mElapsedTime = o.corners ? o.start + t : t;  // the scripts' laps start on their own time
 
         // LMU's car coordinates: +x left, +z rear. The felt force is the acceleration's direction on
         // these axes (a left turn accelerates the car left and pushes the driver right).
@@ -158,6 +162,8 @@ namespace {
         v.mUnfilteredSteering = s.steering;
         v.mABSActive = s.abs;
         v.mTCActive = s.tc;
+        v.mLapNumber = script.lap;
+        v.mLapStartET = script.lapStart;
 
         // The wheels' ground speeds on the same axes: the patch slides to the right (-x) in a left turn.
         for (int w = 0; w < 4; w++) {
@@ -167,6 +173,19 @@ namespace {
             v.mWheel[w].mSurfaceType = script.offRoad ? 2 : 0;  // 2: grass
         }
 
+        ScoringInfoV01& scoring = m.layout->data.scoring.scoringInfo;
+        VehicleScoringInfoV01& player = m.layout->data.scoring.vehScoringInfo[0];
+        if (o.corners) {
+            strcpy(v.mVehicleModel, kScriptCar);
+            strcpy(scoring.mTrackName, kScriptTrack);
+            scoring.mNumVehicles = 1;
+            scoring.mLapDist = script.trackLength;
+            player.mIsPlayer = true;
+            if (scoringStep) {
+                player.mLapDist = script.lapDistance;
+            }
+        }
+
         unsigned char phase = 0;
         if (o.race) {
             // The race's own speed, which decides its phases, in place of the lap's.
@@ -174,14 +193,12 @@ namespace {
             RaceAt(t, o.finish, &phase, &speed);
             v.mLocalVel.z = -speed;
 
-            ScoringInfoV01& scoring = m.layout->data.scoring.scoringInfo;
             strcpy(scoring.mTrackName, "lmu_fake");
             scoring.mSession = o.session;
             scoring.mGamePhase = phase;
             scoring.mInRealtime = true;
             scoring.mNumVehicles = 1;
 
-            VehicleScoringInfoV01& player = m.layout->data.scoring.vehScoringInfo[0];
             player.mIsPlayer = true;
             player.mFinishStatus = t >= o.finish ? 1 : 0;
         }
@@ -204,7 +221,7 @@ int main(int argc, char** argv) {
     QueryPerformanceFrequency(&freq);
     QueryPerformanceCounter(&t0);
     if (o.corners) {
-        printf("publishing the corner scripts for %.0f s\n", o.seconds);
+        printf("publishing the corner scripts for %.0f s, from their time %.0f s\n", o.seconds, o.start);
         for (size_t i = 0; i < CornerScriptCount(); i++) {
             printf("%6.1f s: %s\n", kScriptLeadS + CornerScriptStart(i), CornerScriptName(i));
         }
@@ -229,7 +246,7 @@ int main(int argc, char** argv) {
         if (t >= o.seconds) {
             break;
         }
-        const unsigned char phase = PublishStep(memory, o, t);
+        const unsigned char phase = PublishStep(memory, o, t, step % 20 == 0);
         if (o.race && phase != lastPhase) {
             printf("%5.1f s: game phase %d\n", t, phase);
             lastPhase = phase;

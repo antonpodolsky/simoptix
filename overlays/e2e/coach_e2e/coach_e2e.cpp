@@ -5,18 +5,21 @@
 // waits for a game, the fake LMU (lmu_fake.exe --corners) publishes the corner scripts on LMU's interface
 // (shared\telemetry\games\lmu\fake\corner_scripts.cpp, which has what the car does in each): one made-up
 // corner for each verdict, a rear that breaks away, two lifts that do not count as a corner, two lifts that
-// are one corner, and a chicane at full throttle.
+// are one corner, and a chicane at full throttle. Then 3 laps of a track with 3 corners, for the corner
+// reference: in lap 2 the second corner is slower, in lap 3 faster.
 // The overlay writes each corner to OBS's log once its verdict is final. The test checks each line against
 // kExpected, below: the corner's number, the finding and the action, and that the lifts that do not count
-// as a corner have no number.
+// as a corner have no number. The overlay also writes each zone pass (CheckPasses, below). After the run,
+// the test reads the reference file that the reader saved in OBS's private %LOCALAPPDATA%: 3 zones, each
+// with a best pass.
 //
 // The fake LMU is built only with LMU's headers. Needs OBS installed, and OBS and LMU closed. Takes about
-// two minutes (the first run longer: it copies OBS).
+// four minutes (the first run longer: it copies OBS).
 //
 // With --scripts it makes the same checks without OBS or the fake LMU, in less than a second: it runs the
 // scripts through the corner analysis as the fake LMU publishes them and the reader converts them, and
-// writes each closed corner as the overlay does. For writing a script: the run in OBS is too slow for each
-// try.
+// writes each closed corner and each zone pass as the overlay does. For writing a script: the run in OBS is
+// too slow for each try.
 //
 // Usage: coach_e2e.exe [--scripts], from anywhere. It works in overlays\e2e\out\coach\.
 #include <windows.h>
@@ -38,6 +41,7 @@
 #include "shared/telemetry/analyses/car_analyses.h"
 #include "shared/telemetry/games/lmu/fake/corner_scripts.h"
 #include "shared/telemetry/games/lmu/lmu_convert.h"
+#include "shared/telemetry/reference_file.h"
 #include "shared/unique_handle.h"
 
 namespace {
@@ -71,10 +75,26 @@ namespace {
         {"off road on exit", true, "Off road on exit", "Less entry speed, or a later apex", 0},
         {"two lifts, one corner", true, "At the limit", "", 4.5f},
         {"chicane at full throttle", true, "At the limit", "", 5.5f},
+        {"lap 1: first corner", true, "At the limit", "", 0},
+        {"lap 1: second corner", true, "At the limit", "", 0},
+        {"lap 1: third corner", true, "At the limit", "", 0},
+        {"lap 2: first corner", true, "At the limit", "", 0},
+        {"lap 2: second corner, slower", true, "At the limit", "", 0},
+        {"lap 2: third corner", true, "At the limit", "", 0},
+        {"lap 3: first corner", true, "At the limit", "", 0},
+        {"lap 3: second corner, faster", true, "At the limit", "", 0},
+        {"lap 3: third corner", true, "At the limit", "", 0},
     };
+
+    // The laps' zones: one for each corner. Each lap passes through each zone once.
+    constexpr unsigned kZones = 3, kLaps = 3;
+    // The second corner's pass in lap 2 (3 m/s slower at its slowest point) loses at least this, s, and the
+    // one in lap 3 (3 m/s faster) gains at least this.
+    constexpr double kMinLost = 0.05;
 
     constexpr const char* kWaiting = "telemetry: waiting for a game";
     constexpr const char* kCorner = "Coach Overlay: corner ";
+    constexpr const char* kPass = "Coach Overlay: zone ";
 
     // The fake LMU runs this much longer than its scripts, and OBS holds this much longer for the last
     // corner (the reader looks for a game once a second, and the corner closes 1.5 s after full throttle).
@@ -172,17 +192,29 @@ namespace {
         std::string line;
     };
 
+    // The lines in `log` from `text` on, in their order.
+    std::vector<std::string> ReadLines(const std::string& log, const char* text) {
+        std::vector<std::string> out;
+
+        for (size_t at = log.find(text); at != std::string::npos; at = log.find(text, at + 1)) {
+            const size_t end = log.find('\n', at);
+            std::string line = log.substr(at, end == std::string::npos ? std::string::npos : end - at);
+            while (!line.empty() && (line.back() == '\r' || line.back() == '\n')) {
+                line.pop_back();
+            }
+            out.push_back(line);
+        }
+
+        return out;
+    }
+
     // The overlay's corner lines in `log`, in their order.
     std::vector<Logged> ReadCorners(const std::string& log) {
         std::vector<Logged> out;
 
-        for (size_t at = log.find(kCorner); at != std::string::npos; at = log.find(kCorner, at + 1)) {
-            const size_t end = log.find('\n', at);
+        for (const std::string& line : ReadLines(log, kCorner)) {
             Logged l;
-            l.line = log.substr(at, end == std::string::npos ? std::string::npos : end - at);
-            while (!l.line.empty() && (l.line.back() == '\r' || l.line.back() == '\n')) {
-                l.line.pop_back();
-            }
+            l.line = line;
 
             // "Coach Overlay: corner 3: 4.15 s, under 0.69 s, over 0.00 s: Spare grip on entry, 17 %: ..."
             const char* p = l.line.c_str() + strlen(kCorner);
@@ -276,14 +308,93 @@ namespace {
         }
     }
 
+    // One zone pass that the overlay logged.
+    struct LoggedPass {
+        unsigned zone = 0;
+        bool compared = false, best = false;
+        double lost = 0, slowerApex = 0;  // s, and km/h
+        std::string line;
+    };
+
+    // Checks the zone pass lines in `log`: each zone passed once a lap. The first lap has no best pass to
+    // compare with. In lap 2 the second zone loses time, with a lower slowest speed, and in lap 3 it gains
+    // time and is the best pass.
+    void CheckPasses(const std::string& log) {
+        std::vector<LoggedPass> passes;
+
+        for (const std::string& line : ReadLines(log, kPass)) {
+            // "Coach Overlay: zone 7: 21.06 s, +0.15 s (entry ...), ..., slowest speed +3.1 km/h lower, ..."
+            LoggedPass p;
+            p.line = line;
+            p.zone = static_cast<unsigned>(strtoul(line.c_str() + strlen(kPass), nullptr, 10));
+            p.compared = line.find("the first pass") == std::string::npos;
+            p.best = line.find("the best pass") != std::string::npos;
+            const size_t lost = line.find(" s, ");
+            const size_t apex = line.find("slowest speed ");
+            if (p.compared && lost != std::string::npos && apex != std::string::npos) {
+                p.lost = strtod(line.c_str() + lost + 4, nullptr);
+                p.slowerApex = strtod(line.c_str() + apex + strlen("slowest speed "), nullptr);
+            }
+            passes.push_back(p);
+        }
+
+        Check(
+            passes.size() == kZones * kLaps,
+            "the overlay logged " + std::to_string(passes.size()) + " zone passes, of "
+                + std::to_string(kZones * kLaps) + " (" + std::to_string(kZones) + " zones, "
+                + std::to_string(kLaps) + " laps)"
+        );
+
+        for (size_t i = 0; i < passes.size() && i < kZones * kLaps; i++) {
+            const LoggedPass& p = passes[i];
+            const unsigned lap = static_cast<unsigned>(i / kZones + 1),
+                           zone = static_cast<unsigned>(i % kZones + 1);
+            bool ok = p.zone == zone && p.compared == (lap > 1);
+            std::string what = "lap " + std::to_string(lap) + ", zone " + std::to_string(zone);
+
+            if (lap == 2 && zone == 2) {
+                ok = ok && p.lost >= kMinLost && p.slowerApex >= 5 && !p.best;
+                what += ", slower";
+            } else if (lap == 3 && zone == 2) {
+                ok = ok && p.lost <= -kMinLost && p.slowerApex <= -5 && p.best;
+                what += ", faster and the best pass";
+            }
+
+            Check(ok, what + ": " + p.line);
+        }
+    }
+
+    // Reads the reference that the reader saved for the scripts' car and track, in `localAppData`: 3 zones,
+    // each with a best pass.
+    void CheckReferenceFile(const fs::path& localAppData) {
+        SetEnvironmentVariableW(L"LOCALAPPDATA", localAppData.c_str());
+        const auto track = std::make_unique<CornerReference::Track>();  // about 160 kB: not on the stack
+        const bool read = LoadReference(kScriptCar, kScriptTrack, track.get());
+        unsigned best = 0;
+
+        for (uint32_t i = 0; i < track->zoneCount; i++) {
+            best += track->zones[i].hasBest ? 1 : 0;
+        }
+
+        Check(
+            read && track->zoneCount == kZones && best == kZones,
+            std::string("the reference file of ") + kScriptCar + " at " + kScriptTrack + ": "
+                + (read ? std::to_string(track->zoneCount) + " zones, " + std::to_string(best)
+                              + " with a best pass"
+                        : "not read")
+        );
+    }
+
     // The scripts through the corner analysis, without OBS: each sample as the fake LMU publishes it
-    // (lmu_fake.cpp, PublishStep) and the reader converts it (lmu_convert.h), 100 a second. Returns the
-    // closed corners' lines as the overlay logs them (coach_source.cpp, LogCorner).
+    // (lmu_fake.cpp, PublishStep) and the reader converts it (lmu_convert.h), 100 a second, with the lap
+    // distance 5 times a second. Returns the closed corners' and the zone passes' lines as the overlay logs
+    // them (coach_source.cpp, LogCorner and LogPass).
     std::string RunScripts() {
         constexpr double kG = 9.80665, kPi = 3.14159265358979323846;
         const double end = kScriptLeadS + CornerScriptStart(CornerScriptCount()) + 5;
         const auto analyses = std::make_unique<CarAnalyses>();  // about 1 MB: not on the stack
-        unsigned logged = 0;
+        unsigned logged = 0, lastPass = 0;
+        double lapDistance = 0;
         std::string log;
 
         for (int i = 0; i * 0.01 < end; i++) {
@@ -297,6 +408,13 @@ namespace {
             car.throttle = static_cast<float>(s.car.throttle);
             car.brake = static_cast<float>(s.car.brake);
             car.steering = static_cast<float>(s.car.steering);
+            car.lap = s.lap;
+            car.lapStart = s.lapStart;
+            if (i % 20 == 0) {
+                lapDistance = s.lapDistance;
+            }
+            car.lapDistance = static_cast<float>(lapDistance);
+            car.trackLength = static_cast<float>(s.trackLength);
 
             for (int w = 0; w < 4; w++) {
                 const double slip = (w < 2 ? s.car.frontSlip : s.car.rearSlip) * kPi / 180;
@@ -325,6 +443,13 @@ namespace {
                 );
                 log += line;
             }
+
+            if (c.pass.count != lastPass) {
+                lastPass = c.pass.count;
+                char text[192];
+                PassText(c.pass, text, sizeof(text));
+                log += std::string("Coach Overlay: ") + text + "\n";
+            }
         }
 
         return log;
@@ -336,7 +461,9 @@ int wmain(int argc, wchar_t** argv) {
     if (argc > 1 && wcscmp(argv[1], L"--scripts") == 0) {
         printf("the corner scripts through the corner analysis, without OBS\n");
         if (CheckTable()) {
-            CheckCorners(RunScripts());
+            const std::string log = RunScripts();
+            CheckCorners(log);
+            CheckPasses(log);
         }
         printf("%s (%d failed)\n", g_failures ? "FAILED" : "passed", g_failures);
         return g_failures ? 1 : 0;
@@ -394,12 +521,14 @@ int wmain(int argc, wchar_t** argv) {
     ObsRun run;
     run.sources = {"simoptix_coach_overlay"};
     run.localAppData = out / "appdata";
+    fs::create_directories(run.localAppData, ec);  // the reader makes only its own folder in it
     // The scripts start once the reader waits for a game, so that no corner goes by before.
     run.cues.push_back({kWaiting, [&] {
                             fakeStarted = fake.Start(scriptsS + kAfterS, out / "lmu_fake.out");
                         }});
-    run.holdUntilLogged = kCorner;
-    run.holdUntilTimes = corners.size();
+    // The last zone pass ends at the line after the last corner.
+    run.holdUntilLogged = kPass;
+    run.holdUntilTimes = kZones * kLaps;
     run.holdUntilMs = static_cast<DWORD>((scriptsS + kAfterS) * 1000);
     run.holdMs = 1000;
 
@@ -411,6 +540,8 @@ int wmain(int argc, wchar_t** argv) {
     Check(fakeStarted, "the fake LMU started once the reader waited for a game");
 
     CheckCorners(log);
+    CheckPasses(log);
+    CheckReferenceFile(run.localAppData);
 
     printf(
         "%s (%d failed). The run's files: %ls\n",

@@ -17,4 +17,5 @@ cl /nologo /std:c++17 /EHsc /O2 /W3 /DNOMINMAX /DUNICODE /D_UNICODE /Fo:obj\coac
    ..\..\shared\telemetry\analyses\lap_distance_analysis.cpp ^
    ..\..\shared\telemetry\analyses\corner_analysis.cpp ^
    ..\..\shared\telemetry\analyses\corner_reference.cpp ..\coach\coach_view.cpp ^
+   ..\..\shared\telemetry\reference_file.cpp ..\..\shared\local_files.cpp ^
    /Fe:bin\coach_e2e.exe /link user32.lib || exit /b 1

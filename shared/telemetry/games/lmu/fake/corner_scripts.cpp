@@ -10,9 +10,11 @@
 namespace {
 
     constexpr double kPi = 3.14159265358979323846;
-    constexpr double kL = 1;          // the lift, seconds into each script
-    constexpr double kStep = 0.001;   // a pedal's step: two keys this far apart
-    constexpr double kStraight = 60;  // m/s, on the straights
+    constexpr double kL = 1;             // the lift, seconds into each script
+    constexpr double kStep = 0.001;      // a pedal's step: two keys this far apart
+    constexpr double kStraight = 60;     // m/s, on the straights
+    constexpr double kLapStraightS = 5;  // the laps' last straight, to the line, at the speeds of lap 1
+    constexpr int kLaps = 3;
 
     struct Key {
         double t, v;
@@ -32,6 +34,7 @@ namespace {
         Channel frontSlip;  // degrees, to the corner's side
         Channel rearSlip;
         Channel offRoad;  // 1: the wheels are off the road
+        int lap = 0;      // the lap that the script is in: 0 for the corner scripts, which have no track
     };
 
     double At(const Channel& c, double t) {
@@ -49,6 +52,27 @@ namespace {
             }
         }
         return c.back().v;
+    }
+
+    // The integral of `c` from 0 to `t`: the distance, for the speed.
+    double Integral(const Channel& c, double t) {
+        if (c.empty() || t <= 0) {
+            return 0;
+        }
+
+        double sum = 0, from = 0;
+        for (const Key& k : c) {
+            if (k.t <= from) {
+                continue;
+            }
+            const double to = std::min(k.t, t);
+            sum += 0.5 * (At(c, from) + At(c, to)) * (to - from);
+            from = to;
+            if (from >= t) {
+                return sum;
+            }
+        }
+        return sum + c.back().v * (t - from);
     }
 
     // The corner at the limit, which the others change: the lift at kL, the brake to kL + 1.4, the turn-in
@@ -121,6 +145,8 @@ namespace {
     Channel LateSlowest() {
         return {{0, kStraight}, {kL, kStraight}, {kL + 1.4, 38}, {kL + 3, 34}, {kL + 4, 42}, {7, kStraight}};
     }
+
+    void AddLaps(std::vector<Script>* all);
 
     std::vector<Script> MakeScripts() {
         std::vector<Script> all;
@@ -381,12 +407,93 @@ namespace {
         };
         all.push_back(s);
 
+        AddLaps(&all);
         return all;
     }
 
+    // The laps' second corner: at the limit, with its slowest speed `slowest` m/s.
+    Script LapCorner(double slowest) {
+        Script s = AtLimit();
+        s.speed = {
+            {0, kStraight},
+            {kL, kStraight},
+            {kL + 1.4, 38},
+            {kL + 2.6, slowest},
+            {kL + 4, 42},
+            {7, kStraight}
+        };
+        return s;
+    }
+
+    // The laps after the corner scripts (corner_scripts.h).
+    void AddLaps(std::vector<Script>* all) {
+        static const char* const kNames[kLaps][3] = {
+            {"lap 1: first corner", "lap 1: second corner", "lap 1: third corner"},
+            {"lap 2: first corner", "lap 2: second corner, slower", "lap 2: third corner"},
+            {"lap 3: first corner", "lap 3: second corner, faster", "lap 3: third corner"},
+        };
+        const double slowest[kLaps] = {34, 31, 37};
+        const Script first = AtLimit();
+        const double length = Integral(first.speed, first.length) * 2
+                              + Integral(LapCorner(slowest[0]).speed, first.length)
+                              + kLapStraightS * kStraight;
+
+        for (int lap = 0; lap < kLaps; lap++) {
+            Script corners[3] = {AtLimit(), LapCorner(slowest[lap]), AtLimit()};
+            double distance = 0;
+
+            for (int i = 0; i < 3; i++) {
+                corners[i].name = kNames[lap][i];
+                corners[i].lap = lap + 1;
+                distance += Integral(corners[i].speed, corners[i].length);
+            }
+
+            // The last corner goes on to the line on the straight.
+            corners[2].length += (length - distance) / kStraight;
+            all->insert(all->end(), corners, corners + 3);
+        }
+    }
+
+    // Where each script is: its start in the run, and its lap's start and its distance from the line there.
+    struct Place {
+        double start, lapStart, distance;
+    };
+
+    struct Run {
+        std::vector<Script> scripts;
+        std::vector<Place> places;
+        double end, trackLength;  // the scripts' end in the run, and the laps' length
+        int lastLap;
+    };
+
+    const Run& TheRun() {
+        static const Run run = [] {
+            Run r;
+            r.scripts = MakeScripts();
+            double start = kScriptLeadS, lapStart = 0, distance = 0;
+            int lap = 0;
+
+            for (const Script& s : r.scripts) {
+                if (s.lap != lap) {
+                    lap = s.lap;
+                    lapStart = start;
+                    distance = 0;
+                }
+                r.places.push_back({start, lapStart, distance});
+                start += s.length;
+                distance += Integral(s.speed, s.length);
+            }
+
+            r.end = start;
+            r.trackLength = distance;
+            r.lastLap = lap;
+            return r;
+        }();
+        return run;
+    }
+
     const std::vector<Script>& Scripts() {
-        static const std::vector<Script> scripts = MakeScripts();
-        return scripts;
+        return TheRun().scripts;
     }
 
     // The car of script `s`, `t` seconds into it, turning left (side 1) or right (-1).
@@ -430,19 +537,33 @@ double CornerScriptStart(size_t i) {
 }
 
 ScriptSample CornerScriptsAt(double t) {
-    const std::vector<Script>& scripts = Scripts();
-    double start = kScriptLeadS;
+    const Run& run = TheRun();
 
-    for (size_t i = 0; t >= kScriptLeadS && i < scripts.size(); i++) {
-        if (t < start + scripts[i].length) {
-            return Sample(scripts[i], t - start, i % 2 == 0 ? 1 : -1);
+    for (size_t i = 0; t >= kScriptLeadS && i < run.scripts.size(); i++) {
+        const Script& s = run.scripts[i];
+        const Place& p = run.places[i];
+
+        if (t < p.start + s.length) {
+            ScriptSample out = Sample(s, t - p.start, i % 2 == 0 ? 1 : -1);
+            if (s.lap > 0) {
+                out.lap = s.lap;
+                out.lapStart = p.lapStart;
+                out.lapDistance = p.distance + Integral(s.speed, t - p.start);
+                out.trackLength = run.trackLength;
+            }
+            return out;
         }
-        start += scripts[i].length;
     }
 
-    // The straight before and after the scripts.
+    // The straight before the scripts, with no track, and after them, in the lap after the last.
     ScriptSample straight = {};
     straight.car.speed = kStraight;
     straight.car.throttle = 1;
+    if (t >= run.end) {
+        straight.lap = run.lastLap + 1;
+        straight.lapStart = run.end;
+        straight.lapDistance = kStraight * (t - run.end);
+        straight.trackLength = run.trackLength;
+    }
     return straight;
 }

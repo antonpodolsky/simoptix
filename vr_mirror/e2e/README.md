@@ -295,8 +295,8 @@ Each run's files, OBS's log among them, are in `out\auto_sync\<run>\`.
 
 ## The local files test
 
-`bin\local_files_e2e.exe` checks the frame traces, full telemetry files, crash dumps and OpenXR layer
-logs that SimOptix keeps in `%LOCALAPPDATA%\simoptix`. It also checks the settings and the game's eye in the OBS log and
+`bin\local_files_e2e.exe` checks the frame traces, full telemetry files, crash dumps, corner references
+and OpenXR layer logs that SimOptix keeps in `%LOCALAPPDATA%\simoptix`. It also checks the settings and the game's eye in the OBS log and
 the frame trace, the lines that the OBS log has with Debug on and with Debug off, and the file beside a
 recording. It runs the plugins and the layer as built, with `%LOCALAPPDATA%` pointed at a test folder
 that already holds older files of each kind.
@@ -312,8 +312,9 @@ that already holds older files of each kind.
   that VR Mirror copied the frames and that the layer timed them for the performance overlay, so the
   test knows that both sources read the layer even when neither of them logged anything.
 - **The game's telemetry** comes from the fake LMU (`shared\telemetry\games\lmu\fake\lmu_fake.exe`),
-  which plays a race in `pimax_game`, `no_debug` and `meter_debug`. The fake LMU is built only with
-  LMU's headers. Without it, the test skips the checks of the full telemetry and says so.
+  which plays a race in `pimax_game`, `no_debug` and `meter_debug`, and its laps (`--corners`) in
+  `coach_reference`. The fake LMU is built only with LMU's headers. Without it, the test skips the
+  checks of the full telemetry and the corner reference, and says so.
 
 | Case | What runs | Checks |
 |---|---|---|
@@ -321,14 +322,15 @@ that already holds older files of each kind.
 | `pimax_game` | The Pimax source with the fake runtime's game, and a G-meter, recorded by OBS from its start | The OBS log has the settings and the eye. One new trace is written, and both of its files have rows. Its `_ticks` file starts with the column header, followed by the settings and the eye. Of the new trace and 12 older traces, the newest 10 are left, and each older trace is deleted with all its files. Beside the recording, a file has the version, the settings, the eye and the trace. The OBS log has the G-meter's lines, and the telemetry reader's lines from its first pass. One new full telemetry file is written, and the OBS log has its "full telemetry:" line and its "full telemetry closed:" line. Its first line is the column header, and each of its rows has a value for each column, the telemetry steps in order, and the player's scoring. Of the new file and 12 older files, the newest 10 are left |
 | `no_debug` | The Pimax source with the fake runtime's game, and a G-meter, with Debug off, recorded by OBS from its start | No file is written beside the recording, and no frame trace or full telemetry is written. The OBS log has no line of either plugin except its version, and no telemetry line |
 | `meter_debug` | The Pimax source with Debug off and a G-meter with Debug on, with the fake runtime's game | The telemetry reader connects to the fake LMU, and no full telemetry is written |
+| `coach_reference` | The Coach Overlay with Debug on, and the fake LMU's laps from 14 s before lap 1, until the overlay has logged 3 zone passes | The OBS log has "telemetry: corner reference for lmu_fake car at lmu_fake: new". At the start of lap 2, the file of that car and track is written in the test `%LOCALAPPDATA%\simoptix\references`. An older reference of another car and track stays |
 | `openxr_game` | The OpenXR source set to the right eye and a performance overlay with `fake_openxr.exe`, both with Debug on | The OBS log has the settings, the eye and the performance overlay's lines. It also has `OpenXR: the layer runs in the game (process <n>); reading its right eye`. One new trace is written as in `pimax_game`. Of the new trace and 10 older traces, the newest 10 are left. One layer log is written, which starts with the load line and has both readers' lines. The layer log has `frame source: VR Mirror reads the right eye`. It also has all 48 lines that four threads of the fake game log at the same moment, and says that no line was skipped |
 | `openxr_no_debug` | The same with the left eye, both with Debug off | No frame trace and no layer log are written. The OBS log has no line of either plugin except its version |
 | `openxr_overlay_debug` | The same with the left eye, with only the performance overlay's Debug on | No frame trace is written, and the OBS log has no VR Mirror line except its version. The OBS log has the performance overlay's lines. One layer log is written, with the overlay's line |
 | `openxr_mirror_debug` | The same with the left eye, with only VR Mirror's Debug on | VR Mirror logs and writes its trace as in `openxr_game`, but the OBS log and the layer log say that it reads the left eye. The OBS log has no Overlays line except its version. One layer log is written, with VR Mirror's line and the 48 lines of the fake game's four threads |
 | `layer` | The fake game three times: with the first OpenXR call, without it, and with a call for another layer, which the layer refuses | The first two starts leave no log. The refusal is a failure, so the third start writes a log that starts with the failure, without the lines that the layer buffers while no reader has Debug on. Of 12 older logs and the new one, the newest 10 are left. The layer's logs with older names stay |
 
-Each case also checks that files of other names stay. OBS and LMU must be closed. A run takes about a
-minute. The first run of any test that runs OBS takes longer while it copies OBS. Each case's files, OBS's log among them, are
+Each case also checks that files of other names stay. OBS and LMU must be closed. A run takes about two
+minutes. The first run of any test that runs OBS takes longer while it copies OBS. Each case's files, OBS's log among them, are
 in `out\local_files\<case>\`.
 
 ## Files

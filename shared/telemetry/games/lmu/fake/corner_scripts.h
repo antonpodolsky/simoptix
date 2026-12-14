@@ -10,6 +10,12 @@
 // cornering, 180 accelerating), so a script says where the car is at, under or over its limit. Every
 // value goes in straight lines between a script's keys. The corners turn left and right in turn.
 //
+// The corner scripts have no track. After them the car drives 3 laps of a track with 3 corners, all at the
+// limit, for the corner reference (shared\telemetry\analyses\corner_reference.h): lap 1 learns the zones
+// and their best passes. In lap 2 the second corner's slowest speed is 3 m/s lower, and in lap 3 it is 3 m/s
+// higher. The last corner of each lap goes on to the line at the straight's speed, so each lap has the same
+// length. Then the car drives on the straight in lap 4.
+//
 // Logic only: time in, car out. Knows nothing about LMU or OBS.
 #pragma once
 
@@ -17,20 +23,29 @@
 
 #include "shared/telemetry/demo_lap.h"
 
-// The car at one moment of the scripts: as the demo lap's (demo_lap.h), and whether its wheels are off the
-// road.
+// The car at one moment of the scripts: as the demo lap's (demo_lap.h), whether its wheels are off the
+// road, and its lap as LMU gives it.
 struct ScriptSample {
     DemoSample car;
     bool offRoad;
+    int lap;             // 0 in the corner scripts, which have no track
+    double lapStart;     // s from the run's start
+    double lapDistance;  // m from the line
+    double trackLength;  // m: the lap's length, 0 for no track
 };
 
 // The scripts' length before the first one: a straight, while the reader connects.
 constexpr double kScriptLeadS = 4;
+
+// The names that the fake LMU gives the car and the track: the corner reference's file has them.
+constexpr const char* kScriptCar = "lmu_fake car";
+constexpr const char* kScriptTrack = "lmu_fake";
 
 size_t CornerScriptCount();
 // Script i's name, as the coach test's table of expected lines has it ("spare grip on entry").
 const char* CornerScriptName(size_t i);
 // Seconds from the start of the scripts (after the lead) to script i's start.
 double CornerScriptStart(size_t i);
-// The car `t` seconds after the start of the run: the lead, then the scripts in order, then a straight.
+// The car `t` seconds after the start of the run: the lead, then the scripts in order, then a straight in
+// the lap after the last.
 ScriptSample CornerScriptsAt(double t);
