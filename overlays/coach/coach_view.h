@@ -10,7 +10,8 @@
 //   point and full throttle, at least 2 columns apart. It moves with the trace, and leaves it at the left.
 // - during the corner, the UNDER and OVER rows: the stage that holds most of each, and its share of the
 //   corner's time. After it, the verdict: what happened and what to do, with the finding's stage marked
-//   on the stage line.
+//   on the stage line. When the car leaves the corner's zone (shared\telemetry\analyses\corner_reference.h),
+//   the pass's time against the zone's best pass replaces the verdict's share.
 // It shows the last corner until the next one counts. Before the first, the rows show a dash.
 //
 // Plain logic: it knows nothing of OBS, drawing or the shared memory.
@@ -77,10 +78,15 @@ struct CoachView {
     CoachColour whyColour = CoachColour::kWhite;
     int share = -1;
     const char* action = "";
+
+    // In place of the share: the zone pass's time against the best pass (s, + slower).
+    bool timed = false;
+    float lost = 0;
 };
 
 // The view of `corner` (the newest corner data) at the moment `now`, with the moments in `history`.
-CoachView ViewOf(const CornerData& corner, const CoachHistory& history, double now);
+// `pass`: the zone pass that ended after the corner, or null for none.
+CoachView ViewOf(const CornerData& corner, const ZonePass* pass, const CoachHistory& history, double now);
 
 // The verdict in words, for the log: "Understeer on exit, 24 %: Brake off before the slowest point".
 void VerdictText(const CornerData& corner, char* out, size_t size);

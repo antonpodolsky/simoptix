@@ -195,18 +195,17 @@ void CoachTheme::DrawShapes(const CoachView& view, float k, MeterBatch& batch, s
     batch.Submit();
 }
 
-void CoachTheme::DrawShare(int row, int share, uint32_t rgb, float k) {
+void CoachTheme::DrawShare(int row, const char* value, const char* unit, uint32_t rgb, float k) {
     const int sharePx = static_cast<int>(std::round(kShareSize * k));
     const int unitPx = static_cast<int>(std::round(kUnitSize * k));
     const float dy = row * kRowStep;
     float right = kRight * k;
 
-    char text[16];
-    if (share >= 0) {
-        // The % ends at the right edge, and the digits end 1 before it.
+    if (unit) {
+        // The unit ends at the right edge, and the digits end 1 before it.
         DrawLabelCentred(
             units_[row],
-            "%",
+            unit,
             unitPx,
             RegularFace(unitPx),
             kLabelOpacity,
@@ -220,14 +219,11 @@ void CoachTheme::DrawShare(int row, int share, uint32_t rgb, float k) {
             return;
         }
         right -= units_[row].ink.advance + kUnitGap * k;
-        snprintf(text, sizeof(text), "%d", share);
-    } else {
-        snprintf(text, sizeof(text), "\xE2\x80\x93");  // an en dash
     }
 
     DrawLabelCentred(
         shares_[row],
-        text,
+        unit ? value : "\xE2\x80\x93",  // an en dash
         sharePx,
         SemiBoldFace(sharePx),
         100,
@@ -237,6 +233,12 @@ void CoachTheme::DrawShare(int row, int share, uint32_t rgb, float k) {
         true,
         1
     );
+}
+
+void CoachTheme::DrawShare(int row, int share, uint32_t rgb, float k) {
+    char text[16];
+    snprintf(text, sizeof(text), "%d", share);
+    DrawShare(row, text, share >= 0 ? "%" : nullptr, rgb, k);
 }
 
 void CoachTheme::DrawText(const CoachView& view, float k) {
@@ -257,7 +259,21 @@ void CoachTheme::DrawText(const CoachView& view, float k) {
             0,
             RgbOf(view.whyColour)
         );
-        if (view.share >= 0) {
+        if (view.timed) {
+            // The time to 2 decimals, with its sign: an en dash for faster (Bahnschrift has no minus sign).
+            char text[16];
+            const float lost = std::round(view.lost * 100) / 100;
+            snprintf(
+                text,
+                sizeof(text),
+                "%s%.2f",
+                lost > 0   ? "+"
+                : lost < 0 ? "\xE2\x80\x93"
+                           : "",
+                std::fabs(lost)
+            );
+            DrawShare(0, text, "s", RgbOf(view.whyColour), k);
+        } else if (view.share >= 0) {
             DrawShare(0, view.share, RgbOf(view.whyColour), k);
         }
         if (*view.action) {

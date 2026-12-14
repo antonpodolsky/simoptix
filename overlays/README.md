@@ -286,6 +286,11 @@ full throttle continues the same corner.
 - **After the corner, the verdict** replaces the rows: the finding in the colour of its state (amber,
   red or green), with its share, and below it the action. The finding's stage is marked in the same
   colour on the stage line. The verdict stays until the next corner counts.
+- **When the car leaves the corner's zone, the time** replaces the verdict's share: the time through the
+  zone against the zone's best pass, for example "+0.15 s" (slower) or "–0.04 s" (faster), in the same
+  colour. The zones and their best passes are the telemetry's corner reference, kept for each car and
+  track (`shared\telemetry\README.md`). The first pass through a zone has no best pass to compare with,
+  so the verdict keeps its share.
 
 The finding is the under time or the over time, whichever is larger, of those with 0.3 s or more in
 one stage. Its stage is the stage that holds most of it. If neither has 0.3 s in one stage, the finding
@@ -336,6 +341,13 @@ rows' stage text and the verdict in Bahnschrift SemiCondensed.
 
   ```
   [simoptix_overlays] Coach Overlay: corner 3: 4.15 s, under 0.69 s, over 0.00 s: Spare grip on entry, 17 %: Turn in earlier, carry more speed
+  ```
+
+  It also writes each zone pass when the car leaves the zone, with how it differed from the zone's best
+  pass:
+
+  ```
+  [simoptix_overlays] Coach Overlay: zone 8: 21.06 s, +0.15 s (entry +0.10 s, exit +0.04 s), brakes +10.0 m earlier, slowest speed +3.1 km/h lower, full throttle +0.0 m later
   ```
 
   With Debug off, the plugin writes only its version when OBS loads it, and a line when something

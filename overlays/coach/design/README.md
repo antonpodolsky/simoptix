@@ -40,6 +40,7 @@ box. In the other rows, they are from the face's top left, at (46, 46) in the bo
 | Detail | From x 51 (after the label's 36 and a gap of 5). Bahnschrift SemiCondensed 11 px, white at 60 %. Ink top 106.0 (122.0 for OVER) |
 | Share | Right-aligned at x 210, with its %. Bahnschrift SemiBold 15 px, tabular figures, a whole number, white, or the state's colour when one stage holds 0.3 s or more. Digits' ink middle 108.75. The % is 1 after the digits, Bahnschrift Regular 9 px, white at 85 %, ink middle 110.75 |
 | Verdict | In the rows' place, from x 10. What happened: the detail's font in the finding's colour, with its share as the rows' share. What to do: the detail's font, white at 85 % |
+| Time | In the verdict's share, when the car leaves the corner's zone: the time against the zone's best pass, to 2 decimals, with + for slower and an en dash for faster (Bahnschrift has no minus sign). Placed as the share, with "s" in place of the % |
 
 The ink values are measured on `coach.html#chrono-base-text` rendered at 2×. Below 9 px on screen, text
 is drawn one weight heavier, as the G-meter's is.

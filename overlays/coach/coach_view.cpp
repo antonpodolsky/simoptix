@@ -145,7 +145,7 @@ const CoachMoment& CoachHistory::At(size_t i) const {
     return moments_[(first_ + i) % kSize];
 }
 
-CoachView ViewOf(const CornerData& corner, const CoachHistory& history, double now) {
+CoachView ViewOf(const CornerData& corner, const ZonePass* pass, const CoachHistory& history, double now) {
     CoachView view;
     const double start = now - kSpanS;
     auto column = [&](double t) { return static_cast<float>((t - start) / kSpanS * CoachView::kColumns); };
@@ -224,6 +224,10 @@ CoachView ViewOf(const CornerData& corner, const CoachHistory& history, double n
     view.verdict = true;
     view.whyColour = FindingColour(corner.finding);
     view.action = ActionText(corner.action);
+    if (pass && pass->compared) {
+        view.timed = true;
+        view.lost = pass->lost;
+    }
 
     if (corner.finding == CornerFinding::kAtLimit) {
         snprintf(view.why, sizeof(view.why), "%s", FindingName(corner.finding));

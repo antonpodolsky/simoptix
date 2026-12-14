@@ -42,6 +42,8 @@ private:
     void DrawShapes(const CoachView& view, float k, MeterBatch& batch, std::vector<float>& shapes);
     void DrawText(const CoachView& view, float k);
     // A share right-aligned at the rows' right edge, with its %, or a dash (share -1).
+    // Draws a value right-aligned in the row, its unit ("%", "s") after it, or a dash if `unit` is null.
+    void DrawShare(int row, const char* value, const char* unit, uint32_t rgb, float k);
     void DrawShare(int row, int share, uint32_t rgb, float k);
 
     MeterImage chronoBase_{L"COACH_CHRONO_BASE"}, chronoGlass_{L"COACH_CHRONO_GLASS"};

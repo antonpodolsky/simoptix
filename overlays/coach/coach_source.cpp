@@ -70,6 +70,11 @@ namespace {
         std::vector<CarData> samples = std::vector<CarData>(Telemetry::kRing);  // a buffer for each read
         double lastSample = 0;                                                  // the newest sample read
         CornerData corner{};                                                    // the newest corner data
+        bool passKnown = false;  // the overlay has read a sample's zone pass: a new count is a new pass
+        unsigned lastPass = 0;   // the zone pass that the overlay read last (ZonePass::count)
+        // The zone pass that ended after the newest corner ended, if `passed`: its time goes in the verdict.
+        bool passed = false;
+        ZonePass pass{};
         unsigned loggedSession = 0, loggedCorner = 0;  // the last corner written to the log
         CoachHistory history;
         CoachView view;
@@ -110,6 +115,27 @@ namespace {
         );
     }
 
+    // Writes a zone pass to the log: its zone, time and comparison with the zone's best pass.
+    void LogPass(const ZonePass& p) {
+        if (!p.compared) {
+            CoreLog("Coach Overlay: zone %u: %.2f s, the first pass", p.zone, p.time);
+            return;
+        }
+        CoreLog(
+            "Coach Overlay: zone %u: %.2f s, %+.2f s (entry %+.2f s, exit %+.2f s), brakes %+.1f m earlier, "
+            "slowest speed %+.1f km/h lower, full throttle %+.1f m later%s",
+            p.zone,
+            p.time,
+            p.lost,
+            p.lostEntry,
+            p.lostExit,
+            p.brakeEarlier,
+            p.slowerApex * 3.6f,
+            p.throttleLater,
+            p.best ? ", the best pass" : ""
+        );
+    }
+
     // Reads the samples since the last read: keeps each rated moment and the newest corner data.
     void ReadCorner(CoachOverlay* o, double now) {
         const bool demo = o->demo;
@@ -121,6 +147,8 @@ namespace {
             o->demoTelemetry.Start(now);
             o->corner = {};
             o->loggedCorner = 0;
+            o->passKnown = false;
+            o->passed = false;
             o->history = CoachHistory();
             CoreLog("Coach Overlay: demo %s", demo ? "started" : "stopped");
         }
@@ -139,7 +167,23 @@ namespace {
                 continue;
             }
 
+            // A new corner hides the last one's pass. A pass that ends after the corner's end goes with it.
+            if (data.corner.corner != o->corner.corner) {
+                o->passed = false;
+            }
             o->corner = data.corner;
+            if (!o->passKnown) {
+                // A pass from before the overlay read the telemetry isn't new.
+                o->passKnown = true;
+                o->lastPass = data.corner.pass.count;
+            } else if (data.corner.pass.count != o->lastPass) {
+                o->lastPass = data.corner.pass.count;
+                if (data.corner.pass.count > 0) {
+                    LogPass(data.corner.pass);
+                    o->passed = data.corner.ended;
+                    o->pass = data.corner.pass;
+                }
+            }
             if (data.corner.hasMoment) {
                 o->history.Add(data.corner);
             }
@@ -302,7 +346,7 @@ namespace {
             // The demo lap has no view to follow.
             const double now = o->demo ? clock : Telemetry::Shown();
             ReadCorner(o, now);
-            o->view = ViewOf(o->corner, o->history, now);
+            o->view = ViewOf(o->corner, o->passed ? &o->pass : nullptr, o->history, now);
 
             if (o->box.DrawHeight() > 0) {
                 const CoachThemeChoice choice = static_cast<CoachThemeChoice>(o->choice.load());
