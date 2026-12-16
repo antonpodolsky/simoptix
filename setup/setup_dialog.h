@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // SimOptix Setup's questions, in its own look: a small modal window with the band's colour along the
 // top, a warning mark and the question, the reasons in the body, and two buttons in the footer. Closing
-// it, or Escape, gives the default answer, which is always the safe one. Knows nothing about what is
+// it, or Escape, chooses the default answer, which is always the safe one. Knows nothing about what is
 // asked.
 #pragma once
 

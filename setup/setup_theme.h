@@ -124,7 +124,7 @@ struct ThemeFonts {
 
 ThemeFonts MakeThemeFonts(UINT dpi);
 
-// Gives the window's title bar the band's colour, so that it and the band read as one. Windows 11 does
+// Sets the window's title bar to the band's colour, so that it and the band read as one. Windows 11 does
 // it. Windows 10 keeps its own title bar, and the band starts under it.
 void ApplyBandCaption(HWND window);
 

@@ -131,7 +131,7 @@ public:
     // The predicted pose at `n` times in increasing order, anywhere on the timeline, in one pass over
     // the predictions: between two slots at most `gap` apart the slerp of theirs; before the first or
     // after the last recorded slot, that slot's own within 1 ms. out[i] is left as it is where none is
-    // recorded around it. Returns how many found. (PredictionsFor gives exact slots' own predictions.)
+    // recorded around it. Returns how many found. (PredictionsFor returns exact slots' own predictions.)
     int PredictionsBetween(const double* t, int n, double gap, Quat* out) const {
         int found = 0, k = 0;  // k: logical index of the first prediction later than t[i]
         auto at = [&](int i) -> const Sample& {

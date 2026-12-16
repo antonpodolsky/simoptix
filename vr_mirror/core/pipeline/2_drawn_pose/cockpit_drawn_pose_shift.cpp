@@ -41,11 +41,11 @@ namespace {
     // median misfit, but at least kAgreeFit and at most kAgreeMost (texels; 0.18 degree each).
     constexpr float kAgreeFit = 0.3f, kAgreeMost = 0.8f;
     // A pair of patches' fit leans this little (texels^2 per rad^2) towards no rotation: only where the
-    // pair can't tell an axis (two patches in a row: their roll).
+    // pair can't determine an axis (two patches in a row: their roll).
     constexpr double kPairPrior = 10;
     constexpr int kMinAgreeing = 4;
     // What the fit assumes before any patch is seen (1/rad^2): yaw and pitch within about 2 degrees,
-    // roll within 1. Matters only where the patches don't tell (roll, with patches all in one row).
+    // roll within 1. Matters only where the patches don't determine it (roll, with patches all in one row).
     constexpr float kPriorYawPitch = 1 / (0.035f * 0.035f), kPriorRoll = 1 / (0.0175f * 0.0175f);
 
     // Bilinear weights for one fixed offset, the same for every texel of a patch.
@@ -408,7 +408,8 @@ namespace {
         return ex * ex + ey * ey;
     }
 
-    // The rotation x that two patches' four moves give: a yaw, pitch and roll, leaning a little towards none.
+    // The rotation x that two patches' four moves yield: a yaw, pitch and roll, leaning a little
+    // towards none.
     bool PairRotation(const PatchMove& first, const PatchMove& second, double x[3]) {
         double m[3][3] = {{kPairPrior, 0, 0}, {0, kPairPrior, 0}, {0, 0, kPairPrior}}, v[3] = {};
         for (const PatchMove* p : {&first, &second}) {
@@ -463,7 +464,7 @@ bool FitCorrection(const PatchMove* moves, int count, Vec3* omega, int* agreeing
     }
 
     // The rotation most patches agree on: least median of squares over pairs of patches (each pair's
-    // four moves give a yaw, pitch and roll), as the shake study found the cockpit in recordings.
+    // four moves yield a yaw, pitch and roll), as the shake study found the cockpit in recordings.
     double w[3] = {}, best = 1e30;
     double misfit[64];
 

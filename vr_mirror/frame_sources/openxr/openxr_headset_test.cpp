@@ -38,7 +38,7 @@ namespace {
 
     using UniqueModule = std::unique_ptr<std::remove_pointer_t<HMODULE>, FreeModule>;
 
-    // The active runtime's manifest, as the registry names it; empty if none.
+    // The active runtime's manifest, as the registry specifies it; empty if none.
     std::wstring ActiveManifest() {
         wchar_t path[MAX_PATH] = {};
         DWORD bytes = sizeof(path);

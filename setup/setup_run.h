@@ -1,8 +1,8 @@
 // Copyright (C) 2026 Anton Podolsky
 // SPDX-License-Identifier: GPL-2.0-or-later
 // A run of changes, installing or uninstalling parts one after the other, on a thread of its own, so that
-// the window keeps drawing its progress meanwhile. The thread tells the window of each step with a posted
-// message (below). Knows nothing about how the window shows them.
+// the window keeps drawing its progress meanwhile. The thread reports each step to the window with a
+// posted message (below). Knows nothing about how the window shows them.
 #pragma once
 
 #include <windows.h>

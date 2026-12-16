@@ -8,7 +8,7 @@ The instructions for coding agents are the skills in `.agents\skills\`, as `AGEN
 - Before writing anything that is committed, pushed or posted, read
   `.agents\skills\public-text\SKILL.md`.
 - Before writing or changing docs, read `.agents\skills\docs\SKILL.md`.
-- Before pushing changes to docs, have a separate agent review them, as
+- Before pushing changes to docs, have two separate agents review them, as
   `.agents\skills\docs-review\SKILL.md` says.
 - Before writing, changing or reviewing code, read `.agents\skills\code-style\SKILL.md` and
   `.agents\skills\code-practices\SKILL.md`.

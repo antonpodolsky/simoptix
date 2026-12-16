@@ -3,7 +3,7 @@ rem Copyright (C) 2026 Anton Podolsky
 rem SPDX-License-Identifier: GPL-2.0-or-later
 rem Builds and runs the layout check (pvr_layout_check.cpp), which compares the project's own PVR
 rem declarations (..\pvr_interface.h) with the headers of Pimax's public PC SDK. Only where that SDK is
-rem installed: by default in C:\Program Files\Pimax\Sdk\Include; PVR_SDK names another folder.
+rem installed: by default in C:\Program Files\Pimax\Sdk\Include; PVR_SDK specifies another folder.
 rem Without it, says so and stops. Nothing else in the repo needs the SDK.
 setlocal
 if not defined PVR_SDK set "PVR_SDK=C:\Program Files\Pimax\Sdk\Include"

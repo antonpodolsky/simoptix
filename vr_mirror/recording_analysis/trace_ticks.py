@@ -99,7 +99,7 @@ def Load(prefix):
     return d
 
 
-# The columns Arrivals gives for each frame source, as (name, kind). Kinds: "time" (source seconds),
+# The columns Arrivals returns for each frame source, as (name, kind). Kinds: "time" (source seconds),
 # "span" (seconds) and "number".
 PIMAX_ARRIVAL_COLUMNS = [("display_slot", "time"), ("current_slot", "time"), ("offset", "span")]
 OPENXR_ARRIVAL_COLUMNS = [
@@ -117,7 +117,7 @@ def Arrivals(prefix, serials):
     - Pimax: the runtime's F row (F,serial,arrival,smooth,display_slot,current_slot,offset).
     - OpenXR: the layer's F row (F,layer_frame,ended,drawn_slot,texture,game_image,images_held,
       released_during_end,...) of the layer frame that became the game frame, which its A row
-      (A,layer_frame,serial,arrival) names."""
+      (A,layer_frame,serial,arrival) identifies."""
 
     path, want = SourceTrace(prefix), {int(s) for s in serials}
 

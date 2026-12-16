@@ -103,8 +103,8 @@ as they were then: the load log was `openxr_layer_loads.log`, and the DLL
   - So the manifest and the registration are fine, and Easy Anti-Cheat is the likely reason. It keeps
     the unsigned DLL out, and lets OpenXR Toolkit's signed one in (its certificate expired).
   - The game itself runs normally either way.
-- **Easy Anti-Cheat names and refuses the unsigned DLL.** Windows' system log (event 26) holds an Easy
-  Anti-Cheat popup "Untrusted system file
+- **Easy Anti-Cheat refuses the unsigned DLL and shows its path.** Windows' system log (event 26)
+  holds an Easy Anti-Cheat popup "Untrusted system file
   (…\Program Files\simoptix\openxr_layer\XR_APILAYER_SIMOPTIX_frame_tap.dll)" at three of the starts
   through Steam, the second start's among them.
   - Each time, Easy Anti-Cheat's driver unloaded a second later.
@@ -225,7 +225,7 @@ Override at 1.5, OpenXR Mirror on Look-ahead and a 4K canvas at 90 fps. The laye
   CPU headroom is unknown when the game calls xrWaitFrame inside a frame (pipelining). The target counts
   as missed when the frame rate is more than 2 below it, so the colour doesn't flicker, and the CPU then
   counts as holding the game back unless the GPU takes at least 0.5 ms longer.
-- **The budget** is the display period xrWaitFrame gives the game, so there is no setting.
+- **The budget** is the display period that xrWaitFrame returns to the game, so there is no setting.
 - **The fake OpenXR game** (`fake_openxr.exe`, 90 Hz, 1024×1024 image, no render thread), read once a
   second as the performance overlay reads:
   - 90 fps of a 90.00 target, CPU 1.53 ms (86 % headroom), GPU 0.005–0.011 ms (99 %).

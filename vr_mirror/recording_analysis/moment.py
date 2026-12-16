@@ -5,7 +5,7 @@ source's own rows for those game frames, and the cockpit's measured step.
 
 usage: python -I moment.py <out folder of analyse_recording.py> <mm:ss.ss> [frames either side, 8]
 Times in ms relative to the first row shown. Columns: the tick, its game frame (serial), the frame's
-arrival and smoothed arrival, the slot it was given, the view's time against that slot, the slot
+arrival and smoothed arrival, the slot it was assigned, the view's time against that slot, the slot
 lead, the cockpit's step (px at 1080p), then the frame source's row, and the drawn pose stage's notes.
 The frame source's row is the runtime's F row with the Pimax source (display slot, current slot,
 offset), and the layer's F row with the OpenXR source (layer frame, when the game ended it, the slot it

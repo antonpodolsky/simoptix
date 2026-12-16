@@ -116,8 +116,8 @@ private:
     };
 
     // Step: the smoothing's step for this frame (and the step clock moves on). FillPath: the head's path and
-    // the shown images' poses around the frame, for the look-ahead. Record: what the observer is told
-    // about the frame.
+    // the shown images' poses around the frame, for the look-ahead. Record: what the pipeline reports
+    // to the observer about the frame.
     float Step(const FrameTimes& f, const OutputRequest& r);
     void FillPath(
         SmoothingInput* in,

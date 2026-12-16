@@ -4,7 +4,8 @@ This stage chooses the view to show for an output frame. The camera follows the 
 frame's image, with tremor, vibration and tracking noise smoothed away. The view is level.
 Levelling stays inside each smoothing, because its path is checked against the images after
 levelling, and levelling a level view again changes numbers in float. The smoothing keeps the view
-inside the game's eye images by itself, so no black edge shows. The view it gives is the view that is shown.
+inside the game's eye images by itself, so no black edge shows. The view it chooses is the view that
+is shown.
 
 ## Terms
 
@@ -54,7 +55,7 @@ inside the game's eye images by itself, so no black edge shows. The view it give
 | `instant_smoothing.h/.cpp` | `InstantSmoothing` (with `OrientationFilter`) | `SmoothingKind::kInstant` (`smoothing` 1) | Live streaming, because it adds no delay. It is a causal two-stage One-Euro style filter with a deadzone and a soft lag limit (`kMinCutoffHz`, `kBeta`, `kDeadzoneDeg`, `kMaxAngleDeg`). It catches up faster as the view runs out of room, scaled to the head's speed (`kCatchUpHz`, `kCatchUpStart`) |
 | `lookahead_smoothing.h/.cpp` | `LookaheadSmoothing` (with the path solver `LookaheadSmoother`) | `SmoothingKind::kLookahead` (`smoothing` 2, the default) | Recording. The view runs half a second behind the game. It comes from a jerk-penalised path over the head's poses around the frame, and the path's time constant adapts to the head's speed |
 
-`ConfigFor(settings)` maps `smoothing` onto the implementation: 0 and 1 give Instant, and 2 gives
+`ConfigFor(settings)` maps `smoothing` onto the implementation: 0 and 1 select Instant, and 2 selects
 Look-ahead. At 0 the pipeline shows the headset's view as it is. Instant's tuning is its
 own constants (`instant_smoothing.h`). `LookaheadFor` and `LookaheadOutputDelayS` stay inline in
 `lookahead_smoothing.h` for e2e's runner, which links no core.

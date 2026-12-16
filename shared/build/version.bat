@@ -2,13 +2,13 @@
 rem Copyright (C) 2026 Anton Podolsky
 rem SPDX-License-Identifier: GPL-2.0-or-later
 rem Sets SimOptix's version for the build script that calls it, in that script's own environment, and
-rem writes it as a C header, simoptix_version.h, into the folder the first argument names (the
+rem writes it as a C header, simoptix_version.h, into the folder the first argument specifies (the
 rem caller's obj\). Every build.bat that makes a shipped file calls it, after vs_env.bat.
 rem The version is the number in version.txt at the repo's root, major.minor.patch (SemVer). A build that
 rem isn't exactly on that version's release tag, v<version>, adds the commits since the newest release
-rem tag and the commit as SemVer build metadata: 0.1.0+12.gabc1234, as git describe --tags gives them.
+rem tag and the commit as SemVer build metadata: 0.1.0+12.gabc1234, as git describe --tags prints them.
 rem Before the first release tag, the commits are counted from the first. Changes to tracked files
-rem that aren't committed add .dirty. A copy of the repo without git gives 0.1.0+unknown.
+rem that aren't committed add .dirty. A copy of the repo without git has the version 0.1.0+unknown.
 rem Sets:
 rem   SIMOPTIX_VERSION          that string
 rem   SIMOPTIX_VERSION_MAJOR, SIMOPTIX_VERSION_MINOR, SIMOPTIX_VERSION_PATCH

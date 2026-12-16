@@ -154,7 +154,7 @@ namespace {
     };
 
     // The upright ink's centre from a raster: each edge pixel's coverage (its row's or column's highest)
-    // tells how far into it the ink reaches. Returns the sharpness (coverage-weighted mean coverage), or
+    // shows how far into it the ink reaches. Returns the sharpness (coverage-weighted mean coverage), or
     // -1 for no ink; with `keep`, crops the raster into *pixels_.
     double LabelRaster::Measure(const TextRaster& r, float* cx, float* cy, bool keep) {
         InkBox k;

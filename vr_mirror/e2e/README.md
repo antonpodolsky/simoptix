@@ -27,7 +27,7 @@ The Overlays plugin's tests are in `overlays\e2e\` (`overlays\e2e\README.md`).
 | lag | How many display slots earlier than its arrival slot the game drew a frame. 0 is on time. A lag appears while the game is behind |
 | PVR | Pimax's own name for its client interface: the client library `libPVRClient64.dll` that Pimax Play installs, and the table of functions it hands out. The project's code that wraps it is named after it |
 | display slot | One of the regular moments at which the headset shows a new image, one per refresh (90 per second at 90 Hz). The game draws each frame for one slot, with the head pose the runtime predicted for that slot |
-| client mirror | A feature of the Pimax runtime. It gives other programs a half-size copy of the left eye image the game draws, and a signal for each new frame |
+| client mirror | A feature of the Pimax runtime. It shares a half-size copy of the left eye image the game draws, and a signal for each new frame, with other programs |
 | zone | The part of the track around one corner: from halfway between the last corner and this corner, to halfway between this corner and the next corner |
 | zone pass | One pass of the car through a zone, from the zone's start to its end |
 | best pass | The fastest zone pass of a zone in which no point had 2 wheels or more off the road |
@@ -47,7 +47,7 @@ The Overlays plugin's tests are in `overlays\e2e\` (`overlays\e2e\README.md`).
 | host | A program that runs VR Mirror's pipeline and shows its result: the OBS plugin or the mirror app |
 | golden file | The file `pipeline_replay --golden` writes: every output of the pipeline over a fixed set of inputs, to compare byte for byte |
 | auto sync | How a VR Mirror source puts the game's sound in step with its view by itself. It times the ticks of LMU's menus against the items that light up under the pointer |
-| data folder | The folder `SIMOPTIX_DATA` names, outside the repo, where analyses of recordings are kept |
+| data folder | The folder that `SIMOPTIX_DATA` is set to, outside the repo, where analyses of recordings are kept |
 
 ## The tests
 
@@ -107,7 +107,7 @@ above its worst measured run, so a regression still fails. The dust replay's wor
    An edge or corner patch shows a black border when 3 or more pixels of its outermost line hold no
    direction code. The outermost line is the column or row next to the window's edge, or both at a
    corner. A border of about 1.6 px is caught at 320×180.
-4. **Mirror app trace.** The mirror app writes a line per presented frame to the file named in
+4. **Mirror app trace.** The mirror app writes a line per presented frame to the file set in
    `SIMOPTIX_VR_MIRROR_TRACE`. It holds times, the head pose it corrected with, the view it meant to
    show, the slot the frame arrived for, and the slot lead. The pipeline's observer writes it
    (`vr_mirror\core\pipeline\observer\README.md`).
@@ -148,7 +148,7 @@ above its worst measured run, so a regression still fails. The dust replay's wor
    Each frame is drawn with the prediction for the slot the game really rendered it for. The slot was
    found by matching the recording to the trace frame by frame.
 7. **Real images in replays** (`vr_mirror\e2e\replay\<issue>.thumbs.png`). The slot check looks only at
-   64×32 thumbnails of each frame. Each replay brings the real ones, rebuilt from the session's
+   64×32 thumbnails of each frame. Each replay has the real ones, rebuilt from the session's
    recording with `vr_mirror\recording_analysis\export_thumbs.py`.
    - There is one tile per game frame, with the plugin's warp undone using the trace's poses and sampled
      like the mirror app does.
@@ -290,8 +290,8 @@ measuring, so no hover goes by before it, and each run lasts until the log says 
 The sound in a real recording has a lag of its own after its image, which isn't known exactly. So the
 sound is checked by how much it moves between the runs.
 
-The cut shows LMU's menus, with cars and tracks, so it stays in the data folder: in the folder
-`AUTO_SYNC_MENU_CUT` names, else `auto_sync_menu_cut` in `SIMOPTIX_DATA`. Without it, the test says so and
+The cut shows LMU's menus, with cars and tracks, so it stays in the data folder: in the folder set in
+`AUTO_SYNC_MENU_CUT`, else `auto_sync_menu_cut` in `SIMOPTIX_DATA`. Without it, the test says so and
 stops. It needs OBS installed and a sound output device, OBS and LMU closed, and no other sound playing:
 Desktop Audio captures all of it, and other sound drowns the ticks. The menus' sound is heard. Each run
 takes about 10 s, and the test about half a minute with OBS's starts.

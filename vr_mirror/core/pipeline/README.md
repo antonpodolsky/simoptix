@@ -2,7 +2,7 @@
 
 The pipeline turns a game frame into the stabilized view. It has five stages, in the order the data
 flows. Each stage is an interface with one or more implementations. They can be swapped, replayed
-alone (`vr_mirror\e2e\pipeline_replay`) or mixed through the builder. The folder numbers give the order.
+alone (`vr_mirror\e2e\pipeline_replay`) or mixed through the builder. The folder numbers show the order.
 
 ## Terms
 
@@ -52,9 +52,9 @@ Two parts sit beside the stages and are not stages:
   - `MomentTimes` does the same for an OBS tick's own moment.
 - `pipeline_config.h` holds `PipelineConfig`, one enum per stage. `ConfigFor(settings)` maps the
   settings onto it:
-  - `smoothing` 0 or 1 gives Instant (0 then shows the headset's view as it is), and 2 gives
+  - `smoothing` 0 or 1 selects Instant (0 then shows the headset's view as it is), and 2 selects
     Look-ahead.
-  - `drawn_pose` 1 gives the slot check, 2 the cockpit correction and 0 the arrival slot.
+  - `drawn_pose` 1 selects the slot check, 2 the cockpit correction and 0 the arrival slot.
   - A frame source whose frames report their slot and pose (`FrameReport::kSlotAndPose`, the
     OpenXR source) gets stage 1's and stage 2's reported methods, whatever `drawn_pose`
     says.
@@ -65,12 +65,12 @@ Two parts sit beside the stages and are not stages:
     unchanged, because a host's copy thread feeds it.
   - `ReconfigurePipeline` swaps only the stages whose value changed, so the others keep their
     state. Hosts call it once per output frame, which costs a comparison.
-  - `SmoothingDelayS` gives a smoothing's delay.
+  - `SmoothingDelayS` returns a smoothing's delay.
 - `stage_stats.h` holds `StatsReport`, the one call every stage reports its numbers through
   (`Report`: lines of a topic and name/value pairs since its last report), and `LineStatsReport`,
   which writes them as text lines. `Pipeline::Report` gathers every stage's lines. The OBS plugin's
   10 s log and the mirror app's console print them without knowing the stage or method. A frame
-  picker that fixes its delay says so by a changed `OutDelay`, and the host logs it and then gives the
+  picker that fixes its delay says so by a changed `OutDelay`, and the host logs it and then logs the
   picker's report.
 - `pipeline.*` holds `Pipeline`, the glue for the output thread's stages (2's answers, 4 and 5).
   - It holds only what belongs to no stage: the step clock, the previous output, the smoothing
@@ -97,10 +97,10 @@ Two parts sit beside the stages and are not stages:
        after the moments as the shown frames run ahead of them (`PosesBetween`). The glue takes that
        lead from the frames' timing: the median over the last 9 ticks of the shown frame's moment
        minus the tick's (`MomentOf`), eased over 0.1 s (`Pipeline::ShownLead`).
-   - The smoothing gives the view, inside the shown frame's image, by its own means (the image
+   - The smoothing chooses the view, inside the shown frame's image, by its own means (the image
      room). Instant catches up, or the look-ahead plans, and then its own stop at the edge acts as a
      last resort. The glue counts the frames where the stop acted (`Smoothed::stopped`).
-4. **Warp:** the shader's parameters for the shown frame's pose and the view, as the smoothing gave it.
+4. **Warp:** the shader's parameters for the shown frame's pose and the view, as the smoothing chose it.
 5. **The observer's record of the frame** (debugging, off by default).
 
 The poses are asked in the same order every frame: the drawn pose, the stand-in pose, the window's

@@ -133,7 +133,7 @@ size_t DemoSamples(double start, double since, double now, CarSample* out, size_
     since = std::max(since, now - 2);
 
     // The first grid step after `since`, then every step up to `now`. `since` is usually the last sample
-    // given, on the grid: the tolerance keeps rounding (2.9999999 steps) from giving it again.
+    // written, on the grid: the tolerance keeps rounding (2.9999999 steps) from writing it again.
     double k = std::floor((since - start) / kStep + 1e-6) + 1;
     size_t n = 0;
 

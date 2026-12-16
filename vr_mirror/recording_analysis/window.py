@@ -11,7 +11,7 @@ usage: python -I window.py <OBS log> <recording .mp4> <start mm:ss> <secs> --pat
              and at least 20 px from the edges. New ones for each car.
   --zoom     the source's zoom setting (default 1.3)
 
-Prints how well each candidate lag (0 = the slot timing gave, -1 = one slot earlier...) explains
+Prints how well each candidate lag (0 = what the slot timing assigned, -1 = one slot earlier...) explains
 the cockpit's frame-to-frame motion (step error, px at 960x540), overall and on the frames the
 plugin re-timed, then frame by frame around those. Lower = the video agrees.
 """

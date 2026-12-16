@@ -23,5 +23,5 @@ struct MirrorAppSettings {
 
 MirrorAppSettings LoadSettings();
 // The pipeline's configuration for these settings: ConfigFor for a window drawn once per game frame,
-// from a frame source that tells `report` of each frame.
+// from a frame source that reports `report` of each frame.
 PipelineConfig ConfigOf(const MirrorAppSettings& s, FrameReport report);

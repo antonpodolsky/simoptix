@@ -1,6 +1,6 @@
 # Pimax frame source
 
-This frame source gives VR Mirror Pimax's client mirror, with the head poses and the pose Pimax
+This frame source delivers Pimax's client mirror to VR Mirror, with the head poses and the pose Pimax
 predicted for each display slot. It runs in VR Mirror, outside the game, and reads them through a PVR
 session of its own. It needs Pimax Play.
 
@@ -11,7 +11,7 @@ session of its own. It needs Pimax Play.
 | frame source | The code that delivers game frames, head poses and timing to VR Mirror: the Pimax source (`vr_mirror\frame_sources\pimax\`), the OpenXR source (`vr_mirror\frame_sources\openxr\`) or the demo source (`vr_mirror\frame_sources\demo\`) |
 | mirror app | `simoptix_vr_mirror.exe`, VR Mirror in a desktop window (`vr_mirror\mirror_app\`). The e2e tests run it |
 | host | A program that runs VR Mirror's pipeline and shows its result: the OBS plugin or the mirror app |
-| client mirror | A feature of the Pimax runtime. It gives other programs a half-size copy of the left eye image the game draws, and a signal for each new frame |
+| client mirror | A feature of the Pimax runtime. It shares a half-size copy of the left eye image the game draws, and a signal for each new frame, with other programs |
 | PVR | Pimax's own name for its client interface: the client library `libPVRClient64.dll` that Pimax Play installs, and the table of functions it hands out. The project's code that wraps it is named after it |
 | display slot | One of the regular moments at which the headset shows a new image, one per refresh (90 per second at 90 Hz). The game draws each frame for one slot, with the head pose the runtime predicted for that slot |
 | arrival slot | The display slot a game frame is assigned from when it arrived, once the timing noise is removed. While the game keeps up, it is the slot the frame was drawn for |
@@ -34,9 +34,9 @@ session of its own. It needs Pimax Play.
   carries only its arrival.
   - The source's poll thread samples the head pose, the clock and the next display slot. For each new
     display slot it records the pose Pimax predicted.
-  - Stage 1 gives each frame its arrival slot, from the moment the frame arrived. Stage 2 gives the
-    frame that slot's prediction. While the game is behind, the slot check judges which slot the frame
-    was really drawn for, and the frame gets that slot's prediction
+  - Stage 1 assigns each frame its arrival slot, from the moment the frame arrived. Stage 2 assigns
+    that slot's prediction to the frame. While the game is behind, the slot check judges which slot the
+    frame was really drawn for, and the frame gets that slot's prediction
     (`vr_mirror\core\pipeline\2_drawn_pose\README.md`).
 - **It keeps each frame's image at the client mirror's size.** That is half the size the game draws,
   and it grows with Render Quality. The game overwrites the image about a frame later, so a

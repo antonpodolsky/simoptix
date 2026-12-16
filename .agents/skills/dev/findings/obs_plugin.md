@@ -16,10 +16,10 @@ This file holds what was measured on the plugin, and what was tried.
   5084x4168 that is about 97 images and 8.2 GB of video memory, too much beside the game. Under the
   4 GB cap each image shrinks to about 3580 px wide, so a 3840x2160 canvas gets 74% of native at zoom
   1.25. Look-ahead, half a second, keeps about 52 images up to about 4840 px wide, native for 4K up to
-  zoom 1.26. It gives up a little calm: its view trails the head by 0.95° at most 99% of the time,
+  zoom 1.26. It is a little less calm: its view trails the head by 0.95° at most 99% of the time,
   against Smoothest's 0.75° (`findings\mirror_app.md`, "Core's pipeline on the same poses"). Its
   outputs are unchanged, `stage_replay --golden` byte for byte against the build before for every
-  Instant and Look-ahead run. Saved scenes with Smoothing 3 open on Look-ahead.
+  Instant and Look-ahead run.
 - **Smoothest against Instant**, on 4.3 h of real head poses (`findings\mirror_app.md`, "Findings:
   other smoothing methods"):
   - Smoothest's view trails the head by 0.75° at most 99% of the time. Instant's: 4.6°.
@@ -86,9 +86,9 @@ This file holds what was measured on the plugin, and what was tried.
     changes in 2 minutes went through N, for 3 frames or 6. The G-meter's throttle ran 41 ms ahead of the
     HUD's there (6 lifts and presses, middle half 34 to 43 ms), as in the table.
   - On made-up laps with known lags and no gear display, the best spot in the image stepped 44 grey levels
-    at the first upshift and about 20 after, and gave telemetry delays near 311 ms. A ramp of scenery whose
-    change grew over 10 frames as the car turned faster gave 283 ms. Asking the change to stand out of the
-    frames either side of it rejects it.
+    at the first upshift and about 20 after, and the measured telemetry delays were near 311 ms. With a
+    ramp of scenery whose change grew over 10 frames as the car turned faster, the measured delay was
+    283 ms. Asking the change to stand out of the frames either side of it rejects it.
   - On a race's frames around 18 upshifts (OpenXR Mirror on Look-ahead, in 4K, 384 pixels wide, about
     0.27° a pixel), with the cameras rebuilt from the trace, the dial's gear number stepped 20 to 28 grey
     levels an upshift, and its change jumped 1300 to 2800 against 30 to 200 in the other frames.
@@ -97,13 +97,13 @@ This file holds what was measured on the plugin, and what was tried.
     through the windscreen stepped 14 to 20 at the same upshifts, at a steady lag too (the car's jolt).
     Only cells whose biggest change stood out 4 times of the frames either side counted, as a digit
     changes in one frame and the jolt over a few: that timed 14 to 15 of the 18.
-  - Delays of 40 and 80 ms put in gave 43 and 82 ms, then 44 and 82 ms, each from 5 of 7 upshifts. The
-    change was found either at the delay put in or a frame period after it.
+  - Delays of 40 and 80 ms put in were measured as 43 and 82 ms, then 44 and 82 ms, each from 5 of 7
+    upshifts. The change was found either at the delay put in or a frame period after it.
 - **Tried and dropped: the engine's pitch drop at an upshift, for the game's sound.**
   - On the recording of the table above, the engine's harmonics (450–3500 Hz) dropped by about 16%
-    within about 50 ms at every upshift. Downshifts were too noisy to use. Searched over any drop of 6%
-    to 46%, a minute of a crowded race gave about 90 "drops", many as strong as real upshifts, so the
-    search looked only near the drop that the telemetry's RPM gave (±4%).
+    within about 50 ms at every upshift. Downshifts were too noisy to use. A search for any drop of 6%
+    to 46% found about 90 "drops" in a minute of a crowded race, many as strong as real upshifts, so
+    the search looked only near the drop that the telemetry's RPM showed (±4%).
   - On that race's sound, with its sync offset (+416 ms) taken out, a drop was found at all 18
     upshifts, but spread widely: middle half about 71 to 170 ms, from 51 to 378 ms. The drop's size had
     to come from the sound itself, as a recording holds no RPM.
@@ -121,7 +121,8 @@ This file holds what was measured on the plugin, and what was tried.
   - The highlight comes in one frame. On the main menu its box stepped 14 to 111 grey levels. In the race
     weekend's screens it stepped 1 to 2, too little to find without the tick. Looking for highlights first found
     about 6 real hovers of 14, at lags spread from 73 to 121 ms. Looking for the ticks first, then the
-    frame before each in which a small part of the menu lit up, gave 106 to 119 ms at 5 hovers in a row.
+    frame before each in which a small part of the menu lit up, found lags of 106 to 119 ms at 5
+    hovers in a row.
   - In the recording, with LMU's user sync offset of -120 ms, the ticks came 15 to 61 ms before their highlights
     (17 of the 21, middle half 20 to 42 ms): LMU's sound trailed its image by about 90 to 110 ms there.
   - That session's frame trace has the same head pose in every tick for 106 s, so the menu didn't move in
@@ -247,10 +248,10 @@ This file holds what was measured on the plugin, and what was tried.
   - On the OpenXR traces, a copy made after the frame's texture was written over, by the F rows'
     end times (`stage_replay --stage frame_picker`): holding every frame loses 60, 3, 12 and 13
     images in four traces (766,094, 15,176, 7,350 and 9,746 frames), copying at arrival none.
-  - So a frame the forecast can tell is shown even with the next frame on time is copied at once,
-    and only the others wait. That loses none in the four traces, and repeats as copying at arrival
-    does. From where OBS ran at 60 fps in the last trace, with Look-ahead: 417 repeats (0 with a
-    newer frame due) like copying at arrival, 30% of the frames not copied, a store of 37 entries
+  - So when the forecast finds that a frame is shown even with the next frame on time, the frame is
+    copied at once, and only the others wait. That loses none in the four traces, and repeats as
+    copying at arrival does. From where OBS ran at 60 fps in the last trace, with Look-ahead: 417
+    repeats (0 with a newer frame due) like copying at arrival, 30% of the frames not copied, a store of 37 entries
     instead of 54, and the copy delay back to 4.9 ms (16.5 ms when holding every frame).
 - **In LMU with that build: the frames shown as when every frame was copied, a third of the copies
   skipped.** One session with the OpenXR source, Look-ahead, OBS at 60 fps (NVENC AV1, 4K), with a
@@ -283,8 +284,8 @@ The root `README.md` ("Headsets and games") suggests one canvas per source from 
 | OpenXR Mirror | 1.0 | 2560x1440 | 1.98 | about 18.9° each way |
 | OpenXR Mirror | 1.0 | 3840x2160 | 1.32 | about 7.9° each way |
 
-- **At Render Quality 1.0, 1440p and 4K can't be native from the Pimax game eye.** Even zoom 1.0, with
-  no room at all, gives only about 2480x1400 of source.
+- **At Render Quality 1.0, 1440p and 4K can't be native from the Pimax game eye.** Even at zoom 1.0,
+  with no room at all, the view uses only about 2480x1400 pixels of the game eye.
 - **The OpenXR source's stored size:** at Render Quality 1.0 a 4K canvas at zoom 1.25 shows the game's
   image at 95% of its size, so the source keeps it whole, and 55 images fit in 4.7 GB. A 1440p canvas
   shows it at 63%, so the source stores it at that size. At Render Quality 1.25, 55 images no longer
@@ -313,8 +314,8 @@ Meta Horizon Link, and its setting is the Oculus Debug Tool's Pixels Per Display
 - **The field of view of the left eye,** from the layer's log in LMU: 54° outward, 40° inward, 44° up
   and 55° down (`findings\openxr.md`, "LMU on a Meta Quest 3").
 - **The highest zoom at which a 16:9 canvas is native,** worked out from those with the pipeline's
-  `NativeImageWidth`, as the empty state does. The same calculation gives the Dream Air's rows above
-  within 0.01, from the rounded tangents there.
+  `NativeImageWidth`, as the empty state does. The same calculation, from the rounded tangents in the
+  Dream Air's rows above, matches those rows within 0.01.
 
 | Pixels Per Display Pixel Override | Canvas | Max zoom for native |
 |---|---|---|
@@ -401,7 +402,7 @@ What OBS does with the plugin's `manifest.json`. All of it holds for Overlays' m
 - **OBS 32.2.2 reads it** from the plugin's data folder when it loads the plugin, and writes no log
   line about it (`obs_module_load_metadata` in
   [libobs/obs-module.c](https://github.com/obsproject/obs-studio/blob/32.2.2/libobs/obs-module.c)).
-  Checked with the local files test's private OBS, its `OBS_PLUGINS_DATA_PATH` naming a
+  Checked with the local files test's private OBS, its `OBS_PLUGINS_DATA_PATH` set to a
   folder with both manifests. The Plugin Manager's record (`modules.json` in the `plugin_manager`
   folder of OBS's config) then held each plugin's `id` (`simoptix_vr_mirror`, `simoptix_overlays`) and
   `version` (`0.1.0+14.g31637d5`). Without the manifests both were empty.
@@ -420,17 +421,18 @@ What OBS does with the plugin's `manifest.json`. All of it holds for Overlays' m
 
 ## Source icons
 
-How OBS shows the icons the sources give it (`shared\source_icon.h`). All of it holds for both plugins.
+How OBS shows the sources' icons (`shared\source_icon.h`). All of it holds for both plugins.
 
 - **OBS 32.2.0 added custom source icons.** A source whose `icon_type` is `OBS_ICON_TYPE_CUSTOM`
-  gives OBS one file for dark themes and one for light themes, through `get_dark_icon` and
+  returns one file path for dark themes and one for light themes, through `get_dark_icon` and
   `get_light_icon`. OBS 32.0.2 and 32.1.2 map that type to their generic source icon, with a "TODO" to
   add custom icons (`OBSBasic::GetSourceIcon` in
   [OBSBasic_Icons.cpp](https://github.com/obsproject/obs-studio/blob/32.2.0/frontend/widgets/OBSBasic_Icons.cpp),
   read at each of those tags). On those versions the sources keep OBS's generic icon.
 - **OBS frees the path with `bfree`** and loads the file with `QIcon`, picking it by whether the
-  theme is dark (`OBSBasic::GetCustomIcon`). A null path, or one to a missing file, gives the generic
-  icon. So the sources return `obs_module_file`'s string, which is null when the file is missing.
+  theme is dark (`OBSBasic::GetCustomIcon`). For a null path, or one to a missing file, it shows the
+  generic icon. So the sources return `obs_module_file`'s string, which is null when the file is
+  missing.
 - **Checked in OBS 32.2.2's Sources dock**, dark theme, at 1:1: the headset beside OpenXR Mirror, the
   gauge beside Performance Overlay and the rings beside G-Meter Overlay, next to OBS's own icons. The
   light theme, the add-source dialog and the other places OBS shows source icons (the toolbar under
@@ -470,7 +472,7 @@ graphics card.
     started was black. Each later loop's first frame was right.
   - The first three frames after the demo started were handed out 8 to 28 ms after their moment. Every
     later frame, and every loop's start, was within 8 ms.
-- **The lap finder** gave the right decision in nine made-up sessions: no start when the lap counter
+- **The lap finder** made the right decision in nine made-up sessions: no start when the lap counter
   moves at the pit exit, a start and an end at the two crossings, and a lap thrown away in the pits.
   Where LMU's lap counter moves when the car leaves the pits was not checked in the game.
 - **Tried and dropped: holding copies before the lap.** One lap in LMU practice, OpenXR source,
@@ -562,16 +564,16 @@ What the recorded lap's playback did in OBS, with the build of the pull request 
   showed a new image, so no image was repeated. The recorded lap pairs each image with its own pose
   (correlation 0.994 to 0.997 at no offset), decoded back to back and at the demo's pace. That check covered
   only the lap's first frames, before the game's first dropped frame. The cause is the next finding.
-- **Windows' decoder repeated images where the game had dropped frames.** Decoding the whole recorded lap
-  gave 41 images more than the lap has frames, their times exactly one refresh apart. The `.mp4` itself
-  held one sample per frame, at the frames' own uneven times. The converter to BGRA in the source reader
+- **Windows' decoder repeated images where the game had dropped frames.** For the whole recorded
+  lap, the decoder returned 41 images more than the lap has frames, their times exactly one refresh
+  apart. The `.mp4` itself held one sample per frame, at the frames' own uneven times. The converter to BGRA in the source reader
   (advanced video processing) evens the frame rate out: where a frame was missing, it repeated an image.
   The demo paired images with frames by counting, so from the first repeat, about 8 s into the lap, each
   image was drawn with an earlier frame's pose: 17 frames earlier halfway round, 41 at the end. A pose
   0.2 s early cancels none of the head's shake, which is why the view looked like the raw headset view.
-  - Turning the converter's frame-rate conversion off (`MF_XVP_DISABLE_FRC` on the reader's video
-    processor) gave one image per frame, each image's time within 0.1 ms of its frame's moment over the
-    whole lap.
+  - With the converter's frame-rate conversion off (`MF_XVP_DISABLE_FRC` on the reader's video
+    processor), the decoder returned one image per frame, each image's time within 0.1 ms of its
+    frame's moment over the whole lap.
   - In the mirror app on the same lap, at Zoom 1.6 in a 1280×720 window, a fixed patch of the cockpit
     then moved 0.89 and 0.74 px per frame (sideways, up and down) with Smoothing Off, and 0.50 and 0.29 px
     with Look-ahead. Before the fix the two were about the same. Not checked in OBS.
@@ -614,25 +616,25 @@ sources (obs-source.c).
 What the empty state's rows are made from before the game has run, measured on a Pimax Dream Air with
 Pimax Play's Render Quality at 1.0.
 
-- **Pimax tells it all without a game.** Its session reports the refresh rate and the eye. The size it
-  renders the eye at is `getFovTextureSize` for the eye's field of view at the runtime's pixel density,
-  the undocumented key `pixels_per_display_pixel_rate` (1.0 here): 5016 × 4168. The client mirror was
-  2508 × 2084, half of it, in every lap and session measured.
-- **OpenXR tells only the image size without a session.** `xrEnumerateViewConfigurationViews` gave the
-  recommended 5084 × 4168, the size LMU renders at. The field of view and the refresh rate come only with
-  a session. `XR_EPIC_view_configuration_fov` would give the field of view without one, and Pimax's
-  runtime doesn't offer it.
+- **Pimax reports all of it without a game.** Its session reports the refresh rate and the eye. The
+  size it renders the eye at is `getFovTextureSize` for the eye's field of view at the runtime's pixel
+  density, the undocumented key `pixels_per_display_pixel_rate` (1.0 here): 5016 × 4168. The client
+  mirror was 2508 × 2084, half of it, in every lap and session measured.
+- **OpenXR reports only the image size without a session.** `xrEnumerateViewConfigurationViews`
+  returned the recommended 5084 × 4168, the size LMU renders at. The field of view and the refresh
+  rate come only with a session. `XR_EPIC_view_configuration_fov` would report the field of view
+  without one, and Pimax's runtime doesn't offer it.
 - **The headset test** is that session. With the runtime loaded straight from its manifest (no loader,
   so no layer) it took about 1.4 s from loading the runtime to ending the session, with the text shown
-  for 1 s. The views, located in the view space, gave the field of view LMU's frames carry (tangents
-  1.307, 1.094, 0.984, 0.984) and no turn between the eyes. The frame timing gave 90 Hz.
+  for 1 s. The views, located in the view space, showed the field of view that LMU's frames carry
+  (tangents 1.307, 1.094, 0.984, 0.984) and no turn between the eyes. The frame timing showed 90 Hz.
   - Pimax refused every frame that held a quad layer (`XR_ERROR_RUNTIME_FAILURE`), so the text is drawn
     into the eyes' own images, centred where each eye looks straight ahead.
   - With the headset not worn, Pimax ran the session at about 13 frames a second, so the test waits for
     a time rather than for a count of frames.
   - An image written into a swapchain needs the context flushed before it is released: the compositor
     reads it on a device of its own.
-- **Meta's runtime, with a Quest 3 on Link** (Meta Horizon Link, OpenXR 1.1.63). The test gave up about
+- **Meta's runtime, with a Quest 3 on Link** (Meta Horizon Link, OpenXR 1.1.63). The test stopped about
   30 ms after it began, and the empty state showed no facts.
   - The runtime refused the loader handshake with `XR_ERROR_API_VERSION_UNSUPPORTED` (−4). The test
     offered API versions 1.0.0 to 1.0.34, the version of the headers in `third_party\openxr`. Offering
@@ -640,7 +642,7 @@ Pimax Play's Render Quality at 1.0.
   - After that, the runtime reported "Meta Quest 3", a recommended 2720 × 2976 eye image, and the
     sRGB swapchain formats the test uses.
   - With the headset off the head, the session stayed idle (`XR_SESSION_STATE_IDLE`) for 30 s and never
-    became ready, so the test still gives up after 5 s. With the headset on, it was ready at once and ran
+    became ready, so the test still stops after 5 s. With the headset on, it was ready at once and ran
     at 90 Hz with the views located.
 - **The warm-up's jump.** The frame picker assumed a 40 ms copy delay until it fixed the one it
   measured. On the recorded lap that was 4 ms (copies at most 1.8 ms at the 95th percentile), so after

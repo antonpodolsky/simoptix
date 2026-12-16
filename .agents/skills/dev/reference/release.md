@@ -7,7 +7,11 @@ it, how a pull request feeds the changelog, and the steps of a release.
 ## What carries the version
 
 `version.txt` at the repo's root holds the version as major.minor.patch (SemVer), starting at 0.1.0.
-`shared\build\version.bat` reads it for every build that makes a shipped file.
+`shared\build\version.bat` reads it for every build that makes a shipped file: both plugins, the
+OpenXR layer and SimOptix Setup. It adds the commits since the release tag, from
+`git describe --tags`, and writes the version into `simoptix_version.h` in the build's `obj\`, which
+is never committed. Each DLL's own `.rc` holds the
+file name and includes `shared\build\version_info.rc`.
 
 | Build | Version |
 |---|---|
@@ -29,9 +33,9 @@ commit whose `version.txt` says 0.2.0.
 | The layer's log, written while an OpenXR Mirror source has Debug on | `XR_APILAYER_SIMOPTIX_frame_source 0.2.0 loaded into Le Mans Ultimate.exe, ...` |
 | SimOptix Setup (`setup\`) | Its own version in the exe's version resource, after its window's title, and as `DisplayVersion` in its entry in Windows' installed apps. Each row shows the installed part's version, read from that DLL's version resource |
 
-The version names a build for people, and decides nothing at run time. Whether parts fit together is
-checked by the layout versions of the memory they share, which change only with that layout
-(`openxr_share::kVersion` and `TelemetryArea::kVersion`).
+The version identifies a build for people, and decides nothing at run time. Whether parts fit
+together is checked by the layout versions of the memory they share, which change only with that
+layout (`openxr_share::kVersion`, `TelemetryArea::kVersion` and `performance_share::kVersion`).
 
 ## When to bump
 
@@ -67,7 +71,7 @@ A change to a README that users read, such as a corrected install step, is `chan
 pull request is `maintenance`. A pull request with changes of two types takes the label of the change
 that users notice most.
 
-The Changelog section gives the heading of each line in `CHANGELOG.md` (`HEADINGS` in `release.py`).
+The Changelog section specifies the heading of each line in `CHANGELOG.md` (`HEADINGS` in `release.py`).
 Each line starts with `- `, under a `###` line with one of these headings:
 
 | Heading | Its lines |

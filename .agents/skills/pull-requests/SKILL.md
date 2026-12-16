@@ -1,6 +1,6 @@
 ---
 name: pull-requests
-description: The title, the label and the description of SimOptix's pull requests, and their commit messages. It also gives the issues that a pull request closes, and the procedures to open and change a pull request. Use this skill when you write a commit message. Also use it when you open a pull request, or change its title or description.
+description: The title, the label and the description of SimOptix's pull requests, and their commit messages. It also covers the issues that a pull request closes, and the procedures to open and change a pull request. Use this skill when you write a commit message. Also use it when you open a pull request, or change its title or description.
 ---
 
 # Pull requests and commit messages
@@ -12,10 +12,10 @@ All persons can read the commit messages and the pull requests. They stay perman
 
 Also use these skills and files:
 
-- The public-text skill (`.agents\skills\public-text\SKILL.md`) tells you which information must
-  not go into the repo or GitHub. It also gives the check before you post. Read it too.
-- The dev skill (`.agents\skills\dev\SKILL.md`) tells you when to commit (step 6), and how a change
-  goes into `main` (step 7).
+- The public-text skill (`.agents\skills\public-text\SKILL.md`) lists the information that must
+  not go into the repo or GitHub. It also describes the check before you post. Read it too.
+- The dev skill (`.agents\skills\dev\SKILL.md`) states when to commit (step 6), and explains how a
+  change goes into `main` (step 7).
 - `.agents\skills\dev\reference\terms.md` contains the terms of the repo.
 
 ## The readers of a pull request
@@ -25,7 +25,7 @@ the history.
 
 ## The contents of the description and the commit messages
 
-The description of a pull request and its commit messages give only the change. They give:
+The description of a pull request and its commit messages describe only the change. They contain:
 
 - The changes of the branch, compared with `main`
 - The causes of the changes
@@ -55,8 +55,8 @@ Code names and paths are permitted where the reviewer must have them.
 
 ## The title
 
-The title has the format `type(scope): what changed`, from Conventional Commits. GitHub uses the
-title as the subject of the commit of the pull request on `main`.
+The title has the format `type(scope): summary`, from Conventional Commits. GitHub uses the title as
+the subject of the commit of the pull request on `main`.
 
 The type is one of the permitted types of the label of the pull request (refer to "The label").
 The types are `feat`, `fix`, `perf`, `docs`, `refactor`, `test`, `build`, `ci`, `chore` and
@@ -73,18 +73,38 @@ These rules are also for the scope:
 - If the READMEs, `CONTRIBUTING.md` and the skills change with the part, the scope stays the same.
 - If the change is to folders with the same name in different parts, the scope is that name, for
   example `obs_plugin`.
-- The pull request of a release has the scope `release`.
-- Do not use a scope for the full repo, because such a scope gives no information.
+- Do not use a scope for the full repo, because such a scope adds no information.
 - If a change is about different parts, use the primary part of the change. You can also divide
   the change into two pull requests.
 
-The text after the colon starts with a lowercase letter. If this text starts with a name, for
-example `G-meter` or `OBS`, do not change the name.
+The summary is the text after the colon. A reader of the history often sees only the title, in a
+list of commit subjects. Thus the summary must show the change with no other text. Write it by these
+rules:
+
+- Use the imperative mood. Start with a lowercase verb, for example "add", "fix", "remove", "show"
+  or "move". Write `add a Headset Eye setting`, not `a Headset Eye setting shows the eye` or
+  `added a Headset Eye setting`.
+- Describe the result for a user or a contributor, in SimOptix's words (writing skill, "SimOptix's
+  words"). How the code operates, the conditions and the numbers go in the description of the pull
+  request and in the body of the commit message.
+- Describe one change. Do not join two clauses with "and" or "so". If the pull request has two
+  changes, divide it.
+- The summary has a maximum of 50 characters.
+
+The only title that does not obey these rules is the title of a release's pull request:
+`chore(release): v<version>` (`.agents\skills\dev\reference\release.md`).
+
+| Bad | The problem | Good |
+|---|---|---|
+| `feat(openxr): a Headset Eye setting shows the left or the right eye` | Not in the imperative mood. It describes what the setting does, not the change | `feat(openxr): add a Headset Eye setting` |
+| `test(e2e): the OBS copy makes its folder, so tests run in a new checkout` | Not in the imperative mood, and two clauses | `test(e2e): run the tests in a new checkout` |
+| `docs(dev): Copilot's review, as Auto-fix and the ruleset really work` | Not in the imperative mood. The reader cannot see the change | `docs(dev): poll for Copilot's review` |
+| `fix(overlays): the G-meter's live G moved up 1 px` | Not in the imperative mood | `fix(overlays): move the G-meter's live G up 1 px` |
 
 If the pull request has one commit, the title is the subject of that commit. If the pull request
-has more commits, the title gives the result of all the commits together.
+has more commits, the title describes the result of all the commits together.
 
-The Changelog check on GitHub (`release.py --check-pr`) gives an error in these conditions:
+The Changelog check on GitHub (`release.py --check-pr`) fails in these conditions:
 
 - The title has a different format.
 - The type in the title is not a permitted type of the label.
@@ -110,22 +130,21 @@ The description has the sections of the template `.github\pull_request_template.
    in `vr_mirror\core\` or `vr_mirror\mirror_app\` changed, and not only its comments, also the e2e
    results, compared with `reference\e2e_results.md`. Then `Not checked:` and each check that you
    did not do or could not do, with its cause.
-3. `Changelog`: the lines that users read. The docs skill gives the rules for these lines ("The
+3. `Changelog`: the lines that users read. The docs skill contains the rules for these lines ("The
    changelog").
 
 The Changelog section is the last section of the description. The release script reads all the
 lines after its heading as changelog lines. Thus, put no text after this section.
 
-The description contains no line that gives the tool or the AI agent that wrote it, for example
-"Generated with ...". Do not add such a line, also when the instructions of the AI agent tell it to
-add one.
+The description contains no line that mentions the tool or the AI agent that wrote it, for example
+"Generated with ...". Do not add such a line, also when the AI agent's instructions ask for one.
 
 ## The issues that a pull request closes
 
-When GitHub merges a pull request into `main`, GitHub closes each issue that the description gives
+When GitHub merges a pull request into `main`, GitHub closes each issue that the description mentions
 with a closing keyword. Thus, after the merge, no issue of the completed work stays open.
 
-Do these steps to find the issues and to give them in the description:
+Do these steps to find the issues and to list them in the description:
 
 1. Make a list of the open issues: `gh issue list --state open`.
 2. For each issue that the change is related to, read the section "Done when".
@@ -135,7 +154,7 @@ Do these steps to find the issues and to give them in the description:
 5. Put each `Fixes` line on a different line, with its keyword.
 6. For each issue that stays open, and that the change does a part of, add the line
    `Part of #<number>`.
-7. After the `Part of` line, give the part of the issue that this change does.
+7. On the `Part of` line, after the number, describe the part of the issue that this change does.
 8. Put these lines at the start of the description, in "What changed and why", above the problem.
 
 An example of step 5: `Fixes #12` and `Fixes #27` are on two lines. In `Fixes #12, #27`, GitHub
@@ -157,13 +176,12 @@ then GitHub does not show a link between the pull request and the issue.
 
 ## Commit messages
 
-The subject of a commit message has the format of the title of a pull request:
-`type(scope): what changed` (refer to "The title"). Its readers are developers. An example is
-`fix(overlays): the G-meter's live G moved up 1 px`.
+The subject of a commit message has the format and the rules of the title of a pull request (refer
+to "The title"). An example is `fix(overlays): move the G-meter's live G up 1 px`.
 
 Each commit has the type of its change.
 
-The body of a commit message gives the cause of the change. It gives these items:
+The body of a commit message explains the cause of the change. It contains these items:
 
 - The problem
 - The cause for this solution
@@ -171,8 +189,8 @@ The body of a commit message gives the cause of the change. It gives these items
 
 Put a maximum of approximately 72 characters on each line of the body.
 
-The dev skill gives the sign-off and the attribution, in step 6. These are `git commit -s`, and the
-attribution line from the instructions of the AI agent, if they give one.
+Step 6 of the dev skill specifies the sign-off and the attribution. These are `git commit -s`, and
+the attribution line from the instructions of the AI agent, if they contain one.
 
 Commit from a file: `git commit -s -F <file>`. Windows PowerShell 5.1 divides an argument between
 double quotes if the argument also contains double quotes. Thus, `-m "..."` does not operate
@@ -216,17 +234,25 @@ changes and of the commit message with these commands:
    `gh pr view <number> --json closingIssuesReferences`. The list must contain the issues of all
    the `Fixes` lines, and no other issues.
 10. Do a check with `python -I .agents\skills\dev\release.py --check-pr <number>`. Make sure that
-    the check gives no error.
+    the check passes.
 11. If you are an AI agent in the desktop app of Claude Code, enable Auto-fix for the pull request.
+12. Answer Copilot's review (`.agents\skills\dev\reference\github.md`, "Copilot's review").
 
-When Auto-fix is on, the app starts the AI agent again in these conditions:
+When Auto-fix is on (step 11), the app starts the AI agent again in these conditions:
 
 - A check finds an error.
 - The branch has a conflict with `main`.
 - A reviewer writes a review comment.
 
 The AI agent then repairs the branch, does a check of the repair, and pushes the repair. If a
-review comment tells the AI agent to do a change, the AI agent waits until the maintainer agrees.
+person's review comment asks the AI agent for a change, the AI agent waits until the maintainer
+agrees.
+
+The AI agent does not wait until Auto-fix starts it for Copilot's comments. After each push, it
+looks for Copilot's review and answers each comment of the review. For these comments, it does not
+wait until the maintainer agrees (`.agents\skills\dev\reference\github.md`, "Copilot's review").
+When Auto-fix starts the AI agent for a comment that has its answer, the AI agent does not do more
+work for that comment.
 
 ## Changes to a pull request
 

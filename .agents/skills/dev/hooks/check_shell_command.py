@@ -3,9 +3,9 @@
 """Blocks a shell command that breaks one of the dev skill's rules for the shell (step 2, "Edit").
 
 Claude Code runs it before each call of its Bash and PowerShell tools (.claude\\settings.json) and passes
-the call as JSON on stdin. Exit code 2 blocks the call, and stderr tells the agent which rule it breaks
-and what to do instead. Exit code 0 lets the call run. Any other exit code is an error of the hook
-itself, which Claude Code shows before it runs the call.
+the call as JSON on stdin. Exit code 2 blocks the call, and stderr states the rule that it breaks and
+what the agent can do instead. Exit code 0 lets the call run. Any other exit code is an error of the
+hook itself, which Claude Code shows before it runs the call.
 
 The rules, and the commands each blocks:
 - unquoted heredoc: a heredoc or here-string whose end marker isn't quoted, and that holds a backslash.

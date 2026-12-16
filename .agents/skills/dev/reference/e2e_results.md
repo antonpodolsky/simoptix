@@ -12,12 +12,12 @@ today's Look-ahead. A row may say otherwise.
 
 **Run 18: the core's angles from before #54 (#62), and the horizon comparison with 2% of Instant's
 tilt.** The build was `main` at a9c36f6. LMU, OBS, the mirror app and Pimax Play were closed. The 40 runs
-took 594 s. All 40 passed, and 18 of 20 comparisons with Instant. `stage_replay --golden` gives the
-output from before #54 in its 52 runs (`findings\pipeline.md`, "One exact angle").
+took 594 s. All 40 passed, and 18 of 20 comparisons with Instant. `stage_replay --golden` produces the
+same output as before #54 in its 52 runs (`findings\pipeline.md`, "One exact angle").
 - Both failures were the worst horizon tilt, with the 0.05° margin of the time:
-  - `black_borders`: 1.117° at Instant, 1.174° with Look-ahead (allowed 1.167°). A rerun gave 1.115 /
+  - `black_borders`: 1.117° at Instant, 1.174° with Look-ahead (allowed 1.167°). A rerun measured 1.115 /
     1.174°.
-  - `openxr_black_borders`: 0.204 / 0.257° (allowed 0.254°). A rerun gave 0.158 / 0.204° and passed
+  - `openxr_black_borders`: 0.204 / 0.257° (allowed 0.254°). A rerun measured 0.158 / 0.204° and passed
     (#3).
 - `black_borders`' pair on the builds before, two runs each:
 
@@ -61,8 +61,8 @@ image room's angles did (`findings\pipeline.md`, "One exact angle").
   `openxr_game_behind` 0.141 / 0.149°, `stabilization` 0.120 / 0.112°.
 - `openxr_stall`: image/pose mismatch 0.053 / 0.052° rms.
 
-**Run 16: the forecast told of each frame as it arrives, so only the frames it can't tell yet are
-held.** LMU, OBS and Pimax Play were closed. All 38 runs passed, and 18 of 19 comparisons with
+**Run 16: the forecast decides on each frame as it arrives, so only the frames it can't decide on yet
+are held.** LMU, OBS and Pimax Play were closed. All 38 runs passed, and 18 of 19 comparisons with
 Instant. `stage_replay --golden` is unchanged. The mirror app, which e2e runs, uses neither the fixed
 delay's forecast nor the plugin's copying.
 - `replay_queued_late_frames` failed its comparison on the worst horizon tilt: 0.141° at Instant,
@@ -99,7 +99,7 @@ before (`stage_replay --golden` byte for byte).
   `main` (#32).
 - `black_borders_low_zoom` at Instant had one stall mid-turn, as in runs 5, 7 and 8.
 - `stabilization` at Instant smoothed the shake to 0.547 of the head's (limit 0.5). Runs 8 to 11
-  gave 0.42 to 0.50.
+  measured 0.42 to 0.50.
 - A rerun of the last two, at both smoothings, passed with their comparisons: 0.460 of the head's
   shake, no stall.
 
@@ -187,7 +187,8 @@ pass.
 - One change: the **recorded view jitter** is lower. `stabilization` 0.128 / 0.117 / 0.117°, and
   `dropped_frames` 0.176 / 0.160 / 0.161°. The baseline has 0.208 / 0.205 / 0.207° and 0.240 / 0.228 /
   0.227–0.230°.
-  - `main`'s mirror app run with this runner and fake gives the same: 0.132 and 0.169° at Instant.
+  - A run of `main`'s mirror app with this runner and fake has the same result: 0.132 and 0.169° at
+    Instant.
   - So the change comes from the test, not from the mirror app: the fake game's image (shared by both
     fakes since then), or Pimax Play closed.
 
@@ -326,8 +327,8 @@ the mirror app's arrival timing noise at 1.46 ms rms instead of 0.52, 7.2% of ga
 jitter ratio of 2.24. The reruns passed (0.42–0.47). Close Pimax Play for runs that are compared.
 
 **The featureless replay varies by a frame or two from run to run** (993 frames, 13–16 from the wrong
-pose). In the baseline's runs four gave 1.40–1.58%. Three runs of the build before the other images were
-retired gave 1.30–1.49%. The worst frame was 1.389° in all of them.
+pose). In the baseline's runs, four had 1.40–1.58%. Three runs of the build before the other images were
+retired had 1.30–1.49%. The worst frame was 1.389° in all of them.
 
 ## Stage replay baseline
 

@@ -9,7 +9,7 @@
 namespace {
 
     constexpr int kMaxChains = 8;  // swapchains tracked; LMU makes two (OpenXR Toolkit adds one)
-    constexpr int kMaxImages = 8;  // images per swapchain; runtimes give three
+    constexpr int kMaxImages = 8;  // images per swapchain; runtimes make three
 
     // One of the game's swapchains. `handle` 0: a free entry. Written when the game makes it or asks for its
     // images, read at the end of each frame; acquiring and releasing are the game's threads, one at a time

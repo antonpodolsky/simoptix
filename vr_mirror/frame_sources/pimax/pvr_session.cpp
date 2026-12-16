@@ -141,7 +141,8 @@ bool PvrSession::Open(std::string* error) {
     return true;
 }
 
-// The left eye image at the Render Quality: the size the runtime gives a game asking for its field of view.
+// The left eye image at the Render Quality: the size the runtime returns to a game asking for its field
+// of view.
 void PvrSession::ReadRenderSize(PvrHmd hmd) {
     PvrEyeRenderInfo info = {};
     PvrSize size = {};

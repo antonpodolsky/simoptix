@@ -7,7 +7,7 @@
 // comet tail (Chrono's, meter_dot.h), the ring labels and the highest values. The scale is fixed at 3 G
 // (the rings are in the image). Sizes follow the design's 480 px board, scaled to the source.
 //
-// Knows nothing about OBS sources, settings or telemetry: it draws the MeterView it is given.
+// Knows nothing about OBS sources, settings or telemetry: it draws the MeterView passed to it.
 // Graphics thread only.
 #pragma once
 

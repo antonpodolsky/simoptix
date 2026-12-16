@@ -1,7 +1,7 @@
 // Copyright (C) 2026 Anton Podolsky
 // SPDX-License-Identifier: GPL-2.0-or-later
 // DrawnPoseFeed: feeds the pipeline's drawn pose (stage 2, DrawnPose) the images it looks at,
-// from the GPU. For every new Pimax game-eye frame it tells the drawn pose the frame arrived, makes
+// from the GPU. For every new Pimax game-eye frame it reports the frame's arrival to the drawn pose, makes
 // what it needs of the frame's copy on the host's device (a small colour thumbnail, and patches of
 // the eye for the frames it asks them for), reads them back once the GPU is done (never waiting,
 // never flushing), and hands them over with the frame source's pose predictions. Thin glue: what the

@@ -99,7 +99,7 @@ namespace {
         return fs::path(text).string();
     }
 
-    // The trace each "frame trace: <stem>_ticks.csv" line of OBS's log names, as a file name stem.
+    // The trace each "frame trace: <stem>_ticks.csv" line of OBS's log mentions, as a file name stem.
     std::vector<std::wstring> TracesLogged(const std::string& log) {
         std::vector<std::wstring> stems;
 
