@@ -45,27 +45,10 @@ details. The paths below are relative to this skill's folder, `.agents\skills\de
 | `reference\hooks.md` | Claude Code's hooks, which block commands that break these rules, and how to add a rule to them |
 | `findings\<part>.md` | For each part, the measurements, the fixes, and the methods that were tried and then dropped: `obs_plugin`, `frame_sources`, `openxr`, `overlays`, `telemetry`, `mirror_app`, `pipeline`, `e2e`, `recording_analysis` |
 
-Read `.agents\skills\thorough-work\SKILL.md` when a task starts, after each correction from the user,
-and before you show the user a result. It explains how to complete a task fully the first time.
-
-Read `.agents\skills\writing\SKILL.md` before you write or change a doc.
-
-The rules for docs are in `.agents\skills\docs\SKILL.md`. Read that skill when you write or change a
-README, `CONTRIBUTING.md` or a file in `.agents\skills\`. Before you push a change to a doc, two
-separate AI agents review it, as `.agents\skills\docs-review\SKILL.md` describes.
-
-The rules for code are in `.agents\skills\code-style\SKILL.md` (how the code looks) and
-`.agents\skills\code-practices\SKILL.md` (how to write the code). Read both when you write, change or
-review code (C++, HLSL, scripts, Python).
-
-The rules for GitHub are in `.agents\skills\pull-requests\SKILL.md` (pull requests and commit
-messages) and `.agents\skills\issues\SKILL.md` (issues and the comments on issues). Read the
-applicable skill before you write a commit message, a pull request, an issue or a comment on an
-issue.
-
-The information that stays out of all public text is in `.agents\skills\public-text\SKILL.md`. The
-whole repo, the commit messages, the branch names and all of GitHub are public. Read that skill
-before you write a text that you commit, push or post.
+The other skills in `.agents\skills\` hold the rules for each kind of work: thorough-work (how to
+complete a task fully the first time), writing and docs (the docs), docs-review (the review of the
+docs before a push), code-style and code-practices (the code), pull-requests and issues (GitHub),
+and public-text (what stays out of all public text). `AGENTS.md` lists when to read each of them.
 
 The skills in `.agents\skills\` are the instructions for all coding agents. `AGENTS.md`,
 `CLAUDE.md` and `.github\copilot-instructions.md` only point at them, for the agents that read those
@@ -130,7 +113,7 @@ hooks in `hooks\` adjacent to this file. The hooks block the commands that break
 - **Fast loops, end-to-end tests last.**
   - After each change, build each target that the change affects (step 3).
   - Run the e2e suite one time, at the end of a change to `vr_mirror\core\` or
-    `vr_mirror\mirror_app\` (Tests, "End-to-end"). Do not run it after each edit.
+    `vr_mirror\mirror_app\` (Tests, "The e2e suite"). Do not run it after each edit.
   - Do the checks in the headset or in OBS last. Tell the user exactly what to look at.
   - If a change is only to comments or docs, the programs do not change. Do not run the e2e suite,
     the other tests, or the checks in the headset or in OBS. Run only the formatters and the checks
@@ -145,9 +128,8 @@ hooks in `hooks\` adjacent to this file. The hooks block the commands that break
 - **Git instead of backups.** Make one small commit for each change (step 6). Each change goes into
   `main` through a pull request (step 7).
 - **Nothing personal in public text.** Each file in the repo, each commit message and branch name,
-  and all of GitHub are public and keep their history. They contain no recording names, dates, clock
-  times, tracks, cars, local paths or information about a contributor's PC. They also contain no
-  history of the work. Check before each commit and each post (public-text skill).
+  and all of GitHub are public and keep their history. The public-text skill lists what stays out of
+  them, and the check before each commit and each post.
 - **Docs move with the code, each in its place.**
   - The READMEs describe SimOptix and its parts for their readers (docs skill). They contain no
     build, test or work steps, no findings and no history. The commit messages contain the history.
@@ -555,7 +537,7 @@ README the same.
 ## 5. Verify
 
 - **Behaviour in `vr_mirror\core\` or `vr_mirror\mirror_app\`:** run
-  `vr_mirror\e2e\bin\e2e_runner.exe` one time, at the end (Tests, "End-to-end").
+  `vr_mirror\e2e\bin\e2e_runner.exe` one time, at the end (Tests, "The e2e suite").
   `reference\e2e.md` describes how to run it, its options and `pipeline_replay`.
 - **Visual changes (overlays, layout):**
   - Take a screenshot of the OBS preview with .NET `Graphics.CopyFromScreen`.
@@ -617,15 +599,13 @@ builds an unsigned layer. Record what each start of the game showed in `findings
 ## 6. Commit
 
 - Commit each finished change separately. Do not wait until the user tells you to commit.
-- The subject is `type(scope): summary`, with the summary in the imperative mood. The body states the
-  reason for the change. An AI agent ends the message with the attribution line from its own
-  instructions, if they have one. Write the message by the pull-requests skill ("Commit messages").
-  Before you push a branch, check its messages.
-- Each contributor and each AI agent commits with `git commit -s`. This adds a `Signed-off-by:` line
-  with the name and the email from the git configuration. The line certifies the Developer
-  Certificate of Origin (`CONTRIBUTING.md`, "Sign-off"). An amend or a rebase keeps the line. To add
-  the line to the last commit, run `git commit --amend -s`. To add it to all commits of the branch,
-  run `git rebase --signoff main`.
+- Write the message by the pull-requests skill ("Commit messages"). An AI agent ends the message
+  with the attribution line from its own instructions, if they have one. Before you push a branch,
+  check its messages.
+- Each contributor and each AI agent commits with `git commit -s`. The `Signed-off-by:` line
+  certifies the Developer Certificate of Origin (`CONTRIBUTING.md`, "Sign-off"). To add the line to
+  the last commit, run `git commit --amend -s`. To add it to all commits of the branch, run
+  `git rebase --signoff main`.
 - Stage only the files that the change affects, by their paths. Never stage or commit build output,
   captures, local `.ini` files, or binaries that the build can make. For example, the build makes
   OBS's import library from `shared\obs_lib\obs.def`.
