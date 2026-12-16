@@ -18,10 +18,11 @@ game. The examples are from this repo.
 - **Two independent plugins.** VR Mirror (`vr_mirror\`) and Overlays (`overlays\`) each build,
   install and run alone.
   - Neither plugin includes the other's code. Neither loads or calls the other at run time.
-  - The code that both need is in `shared\`, and each plugin compiles it in. This code is the
-    logging, the CPU counters, the crash dump, the list of libobs functions and the game's telemetry.
+  - The code that both need is in `shared\`, and each plugin compiles it in. This code includes the
+    logging, the CPU counters, the crash dump, the list of libobs functions and the game's
+    telemetry.
   - At run time, the plugins share data only through two named memory blocks in the OBS process.
-    The first plugin creates each block, and the other plugin opens the same block. One block
+    The plugin that loads first creates each block, and the other plugin opens it. One block
     contains the output delay (`shared\shared_memory.h`, `shared\program_delay.h`). The other
     contains the game's telemetry (`shared\telemetry\telemetry_area.h`), which one reader reads for
     both plugins.
@@ -47,13 +48,14 @@ game. The examples are from this repo.
     reader in each OBS process. The reader sends data to:
     - the overlays (`overlays\gmeter\`, with `overlays\obs_plugin\` as their OBS module)
     - race auto-record (`vr_mirror\obs_plugin\race_auto_record\`)
+    - auto sync (`vr_mirror\obs_plugin\auto_sync\`)
     - the lap recorder for the demo (`vr_mirror\obs_plugin\lap_recorder\`)
   - These are standalone programs: `vr_mirror\e2e\`, `vr_mirror\recording_analysis\`, the fake LMU,
     the OpenXR layer's check program, the test game (`game\`) and SimOptix Setup (`setup\`). The
     test game includes only the layer's OpenXR declarations for Direct3D 11 (`openxr_d3d11.h`).
     Setup contains the plugins' and the layer's built DLLs, and includes none of their code.
-  - Includes are relative to core's root in core and its hosts, and `shared\` and the frame sources
-    are included from the repo root (code-style skill, "Other rules for C++").
+  - In core and its hosts, includes are relative to core's root. `shared\` and the frame sources are
+    included from the repo root (code-style skill, "Other rules for C++").
 - **The pipeline's folders** (`vr_mirror\core\pipeline\`):
   - A stage folder contains only its stage:
     - `<stage>.h`: the interface and the types that are specific to this stage
@@ -70,9 +72,9 @@ game. The examples are from this repo.
     stages are permitted (the smoothings call `image_room\image_room.h`). Only the glue
     (`pipeline.*`) and the builder (`pipeline_builder.*`) know about more than one stage. Only the
     builder knows about the implementations.
-- **The build lists.** The `.cpp` files' basenames are unique across core, the frame sources and each
-  host, because each build writes its object files into one flat `obj\` folder (`/Fo:obj\`). The
-  three build scripts (`vr_mirror\obs_plugin\build.bat`, `vr_mirror\mirror_app\build.bat`,
+- **The build lists.** Each `.cpp` file's name must be unique across core, the frame sources and
+  each host, because each build writes its object files into one flat `obj\` folder (`/Fo:obj\`).
+  The three build scripts (`vr_mirror\obs_plugin\build.bat`, `vr_mirror\mirror_app\build.bat`,
   `vr_mirror\e2e\build.bat`) each run in a folder adjacent to core, so the response files' paths
   (`..\core\...` and `..\..\shared\log.cpp`) are correct for all three. Add a new `.cpp` file to the
   applicable `vr_mirror\core\build\*.rsp`. `pipeline.rsp` contains only pure logic, so
@@ -81,7 +83,7 @@ game. The examples are from this repo.
   - Logic is maths, filters, state machines, layout, formatting and decisions. It makes no D3D, OBS,
     PVR, Win32 or shared-memory calls. Time and inputs come in as parameters (no
     `QueryPerformanceCounter` in the logic). So the logic is deterministic and reusable, and
-    `vr_mirror\e2e\` can drive it directly, most of all `pipeline_replay`.
+    the tools in `vr_mirror\e2e\`, mainly `pipeline_replay`, can drive it directly.
   - Adapters are thin and make no decisions. Examples are the PVR session, the reader of LMU's
     shared memory, OBS callbacks, D3D drawing and GDI+ text.
   - For example, the G-meter's smoothing, its highest values and its session detection are logic.
@@ -90,10 +92,9 @@ game. The examples are from this repo.
   - A header's first comment describes what the file is, and what it does not know about, by design
     (code-style skill, "Comments").
   - Split a file when it mixes responsibilities, or when it becomes longer than about 500 lines.
-    Split out the part that you change first, in a separate commit.
-- **Small interfaces.**
-  - Use plain structs for data. Use classes only where they hold state with rules.
-  - The only globals are file-local statics in an anonymous namespace.
+    First split out the part that you change, in a separate commit.
+- **Small interfaces.** Use plain structs for data. Use classes only where they hold state with
+  rules.
 - **Settings.**
   - VR Mirror's settings are in `vr_mirror\core\common\settings.h`, and `VisitSettings` goes
     through them.
@@ -133,7 +134,8 @@ Check each change against these rules.
   `pipeline_config.h`. `.agents\skills\dev\reference\pipeline.md` has the steps for each stage. If
   more must change, first fix the interface in a separate commit with identical output. Check this
   with `vr_mirror\e2e\pipeline_replay --golden`, byte for byte
-  (`.agents\skills\dev\reference\e2e.md`, "Refactor guard"). Then add the method.
+  (`.agents\skills\dev\reference\e2e.md`, "Every output: `--golden` and the refactor guard"). Then
+  add the method.
 - **Try new methods before they become defaults.** Select them by configuration in
   `pipeline_replay` and e2e (never with test hooks), and measure them against the default. Change a
   default only when measurements show that the new method is better. Record the numbers. Record a
@@ -248,8 +250,8 @@ Check each change against these rules.
 - **A class with RAII members declares no copy operations, no move operations and no destructor**
   (the rule of zero). A class that owns a thread or a handle and declares a destructor deletes its
   copy operations.
-- **Do not use global variables.** The exception is file-local variables in an anonymous namespace
-  (refer to "The structure of the code", "Small interfaces").
+- **Do not use global variables.** The exception is file-local variables in an anonymous
+  namespace.
 
 ## Error handling across C APIs
 

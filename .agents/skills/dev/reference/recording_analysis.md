@@ -43,10 +43,10 @@ Paths below are relative to `vr_mirror\recording_analysis\`. Run the scripts wit
   cockpit. The frame trace and the frame-number stamp match a recording to the poses, frame by frame
   (`vr_mirror\obs_plugin\README.md`, "Debug: stamp and frame trace").
 - **By hand.** Extract greyscale raw frames with ffmpeg (`-ss <time> -t <s> -vf
-  scale=960:540,format=gray -f rawvideo out.gray`), and measure them with numpy, which is installed.
-  OpenCV is not installed. Where a search over many shifts is too slow in Python, write a small C++
-  program and build it with MSVC's `cl`. Before you write a new script, look for one in this folder
-  that does the job, and extend it.
+  scale=960:540,format=gray -f rawvideo out.gray`), and measure them with numpy (the requirements,
+  above). Do not use OpenCV, because the requirements do not include it. Where a search over many
+  shifts is too slow in Python, write a small C++ program and build it with MSVC's `cl`. Before you
+  write a new script, look for one in this folder that does the job, and extend it.
 
 ## A whole recording
 

@@ -19,10 +19,11 @@ The rules apply to the whole repo:
 - `shared\`: the code that both plugins use, with the telemetry and the fake LMU
 
 `CONTRIBUTING.md` in the repo's root is a short version of this workflow, for human contributors.
-It contains the prerequisites and the build table (`reference\build.md`), the e2e steps (step 5) and
-the code rules (the code-practices and code-style skills). It also contains the sign-off (step 6),
-the pull-request rule with its label (step 7) and the release steps (`reference\release.md`). When
-one of these items changes, change it in `CONTRIBUTING.md` in the same commit.
+It has a short version of these items, from the files in parentheses: the prerequisites and the
+build table (`reference\build.md`), the install steps (`reference\install.md`), the e2e steps (step
+5), the code rules (the code-practices and code-style skills), the sign-off (step 6), the rule that
+each change goes through a pull request with a type label (step 7), the checks on GitHub and
+Copilot's review (`reference\github.md`), and the release steps (`reference\release.md`).
 
 The READMEs describe SimOptix and its parts, and the docs skill specifies the contents of each
 README. This skill describes how to work on the project, and the files adjacent to it contain the
@@ -38,7 +39,7 @@ details. The paths below are relative to this skill's folder, `.agents\skills\de
 | `reference\pipeline.md` | How to add an implementation of a pipeline stage |
 | `reference\mirror_app.md` | The build of the mirror app, and its use in the tests |
 | `reference\openxr.md` | The OpenXR layer: build, check, sign, install, the Easy Anti-Cheat test |
-| `reference\install.md` | How to install the OBS plugins, also over plugins that SimOptix Setup installed |
+| `reference\install.md` | How to install the OBS plugins, also when SimOptix Setup installed them |
 | `reference\overlays.md` | How an overlay sets its size, how to take a design into it, and how to correct its centring and spacing |
 | `reference\github.md` | Copilot's review and how to answer it, the checks on GitHub, and the cleanup after the merge |
 | `reference\release.md` | The version and the files that contain it, when to increase it, the changelog from each pull request, and how to make a release |
@@ -79,11 +80,11 @@ hooks in `hooks\` adjacent to this file. The hooks block the commands that break
       each frame in the game's immediate context, on the thread that its copies use.
     - It never makes the game wait. The footprint rules below apply to the layer even more strictly.
     - Nothing else goes into the game process.
-    - Sign each build of the layer that goes into the game with a code signing certificate that Windows
-      trusts, because Easy Anti-Cheat blocks an unsigned layer. The repo contains no signing tools.
-      The user signs the layer with a personal skill outside the repo, whose description states that
-      it signs the OpenXR layer. If you do not have this skill, state that the layer is unsigned
-      (`reference\openxr.md`, "Signing").
+    - Sign each build of the layer that goes into the game with a code signing certificate that
+      Windows trusts, because Easy Anti-Cheat blocks an unsigned layer. The repo contains no signing
+      tools. Sign the layer with the user's own skill, which is outside the repo and whose
+      description states that it signs the OpenXR layer. If you do not have this skill, tell the
+      user that the layer is unsigned (`reference\openxr.md`, "Signing").
     - Test the signed layer in LMU with Easy Anti-Cheat, first outside online sessions, then in an
       online session (`reference\openxr.md`, "The Easy Anti-Cheat test").
 - **Other games.** Before the support for a different game ships, read that game's terms about
@@ -129,7 +130,7 @@ hooks in `hooks\` adjacent to this file. The hooks block the commands that break
   `main` through a pull request (step 7).
 - **Nothing personal in public text.** Each file in the repo, each commit message and branch name,
   and all of GitHub are public and keep their history. The public-text skill lists what stays out of
-  them, and the check before each commit and each post.
+  them, and describes the check to do before each commit and each post.
 - **Docs move with the code, each in its place.**
   - The READMEs describe SimOptix and its parts for their readers (docs skill). They contain no
     build, test or work steps, no findings and no history. The commit messages contain the history.
@@ -155,10 +156,11 @@ hooks in `hooks\` adjacent to this file. The hooks block the commands that break
 
 ### Code structure
 
-The code-practices skill holds the structure of the code: the two independent plugins, the layers and
-the direction of their dependencies, logic apart from I/O, one responsibility for each file, the
-settings, how to keep each stage of the pipeline swappable, the logging and libobs's pitfalls. The
-code-style skill holds the names of the parts, the files and the programs. Read both before you
+The code-practices skill has the rules for how the code is built: the two independent plugins, the
+layers and the direction of their dependencies, logic apart from I/O, one responsibility for each
+file, the settings, how to keep each stage of the pipeline swappable, the logging and libobs's
+pitfalls. The code-style skill has the rules for the names of the parts, the files and the
+programs. Read both before you
 write, change or review code. The code is C++17 on MSVC 2019 or newer, with no warnings at `/W3`.
 
 ### Tests
@@ -168,8 +170,8 @@ run them.
 
 - **End-to-end tests, not unit tests.** The automated tests are the end-to-end suite in
   `vr_mirror\e2e\`. New tests are scenarios in this suite, not a unit-test layer. The suite runs the
-  real `simoptix_vr_mirror.exe`, with no changes, against the fake PVR runtime, and covers the
-  `vr_mirror\core\` pipeline.
+  real `simoptix_vr_mirror.exe`, with no changes, against the fake PVR runtime, or against a fake
+  game with the OpenXR layer in it, and covers the `vr_mirror\core\` pipeline.
 - **The e2e suite** (`vr_mirror\e2e\bin\e2e_runner.exe`):
   - Run it one time, at the end of a change to `vr_mirror\core\` or `vr_mirror\mirror_app\`.
   - Its 40 runs take about 10 minutes. LMU and the mirror app must be closed, and nobody may use the
@@ -211,9 +213,9 @@ run them.
 - **Thresholds.** Before you make a scenario's limits less strict to get a pass, ask the user. Also
   ask the user before you remove a scenario to get a pass. Report each failure with its numbers.
 - **The pipeline's expected output.** `vr_mirror\e2e\pipeline_replay\golden_expected.txt` contains
-  each run's SHA-256 from `pipeline_replay --golden`, as GitHub's runners build it. The Pipeline
-  output check fails on each run that is different from this file, so no change in the pipeline's
-  output passes without a report.
+  the SHA-256 of each run's output from `pipeline_replay --golden`, from the build on GitHub's
+  runners. The Pipeline output check fails on each run whose output differs from this file, so each
+  change in the pipeline's output shows as a failed check.
   - A different compiler rounds some values differently in the last bits. So compare a local build
     with the build before it, as the refactor guard does, not with this file (`reference\e2e.md`,
     "Every output: `--golden` and the refactor guard").
@@ -256,10 +258,12 @@ older name.
 - **Words:**
   - "Frame" is a game frame and its record. "Image" is the image in it, in the docs and in the code
     (`image_room\`, `ImageNeeds`, `FrameSource::CopyImage`, `FakeGameImage`). "View" is what VR
-    Mirror shows, and "video" is what OBS outputs. Nothing uses the word "picture".
+    Mirror shows, and "video" is what OBS outputs. New text and new code do not use the word
+    "picture". The exceptions are in the code-style skill ("The names of parts, files and programs")
+    and in `reference\terms.md` ("Older names").
   - "Drawn pose" is the head pose that a frame was drawn with: the stage (`2_drawn_pose\`,
     `DrawnPose`), the setting `drawn_pose`, and the trace's `drawn_pose` column.
-  - "Look-ahead" is the smoothing that runs half a second behind the game. It is the choice (2) of
+  - "Look-ahead" is the smoothing that runs half a second behind the game. It is choice 2 of
     the Stabilization Method setting, `SmoothingKind::kLookahead`, `LookaheadSmoothing`, and the e2e
     runs `<name>_lookahead`.
   - "Pipeline replay" is the tool that runs the pipeline offline (`vr_mirror\e2e\pipeline_replay\`,
@@ -267,8 +271,8 @@ older name.
   - The OBS settings are Stabilization Method (`stabilization_method`) and Stabilization Strength
     (`stabilization_strength`). Stabilization Strength is a level from 0 to 10, and
     `vr_mirror\obs_plugin\source_settings.cpp` converts it to the core's strength. The core's own
-    settings, `pipeline_replay --strength` and the mirror app's ini file keep the strength itself, as
-    `smoothing` and `smoothing_strength`.
+    settings, `pipeline_replay --strength` and the mirror app's ini file use the core's strength
+    (0.25 to 2), not the level. Their keys are `smoothing` (the method) and `smoothing_strength`.
   - "Mirror" in a name ("VR Mirror", "Pimax Mirror", `MirrorView`, `vr_mirror\`) is the project's
     plugin and its sources. "The mirror" or "client mirror" in a sentence is only Pimax's client
     mirror (`PvrMirror`). A sentence about the plugin uses "VR Mirror".
@@ -326,13 +330,14 @@ older name.
 
 ## 3. Build (each change)
 
-`reference\build.md` has what you need to build, the table of what to build and test for each changed
-folder, and how to run the builds. The automated tests are the e2e suite (step 5).
+`reference\build.md` has what you need to build, the table of what to build and test for each
+changed folder, and how to run the builds.
 
 - After each change, build each target that the change affects, by the table in
   `reference\build.md`.
 - A build must end with no new warnings.
-- `shared\build\build_all.ps1` builds all parts, and fails on each warning. It builds the layer and
+- `shared\build\build_all.ps1` builds all parts, and fails on each warning of the compiler, the
+  linker or the resource compiler. It builds the layer and
   setup without a signature, so run it before you sign, never after.
 - Before you commit code, run the formatters on the files that the change affects, as the
   code-style skill describes ("The formatters").
@@ -341,11 +346,12 @@ folder, and how to run the builds. The automated tests are the e2e suite (step 5
 
 ## 4. Install the OBS plugins
 
-Install both plugins from one build with `build.bat install`, because the telemetry that both
-plugins read checks that they agree. Build both first, and touch OBS only when both builds pass. If
-OBS runs, close it as its close button does, never by force, and do not ask the user to close it.
-Start it again afterwards, and read its new log for the plugins' errors. `reference\install.md` has
-the steps, and what to do when SimOptix Setup installed the plugins.
+Install both plugins from one build with `build.bat install`. The two plugins share one telemetry
+reader only when both have the same version of its shared block. Otherwise each plugin reads the
+game on its own (`shared\telemetry\telemetry_area.h`). Build both first, and touch OBS only when
+both builds pass. If OBS runs, close it as its close button does, never by force, and do not ask the
+user to close it. Start it again afterwards, and read its new log for the plugins' errors.
+`reference\install.md` has the steps, and what to do when SimOptix Setup installed the plugins.
 
 ## 4a. Take a design into the plugin
 
@@ -421,19 +427,19 @@ builds an unsigned layer. Record what each start of the game showed in `findings
 - Commit each finished change separately. Do not wait until the user tells you to commit.
 - Write the message by the pull-requests skill ("Commit messages"). An AI agent ends the message
   with the attribution line from its own instructions, if they have one. Before you push a branch,
-  check its messages.
+  check that its messages follow the pull-requests skill.
 - Each contributor and each AI agent commits with `git commit -s`. The `Signed-off-by:` line
-  certifies the Developer Certificate of Origin (`CONTRIBUTING.md`, "Sign-off"). To add the line to
-  the last commit, run `git commit --amend -s`. To add it to all commits of the branch, run
-  `git rebase --signoff main`.
+  certifies the Developer Certificate of Origin (`CONTRIBUTING.md`, "Sign-off"). An amend or a
+  rebase keeps the line. To add the line to the last commit, run `git commit --amend -s`. To add it
+  to all commits of the branch, run `git rebase --signoff main`.
 - Stage only the files that the change affects, by their paths. Never stage or commit build output,
   captures, local `.ini` files, or binaries that the build can make. For example, the build makes
   OBS's import library from `shared\obs_lib\obs.def`.
 - In the same commit, update the docs and the findings file (Rules, "Docs move with the code" and
   "Record dead ends").
 - The commit subjects are for developers. A change that users notice puts its text for users in its
-  pull request's Changelog section (step 7). Never put this text in `CHANGELOG.md`, which changes
-  only at a release.
+  pull request's Changelog section (pull-requests skill). Never put this text in `CHANGELOG.md`,
+  which changes only at a release.
 - Before you commit docs, do the docs skill's check ("The check before you commit a doc"). It starts
   with `python -I .agents\skills\docs\check_docs.py`.
 - Before each commit, check the staged changes for personal information and the other items of the
@@ -448,8 +454,9 @@ builds an unsigned layer. Record what each start of the game showed in `findings
 `reference\github.md` has the procedures for Copilot's review, the checks on GitHub and the cleanup
 after the merge.
 
-- **Each change goes through a pull request on GitHub.** Push the worktree's branch, open a pull
-  request against `main`, and merge it on GitHub after its checks. Never push to `main` directly.
+- **Each change goes through a pull request on GitHub.** Push the worktree's branch, and open a pull
+  request against `main`. It is merged on GitHub after its checks pass. Never push to `main`
+  directly.
   Write the pull request by the pull-requests skill: its title, its description, its type label, and
   the issues that it closes or works on.
 - **The docs review, before each push.** Before you push changes to docs, two separate AI agents
@@ -458,21 +465,22 @@ after the merge.
   before you post that section. Do not start a review for each commit. Answer the findings in order
   of rank (docs-review skill), and show the user the findings and your answers.
 - **Answer Copilot's review.** GitHub Copilot reviews each pull request that is not a draft. Do not
-  wait for Auto-fix. After you open the pull request, and after each push, look for the review of the
-  head commit every minute, for a maximum of 20 minutes. Answer each comment: correct the problem, or
-  write the reason. The rules of the repo decide each comment (`reference\github.md`, "Copilot's
-  review").
-- **Merge only when all checks pass.** The checks on GitHub build all parts and check the format,
-  the docs, the hooks, the public text, the pipeline's output and the description
-  (`reference\github.md`, "The checks on GitHub"). GitHub's runners have no LMU, no Pimax SDK, no
-  headset and no graphics card, and the checks never sign. Do these items by hand, as steps 3 to 5
-  describe:
-  - the builds with LMU, the fake LMU and the PVR layout check
+  wait for Auto-fix. After you open the pull request, and after each push, look for the review of
+  the head commit every minute, for a maximum of 20 minutes. Answer each comment: correct the
+  problem, or write the reason. Decide each comment by the rules of the repo (`reference\github.md`,
+  "Copilot's review").
+- **A pull request is merged only when all checks pass.** The checks on GitHub build all parts and
+  check the format, the docs, the hooks, the public text, the pipeline's output, the changelog lines
+  with the label and the title, and the description (`reference\github.md`, "The checks on GitHub").
+  GitHub's runners have no LMU, no Pimax SDK, no headset and no graphics card, and the checks never
+  sign. Do these items by hand, as steps 3 to 5 describe:
+  - the builds with LMU's headers, the fake LMU and the PVR layout check
   - the signature
   - the e2e suite and the local files test
   - the checks in OBS and in the headset
 - **After the merge, the AI agent that opened the pull request cleans up.** It removes the worktree
-  and the branch, prunes the remote-tracking branch, and brings the local `main` up
-  (`reference\github.md`, "After the merge"). It starts when the user says that the pull request is
-  merged, or when it sees `MERGED` during the wait for Copilot's review or at the start of a later
-  turn. It merges a pull request only when the user tells it to, and only when all checks pass.
+  and the branch, prunes the remote-tracking branch, and updates the local `main`
+  (`reference\github.md`, "After the merge"). It starts the cleanup when the user says that the
+  pull request is merged, when the user tells it to merge the pull request, or when it sees `MERGED`
+  during the wait for Copilot's review or at the start of a later turn. It merges a pull request
+  only when the user tells it to, and only when all checks pass.

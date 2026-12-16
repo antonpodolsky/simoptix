@@ -1,8 +1,9 @@
 # Telemetry (shared by both plugins)
 
 This folder reads the game's telemetry: what the car is doing (G-forces, speed, pedals, ABS and TC)
-and where the session is (practice or race, the start lights, the finish). The G-meter (Overlays), race
-auto-record and the lap recorder for VR Mirror's demo read it. Both plugins compile this folder in.
+and where the session is (practice or race, the start lights, the finish). The G-meter (Overlays),
+race auto-record, auto sync and the lap recorder for VR Mirror's demo read it. Both plugins compile
+this folder in.
 
 ## Terms
 

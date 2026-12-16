@@ -1,16 +1,15 @@
 # Contributing to SimOptix
 
 Thank you for helping. This page is the short version of how to build, test and send a change.
-`.agents\skills\dev\SKILL.md` has the full rules for the whole repo and the same way of working,
-written for AI coding agents and people alike. Beside it are longer procedures (`reference\`) and
-what was measured and tried so far (`findings\`). They are plain Markdown and worth reading before a larger
-change. `.agents\skills\writing\SKILL.md` and `.agents\skills\docs\SKILL.md`
-have the rules for writing docs, and
-`.agents\skills\code-style\SKILL.md` and `.agents\skills\code-practices\SKILL.md` the rules for writing code.
-`.agents\skills\pull-requests\SKILL.md` and `.agents\skills\issues\SKILL.md` have the rules for writing
-pull requests, commit messages, issues and comments. `.agents\skills\public-text\SKILL.md` says what
-stays out of everything public. `.agents\skills\thorough-work\SKILL.md` says how to work so that a task
-is complete the first time.
+`.agents\skills\dev\SKILL.md` has the rules for the whole repo and the full workflow, written for AI
+coding agents and people alike. Beside it are longer procedures (`reference\`) and what was measured
+and tried so far (`findings\`). They are plain Markdown and worth reading before a larger change.
+`.agents\skills\writing\SKILL.md` and `.agents\skills\docs\SKILL.md` have the rules for writing
+docs, and `.agents\skills\code-style\SKILL.md` and `.agents\skills\code-practices\SKILL.md` the
+rules for writing code. `.agents\skills\pull-requests\SKILL.md` and `.agents\skills\issues\SKILL.md`
+have the rules for writing pull requests, commit messages, issues and comments.
+`.agents\skills\public-text\SKILL.md` says what stays out of everything public.
+`.agents\skills\thorough-work\SKILL.md` says how to work so that a task is complete the first time.
 
 `AGENTS.md` points coding agents at these skills. Codex, Cursor, Windsurf, Zed and Cline read it
 on their own. Claude Code reads it through `CLAUDE.md`. GitHub Copilot reads `AGENTS.md` or `.github\copilot-instructions.md`, which points
@@ -78,16 +77,16 @@ command that breaks one of the dev skill's rules for the shell, and explains to 
 
 ## Build
 
-Each part has a `build.bat`. Run it from a command prompt or PowerShell with its full path, for example
-`cmd /c "<repo>\vr_mirror\obs_plugin\build.bat"`. Build output stays beside the script (`obj\`, `bin\`)
-and is ignored by git. Builds must finish with no new warnings at `/W3`. To build every part at once,
-and fail on any warning, run
-`powershell -NoProfile -ExecutionPolicy Bypass -File shared\build\build_all.ps1`.
+Each part has a `build.bat`. Run it from a command prompt or PowerShell with its full path, for
+example `cmd /c "<repo>\vr_mirror\obs_plugin\build.bat"`. Build output stays beside the script
+(`obj\`, `bin\`) and is ignored by git. Builds must finish with no new warnings at `/W3`. To build
+every part at once, and fail on any warning of the compiler, the linker or the resource compiler,
+run `powershell -NoProfile -ExecutionPolicy Bypass -File shared\build\build_all.ps1`.
 
 | Changed | Build | e2e tests at the end |
 |---|---|---|
 | `vr_mirror\core\`, `vr_mirror\frame_sources\pimax\` | Both plugins, `vr_mirror\mirror_app\build.bat`, `vr_mirror\e2e\build.bat` | Yes |
-| `shared\` | The same, and `shared\telemetry\games\lmu\fake\build.bat` for a telemetry change, and `vr_mirror\frame_sources\openxr\build.bat` for `shared\local_files.*` | If the mirror app or the tests use the file. The local files test for `shared\local_files.*` and the crash dump |
+| `shared\` | The same, and `shared\telemetry\games\lmu\fake\build.bat` for a telemetry change, and `vr_mirror\frame_sources\openxr\build.bat` for `shared\log.*`, `shared\local_files.*`, `shared\unique_handle.h` and `shared\performance\` | If the mirror app or the tests use the file. The local files test for `shared\local_files.*` and the crash dump |
 | `vr_mirror\obs_plugin\`, `overlays\` | Both plugins | The local files test for the trace files that Debug writes, what a plugin logs with Debug on or off, the lines that log a source's settings and the game's eye, or the file beside a recording. The auto sync test for `vr_mirror\obs_plugin\auto_sync\`. Otherwise no. Check in OBS (below) |
 | `vr_mirror\mirror_app\` | `vr_mirror\mirror_app\build.bat` | Yes, for a change in behaviour |
 | `vr_mirror\e2e\` | `vr_mirror\e2e\build.bat` | The scenarios that changed |
@@ -168,9 +167,9 @@ Say in the pull request what you checked, with numbers, and what you couldn't ch
 
 ## The code in short
 
-`.agents\skills\code-practices\SKILL.md` has the full rules for how the code is built ("The structure
-of the code" and "Keep every stage swappable"), and `.agents\skills\dev\SKILL.md` those for the whole
-repo ("Rules"). The most important:
+The full rules for the code are in `.agents\skills\code-practices\SKILL.md` (how the code is built)
+and `.agents\skills\code-style\SKILL.md` (how it reads). The rules for the whole repo are in
+`.agents\skills\dev\SKILL.md` ("Rules"). The most important rules:
 - **Two independent plugins.** VR Mirror and Overlays each build, install and run alone. What both
   need is in `shared\` and compiled into each.
 - **Layers, with dependencies pointing inwards.** `vr_mirror\core\` is independent of OBS, windows and
@@ -192,7 +191,7 @@ repo ("Rules"). The most important:
 - **Names.**
   - A part's name is its folder's: `frame_sources\pimax\` holds `pimax_source.*` and `PimaxSource`.
   - File names and the names programs see are snake_case with `simoptix_`, and never have hyphens.
-    The one exception is the files on a GitHub Release, such as `SimOptixSetup-<version>.exe`.
+    The files on a GitHub Release are an exception, such as `SimOptixSetup-<version>.exe`.
   - "PVR" is the name for the code that wraps Pimax's client interface. "Pimax" is the name for the
     rest: the frame source, the headset and Pimax's software.
   - What OBS shows is "SimOptix: <what>", matching the id.
@@ -210,12 +209,13 @@ repo ("Rules"). The most important:
   imperative mood and in plain words, in 50 characters at most, for example
   `fix(overlays): move the G-meter's live G up 1 px`. The body says why. The pull request's title has
   the same form ("The title" in `.agents\skills\pull-requests\SKILL.md`).
-- Docs move with the code. When behaviour, settings or files change, update the matching README in the
-  same commit. READMEs describe what the project is and does. How to work on it, and the rules, go here
-  and in `.agents\skills\dev\`. Write docs by `.agents\skills\docs\SKILL.md`. Before committing, do
-  all of its check ("The check before you commit a doc"). The check script is only its first step.
-  Record approaches that were tried and dropped, with the measured reason, in the part's findings
-  file (`.agents\skills\dev\findings\<part>.md`).
+- Docs move with the code. When behaviour, settings or files change, update the matching README in
+  the same commit. READMEs describe what the project is and does. How to work on it, and the rules,
+  go here, in `.agents\skills\dev\` and in the code-practices and code-style skills. Write docs by
+  `.agents\skills\docs\SKILL.md`. Before committing, do all of its check ("The check before you
+  commit a doc"). The check script is only its first step. Record approaches that were tried and
+  dropped, with the measured reason, in the part's findings file
+  (`.agents\skills\dev\findings\<part>.md`).
 - Never commit build output, captures or local `.ini` files.
 - Sign off every commit ("Sign-off", below).
 - Send changes as a pull request against `main`. Say what changed and why. Also say what you

@@ -10,7 +10,7 @@ The workflow is tailored to a wide type of coding agents.
   code is built: the code's layers and which way they depend, and stages that can be swapped, with
   examples from the repo.
 - **The code style skill** (`.agents\skills\code-style\SKILL.md`) holds the rules for how the code
-  reads, with examples from the repo and a review checklist.
+  reads, with examples from the repo.
 - Each change is made in its own git worktree, built and tested.
 
 ## Quality and correctness gates

@@ -15,8 +15,9 @@ two pushes, which were 23 seconds apart. The second push was a merge of `main`. 
 review in the 17 minutes until the merge. The cause is not known.
 
 On #105, Auto-fix started the AI agent again for Copilot's comments 21 to 31 minutes after Copilot
-wrote them. A review comes some minutes after a push, so this delay is too long. Do not wait for
-Auto-fix. After you open a pull request that is not a draft, and after each push, do these steps:
+wrote them. This is much longer than the few minutes that Copilot needs for a review, so do not wait
+for Auto-fix. After you open a pull request that is not a draft, and after each push, do these
+steps:
 
 1. Do these checks every minute, for a maximum of 20 minutes:
    - Look for Copilot's review of the branch's head commit. Stop when the review is on the pull
@@ -41,11 +42,12 @@ Auto-fix. After you open a pull request that is not a draft, and after each push
    gh api --paginate repos/{owner}/{repo}/pulls/<number>/comments
    ```
 
-3. Compare each comment with the code and the rules of the repo. The rules of the repo decide each of
-   Copilot's comments, not the comment, so do not wait until the maintainer agrees with a comment.
+3. Compare each comment with the code and the rules of the repo. Decide each comment by the rules of
+   the repo, not by what the comment says. So do not wait until the maintainer agrees with a
+   comment.
    - If the comment finds a problem, correct it, and each other problem with the same cause. Push the
      correction.
-   - If the comment does not find a problem, write the reason.
+   - If the comment is not correct, write the reason.
 4. Write each answer in a file outside the repo: the commit of the correction, or the reason. The
    answer is public, so check the file with
    `python -I .agents\skills\public-text\check_public_text.py <file>`. Then post it as an answer to
@@ -74,20 +76,21 @@ checks pass. A check that fails makes the pull request fail.
 | Changelog | The type label and the Changelog section as a release reads them, and the title's form and type (`release.py --check-pr`) |
 | Description | `check_public_text.py` on the description |
 
-`.github\workflows\checks.yml` contains the first seven checks. They also run on each push to `main`.
-Build builds one time, and uploads what it built. Pipeline output waits for Build, and runs the files
-that Build uploaded, so it tests what Build built. Pipeline output is skipped when Build fails or is
-skipped. When Pipeline output fails, its run uploads the new golden file and its
-`golden_expected.txt`.
+`.github\workflows\checks.yml` contains the first seven checks. They also run on each push to
+`main`. Build builds one time, and uploads what it built. Pipeline output waits for Build, and runs
+the files that Build uploaded, so it tests what Build built. Pipeline output is skipped when Build
+fails or is skipped. When Pipeline output fails, its run uploads the new golden file and its
+`golden_expected.txt`. Docs and Public text fail only on the errors of their scripts. The lines that
+the scripts list for review show in the run, and do not make the check fail.
 
 On a pull request that changes only Markdown files (`*.md`, in all of the repo), Build and Pipeline
 output are skipped, because no build reads these files. Each other changed file makes them run, also
 the workflows and the scripts in `.agents\skills\`. Format, Docs, Hooks and Public text run on each
-pull request. A push to `main` runs all checks. GitHub counts a skipped check as passed.
+pull request. A push to `main` runs all seven checks of `checks.yml`, also when it changes only
+Markdown files. GitHub counts a skipped check as passed.
 
-`.github\workflows\pull_request.yml` contains Changelog and Description. They also run each time that
-the description or the label changes. The docs check and the public-text check fail only on the items
-that their scripts fail on. Their lines to review show in the run.
+`.github\workflows\pull_request.yml` contains Changelog and Description. They also run each time
+that the description or the label changes.
 
 GitHub's runners have no LMU, no Pimax SDK, no headset and no graphics card, and the checks never
 sign. So on GitHub the plugins build without LMU, and the fake LMU and the PVR layout check do not
@@ -114,8 +117,8 @@ saw `MERGED`, because step 1 also checks the branch's tip.
 1. Make sure that GitHub merged the pull request: `gh pr view <number> --json state,headRefOid` shows
    `MERGED`. The branch's tip must be that `headRefOid`. If the branch has commits that the pull
    request does not have, stop and tell the user.
-2. Leave the worktree. The shell moves to the main folder. To leave a worktree that Claude Code made,
-   use Claude Code's own tool.
+2. Leave the worktree, and move the shell to the main folder. To leave a worktree that Claude Code
+   made, use Claude Code's own tool.
 3. Remove the worktree: `git worktree remove .claude/worktrees/<name>`. Its build output goes with it.
    The installed plugins and the installed layer are copies, so they stay. If git refuses because of
    changed or new files, do not remove the worktree. Tell the user which files.
@@ -125,8 +128,9 @@ saw `MERGED`, because step 1 also checks the branch's tip.
    on, so GitHub deletes the pull request's branch at the merge. Each fetch keeps a local copy of the
    branch, the remote-tracking branch `origin/<name>`. The copy stays after GitHub deletes the branch,
    until a fetch with `--prune` deletes it.
-6. Bring the local `main` up. If `main` is checked out in the main folder, and that folder's tracked
+6. Update the local `main`. If `main` is checked out in the main folder, and that folder's tracked
    files have no changes, run `git -C <main folder> merge --ff-only origin/main`. If not, do not
    change it.
 
-Then tell the user what you removed, and each item that you did not remove, with the reason.
+Then the AI agent tells the user what it removed, and each item that it did not remove, with the
+reason.

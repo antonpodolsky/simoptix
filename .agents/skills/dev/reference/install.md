@@ -13,8 +13,9 @@ files to the plugin's `data` folder, adjacent to `bin`:
   later read it in the `data` folder.
 - the sources' icons, from the plugin's own `data\icons` folder to `data\icons`
 
-OBS must be closed, because it holds the DLLs. Install both plugins from one build, because the
-telemetry that both plugins read checks that they agree.
+OBS must be closed, because it holds the DLLs. Install both plugins from one build. The two
+plugins share one telemetry reader only when both have the same version of its shared block.
+Otherwise each plugin reads the game on its own (`shared\telemetry\telemetry_area.h`).
 
 ## The steps
 
@@ -33,7 +34,8 @@ newest 10 stay.
 
 ## Plugins that SimOptix Setup installed
 
-When SimOptix Setup installed the plugins, the administrators own them, and `build.bat install` stops
-with "cannot install". Then copy each plugin's DLL, `manifest.json` and icons to the folders above
-with administrator rights. Use a PowerShell script that `Start-Process -Verb RunAs` starts, which
-Windows asks the user to permit. Then check the version in the installed `manifest.json`.
+When SimOptix Setup installed the plugins, the Administrators group owns their files, and
+`build.bat install` stops with "cannot install". Then copy each plugin's DLL, `manifest.json` and
+icons to the folders above with administrator rights. Start a PowerShell script that copies them
+with `Start-Process -Verb RunAs`. Windows asks the user to permit it. Then check the version in the
+installed `manifest.json`.

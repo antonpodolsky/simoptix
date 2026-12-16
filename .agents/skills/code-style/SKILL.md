@@ -14,7 +14,7 @@ descriptive names, and comments only where the code is not clear without them.
 ## The formatters
 
 Two standard formatters set the layout. Before you commit, run them on each file that you change.
-Do not change by hand the layout that the formatters set. The dev skill's
+Do not change by hand the layout that the formatters set.
 `.agents\skills\dev\reference\build.md` explains how to install them.
 
 | Language | Formatter | Settings | Format | Check |
@@ -235,7 +235,7 @@ that breaks it (dev skill, "Consistency comes first").
   `%LOCALAPPDATA%\simoptix\` (traces go into its `traces\`). `shared\local_files.*` sets each such
   file's name to `<kind>_<date>_<time>...`, and keeps the newest 10 files of each kind. Add a new kind
   of file in `shared\local_files.*`.
-  - The only exception is the files on a GitHub Release: `SimOptixSetup-<version>.exe`,
+  - The files on a GitHub Release are also an exception: `SimOptixSetup-<version>.exe`,
     `SimOptixOBSPlugins-<version>.zip` and `SimOptixOpenXRLayer-<version>.zip`. Their names have the
     usual form of the downloads of Windows programs (`OculusSetup.exe`, `SimHubSetup_<version>.exe`),
     so people who download them know what each file is. The files in them keep their names
@@ -286,8 +286,9 @@ that breaks it (dev skill, "Consistency comes first").
 - **`#pragma once`** in each header. A header includes the header of each type and function
   that it uses. It forward-declares a type that it uses only through a pointer or a reference.
 - **Project includes follow the layers** (code-practices skill, "The structure of the code").
-  Include `shared\` and the frame sources with a path from the repo root, which each build adds as
-  `/I..\..` (`#include "shared/log.h"`,
+  Include `shared\` and the frame sources with a path from the repo root, which each build adds to
+  its include path (`/I..\..` in the plugins', the mirror app's and e2e's builds)
+  (`#include "shared/log.h"`,
   `#include "vr_mirror/frame_sources/pimax/pimax_source.h"`). In core and its hosts, include with a
   path from `vr_mirror\core\`, which each build adds as `/I..\core` (`#include "common/rot.h"`,
   `#include "pipeline/4_smoothing/smoothing.h"`). In the same folder, include only the file name. If

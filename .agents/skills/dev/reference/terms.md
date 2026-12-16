@@ -86,14 +86,14 @@ A new term goes here, and into the table of every README that uses it.
 ## Older names
 
 Older builds used these names. The findings, traces, logs and e2e results from those builds keep the
-old name. New text uses the current name (`SKILL.md`, "Words").
+older names. New text uses the current name (`SKILL.md`, "Words").
 
 | Older name | Current name | Notes |
 |---|---|---|
 | picture (`picture_room`, `FakeGamePicture`, the log's "frames judged by picture") | image (`image_room\`, `FakeGameImage`, "frames judged by image") | |
 | picture pose, the setting `picture_matching` | drawn pose, the setting `drawn_pose` | |
 | Smooth (`_smooth` in the e2e runs) | Look-ahead (`_lookahead`) | Renamed in #22 |
-| Smoothest (a second behind the game, the choice 3, `_smoothest`) | none | Removed in #22 (`findings\obs_plugin.md`, "Smoothing and zoom") |
+| Smoothest (a second behind the game, choice 3, `_smoothest`) | none | Removed in #22 (`findings\obs_plugin.md`, "Smoothing and zoom") |
 | stage replay (`stage_replay`) | pipeline replay (`pipeline_replay`) | Renamed in #47 |
 | the OBS settings Smoothing (`smoothing`) and Strength (`smoothing_strength`) | Stabilization Method (`stabilization_method`) and Stabilization Strength (`stabilization_strength`) | The plugin moves a scene's old method key to the new key |
 | Strength as the core's strength itself, 0.25 to 2. The findings from those builds quote it ("Strength 2") | Stabilization Strength, a level from 0 to 10, 3 by default | `source_settings.cpp` converts the level to the core's strength: 0 at 0 (no smoothing), 0.25 at 1, 1 at 5 and 2 at 10 |
