@@ -2,9 +2,10 @@
 
 This folder reads the game's telemetry: what the car is doing (acceleration, speed, pedals, ABS and TC)
 and where the session is (practice or race, the start lights, the finish). It also computes data from
-the car's samples, for example the smoothed G-force that the G-meter shows. The G-meter (Overlays),
-race auto-record, auto sync and the lap recorder for VR Mirror's demo read the telemetry. For
-debugging, it also writes the full telemetry to a file. Both plugins compile this folder in.
+the car's samples, for example the smoothed G-force that the G-meter shows. These read the
+telemetry: the G-meter (Overlays), race auto-record, auto sync and the lap recorder for VR Mirror's
+demo. For debugging, it also writes every field that the game publishes for the player's car to a
+file (the full telemetry). Both plugins compile this folder in.
 
 ## Terms
 
@@ -64,14 +65,14 @@ in the shared block counts the users of each kind.
 |---|---|---|
 | `kTelemetrySession` | The session (`Telemetry::SessionAt`) | The G-meter, race auto-record, auto sync, the lap recorder |
 | `kTelemetryCar` | The car's samples, as the game publishes them (`CarData::sample`) | The G-meter: the pedals, ABS and TC |
-| `kTelemetryGForce` | The G-force, computed (`CarData::gForce`) | The G-meter |
+| `kTelemetryGForce` | The computed G-force (`CarData::gForce`) | The G-meter |
 | `kTelemetryFullFile` | The full telemetry, in its file ("The full telemetry", below) | A VR Mirror source that is shown with Debug on |
 
 - **Computed one time, only while a user reads it.** The reader computes each kind of computed data
   only while at least one user reads that kind. It computes the data on its own thread, one time for
   all the users of both plugins, at each sample of the car (`analyses\`). No user computes data from
   the telemetry. A user only reads the data.
-- **With its sample.** The shared block keeps the computed data of each sample with the sample
+- **Kept with its sample.** The shared block keeps the computed data of each sample with the sample
   (`CarData`). Thus a user that reads as of the moment that the view shows ("Matched to the view",
   below) gets the sample and its computed data of the same moment. `CarData::computed` specifies
   which kinds the reader computed for a sample. A sample that the reader got before a user started to
@@ -80,15 +81,15 @@ in the shared block counts the users of each kind.
   from one sample to the next (for example, the highest values of the driving session). An analysis
   keeps its state while no user reads its kind, and continues from it when a user reads the kind
   again. The shared block keeps the analyses. Thus, when the reader moves to the other plugin, the
-  analyses continue from the same state. Not checked in OBS with LMU.
+  analyses continue from the same state. The move of the analyses' state to the other plugin was not
+  checked in OBS with LMU.
 - **The G-force** is the force that the driver feels, in G, opposite to the car's acceleration. It
   points forward when the car brakes, and to the right when it turns left. It is smoothed with an
-  80 ms filter, because the raw acceleration is noisy over kerbs. It has the highest value in each of
-  the four directions, from the samples that the reader computed in the driving session. These values
-  start again at 0 in a new driving session (`analyses\g_force_analysis.*`).
+  80 ms filter, because the raw acceleration is noisy over kerbs. The analysis also keeps the highest
+  value in each of the four directions, from the samples that it computed in the driving session.
+  These values start again at 0 in a new driving session (`analyses\g_force_analysis.*`).
 - **The G-meter's demo lap.** The G-meter computes the data of its demo lap itself
-  (`demo_telemetry.*`), with the same analyses, because the demo plays without the reader. The demo
-  lap is not telemetry from the reader.
+  (`demo_telemetry.*`), with the same analyses, because the demo plays without the reader.
 
 ## Matched to the view
 
