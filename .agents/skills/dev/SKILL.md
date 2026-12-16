@@ -516,33 +516,24 @@ that breaks it.
 - **Words:**
   - "Frame" is a game frame and its record. "Image" is the image in it, in the docs and in the code
     (`image_room\`, `ImageNeeds`, `FrameSource::CopyImage`, `FakeGameImage`). "View" is what VR
-    Mirror shows, and "video" is what OBS outputs. Nothing uses the word "picture". Older builds used
-    it (`picture_room`, `FakeGamePicture`, the log's "frames judged by picture"). The findings,
-    traces and logs from before keep the old word.
+    Mirror shows, and "video" is what OBS outputs. Nothing uses the word "picture".
   - "Drawn pose" is the head pose that a frame was drawn with: the stage (`2_drawn_pose\`,
-    `DrawnPose`), the setting `drawn_pose`, and the trace's `drawn_pose` column. In older builds, its
-    name was the picture pose, and the setting's name was `picture_matching`.
+    `DrawnPose`), the setting `drawn_pose`, and the trace's `drawn_pose` column.
   - "Look-ahead" is the smoothing that runs half a second behind the game. It is the choice (2) of
     the Stabilization Method setting, `SmoothingKind::kLookahead`, `LookaheadSmoothing`, and the e2e
-    runs `<name>_lookahead`. Until #22, its name was Smooth (`_smooth`). There was also Smoothest
-    (a second behind, 3, `_smoothest`), which #22 removed (`findings\obs_plugin.md`, "Smoothing and
-    zoom"). The findings and e2e results from before keep the old names.
+    runs `<name>_lookahead`.
   - "Pipeline replay" is the tool that runs the pipeline offline (`vr_mirror\e2e\pipeline_replay\`,
-    `pipeline_replay.exe`). Until #47, its name was stage replay (`stage_replay`). The findings and
-    e2e results from before keep the old name.
-  - The OBS settings Stabilization Method (`stabilization_method`) and Stabilization Strength
-    (`stabilization_strength`) had the names Smoothing (`smoothing`) and Strength
-    (`smoothing_strength`) before. The plugin moves a scene's old method key to the new key.
-    Stabilization Strength is a level from 0 to 10, 3 by default.
-    `vr_mirror\obs_plugin\source_settings.cpp` converts it to the core's strength: 0 at 0 (no
-    smoothing), 0.25 at 1, 1 at 5 and 2 at 10. In older builds, the OBS setting was the strength
-    itself (0.25 to 2), and the findings from those builds quote it ("Strength 2"). The core's own
+    `pipeline_replay.exe`).
+  - The OBS settings are Stabilization Method (`stabilization_method`) and Stabilization Strength
+    (`stabilization_strength`). Stabilization Strength is a level from 0 to 10, and
+    `vr_mirror\obs_plugin\source_settings.cpp` converts it to the core's strength. The core's own
     settings, `pipeline_replay --strength` and the mirror app's ini file keep the strength itself, as
     `smoothing` and `smoothing_strength`.
   - "Mirror" in a name ("VR Mirror", "Pimax Mirror", `MirrorView`, `vr_mirror\`) is the project's
     plugin and its sources. "The mirror" or "client mirror" in a sentence is only Pimax's client
     mirror (`PvrMirror`). A sentence about the plugin uses "VR Mirror".
-  - "Source time" is the frame source's clock that the pipeline runs on.
+  - Older builds used other names for some of these items. The findings, traces, logs and e2e
+    results from those builds keep the old names (`reference\terms.md`, "Older names").
 - **Exceptions that external rules set:**
   - the OpenXR layer's name (`XR_APILAYER_SIMOPTIX_frame_source`). OpenXR requires the
     `XR_APILAYER_<VENDOR>_` form.
