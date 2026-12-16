@@ -1,6 +1,6 @@
 ---
 name: code-style
-description: How SimOptix's code looks (C++, HLSL, Python, batch and PowerShell). The formatters that set the layout (clang-format, ruff), and the rules that the formatters cannot apply: paragraphs, names and comments. With examples from the repo. Use this skill when you write, change or review code.
+description: How SimOptix's code looks (C++, HLSL, Python, batch and PowerShell). The formatters that set the layout (clang-format, ruff), and the rules that the formatters cannot apply: paragraphs, names (also of the parts, the files and the programs) and comments. With examples from the repo. Use this skill when you write, change or review code.
 ---
 
 # How SimOptix's code looks
@@ -14,8 +14,8 @@ descriptive names, and comments only where the code is not clear without them.
 ## The formatters
 
 Two standard formatters set the layout. Before you commit, run them on each file that you change.
-Do not change by hand the layout that the formatters set. Step 3 of the dev skill explains how
-to install them.
+Do not change by hand the layout that the formatters set.
+`.agents\skills\dev\reference\build.md` explains how to install them.
 
 | Language | Formatter | Settings | Format | Check |
 |---|---|---|---|---|
@@ -164,8 +164,7 @@ Good (`fake_pvr::Headset::CreateDevice`):
 
 ## Names
 
-Names in the code have these forms. For the names of parts, files and concepts, refer to the dev
-skill ("1b. Names").
+Names in the code have these forms.
 
 | Item | Form | Example |
 |---|---|---|
@@ -199,6 +198,60 @@ skill ("1b. Names").
     `overlays\gmeter\meter_view.h`: `push_back`, `pop_front`, `size`)
 - **When you rename an item, change each use of the name.** Also change the build lists.
 
+The repo has one naming convention, everywhere. Check each new name against it, and rename each name
+that breaks it (dev skill, "Consistency comes first").
+
+- **A part's name is its folder's name,** and its files, types and logs use this name. The Pimax
+  frame source is `frame_sources\pimax\`, `pimax_source.*`, `PimaxSource`. The OpenXR frame source is
+  `frame_sources\openxr\`, `openxr_source.*`, `OpenXrSource`.
+- **File names are "which, then what",** in lower case with underscores (`pimax_source`, as the
+  pipeline's `grid_arrival_timing`).
+  - Some files belong to one of several parts of the same kind: the frame sources, the e2e
+    fakes, a stage's implementations. The name of such a file starts with that part's name
+    (`openxr_publisher`, `fake_pvr_replay.h`, `slot_check_drawn_pose_lag`). The name of a file that
+    wraps a vendor's interface starts with the interface's name (next rule).
+  - The name of a file that is the only one of its type describes what it is (`runner\analysis.cpp`,
+    `common\rot.h`).
+  - The type names are the same words in PascalCase (`OpenXrPublisher`, `GridArrivalTiming`).
+  - This convention also keeps the `.cpp` names unique across the builds.
+- **"PVR" for the code that wraps Pimax's client interface, "Pimax" for the rest.**
+  - The project's code that wraps the interface's own items has the interface's name
+    (`libPVRClient64.dll`):
+    - its declarations (`pvr_interface.h`, `PvrInterface`) and their layout check
+      (`pvr_layout_check`)
+    - the session and its calls (`pvr_session.*`, `PvrSession`, `PvrCall`)
+    - the client mirror (`pvr_mirror.*`, `PvrMirror`)
+    - the head poses that the project reads through it (`pvr_poses.h`, `PvrPoses`)
+    - the fake of its client library (`e2e\fake_pvr\`)
+  - The Pimax frame source as a whole, the headset and Pimax's own software use the name Pimax
+    (`PimaxSource`, Pimax Play, the Pimax runtime). The same applies to each vendor.
+- **Names that programs and files use start with `simoptix_` and are in snake_case, with no
+  hyphens.** This applies to DLLs (`simoptix_vr_mirror.dll`), folders, the exe, log tags
+  (`[simoptix_vr_mirror]`), and shared memory and event names. Environment variables are the same in
+  capitals (`SIMOPTIX_VR_MIRROR_TRACE`). Each file that a plugin or the layer writes goes into
+  `%LOCALAPPDATA%\simoptix\` (traces go into its `traces\`). `shared\local_files.*` sets each such
+  file's name to `<kind>_<date>_<time>...`, and keeps the newest 10 files of each kind. Add a new kind
+  of file in `shared\local_files.*`.
+  - The files on a GitHub Release are also an exception: `SimOptixSetup-<version>.exe`,
+    `SimOptixOBSPlugins-<version>.zip` and `SimOptixOpenXRLayer-<version>.zip`. Their names have the
+    usual form of the downloads of Windows programs (`OculusSetup.exe`, `SimHubSetup_<version>.exe`),
+    so people who download them know what each file is. The files in them keep their names
+    (`simoptix_setup.exe`, the plugins' DLLs, the layer's DLL).
+- **The name that OBS shows is "SimOptix: <what>", and it agrees with the id.**
+  `simoptix_pimax_mirror` is "SimOptix: Pimax Mirror", `simoptix_openxr_mirror` is "SimOptix: OpenXR
+  Mirror", and `simoptix_gmeter_overlay` is "SimOptix: G-Meter Overlay".
+- **The words for the items** are in the dev skill ("Words"): frame, image, view, drawn pose,
+  Look-ahead, pipeline replay, the stabilization settings and "mirror".
+- **Exceptions that external rules set:**
+  - the OpenXR layer's name (`XR_APILAYER_SIMOPTIX_frame_source`). OpenXR requires the
+    `XR_APILAYER_<VENDOR>_` form.
+  - OBS's own names (`obs-studio`, `obs64.exe`)
+  - the skills' folders and names (`code-style`). The Agent Skills format requires lower case and
+    hyphens.
+  - the names that the layer and VR Mirror both open (`openxr_share.h`). An installed layer and a
+    newer VR Mirror must find each other, so the event for a new image keeps its name
+    (`SimOptix.OpenXR.FrameSource.NewPicture`).
+
 ## Comments
 
 - **A comment contains the information that the code cannot show.** This information is the reason
@@ -229,9 +282,12 @@ skill ("1b. Names").
 
 - **`#pragma once`** in each header. A header includes the header of each type and function
   that it uses. It forward-declares a type that it uses only through a pointer or a reference.
-- **Project includes follow the dev skill.** Include `shared\` and the frame sources with a path from
-  the repo root. In core and its hosts, include with a path from `vr_mirror\core\`. In the same
-  folder, include only the file name. If the order of an include is important, a comment above it
+- **The path in a project include.** Include `shared\` and the frame sources with a path from the
+  repo root (`#include "shared/log.h"`, `#include "vr_mirror/frame_sources/pimax/pimax_source.h"`).
+  In core and its hosts, include with a path from `vr_mirror\core\` (`#include "common/rot.h"`,
+  `#include "pipeline/4_smoothing/smoothing.h"`). In the same folder, include only the file name.
+  Each build adds these folders to its include path (`/I..\..` and `/I..\core` in the plugins', the
+  mirror app's and e2e's builds). If the order of an include is important, a comment above it
   explains the reason.
 - **`using namespace`** only in a `.cpp` file, and only for the namespace of its own part.
 - **`#define`** only where an SDK requires it (`XR_NO_PROTOTYPES`, `NOMINMAX`).

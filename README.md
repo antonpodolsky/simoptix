@@ -91,10 +91,11 @@ Author is a software engineer with over 15 years of experience.
 
 ## Contributing
 
-`CONTRIBUTING.md` explains how to build, test and send a change. `.agents\skills\dev\` holds the rules
-for the code and the same way of working in full, written for AI coding agents and people alike, with
-what was measured and tried so far. `.agents\skills\docs\` holds the rules for writing the docs.
-`AGENTS.md` points every coding agent at these skills.
+`CONTRIBUTING.md` explains how to build, test and send a change. `.agents\skills\dev\` holds the
+rules for the whole repo and the full workflow, written for AI coding agents and people alike, with
+what was measured and tried so far. `.agents\skills\code-practices\` and
+`.agents\skills\code-style\` hold the rules for the code. `.agents\skills\docs\` holds the rules for
+writing the docs. `AGENTS.md` points every coding agent at these skills.
 
 ## Licence
 

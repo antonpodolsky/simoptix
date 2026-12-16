@@ -12,10 +12,11 @@ and draws the live parts from the tables below (`overlays\performance\performanc
 | `perf_chrono_glass.png` | Chrono: the glass band over the face's top half, 13 % white at most. The plugin draws it **last**, over the numbers |
 | `perf_oled_base.png` | OLED: the black display with its 1 px edge, dark halo and shadow, the dividers and the empty segmented GPU HR and CPU HR tracks. OLED has no glass |
 
-Each is 624 × 328 px, the 312 × 164 box at 2×, transparent outside the overlay and its shadow.
-Rendered by Edge at 2× from `perf.html` (the dev skill, "4a. Take a design into the plugin"), the three
-match the design system's PNGs pixel for pixel. Below, sizes are design px: canvas px on a 1080-pixel
-canvas at the design's size. The plugin shows the box at two thirds of that (208 × 109 on 1080p).
+Each is 624 × 328 px, the 312 × 164 box at 2×, transparent outside the overlay and its shadow. The
+three match the design system's PNGs pixel for pixel. Edge rendered them at 2× from `perf.html`
+(`.agents\skills\dev\reference\overlays.md`, "Taking a design into the plugin"). Below, sizes are
+design px: canvas px on a 1080-pixel canvas at the design's size. The plugin shows the box at two
+thirds of that (208 × 109 on 1080p).
 
 ## Fixed geometry (in the layers)
 
