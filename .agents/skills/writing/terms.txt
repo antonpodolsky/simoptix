@@ -85,7 +85,8 @@ findings
 findings file
 finding
 rank
-unverified
+unverified fact
+out of step
 reference file
 measurement
 scenario
@@ -808,6 +809,7 @@ verb:run
 verb:stabilize
 verb:publish
 verb:review
+verb:misunderstand, misunderstood
 verb:reproduce
 verb:instruct
 verb:specify
