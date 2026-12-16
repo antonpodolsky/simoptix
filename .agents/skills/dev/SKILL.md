@@ -942,11 +942,11 @@ interfaces"). Sign it with the user's own signing skill. Install it with `instal
   request against `main`, and merge it on GitHub after its checks. Never push to `main` directly.
 - **The docs review, before each push.** Before you push changes to docs, two separate AI agents
   review all the changes to docs since the last push (`.agents\skills\docs-review\SKILL.md`). One
-  agent checks each changed fact against the code or the source. It also searches the repo for the
-  other docs that state the fact or depend on it. The other agent checks the language. Before you
-  post the Changelog section of a pull request, the two agents also review it. Do not start a
-  review for each commit. Answer each finding in the sequence of the ranks (docs-review skill), and
-  show the user the findings and your answers.
+  checks each changed fact against the code or its source, and searches the repo for other docs
+  that state the fact or depend on it. The other checks the language. They also review the
+  Changelog section of a pull request before you post it. Do not start a review for each commit.
+  Answer the findings in order of rank (docs-review skill), and show the user the findings and your
+  answers.
 - **Copilot's review.** GitHub Copilot reviews each pull request that is not a draft. The repo's
   ruleset "Copilot review for default branch" asks for a review when the pull request opens, and
   again after a push. Each review is for one commit. The review comes some minutes after the
@@ -961,8 +961,9 @@ interfaces"). Sign it with the user's own signing skill. Install it with `instal
   wait for Auto-fix. Look for Copilot's review of the branch's head commit every minute, for a
   maximum of 20 minutes after the push. Stop when the review is on the pull request. If the review
   is not there after 20 minutes, tell the user that Copilot did not review the head commit. Do this
-  after you open a pull request that is not a draft, and after each push. To find the reviews, run
-  this command:
+  after you open a pull request that is not a draft, and after each push. Each minute, also check
+  whether GitHub merged the pull request (`gh pr view <number> --json state` shows `MERGED`). If it
+  did, stop waiting and clean up ("After the merge", below). To find the reviews, run this command:
 
   ```
   gh api --paginate repos/{owner}/{repo}/pulls/<number>/reviews
@@ -1050,16 +1051,17 @@ interfaces"). Sign it with the user's own signing skill. Install it with `instal
 - **After the merge, the AI agent that opened the pull request cleans up.** Claude Code's desktop
   app sends the AI agent no message when GitHub merges a pull request. Auto-fix sends a message
   only for a failed check, a merge conflict or a review comment (pull-requests skill, "The procedure
-  to open a pull request", step 11). The app turns off Auto-fix at the merge. Thus, the
-  cleanup starts in one of three conditions:
+  to open a pull request", step 11). The app turns off Auto-fix at the merge. So the cleanup starts
+  when one of these three things happens:
   - The user says that the pull request is merged.
   - The user tells the AI agent to merge it. The AI agent merges it with
     `gh pr merge <number> --squash` when all checks pass, and only when the user tells it to.
   - The AI agent sees that GitHub merged it: `gh pr view <number> --json state` shows `MERGED`.
-    The agent can see this during a later check of the pull request, for example while it waits
-    for Copilot's review, or at the start of a later turn.
+    The AI agent runs this command each minute while it waits for Copilot's review ("Copilot's
+    review", above), and at the start of each later turn while its pull request is open.
 
-  Then, in the same turn, the AI agent cleans up in this sequence:
+  Then, in the same turn, the AI agent cleans up in this sequence. Do step 1 also when the AI agent
+  already saw `MERGED`, because step 1 also checks the branch's tip.
   1. Make sure that GitHub merged the pull request: `gh pr view <number> --json state,headRefOid`
      shows `MERGED`. The branch's tip must be that `headRefOid`. If the branch has commits that the
      pull request does not have, stop and tell the user.
