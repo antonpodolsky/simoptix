@@ -22,8 +22,7 @@ that the writer cannot see in their own text.
    Do not describe the task, the work, the user's requests or the parts to examine.
 4. Answer each finding. Correct the text, or write the reason that you did not correct it. Read
    each corrected paragraph, list or section again as a whole, and make sure that it reads
-   naturally (writing skill). A word that STE does not approve is not a problem when it is the
-   precise, natural word. Add it to the terms file.
+   naturally (writing skill).
 5. Show the user the findings and your answers before you push.
 
 If you cannot start a separate AI agent, tell the user that the review did not run.
@@ -33,8 +32,7 @@ If you cannot start a separate AI agent, tell the user that the review did not r
 ```
 Review the changes to SimOptix's docs by these rules.
 
-- The writing skill: .agents/skills/writing/SKILL.md, with the terms file
-  .agents/skills/writing/terms.txt
+- The writing skill: .agents/skills/writing/SKILL.md
 - The docs skill: .agents/skills/docs/SKILL.md
 - The changes: git diff <base> -- <files>. A new file is all new.
 
