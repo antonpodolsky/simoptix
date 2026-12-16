@@ -132,7 +132,7 @@ the plugin's glass.
 - **Sizing it by the scene item's scale was a mistake.** A first build kept the overlay's own size at
   the design's 312 × 164 and set a new scene item's scale to two thirds of the canvas's. The G-meter's
   size in OBS is its size on 1080p, and its item keeps the canvas's scale. The overlay now does the same at
-  208 × 109 (dev skill, "Overlay size"). Its design scale then came from the box's 109 px height in OBS
+  208 × 109 (`reference\overlays.md`, "Overlay size"). Its design scale then came from the box's 109 px height in OBS
   where the 164 design px belonged, and it drew 1.5× too large, cut off by its box.
 - **Not measured:** sharpness at 1:1 on a recording, and the text's optical centring. Both overlays draw
   1:1 on a 4K canvas (scale 2, scale filtering off). The performance overlay looked softer than the

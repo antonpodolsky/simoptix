@@ -30,6 +30,9 @@ list them with `--list`. A name that matches no scenario stops the run with exit
   heavy apps first.
 - A run stopped midway (Ctrl+C, or its window closed) ends the mirror app and the fake game it started
   too. The local files test ends its OBS and fake games the same way.
+- Never leave a shell's working directory in `vr_mirror\e2e\out\<scenario>\`. The runner deletes
+  this folder before the scenario runs. Windows cannot delete a shell's working directory, so the
+  runner stops.
 - Run one test of the OpenXR layer at a time on the PC. The fake OpenXR games of two runs, from two
   worktrees say, write the same shared memory, and each breaks the other's frames
   (`reference\e2e_results.md`, run 7).
@@ -196,9 +199,10 @@ compares with it:
 python -I vr_mirror\e2e\pipeline_replay\golden_compare.py --expected <golden file>
 ```
 
-A golden file built with another compiler can differ from it in the last bits of some values with
-nothing changed (`SKILL.md`, "Tests", "The pipeline's expected output"). Locally, compare with the
-build before instead, as above.
+A golden file that a different compiler builds can differ from it in the last bits of some values,
+with no change in the code. Visual Studio 2019's build was different in 18 of the 52 runs that
+the file had then, and the largest difference was 8.6e-7. So locally, compare with the build before
+instead, as above. When to change the file: `SKILL.md`, "Tests", "The pipeline's expected output".
 
 When Pipeline output fails, its run uploads the golden file it wrote and the `golden_expected.txt` of
 that output (`--write-expected`). When the change is meant, commit that `golden_expected.txt` with it.
@@ -266,36 +270,88 @@ It runs the frame picker as the OBS plugin does: the fixed delay, unless `--fram
 
 ## Adding a replay of a real session
 
-1. **Record.** In OBS, tick the Pimax source's **Debug** setting (the stamp and the frame trace), and
-   record.
-2. **Export the moment.** Find the moment in the recording, and match its stamped frame numbers to the
-   trace's `_ticks.csv`. Cut the matching rows of `_pimax.csv` into a file in `vr_mirror\e2e\replay\`.
-   The format is in the header of `queued_late_frames.csv`. `vr_mirror\recording_analysis\` does these
-   steps (`episodes.py`, `window.py`, `export_replay.py`: `reference\recording_analysis.md`). From an
-   OpenXR session's trace, `export_replay.py` writes each frame's drawn pose as the head pose and the
-   prediction instead, and says so in the file's header.
-3. **Set the lag column.** Each frame's `lag` is the slot it was really rendered for, relative to the
-   one the mirror app assigned. It comes from matching the recording's cockpit motion against the
-   predictions for each slot. Frames that look normal have lag 0.
-   - The file's `slot` is what the mirror app's arrival timing decided at the time, not anything the
-     game reported. Lag 0, the export's default, means trusting that decision.
-   - So where the bug is in that decision itself (`late_frame_same_slot`: two frames assigned one slot),
-     the exported slot *is* the bug's output, and only the lag column puts the truth in.
-   - Set the lag from the video (`window.py`, or the head pose step between the slots against the jolt
-     measured). Never set it from the trace's own slots, or the replay passes on the build it should
+A replay (`vr_mirror\e2e\replay\*.csv`) plays a real session back through the fake runtime. It
+contains:
+- the real head poses
+- the runtime's real pose predictions and display slots
+- each game frame at its real arrival time, and the slot that the game really rendered it for
+
+Every CSV in `vr_mirror\e2e\replay` becomes a scenario `replay_<name>`. Make a replay each time that a
+problem shows in a real recording: make the replay, see it fail on the current build, and then fix
+the problem.
+
+The scripts in `vr_mirror\recording_analysis\` do most of these steps (`reference\recording_analysis.md`).
+`episodes.py` lists the frames that the plugin re-timed in a recording, from OBS's log and the trace,
+with video times and frame timing. `window.py` aligns a part of the video with the trace by the stamp,
+and shows which lag the cockpit motion supports. `export_replay.py` writes the replay. Extend these
+scripts, and do not write new ones.
+
+1. **Record.** The user sets the source's **Debug** setting to on (the stamp and the frame trace), and
+   records. Ask the user for the video time of the problem that they saw.
+2. **Find the moment.** Look at the 10 s stats (repeats, game fps) and the "game behind" lines in
+   the frame trace's `#stats,` lines. The "game behind" lines show the frames that the slot check
+   judged and re-timed. Older builds wrote these lines into OBS's log. For those builds, the video
+   time is the line's time in OBS's log minus the time of the `==== Recording Start` line.
+3. **Align the video and the trace** (`window.py` does this). Decode the stamp from each video frame:
+   top-left, 15 squares of 16x16 px, bit 0 first, white = 1. It is the `stamp` column of
+   `_ticks.csv`, and it wraps every 32768 ticks (6 min), so select the occurrence by time. Map the
+   frames by their own stamp, because OBS sometimes shows a frame two times.
+4. **Export the moment.** Cut the trace's P, S and F rows of about 12 s around the moment into a file in
+   `vr_mirror\e2e\replay\`, with the times relative to the file's start. The format is in the header of
+   `queued_late_frames.csv`. From an OpenXR session's trace, `export_replay.py` writes each frame's
+   drawn pose as the head pose and the prediction instead, and says so in the file's header. Add a
+   header that describes what the replay shows and what occurred. The replay is public, so its header
+   and its name contain no recording name, date, clock time, track or car (public-text skill). Put
+   these items in the data folder's README.
+5. **Set the lag column.** Each frame's `lag` is the slot it was really rendered for, relative to the
+   one the mirror app assigned. Frames that look normal have lag 0.
+   - Measure the cockpit's motion for each frame, with patches on the roof, the pillars and the fixed
+     panels. Do not use the wheel, the screens, the mirrors or the OBS overlays. Select new patches for
+     each car. Compare the motion with the motion that each candidate slot's pose predicts (lag 0, −1,
+     −2, −3). The video decides, so do not assume (`window.py` does this).
+   - The file's `slot` is what the mirror app's arrival timing decided at the time (the F rows' slot),
+     not anything the game reported. Lag 0, the export's default, means trusting that decision.
+   - So where the bug is in that decision itself (`late_frame_same_slot`: two frames assigned one
+     slot), the exported slot *is* the bug's output, and only the lag column puts the truth in.
+   - Set the lag with `window.py`, or compare the head pose step between the slots with the measured
+     jolt. Never set it from the trace's own slots, or the replay passes on the build it should
      catch.
-4. **Make its real thumbnails.** `vr_mirror\recording_analysis\export_thumbs.py` writes
+6. **Make its real thumbnails.** `vr_mirror\recording_analysis\export_thumbs.py` writes
    `<name>.thumbs.png` next to the replay. A replay without them fails, with a note saying so.
-5. **Name it** after the issue it guards against, not after the race situation, which goes in its
+7. **Name it** after the issue it guards against, not after the race situation, which goes in its
    header.
-6. **Show that it fails** on a build that has the issue, before calling it a test.
+8. **Show that it fails** on the current build, before calling it a test. Make sure that it fails
+   for the correct reason, with an analysis frame by frame of `vr_mirror\e2e\out\<scenario>\`. Also
+   make sure that the older builds that it must catch also fail (`--tool <exe>`, built in a worktree
+   from the commit of each such build). If the fake cannot make the failure, extend the fake. It can
+   draw a detailed cockpit for this (`cockpit=1`). Do not add hooks to the mirror app. If the fake
+   still cannot make the failure, tell the user.
 
-Every CSV in `vr_mirror\e2e\replay` becomes a scenario `replay_<name>`.
+**How a replay is graded.** A replay's grade is the number of frames from the wrong pose. This
+number is exact: the mirror app's pose against the pose that the fake rendered with, for each frame.
+Only the poses decide the grade, because the replays' real thumbnails cover almost all of the window
+and leave no room for the colour codes. The synthetic scenarios also read the view on the screen.
+Because their colour codes are dithered, that reading is accurate only to about 0.05°.
 
-The source data of every replay is too big for the repo. It is kept in the data folder's
-investigation of late frames after drops: the session's full frame trace, its OBS log, a clip of the moment, and the script
-that fitted the lag column. Its README says how video and trace line up, per test. Save a new replay's
-sources there too (`SKILL.md`, "5a. Replay tests from real sessions").
+**The sources.** The source data of every replay is too big for the repo, so it stays in the data
+folder, as `<investigation>\` with a README. The sources of the current replays are in its
+investigation of late frames after drops. Its README says how video and trace line up, per test.
+Save a new replay's sources there too:
+- the session's frame trace (zipped) and its OBS log
+- clips that `ffmpeg -c copy` cut around each analysed moment. They start at the keyframe before the
+  moment, so align them by the stamp.
+- the analysis scripts and their results, among them the script that fitted the lag column
+- for each session: the recording, the start time, the first drawn tick, the car, the patches and the
+  finding
+
+## Angles
+
+For the angles between quaternions that are almost equal, use `2 atan2(|v|, |w|)` of the relative
+rotation, not `2 acos(dot)`. With 7-digit values, `2 acos(dot)` cannot resolve steps smaller than
+about 0.05°. The measurements and fakes in `vr_mirror\e2e\` use only `RotationAngleAtan2` and
+`DirectionAngle` (`vr_mirror\core\common\rot.h`) for each angle. The core's smoothings use
+`RotationAngleAcos`, and its image room uses `RotationAngleAxisAcos`. The pipeline's expected output
+comes from these two acos functions (`findings\pipeline.md`, "One exact angle").
 
 ## Head motion
 
