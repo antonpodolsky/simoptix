@@ -9,7 +9,7 @@
 #include <cstdio>
 
 struct MirrorSettings {
-    // The values of `smoothing`. Scenes saved with the dropped 3, a second behind, read as Look-ahead.
+    // The values of `smoothing`.
     static constexpr int kSmoothingOff = 0;
     static constexpr int kSmoothingInstant = 1;
     static constexpr int kSmoothingLookahead = 2;
