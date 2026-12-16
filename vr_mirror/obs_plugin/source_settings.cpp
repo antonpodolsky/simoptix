@@ -29,17 +29,6 @@ namespace source_settings {
 
     }
 
-    void UpgradeSavedSettings(obs_data_t* s) {
-        if (obs_data_has_user_value(s, "smoothing")) {
-            obs_data_set_int(s, kMethodKey, obs_data_get_int(s, "smoothing"));
-            obs_data_erase(s, "smoothing");
-        }
-
-        if (obs_data_get_int(s, kMethodKey) > MirrorSettings::kSmoothingLookahead) {
-            obs_data_set_int(s, kMethodKey, MirrorSettings::kSmoothingLookahead);
-        }
-    }
-
     MirrorSettings MirrorSettingsOf(obs_data_t* s, bool* debug) {
         MirrorSettings st;
         st.smoothing = std::clamp(
