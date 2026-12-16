@@ -1051,10 +1051,13 @@ interfaces"). Sign it with the user's own signing skill. Install it with `instal
   app sends the AI agent no message when GitHub merges a pull request. Auto-fix sends a message
   only for a failed check, a merge conflict or a review comment (pull-requests skill, "The procedure
   to open a pull request", step 11). The app turns off Auto-fix at the merge. Thus, the
-  cleanup starts in one of two conditions:
+  cleanup starts in one of three conditions:
   - The user says that the pull request is merged.
   - The user tells the AI agent to merge it. The AI agent merges it with
     `gh pr merge <number> --squash` when all checks pass, and only when the user tells it to.
+  - The AI agent sees that GitHub merged it: `gh pr view <number> --json state` shows `MERGED`.
+    The agent can see this during a later check of the pull request, for example while it waits
+    for Copilot's review, or at the start of a later turn.
 
   Then, in the same turn, the AI agent cleans up in this sequence:
   1. Make sure that GitHub merged the pull request: `gh pr view <number> --json state,headRefOid`
