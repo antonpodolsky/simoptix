@@ -1,0 +1,80 @@
+# Building SimOptix
+
+Terms: `reference\terms.md`. The rules for builds: `SKILL.md`, step 3. The version that each build
+contains: `reference\release.md`. A short version of this file for human contributors is in
+`CONTRIBUTING.md`, "What you need" and "Build".
+
+## What you need
+
+- Visual Studio 2019 or later, or its Build Tools, with the C++ tools. `shared\build\build.ps1`
+  finds the newest version through `shared\build\vs_env.bat`. Only 2019 was tried.
+- CMake 3.21 or later and Ninja. Versions 4.5.1 and 1.13.2 were tried, and the checks on GitHub use
+  them. The CMake that comes with Visual Studio 2019 is too old.
+- LMU's headers. `shared\telemetry\CMakeLists.txt` finds them in `Support\SharedMemoryInterface` in
+  the game's folder, in any Steam library. `LMU_SDK` overrides this search. Without the headers, the
+  configure step says that they are missing, and both plugins still build. The plugins then read no
+  game, but the G-meter's demo lap still plays.
+- The formatters, clang-format and ruff. The Format check on GitHub uses clang-format 23.1.5 and
+  ruff 0.17.4.
+
+Install CMake, Ninja and the formatters from PyPI for the current user. Nothing goes into the repo.
+
+```
+python -m pip install --user cmake==4.5.1 ninja==1.13.2 clang-format ruff
+```
+
+pip puts `cmake.exe`, `ninja.exe`, `clang-format.exe` and `ruff.exe` in the user's Python `Scripts`
+folder. It shows a warning when that folder is not on `PATH`. Add the folder to `PATH`.
+
+The plugin builds make OBS's import library from `shared\obs_lib\obs.def`.
+
+## What to build, and the tests at the end
+
+| Changed | Build (targets) | Tests at the end |
+|---|---|---|
+| `vr_mirror\core\`, `vr_mirror\frame_sources\pimax\` | Both plugins (`SKILL.md`, step 4), `mirror_app` and the e2e targets: `e2e_runner`, `fake_pvr`, `fake_openxr`, `fake_layer_game`, `local_files_e2e`, `auto_sync_e2e` and `pipeline_replay` | Yes |
+| `shared\` | The same items. Also `lmu_fake` for a telemetry change, and `openxr_layer` for `shared\log.*`, `shared\local_files.*`, `shared\unique_handle.h` and `shared\performance\` | If the mirror app or e2e use the file. The local files test for `shared\local_files.*` and the crash dump |
+| `vr_mirror\obs_plugin\`, `overlays\` | Both plugins (`SKILL.md`, step 4): `vr_mirror_obs_plugin` and `overlays_obs_plugin` | The local files test for the frame trace's files, and for the lines that a plugin logs with Debug on or off. The same test for the lines that log a source's settings and the game's eye, and for the file adjacent to a recording. The auto sync test for `vr_mirror\obs_plugin\auto_sync\`. If not, no. Verify as `SKILL.md`, step 5, describes |
+| `vr_mirror\mirror_app\` | `mirror_app`. If `simoptix_vr_mirror.exe` runs, build `mirror_app_dev` (`simoptix_vr_mirror_dev.exe`), which a build of all parts does not build | Yes, for changes of behaviour |
+| `vr_mirror\e2e\` | The e2e targets | The scenarios that changed |
+| `vr_mirror\frame_sources\pimax\pvr_interface.h` | As for `vr_mirror\frame_sources\pimax\`. A build of all parts also builds and runs `pvr_layout_check`: the layout check (below the table) | Yes |
+| `vr_mirror\frame_sources\openxr\` | `openxr_layer` and `openxr_check`, then run the check program. If the layer goes into the game, sign it (`reference\openxr.md`) | The local files test for the layer's log. If not, no |
+| `vr_mirror\recording_analysis\` | `patch_shift` and `grid_shift` | No |
+| `game\`, `vr_mirror\frame_sources\openxr\openxr_d3d11.h` | `game`, for `simoptix_game.exe` | No. Run it with the headset on, and look at the grid in each eye |
+| `setup\` | `setup`, after `openxr_layer` and the signature (Setup, below the table) | No. Run it (Windows asks for administrator rights). Check its buttons, and the items that Install, Update and Uninstall leave on the PC |
+
+- **The layout check** of `pvr_interface.h` needs a PC with Pimax's public PC SDK 1.26.1
+  (`pvr_windows_sdk_setup.exe` from developer.pimax.com) in `C:\Program Files\Pimax\Sdk`. `PVR_SDK`
+  sets a different `Include` folder. Without the SDK, there is no `pvr_layout_check` target, and the
+  configure step says so.
+- **Setup** depends on the layer and on both plugins. It builds them when their files changed, and
+  puts all three in `simoptix_setup.exe`. The build never signs the layer, and Ninja links the layer
+  again only when one of its files changed. A new version changes the layer's files: each commit
+  makes a new version, and so does the first change to a tracked file after a commit (`.dirty`).
+  So build all parts, then sign the layer, then build `setup`, with no change to a file between
+  these steps. The build ends with a warning when the layer in setup has no valid signature, or has
+  a different version from the plugins. Then sign the layer and build `setup` again.
+
+## How to run the builds
+
+One CMake project in the repo's root builds all parts. The `CMakeLists.txt` in each part's folder
+holds the part's files and flags. `CMakePresets.json` holds the settings: Ninja, Release and the
+`build\` folder. `shared\build\build.ps1` runs `vs_env.bat` and copies the compiler's environment
+from it. Then it configures and builds the project with the preset:
+
+```
+powershell -NoProfile -ExecutionPolicy Bypass -File shared\build\build.ps1
+```
+
+- With no option, it builds all parts. `-Target` builds only the given targets and what they need,
+  for example `-Target openxr_layer` or `-Target mirror_app,e2e_runner`. Each e2e test needs the
+  programs that it runs, so its target builds them too.
+- The build writes its object files, and the files that it makes from the sources, into `build\` in
+  the repo's root. Each part's programs and DLLs go to its own `bin\` folder or beside its sources.
+  So use only one build folder in each working copy: a build in a second folder writes the same
+  programs and DLLs.
+- The build stops when the compiler, the linker or the resource compiler shows a warning. The checks
+  on GitHub run `build.ps1` (`reference\github.md`).
+- Ninja recompiles only what changed. To build everything again, delete `build\`.
+- It builds the layer and setup without a signature, so sign after the build, never before
+  (Setup, above).

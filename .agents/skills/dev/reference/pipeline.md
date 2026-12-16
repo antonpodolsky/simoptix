@@ -1,7 +1,7 @@
 # Adding an implementation of a pipeline stage
 
 Terms: `reference\terms.md`. The stages and the parts around them: `vr_mirror\core\pipeline\README.md`.
-The rules that keep stages swappable: `SKILL.md`, "1a. Keep every stage swappable".
+The rules that keep stages swappable: the code-practices skill, "Keep every stage swappable".
 
 ## Steps
 
@@ -21,7 +21,7 @@ The rules that keep stages swappable: `SKILL.md`, "1a. Keep every stage swappabl
    `findings\pipeline.md`, and why, if it is dropped.
 
 To make it the one a host uses, change the host's settings mapping (`ConfigFor`). A default changes only
-on measurements that show it is better (`SKILL.md`, "1a. Keep every stage swappable").
+on measurements that show it is better (code-practices skill, "Keep every stage swappable").
 
 ## What a new method touches, per stage
 

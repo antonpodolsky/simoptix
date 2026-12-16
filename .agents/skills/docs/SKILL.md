@@ -175,7 +175,8 @@ These statements are different, and they stay in the docs:
 - Rules and prohibitions for contributors. An example is the rule that contributors must not
   inject code into the game. A different example is the rule that a setting key must not get a new
   name.
-- The "Must not know" line of a stage. The dev skill requires this line in each stage README.
+- The "Must not know" line of a stage. Each stage README has this line (`vr_mirror\core\README.md`,
+  "Structure").
 - Warnings, for example: Easy Anti-Cheat does not let LMU load the API layer if the API layer has
   no signature.
 - Facts about other software that the reader must know, for example: the Pimax runtime has no

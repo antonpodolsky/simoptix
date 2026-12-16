@@ -23,13 +23,31 @@ Paths below are relative to `vr_mirror\recording_analysis\`. Run the scripts wit
 
 - Python with numpy.
 - ffmpeg, with `ffprobe.exe` beside it. The scripts use the `ffmpeg.exe` at the full path that `FFMPEG`
-  is set to. If `FFMPEG` is not set, they use the one on PATH.
+  is set to. If `FFMPEG` is not set, they use the one on PATH. If there is no `ffmpeg.exe`, ask the
+  user where it is before you download one.
 - The `patch_shift` and `grid_shift` targets build `patch_shift.exe` and `grid_shift.exe`
-  (`shared\build\build.ps1`, the dev skill's step 3). `analyse_recording.py` builds `grid_shift`
-  by itself the first time.
+  (`shared\build\build.ps1`, `reference\build.md`). `analyse_recording.py` builds `grid_shift` by
+  itself the first time.
 - Extracted frames and trace parts are cached in `%TEMP%\simoptix_recording_analysis` (`TRACE_CACHE`
   moves it). Delete it when done: a few seconds of video are hundreds of MB, and a whole trace's parsed
   copy is about as big as the trace.
+
+## Where the numbers come from
+
+- **The 10 s stats.** A source with Debug on writes them into its frame trace as `#stats,` lines.
+  Older builds wrote them into OBS's log.
+- **The recordings** are in OBS's recording folder (Settings → Output). The recordings that were
+  analysed are AV1, 1920x1080, 90 fps. In OBS's log, `==== Recording Start` shows when a recording
+  started. The log time minus that time is the video time.
+- **Image motion.** Compare patches of the cockpit between frames. The cockpit does not move in the
+  headset's tracking space, so a repeated game frame shows as scenery that moves exactly with the
+  cockpit. The frame trace and the frame-number stamp match a recording to the poses, frame by frame
+  (`vr_mirror\obs_plugin\README.md`, "Debug: stamp and frame trace").
+- **By hand.** Extract greyscale raw frames with ffmpeg (`-ss <time> -t <s> -vf
+  scale=960:540,format=gray -f rawvideo out.gray`), and measure them with numpy (the requirements,
+  above). Do not use OpenCV, because the requirements do not include it. Where a search over many
+  shifts is too slow in Python, write a small C++ program and build it with MSVC's `cl`. Before you
+  write a new script, look for one in this folder that does the job, and extend it.
 
 ## A whole recording
 
@@ -55,7 +73,7 @@ then: the plugin's last `frame trace:` line before that start.
      (`events.py`)
 
 **What it writes.** Everything goes into the output folder. By default that is a new folder
-`<recording> analysis` in the data folder (`SIMOPTIX_DATA`, `SKILL.md`, "5. Verify"), else beside the
+`<recording> analysis` in the data folder (`SIMOPTIX_DATA`, `SKILL.md`, step 5), else beside the
 recording.
 - `summary.txt` has the headline numbers.
 - There is one report per step (`shake.txt`, `lineup.txt`, `traced.txt`, `cadence.txt`,

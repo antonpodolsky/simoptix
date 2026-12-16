@@ -63,4 +63,5 @@ the command alone, such as a command that writes a file with `Set-Content`. A ru
 6. A hook for another tool or another moment is a script of its own in `hooks\`, with its own entry
    in `.claude\settings.json` and its cases in `test_hooks.py`. Add its row to the table above.
 
-The Hooks check on GitHub runs `test_hooks.py` on each pull request (`SKILL.md`, step 7).
+The Hooks check on GitHub runs `test_hooks.py` on each pull request (`reference\github.md`, "The
+checks on GitHub").
