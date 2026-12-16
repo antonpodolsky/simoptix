@@ -1,6 +1,6 @@
 ---
 name: code-practices
-description: Rules for writing SimOptix's code, to keep the code correct. Functions, parameters, const, ownership and RAII, error handling across C APIs, threads, logging, libobs and Python scripts, with examples from the repo. Use this skill when you write, change or review code.
+description: Rules for writing SimOptix's code, to keep the code correct. The structure of the code (the two plugins, the layers and their dependencies, logic apart from I/O), swappable pipeline stages, functions, parameters, const, ownership and RAII, error handling across C APIs, threads, logging, libobs and Python scripts, with examples from the repo. Use this skill when you write, change or review code.
 ---
 
 # Writing SimOptix's code
@@ -8,8 +8,139 @@ description: Rules for writing SimOptix's code, to keep the code correct. Functi
 Use this skill when you write, change or review code. `.agents\skills\dev\reference\terms.md`
 contains the repo's terms (frame source, stage, host, core).
 
-The goal is code that does one task at a time and owns the resources that it opens. The goal is also
-that a failure of the code cannot crash OBS or the game. The examples are from this repo.
+The goal is code in layers whose dependencies point inwards, with logic apart from input and output,
+so that the tests can drive the logic and each method can be swapped. The goal is also code that does
+one task at a time and owns the resources that it opens, and whose failures cannot crash OBS or the
+game. The examples are from this repo.
+
+## The structure of the code
+
+- **Two independent plugins.** VR Mirror (`vr_mirror\`) and Overlays (`overlays\`) each build,
+  install and run alone.
+  - Neither plugin includes the other's code. Neither loads or calls the other at run time.
+  - The code that both need is in `shared\`, and each plugin compiles it in. This code is the
+    logging, the CPU counters, the crash dump, the list of libobs functions and the game's telemetry.
+  - At run time, the plugins share data only through two named memory blocks in the OBS process.
+    The first plugin creates each block, and the other plugin opens the same block. One block
+    contains the output delay (`shared\shared_memory.h`, `shared\program_delay.h`). The other
+    contains the game's telemetry (`shared\telemetry\telemetry_area.h`), which one reader reads for
+    both plugins.
+- **Layers, with dependencies that point inwards:**
+  - `vr_mirror\core\` contains the logic that all VR Mirror hosts share. It does not know about OBS,
+    windows, swap chains, the UI or where the frames come from. In core, the dependencies also point
+    inwards:
+    - `vr_mirror\core\common\` contains plain data and logic that all parts share. It includes only
+      `common\`.
+    - `vr_mirror\core\pipeline\` is the frame pipeline.
+    - `vr_mirror\core\adapters\` is thin input and output glue (D3D, Windows). It can include the
+      pipeline's interfaces. The pipeline never includes it.
+  - The frame sources (`vr_mirror\frame_sources\`) supply the game's frames and head poses. They are
+    thin input and output glue, as core's adapters are. They can include core, and core never
+    includes them. Each frame source is included from the repo root, and lists its own `.cpp` files
+    (`pimax\pimax.rsp`). The OpenXR layer is a separate DLL in the game, and it includes no code of
+    core.
+  - The hosts (`vr_mirror\obs_plugin\`, `vr_mirror\mirror_app\`) are thin glue. They supply the D3D
+    device, the render target, the settings storage, the UI, and the time to draw. The hosts include
+    `vr_mirror\core\`, and core includes no host. A host includes no other host, and no includes are
+    cyclic.
+  - Telemetry (`shared\telemetry\`): game adapters (`shared\telemetry\games\`) send data to one
+    reader in each OBS process. The reader sends data to:
+    - the overlays (`overlays\gmeter\`, with `overlays\obs_plugin\` as their OBS module)
+    - race auto-record (`vr_mirror\obs_plugin\race_auto_record\`)
+    - the lap recorder for the demo (`vr_mirror\obs_plugin\lap_recorder\`)
+  - These are standalone programs: `vr_mirror\e2e\`, `vr_mirror\recording_analysis\`, the fake LMU,
+    the OpenXR layer's check program, the test game (`game\`) and SimOptix Setup (`setup\`). The
+    test game includes only the layer's OpenXR declarations for Direct3D 11 (`openxr_d3d11.h`).
+    Setup contains the plugins' and the layer's built DLLs, and includes none of their code.
+  - Includes are relative to core's root in core and its hosts, and `shared\` and the frame sources
+    are included from the repo root (code-style skill, "Other rules for C++").
+- **The pipeline's folders** (`vr_mirror\core\pipeline\`):
+  - A stage folder contains only its stage:
+    - `<stage>.h`: the interface and the types that are specific to this stage
+    - one `<implementation>.h/.cpp` pair for each implementation, with a name that describes what it
+      does
+    - a README
+
+    An implementation's private helpers have names that start with the implementation's name
+    (`slot_check_drawn_pose_lag.*`).
+  - Each concept has one name in its folder, file, class and configuration: `4_smoothing\`,
+    `smoothing.h`, `Smoothing`, `PipelineConfig::smoothing`, `SmoothingKind`, and
+    `lookahead_smoothing.h`, `LookaheadSmoothing`.
+  - No stage includes a different stage or an implementation. Stateless helpers adjacent to the
+    stages are permitted (the smoothings call `image_room\image_room.h`). Only the glue
+    (`pipeline.*`) and the builder (`pipeline_builder.*`) know about more than one stage. Only the
+    builder knows about the implementations.
+- **The build lists.** The `.cpp` files' basenames are unique across core, the frame sources and each
+  host, because each build writes its object files into one flat `obj\` folder (`/Fo:obj\`). The
+  three build scripts (`vr_mirror\obs_plugin\build.bat`, `vr_mirror\mirror_app\build.bat`,
+  `vr_mirror\e2e\build.bat`) each run in a folder adjacent to core, so the response files' paths
+  (`..\core\...` and `..\..\shared\log.cpp`) are correct for all three. Add a new `.cpp` file to the
+  applicable `vr_mirror\core\build\*.rsp`. `pipeline.rsp` contains only pure logic, so
+  `pipeline_replay` can link it without the PVR or D3D libraries.
+- **Logic apart from I/O.**
+  - Logic is maths, filters, state machines, layout, formatting and decisions. It makes no D3D, OBS,
+    PVR, Win32 or shared-memory calls. Time and inputs come in as parameters (no
+    `QueryPerformanceCounter` in the logic). So the logic is deterministic and reusable, and
+    `vr_mirror\e2e\` can drive it directly, most of all `pipeline_replay`.
+  - Adapters are thin and make no decisions. Examples are the PVR session, the reader of LMU's
+    shared memory, OBS callbacks, D3D drawing and GDI+ text.
+  - For example, the G-meter's smoothing, its highest values and its session detection are logic.
+    The reader thread and the OBS source are adapters.
+- **One responsibility per file.**
+  - A header's first comment describes what the file is, and what it does not know about, by design
+    (code-style skill, "Comments").
+  - Split a file when it mixes responsibilities, or when it becomes longer than about 500 lines.
+    Split out the part that you change first, in a separate commit.
+- **Small interfaces.**
+  - Use plain structs for data. Use classes only where they hold state with rules.
+  - The only globals are file-local statics in an anonymous namespace.
+- **Settings.**
+  - VR Mirror's settings are in `vr_mirror\core\common\settings.h`, and `VisitSettings` goes
+    through them.
+  - A setting that only one host uses stays in that host.
+  - The setting keys are saved in the users' scenes and configuration. When a key breaks the rules
+    of the dev skill's "Consistency comes first", rename it all the same. No code reads the old key.
+    A scene that was saved before the change keeps the default value for that setting.
+- **Overlay size.** An overlay covers the same fraction of the canvas on each canvas size, and draws
+  itself at the size that the canvas shows it at (`.agents\skills\dev\reference\overlays.md`,
+  "Overlay size").
+
+## Keep every stage swappable
+
+It must be possible to replace each stage of the pipeline (`vr_mirror\core\pipeline\`) with a
+different implementation, try the two side by side, and measure them. The same applies to each
+other part that has more than one method for its job. The structure of the code keeps this possible.
+Check each change against these rules.
+
+- **A stage answers one question, in its most general form.** The drawn pose stage answers which
+  pose a frame was drawn with. How it found the answer (a judged slot, a measured correction or a
+  prediction) is internal to the stage. Name the stage for its answer, not its method.
+- **No data that is specific to one method crosses an interface.** A stage passes on no
+  data that only one method has, for example a lag, a correction or a confidence. If it does,
+  the interface is incorrect. Make the answer more general, and do not add a field. The later stages
+  must not be able to tell which method ran.
+- **One or two calls for each stage.** A stage gets its inputs and returns its answer. There are no
+  call protocols between two stages, and no glue that interleaves them step by step. If two stages
+  must exchange data in two directions, one of them is really a service. Make it stateless (for
+  example, "how much room does this view have in this frame's image?"), and pass it to the other
+  stage.
+- **Each implementation has its own tuning,** as constants in its own files. The builder
+  (`pipeline_builder.*`) makes each implementation without settings. Do not pass the shared settings
+  struct (`MirrorSettings`) into stages, and do not add one method's parameters to it.
+- **Stats go through one shared report.** A stage reports its numbers as name/value pairs. The hosts
+  log them without knowledge of the method. Do not add stats calls for one method to an interface.
+- **A new method changes only its own files,** one line in the builder and one value in
+  `pipeline_config.h`. `.agents\skills\dev\reference\pipeline.md` has the steps for each stage. If
+  more must change, first fix the interface in a separate commit with identical output. Check this
+  with `vr_mirror\e2e\pipeline_replay --golden`, byte for byte
+  (`.agents\skills\dev\reference\e2e.md`, "Refactor guard"). Then add the method.
+- **Try new methods before they become defaults.** Select them by configuration in
+  `pipeline_replay` and e2e (never with test hooks), and measure them against the default. Change a
+  default only when measurements show that the new method is better. Record the numbers. Record a
+  method that lost as "Tried and dropped" in `.agents\skills\dev\findings\pipeline.md`, or in the
+  part's findings file.
+- **When a change affects a stage that breaks these rules,** tell the user. If the change depends on
+  the stage's interface, first fix the interface.
 
 ## Functions
 
@@ -20,8 +151,8 @@ that a failure of the code cannot crash OBS or the game. The examples are from t
   function.
 - **A split changes no output.** This rule applies to a split and to all other changes that must not
   change the behavior. Build all targets. The build must show no new warnings. Compare the output of
-  `pipeline_replay --golden` byte for byte before and after the change. The dev skill instructs this
-  for a refactor ("Keep every stage swappable").
+  `pipeline_replay --golden` byte for byte before and after the change. "Keep every stage
+  swappable" (above) instructs this for a refactor.
 - **Guard clauses first.** Use an early return for each case that stops the function. Then the main
   path is not nested. Do not write `else` after a `return`.
 
@@ -118,7 +249,7 @@ that a failure of the code cannot crash OBS or the game. The examples are from t
   (the rule of zero). A class that owns a thread or a handle and declares a destructor deletes its
   copy operations.
 - **Do not use global variables.** The exception is file-local variables in an anonymous namespace
-  (dev skill, "Small interfaces").
+  (refer to "The structure of the code", "Small interfaces").
 
 ## Error handling across C APIs
 
@@ -181,8 +312,8 @@ that a failure of the code cannot crash OBS or the game. The examples are from t
 - **`Start` starts the thread. `Stop` stops the thread and joins it.** It is safe to call `Stop` two
   times.
 - **Logic gets the clock time and its inputs as parameters.** Logic that makes decisions reads no
-  clock and calls no Win32 or D3D function. Thus, `pipeline_replay` can drive it (dev skill, "Logic
-  apart from I/O").
+  clock and calls no Win32 or D3D function. Thus, `pipeline_replay` can drive it (refer to "The
+  structure of the code", "Logic apart from I/O").
 
 ## Logging
 

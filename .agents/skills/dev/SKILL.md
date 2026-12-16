@@ -20,9 +20,9 @@ The rules apply to the whole repo:
 
 `CONTRIBUTING.md` in the repo's root is a short version of this workflow, for human contributors.
 It contains the prerequisites and the build table (`reference\build.md`), the e2e steps (step 5) and
-the code rules. It also contains the sign-off (step 6), the pull-request rule with its label (step 7)
-and the release steps (`reference\release.md`). When one of these items changes here, change it in
-`CONTRIBUTING.md` in the same commit.
+the code rules (the code-practices and code-style skills). It also contains the sign-off (step 6),
+the pull-request rule with its label (step 7) and the release steps (`reference\release.md`). When
+one of these items changes, change it in `CONTRIBUTING.md` in the same commit.
 
 The READMEs describe SimOptix and its parts, and the docs skill specifies the contents of each
 README. This skill describes how to work on the project, and the files adjacent to it contain the
@@ -140,9 +140,10 @@ hooks in `hooks\` adjacent to this file. The hooks block the commands that break
     notice adds its lines to the description of its pull request, as a README changes with the code
     (step 7). At a release, the release script writes these lines into `CHANGELOG.md`
     (`reference\release.md`).
-  - The workflow and these rules are in this skill (`SKILL.md` and its `reference\` files). A short
-    version for human contributors is in `CONTRIBUTING.md`. Change these files in the same commit as
-    the change to the workflow that they describe.
+  - The workflow and these rules are in this skill (`SKILL.md` and its `reference\` files), and the
+    rules for the code in the code-practices and code-style skills. A short version for human
+    contributors is in `CONTRIBUTING.md`. Change these files in the same commit as the change to the
+    workflow or the rules that they describe.
   - Write all of these docs by the docs skill.
 - **Record dead ends.** Write each method that was tried and dropped into the part's findings file
   (`findings\<part>.md`), with the measured reason, so that nobody tries it again. The measurements
@@ -154,104 +155,11 @@ hooks in `hooks\` adjacent to this file. The hooks block the commands that break
 
 ### Code structure
 
-- **Two independent plugins.** VR Mirror (`vr_mirror\`) and Overlays (`overlays\`) each build,
-  install and run alone.
-  - Neither plugin includes the other's code. Neither loads or calls the other at run time.
-  - The code that both need is in `shared\`, and each plugin compiles it in. This code is the
-    logging, the CPU counters, the crash dump, the list of libobs functions and the game's telemetry.
-  - At run time, the plugins share data only through two named memory blocks in the OBS process.
-    The first plugin creates each block, and the other plugin opens the same block. One block
-    contains the output delay (`shared\shared_memory.h`, `shared\program_delay.h`). The other
-    contains the game's telemetry (`shared\telemetry\telemetry_area.h`), which one reader reads for
-    both plugins.
-- **Layers, with dependencies that point inwards:**
-  - `vr_mirror\core\` contains the logic that all VR Mirror hosts share. It does not know about OBS,
-    windows, swap chains, the UI or where the frames come from. In core, the dependencies also point
-    inwards:
-    - `vr_mirror\core\common\` contains plain data and logic that all parts share. It includes only
-      `common\`.
-    - `vr_mirror\core\pipeline\` is the frame pipeline.
-    - `vr_mirror\core\adapters\` is thin input and output glue (D3D, Windows). It can include the
-      pipeline's interfaces. The pipeline never includes it.
-  - The frame sources (`vr_mirror\frame_sources\`) supply the game's frames and head poses. They are
-    thin input and output glue, as core's adapters are. They can include core, and core never
-    includes them. Each frame source is included from the repo root
-    (`#include "vr_mirror/frame_sources/pimax/pimax_source.h"`), and lists its own `.cpp` files
-    (`pimax\pimax.rsp`). The OpenXR layer is a separate DLL in the game, and it includes no code of
-    core.
-  - In `vr_mirror\core\`:
-    - Includes are relative to core's root, and `shared\` is included from the repo root
-      (code-style skill, "Other rules for C++").
-    - A stage folder contains only its stage:
-      - `<stage>.h`: the interface and the types that are specific to this stage
-      - one `<implementation>.h/.cpp` pair for each implementation, with a name that describes what it
-        does
-      - a README
-
-      An implementation's private helpers have names that start with the implementation's name
-      (`slot_check_drawn_pose_lag.*`).
-    - Each concept has one name in its folder, file, class and configuration: `4_smoothing\`,
-      `smoothing.h`, `Smoothing`, `PipelineConfig::smoothing`, `SmoothingKind`, and
-      `lookahead_smoothing.h`, `LookaheadSmoothing`.
-    - No stage includes a different stage or an implementation. Stateless helpers adjacent to the
-      stages are permitted (the smoothings call `image_room\image_room.h`). Only the glue
-      (`pipeline.*`) and the builder (`pipeline_builder.*`) know about more than one stage. Only the
-      builder knows about the implementations.
-    - The `.cpp` files' basenames are unique across core, the frame sources and each host.
-      The cause is that each build writes its object files into one flat `obj\` folder (`/Fo:obj\`).
-    - **The build lists.** The three build scripts (`vr_mirror\obs_plugin\build.bat`,
-      `vr_mirror\mirror_app\build.bat`, `vr_mirror\e2e\build.bat`) each run in a folder adjacent to
-      core. Thus the response files' paths (`..\core\...` and `..\..\shared\log.cpp`) are correct
-      for all three. Add a new `.cpp` file to the applicable `vr_mirror\core\build\*.rsp`.
-      `pipeline.rsp` contains only pure logic. Thus `pipeline_replay` can link it without the PVR or
-      D3D libraries.
-  - The hosts (`vr_mirror\obs_plugin\`, `vr_mirror\mirror_app\`) are thin glue. They supply the D3D
-    device, the render target, the settings storage, the UI, and the time to draw.
-  - Telemetry (`shared\telemetry\`): game adapters (`shared\telemetry\games\`) send data to one
-    reader in each OBS process. The reader sends data to:
-    - the overlays (`overlays\gmeter\`, with `overlays\obs_plugin\` as their OBS module)
-    - race auto-record (`vr_mirror\obs_plugin\race_auto_record\`)
-    - the lap recorder for the demo (`vr_mirror\obs_plugin\lap_recorder\`)
-  - These are standalone programs: `vr_mirror\e2e\`, `vr_mirror\recording_analysis\`, the fake LMU,
-    the OpenXR layer's check program, the test game (`game\`) and SimOptix Setup (`setup\`). The
-    test game includes only the layer's OpenXR declarations for Direct3D 11 (`openxr_d3d11.h`).
-    Setup contains the plugins' and the layer's built DLLs, and includes none of their code.
-  - The hosts include `vr_mirror\core\`, and core includes no host. A host includes no other host,
-    and no includes are cyclic.
-- **Logic apart from I/O.**
-  - Logic is maths, filters, state machines, layout, formatting and decisions. It makes no D3D, OBS,
-    PVR, Win32 or shared-memory calls. Time and inputs come in as parameters (no
-    `QueryPerformanceCounter` in the logic). Thus the logic is deterministic and reusable, and
-    `vr_mirror\e2e\` can drive it directly, most of all `pipeline_replay`.
-  - Adapters are thin and make no decisions. Examples are the PVR session, the reader of LMU's
-    shared memory, OBS callbacks, D3D drawing and GDI+ text.
-  - For example, the G-meter's smoothing, its highest values and its session detection are logic.
-    The reader thread and the OBS source are adapters.
-- **One responsibility per file.**
-  - A header's first comment describes what the file is, and what it does not know about, by design
-    (code-style skill, "Comments").
-  - Split a file when it mixes responsibilities, or when it becomes longer than about 500 lines.
-- **Small interfaces.**
-  - Use plain structs for data. Use classes only where they hold state with rules.
-  - The only globals are file-local statics in an anonymous namespace.
-- **Threads.** Comment which thread owns each member. Threads share data only through `std::atomic`
-  or a mutex that a thread holds for a short time. No exception crosses a C API or a thread
-  (code-practices skill, "Threads" and "Error handling across C APIs").
-- **Settings.**
-  - VR Mirror's settings are in `vr_mirror\core\common\settings.h`, and `VisitSettings` goes
-    through them.
-  - A setting that only one host uses stays in that host.
-  - The setting keys are saved in the users' scenes and configuration. When a key breaks the rules
-    of "Consistency comes first" (below), rename it all the same. No code reads the old key. A scene
-    that was saved before the change keeps the default value for that setting.
-- **Logging.** SimOptix's logs are debug output. Code logs through `CoreLog`, which writes only while
-  the source that the code works for has Debug on, and logs a failure through `CoreLogError`, which
-  always writes. The code-practices skill ("Logging") has the rules.
-- **Overlay size.** An overlay covers the same fraction of the canvas on each canvas size, and draws
-  itself at the size that the canvas shows it at (`reference\overlays.md`, "Overlay size").
-- **Style.** The code is C++17 on MSVC 2019 or newer, with no warnings at `/W3`. clang-format and
-  ruff set the layout (step 3). The code-style skill describes how the code looks, and the
-  code-practices skill describes how to write it, with the pitfalls of libobs.
+The code-practices skill holds the structure of the code: the two independent plugins, the layers and
+the direction of their dependencies, logic apart from I/O, one responsibility for each file, the
+settings, how to keep each stage of the pipeline swappable, the logging and libobs's pitfalls. The
+code-style skill holds the names of the parts, the files and the programs. Read both before you
+write, change or review code. The code is C++17 on MSVC 2019 or newer, with no warnings at `/W3`.
 
 ### Tests
 
@@ -345,6 +253,27 @@ older name.
 - **A rename is complete.** Search the whole repo for the old word and each of its forms. The forms
   are in types, files, members, comments, docs and the build lists. Do not leave one, except where
   the word has a different meaning.
+- **Words:**
+  - "Frame" is a game frame and its record. "Image" is the image in it, in the docs and in the code
+    (`image_room\`, `ImageNeeds`, `FrameSource::CopyImage`, `FakeGameImage`). "View" is what VR
+    Mirror shows, and "video" is what OBS outputs. Nothing uses the word "picture".
+  - "Drawn pose" is the head pose that a frame was drawn with: the stage (`2_drawn_pose\`,
+    `DrawnPose`), the setting `drawn_pose`, and the trace's `drawn_pose` column.
+  - "Look-ahead" is the smoothing that runs half a second behind the game. It is the choice (2) of
+    the Stabilization Method setting, `SmoothingKind::kLookahead`, `LookaheadSmoothing`, and the e2e
+    runs `<name>_lookahead`.
+  - "Pipeline replay" is the tool that runs the pipeline offline (`vr_mirror\e2e\pipeline_replay\`,
+    `pipeline_replay.exe`).
+  - The OBS settings are Stabilization Method (`stabilization_method`) and Stabilization Strength
+    (`stabilization_strength`). Stabilization Strength is a level from 0 to 10, and
+    `vr_mirror\obs_plugin\source_settings.cpp` converts it to the core's strength. The core's own
+    settings, `pipeline_replay --strength` and the mirror app's ini file keep the strength itself, as
+    `smoothing` and `smoothing_strength`.
+  - "Mirror" in a name ("VR Mirror", "Pimax Mirror", `MirrorView`, `vr_mirror\`) is the project's
+    plugin and its sources. "The mirror" or "client mirror" in a sentence is only Pimax's client
+    mirror (`PvrMirror`). A sentence about the plugin uses "VR Mirror".
+  - Older builds used other names for some of these items. The findings, traces, logs and e2e
+    results from those builds keep the old names (`reference\terms.md`, "Older names").
 
 ## 0. Work in a git worktree
 
@@ -368,122 +297,13 @@ older name.
 - Read the part's README, its findings file (`findings\<part>.md`) and the header comment of each
   file that you change. The findings file contains the measurements, and the dead ends that you must
   not try again.
-- Decide where the change goes:
+- Decide where the change goes (code-practices skill, "The structure of the code"):
   - Logic goes in its own module, and gets the time and the inputs as parameters.
   - Adapters (OBS, D3D, PVR, shared memory, GDI+) stay thin.
 - If the file has more than about 500 lines, or mixes responsibilities, first split out the part
-  that you change, in a separate commit (Rules, "One responsibility per file").
-
-## 1a. Keep every stage swappable
-
-It must be possible to replace each stage of the pipeline (`vr_mirror\core\pipeline\`) with a
-different implementation, try the two side by side, and measure them. The same applies to each
-other part that has more than one method for its job. The structure of the code keeps this possible.
-Check each change against these rules.
-
-- **A stage answers one question, in its most general form.** The drawn pose stage answers which
-  pose a frame was drawn with. How it found the answer (a judged slot, a measured correction or a
-  prediction) is internal to the stage. Name the stage for its answer, not its method.
-- **No data that is specific to one method crosses an interface.** A stage passes on no
-  data that only one method has, for example a lag, a correction or a confidence. If it does,
-  the interface is incorrect. Make the answer more general, and do not add a field. The later stages
-  must not be able to tell which method ran.
-- **One or two calls for each stage.** A stage gets its inputs and returns its answer. There are no
-  call protocols between two stages, and no glue that interleaves them step by step. If two stages
-  must exchange data in two directions, one of them is really a service. Make it stateless (for
-  example, "how much room does this view have in this frame's image?"), and pass it to the other
-  stage.
-- **Each implementation has its own tuning,** as constants in its own files. The builder
-  (`pipeline_builder.*`) makes each implementation without settings. Do not pass the shared settings
-  struct (`MirrorSettings`) into stages, and do not add one method's parameters to it.
-- **Stats go through one shared report.** A stage reports its numbers as name/value pairs. The hosts
-  log them without knowledge of the method. Do not add stats calls for one method to an interface.
-- **A new method changes only its own files,** one line in the builder and one value in
-  `pipeline_config.h`. `reference\pipeline.md` has the steps for each stage. If more must change,
-  first fix the interface in a separate commit with identical output. Check this with
-  `vr_mirror\e2e\pipeline_replay --golden`, byte for byte (`reference\e2e.md`, "Refactor guard").
-  Then add the method.
-- **Try new methods before they become defaults.** Select them by configuration in
-  `pipeline_replay` and e2e (never with test hooks), and measure them against the default. Change a
-  default only when measurements show that the new method is better. Record the numbers. Record a
-  method that lost as "Tried and dropped" in `findings\pipeline.md`, or in the part's findings file.
-- **When a change affects a stage that breaks these rules,** tell the user. If the change depends on
-  the stage's interface, first fix the interface.
-
-## 1b. Names
-
-The repo has one naming convention, everywhere. Check each new name against it, and rename each name
-that breaks it.
-
-- **A part's name is its folder's name,** and its files, types and logs use this name. The Pimax
-  frame source is `frame_sources\pimax\`, `pimax_source.*`, `PimaxSource`. The OpenXR frame source is
-  `frame_sources\openxr\`, `openxr_source.*`, `OpenXrSource`.
-- **File names are "which, then what",** in lower case with underscores (`pimax_source`, as the
-  pipeline's `grid_arrival_timing`).
-  - Some files belong to one of several parts of the same kind: the frame sources, the e2e
-    fakes, a stage's implementations. The name of such a file starts with that part's name
-    (`openxr_publisher`, `fake_pvr_replay.h`, `slot_check_drawn_pose_lag`). The name of a file that
-    wraps a vendor's interface starts with the interface's name (next rule).
-  - The name of a file that is the only one of its type describes what it is (`runner\analysis.cpp`,
-    `common\rot.h`).
-  - The type names are the same words in PascalCase (`OpenXrPublisher`, `GridArrivalTiming`).
-  - This convention also keeps the `.cpp` names unique across the builds.
-- **"PVR" for the code that wraps Pimax's client interface, "Pimax" for the rest.**
-  - The project's code that wraps the interface's own items has the interface's name
-    (`libPVRClient64.dll`):
-    - its declarations (`pvr_interface.h`, `PvrInterface`) and their layout check
-      (`pvr_layout_check`)
-    - the session and its calls (`pvr_session.*`, `PvrSession`, `PvrCall`)
-    - the client mirror (`pvr_mirror.*`, `PvrMirror`)
-    - the head poses that the project reads through it (`pvr_poses.h`, `PvrPoses`)
-    - the fake of its client library (`e2e\fake_pvr\`)
-  - The Pimax frame source as a whole, the headset and Pimax's own software use the name Pimax
-    (`PimaxSource`, Pimax Play, the Pimax runtime). The same applies to each vendor.
-- **Names that programs and files use start with `simoptix_` and are in snake_case, with no
-  hyphens.** This applies to DLLs (`simoptix_vr_mirror.dll`), folders, the exe, log tags
-  (`[simoptix_vr_mirror]`), and shared memory and event names. Environment variables are the same in
-  capitals (`SIMOPTIX_VR_MIRROR_TRACE`). Each file that a plugin or the layer writes goes into
-  `%LOCALAPPDATA%\simoptix\` (traces go into its `traces\`). `shared\local_files.*` sets each such
-  file's name to `<kind>_<date>_<time>...`, and keeps the newest 10 files of each kind. Add a new kind
-  of file in `shared\local_files.*`.
-  - The only exception is the files on a GitHub Release: `SimOptixSetup-<version>.exe`,
-    `SimOptixOBSPlugins-<version>.zip` and `SimOptixOpenXRLayer-<version>.zip`. Their names have the
-    usual form of the downloads of Windows programs (`OculusSetup.exe`, `SimHubSetup_<version>.exe`).
-    Thus, people who download them know what each file is. The files in them keep their names
-    (`simoptix_setup.exe`, the plugins' DLLs, the layer's DLL).
-- **The name that OBS shows is "SimOptix: <what>", and it agrees with the id.**
-  `simoptix_pimax_mirror` is "SimOptix: Pimax Mirror", `simoptix_openxr_mirror` is "SimOptix: OpenXR
-  Mirror", and `simoptix_gmeter_overlay` is "SimOptix: G-Meter Overlay".
-- **Words:**
-  - "Frame" is a game frame and its record. "Image" is the image in it, in the docs and in the code
-    (`image_room\`, `ImageNeeds`, `FrameSource::CopyImage`, `FakeGameImage`). "View" is what VR
-    Mirror shows, and "video" is what OBS outputs. Nothing uses the word "picture".
-  - "Drawn pose" is the head pose that a frame was drawn with: the stage (`2_drawn_pose\`,
-    `DrawnPose`), the setting `drawn_pose`, and the trace's `drawn_pose` column.
-  - "Look-ahead" is the smoothing that runs half a second behind the game. It is the choice (2) of
-    the Stabilization Method setting, `SmoothingKind::kLookahead`, `LookaheadSmoothing`, and the e2e
-    runs `<name>_lookahead`.
-  - "Pipeline replay" is the tool that runs the pipeline offline (`vr_mirror\e2e\pipeline_replay\`,
-    `pipeline_replay.exe`).
-  - The OBS settings are Stabilization Method (`stabilization_method`) and Stabilization Strength
-    (`stabilization_strength`). Stabilization Strength is a level from 0 to 10, and
-    `vr_mirror\obs_plugin\source_settings.cpp` converts it to the core's strength. The core's own
-    settings, `pipeline_replay --strength` and the mirror app's ini file keep the strength itself, as
-    `smoothing` and `smoothing_strength`.
-  - "Mirror" in a name ("VR Mirror", "Pimax Mirror", `MirrorView`, `vr_mirror\`) is the project's
-    plugin and its sources. "The mirror" or "client mirror" in a sentence is only Pimax's client
-    mirror (`PvrMirror`). A sentence about the plugin uses "VR Mirror".
-  - Older builds used other names for some of these items. The findings, traces, logs and e2e
-    results from those builds keep the old names (`reference\terms.md`, "Older names").
-- **Exceptions that external rules set:**
-  - the OpenXR layer's name (`XR_APILAYER_SIMOPTIX_frame_source`). OpenXR requires the
-    `XR_APILAYER_<VENDOR>_` form.
-  - OBS's own names (`obs-studio`, `obs64.exe`)
-  - the skills' folders and names (`code-style`). The Agent Skills format requires lower case and
-    hyphens.
-  - the names that the layer and VR Mirror both open (`openxr_share.h`). An installed layer and a
-    newer VR Mirror must find each other. Thus, the event for a new image keeps its name
-    (`SimOptix.OpenXR.FrameSource.NewPicture`).
+  that you change, in a separate commit (code-practices skill, "One responsibility per file").
+- If the change affects a stage of the pipeline, check it against the code-practices skill's "Keep
+  every stage swappable".
 
 ## 2. Edit
 

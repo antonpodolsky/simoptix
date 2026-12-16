@@ -1,9 +1,9 @@
 # Contributing to SimOptix
 
 Thank you for helping. This page is the short version of how to build, test and send a change.
-`.agents\skills\dev\SKILL.md` has the full rules for the code and the same way of working, written for
-AI coding agents and people alike. Beside it are longer procedures (`reference\`) and what was
-measured and tried so far (`findings\`). They are plain Markdown and worth reading before a larger
+`.agents\skills\dev\SKILL.md` has the full rules for the whole repo and the same way of working,
+written for AI coding agents and people alike. Beside it are longer procedures (`reference\`) and
+what was measured and tried so far (`findings\`). They are plain Markdown and worth reading before a larger
 change. `.agents\skills\writing\SKILL.md` and `.agents\skills\docs\SKILL.md`
 have the rules for writing docs, and
 `.agents\skills\code-style\SKILL.md` and `.agents\skills\code-practices\SKILL.md` the rules for writing code.
@@ -168,7 +168,9 @@ Say in the pull request what you checked, with numbers, and what you couldn't ch
 
 ## The code in short
 
-`.agents\skills\dev\SKILL.md` has the full rules ("Rules"). The most important:
+`.agents\skills\code-practices\SKILL.md` has the full rules for how the code is built ("The structure
+of the code" and "Keep every stage swappable"), and `.agents\skills\dev\SKILL.md` those for the whole
+repo ("Rules"). The most important:
 - **Two independent plugins.** VR Mirror and Overlays each build, install and run alone. What both
   need is in `shared\` and compiled into each.
 - **Layers, with dependencies pointing inwards.** `vr_mirror\core\` is independent of OBS, windows and
@@ -195,7 +197,7 @@ Say in the pull request what you checked, with numbers, and what you couldn't ch
     rest: the frame source, the headset and Pimax's software.
   - What OBS shows is "SimOptix: <what>", matching the id.
 
-  The details are in `.agents\skills\dev\SKILL.md`, "1b. Names".
+  The details are in `.agents\skills\code-style\SKILL.md`, "The names of parts, files and programs".
 - **Logging.** Log state changes once. Periodic stats go out at most every 10 s.
 - **Style.** clang-format (`.clang-format`) lays out the C++ and HLSL, and ruff (`ruff.toml`) the
   Python. Run both on the files you changed before committing:

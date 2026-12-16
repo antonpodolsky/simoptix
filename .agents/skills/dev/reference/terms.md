@@ -86,7 +86,7 @@ A new term goes here, and into the table of every README that uses it.
 ## Older names
 
 Older builds used these names. The findings, traces, logs and e2e results from those builds keep the
-old name. New text uses the current name (`SKILL.md`, "1b. Names").
+old name. New text uses the current name (`SKILL.md`, "Words").
 
 | Older name | Current name | Notes |
 |---|---|---|
