@@ -38,7 +38,7 @@ details. The paths below are relative to this skill's folder, `.agents\skills\de
 | `reference\mirror_app.md` | The build of the mirror app, and its use in the tests |
 | `reference\openxr.md` | The OpenXR layer: build, check, sign, install, the Easy Anti-Cheat test |
 | `reference\install.md` | How to install the OBS plugins, also over plugins that SimOptix Setup installed |
-| `reference\overlays.md` | How to take a design into an overlay, and how to correct its centring and spacing |
+| `reference\overlays.md` | How an overlay sets its size, how to take a design into it, and how to correct its centring and spacing |
 | `reference\github.md` | Copilot's review and how to answer it, the checks on GitHub, and the cleanup after the merge |
 | `reference\release.md` | The version and the files that contain it, when to increase it, the changelog from each pull request, and how to make a release |
 | `reference\hooks.md` | Claude Code's hooks, which block commands that break these rules, and how to add a rule to them |
@@ -197,9 +197,8 @@ hooks in `hooks\` adjacent to this file. The hooks block the commands that break
     (`pimax\pimax.rsp`). The OpenXR layer is a separate DLL in the game, and it includes no code of
     core.
   - In `vr_mirror\core\`:
-    - Includes are relative to core's root, with the `/I..\core` that each build has:
-      `#include "common/rot.h"` and `#include "pipeline/4_smoothing/smoothing.h"`. `shared\` is
-      included from the repo root, which each build adds as `/I..\..`: `#include "shared/log.h"`.
+    - Includes are relative to core's root, and `shared\` is included from the repo root
+      (code-style skill, "Other rules for C++").
     - A stage folder contains only its stage:
       - `<stage>.h`: the interface and the types that are specific to this stage
       - one `<implementation>.h/.cpp` pair for each implementation, with a name that describes what it
@@ -252,10 +251,9 @@ hooks in `hooks\` adjacent to this file. The hooks block the commands that break
 - **Small interfaces.**
   - Use plain structs for data. Use classes only where they hold state with rules.
   - The only globals are file-local statics in an anonymous namespace.
-- **Threads.** Each member that one thread owns has a comment that states which thread owns it.
-  Threads share data only through `std::atomic` or a mutex that a thread holds for a short time. No
-  exception crosses a C API or a thread (code-practices skill, "Threads" and "Error handling across
-  C APIs").
+- **Threads.** Comment which thread owns each member. Threads share data only through `std::atomic`
+  or a mutex that a thread holds for a short time. No exception crosses a C API or a thread
+  (code-practices skill, "Threads" and "Error handling across C APIs").
 - **Settings.**
   - VR Mirror's settings are in `vr_mirror\core\common\settings.h`, and `VisitSettings` goes
     through them.
@@ -263,54 +261,14 @@ hooks in `hooks\` adjacent to this file. The hooks block the commands that break
   - The setting keys are saved in the users' scenes and configuration. When a key breaks the rules
     of "Consistency comes first" (below), rename it all the same. No code reads the old key. A scene
     that was saved before the change keeps the default value for that setting.
-- **Logging.** SimOptix's logs are debug output, as the frame trace is. Code logs through `CoreLog`
-  and `CoreLogError` (`shared\log.h`), never through `blog` directly. When OBS loads a plugin, the
-  plugin passes two functions to `shared\log.h`, and these functions write to OBS's log. One function
-  writes `CoreLog`'s lines as info. The other function writes `CoreLogError`'s lines as warnings.
-  - `CoreLog` writes a line only while the source that the code works for has Debug on. Each thread
-    can have a log gate flag. While the flag is false, `CoreLog` discards the thread's lines. Threads
-    without a flag log all lines, for example the mirror app's, e2e's and the tools' threads.
-  - At its start, each of a source's OBS callbacks sets the source's Debug setting as the thread's
-    flag, with `ScopedLogGate`. The cause is that OBS calls all sources' callbacks on the same
-    threads.
-  - Code that starts a thread reads `CurrentLogGate()` before it starts the thread. At the start of
-    its function, the thread sets the same flag with `ScopedLogGate`.
-  - Code that works for more than one source logs while at least one of them has Debug on. The
-    telemetry reader counts its users that have Debug on (`Telemetry::SetDebug`, called before
-    `Telemetry::Acquire` and before `Telemetry::Release`). Audio sync calls `MirrorView::AnyDebug`.
-    The OpenXR layer's log follows the `readerDebug` value that each reader writes into the layer's
-    shared memory.
-  - A failure goes through `CoreLogError`, which writes it also while the flag is false. Thus a user
-    without Debug still has a log line to report. A failure is a call that failed, or a file that
-    the code could not read or write. A thread that an unexpected error stopped is also a failure
-    (code-practices skill, "Error handling across C APIs").
-  - Log a state change one time, never on each frame. Numbers that the code collects over time go
-    into the frame trace's 10 s stats as `#stats,` lines, not into OBS's log.
-  - A change to the logged lines gets a case or a check in the local files test, with Debug on and
-    with Debug off ("Tests").
-- **Overlay size.** An overlay covers the same fraction of the canvas on each canvas size. Thus,
-  when the canvas changes, its size relative to the canvas stays the same. Each overlay sets its size
-  as the G-meter does:
-  - Its size in OBS is its size on a 1920x1080 canvas. This is the source's width and height before
-    the scene item's scale. The G-meter's size is 300 x 300. The overlay scales its own design to
-    that size (the G-meter's 480 px design board to 300 px).
-  - A new overlay's scene item gets only the canvas's scale, canvas height / 1080. Its position is
-    its position on a 1080-pixel canvas, scaled by the same factor (`overlays\common\overlay_box.*`). A
-    smaller or larger default size is a smaller or larger size in OBS, never a different item scale.
-  - When the canvas changes, OBS scales the scene item with it. The overlay never sets its own size
-    from the canvas size.
-  - The overlay draws itself at the size that the canvas shows it at. It reads this size from the
-    scene item's scale while it draws. Thus it stays sharp at all sizes.
-- **libobs pitfalls (OBS 32).**
-  - `gs_color4v` is an empty stub. Use `gs_color` or effect parameters.
-  - Immediate mode (`gs_render_start`) with vertex colours crashed OBS. Use the plugin's own vertex
-    buffer, and unbind it after you draw.
-  - Do graphics work only on the graphics thread, or in `obs_enter_graphics`.
-  - The plugins can link only the functions in `shared\obs_lib\obs.def`. Add each new function
-    there.
+- **Logging.** SimOptix's logs are debug output. Code logs through `CoreLog`, which writes only while
+  the source that the code works for has Debug on, and logs a failure through `CoreLogError`, which
+  always writes. The code-practices skill ("Logging") has the rules.
+- **Overlay size.** An overlay covers the same fraction of the canvas on each canvas size, and draws
+  itself at the size that the canvas shows it at (`reference\overlays.md`, "Overlay size").
 - **Style.** The code is C++17 on MSVC 2019 or newer, with no warnings at `/W3`. clang-format and
   ruff set the layout (step 3). The code-style skill describes how the code looks, and the
-  code-practices skill describes how to write it.
+  code-practices skill describes how to write it, with the pitfalls of libobs.
 
 ### Tests
 

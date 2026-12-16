@@ -1,6 +1,6 @@
 ---
 name: code-practices
-description: Rules for writing SimOptix's code, to keep the code correct. Functions, parameters, const, ownership and RAII, error handling across C APIs, threads and Python scripts, with examples from the repo. Use this skill when you write, change or review code.
+description: Rules for writing SimOptix's code, to keep the code correct. Functions, parameters, const, ownership and RAII, error handling across C APIs, threads, logging, libobs and Python scripts, with examples from the repo. Use this skill when you write, change or review code.
 ---
 
 # Writing SimOptix's code
@@ -128,7 +128,7 @@ that a failure of the code cannot crash OBS or the game. The examples are from t
   skips the result of a call on purpose, cast the call to `(void)`. Add a comment that explains the
   reason.
 - **Log a failure one time,** where the code first finds it. Include the name of the call and its
-  error code. Do not log it again on each frame (dev skill, "Logging").
+  error code. Do not log it again on each frame (refer to "Logging").
 - **Report a failure to the caller with a return value:** a `bool` with `std::string* error`, or a
   struct. The code does not use exceptions for control flow.
 - **No exception goes across a C API or a thread.** The outermost function of each of these catches
@@ -148,7 +148,7 @@ that a failure of the code cannot crash OBS or the game. The examples are from t
   }
   ```
 - **The entry point of a thread is a lambda with `try` and `catch (...)`.** The lambda captures the
-  log gate flag of the thread that starts it, and logs the failure with `CoreLogError` (dev skill,
+  log gate flag of the thread that starts it, and logs the failure with `CoreLogError` (refer to
   "Logging"):
 
   ```cpp
@@ -167,7 +167,7 @@ that a failure of the code cannot crash OBS or the game. The examples are from t
 - **Release the resources that the failed step acquired.** With owners (refer to "Ownership and
   RAII"), a failure path has no cleanup code.
 - **Write text with `snprintf` and the `sizeof` of the buffer.** Do not use `sprintf` or `strcpy`.
-  Use `CoreLog` for log messages. Use `CoreLogError` for failures (dev skill, "Logging").
+  Use `CoreLog` for log messages. Use `CoreLogError` for failures (refer to "Logging").
 - **Sizes and counts are `size_t` or `uint64_t`.** Use an explicit cast for a comparison between
   signed and unsigned values, because `/W3` warns about it.
 
@@ -183,6 +183,45 @@ that a failure of the code cannot crash OBS or the game. The examples are from t
 - **Logic gets the clock time and its inputs as parameters.** Logic that makes decisions reads no
   clock and calls no Win32 or D3D function. Thus, `pipeline_replay` can drive it (dev skill, "Logic
   apart from I/O").
+
+## Logging
+
+SimOptix's logs are debug output, as the frame trace is.
+
+- **Code logs through `CoreLog` and `CoreLogError`** (`shared\log.h`), never through `blog`
+  directly. When OBS loads a plugin, the plugin passes two functions to `shared\log.h`, and these
+  functions write to OBS's log. One function writes `CoreLog`'s lines as info. The other function
+  writes `CoreLogError`'s lines as warnings.
+- **`CoreLog` writes a line only while the source that the code works for has Debug on.** Each
+  thread can have a log gate flag. While the flag is false, `CoreLog` discards the thread's lines.
+  Threads without a flag log all lines, for example the mirror app's, e2e's and the tools' threads.
+  - At its start, each of a source's OBS callbacks sets the source's Debug setting as the thread's
+    flag, with `ScopedLogGate`, because OBS calls all sources' callbacks on the same threads.
+  - Code that starts a thread reads `CurrentLogGate()` before it starts the thread. At the start of
+    its function, the thread sets the same flag with `ScopedLogGate` (refer to "Error handling across
+    C APIs").
+  - Code that works for more than one source logs while at least one of them has Debug on. The
+    telemetry reader counts its users that have Debug on (`Telemetry::SetDebug`, called before
+    `Telemetry::Acquire` and before `Telemetry::Release`). Audio sync calls `MirrorView::AnyDebug`.
+    The OpenXR layer's log follows the `readerDebug` value that each reader writes into the layer's
+    shared memory.
+- **A failure goes through `CoreLogError`,** which writes it also while the flag is false, so a user
+  without Debug still has a log line to report. A failure is a call that failed, or a file that the
+  code could not read or write. A thread that an unexpected error stopped is also a failure (refer to
+  "Error handling across C APIs").
+- **Log a state change one time, never on each frame.** Numbers that the code collects over time go
+  into the frame trace's 10 s stats as `#stats,` lines, not into OBS's log.
+- **A change to the logged lines gets a case or a check in the local files test,** with Debug on and
+  with Debug off (dev skill, "Tests").
+
+## libobs (OBS 32)
+
+- **`gs_color4v` is an empty stub.** Use `gs_color` or effect parameters.
+- **Immediate mode (`gs_render_start`) with vertex colours crashed OBS.** Use the plugin's own vertex
+  buffer, and unbind it after you draw.
+- **Do graphics work only on the graphics thread,** or in `obs_enter_graphics`.
+- **The plugins can link only the functions in `shared\obs_lib\obs.def`.** Add each new function
+  there.
 
 ## Python scripts
 

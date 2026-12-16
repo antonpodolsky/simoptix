@@ -229,10 +229,12 @@ skill ("1b. Names").
 
 - **`#pragma once`** in each header. A header includes the header of each type and function
   that it uses. It forward-declares a type that it uses only through a pointer or a reference.
-- **Project includes follow the dev skill.** Include `shared\` and the frame sources with a path from
-  the repo root. In core and its hosts, include with a path from `vr_mirror\core\`. In the same
-  folder, include only the file name. If the order of an include is important, a comment above it
-  explains the reason.
+- **Project includes follow the dev skill's layers.** Include `shared\` and the frame sources with a
+  path from the repo root, which each build adds as `/I..\..` (`#include "shared/log.h"`,
+  `#include "vr_mirror/frame_sources/pimax/pimax_source.h"`). In core and its hosts, include with a
+  path from `vr_mirror\core\`, which each build adds as `/I..\core` (`#include "common/rot.h"`,
+  `#include "pipeline/4_smoothing/smoothing.h"`). In the same folder, include only the file name. If
+  the order of an include is important, a comment above it explains the reason.
 - **`using namespace`** only in a `.cpp` file, and only for the namespace of its own part.
 - **`#define`** only where an SDK requires it (`XR_NO_PROTOTYPES`, `NOMINMAX`).
 - **Casts:** use the named casts. Use `static_cast` for numbers and enums

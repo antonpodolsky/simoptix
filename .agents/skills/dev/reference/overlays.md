@@ -3,6 +3,21 @@
 Terms: `reference\terms.md`. What the overlays show and how they are drawn: `overlays\README.md`. The
 designs that were tried and dropped, and the reasons for each specification: `findings\overlays.md`.
 
+## Overlay size
+
+An overlay covers the same fraction of the canvas on each canvas size, so when the canvas changes,
+its size relative to the canvas stays the same. Each overlay sets its size as the G-meter does:
+- Its size in OBS is its size on a 1920x1080 canvas. This is the source's width and height before
+  the scene item's scale. The G-meter's size is 300 x 300. The overlay scales its own design to that
+  size (the G-meter's 480 px design board to 300 px).
+- A new overlay's scene item gets only the canvas's scale, canvas height / 1080. Its position is its
+  position on a 1080-pixel canvas, scaled by the same factor (`overlays\common\overlay_box.*`). A
+  smaller or larger default size is a smaller or larger size in OBS, never a different item scale.
+- When the canvas changes, OBS scales the scene item with it. The overlay never sets its own size from
+  the canvas size.
+- The overlay draws itself at the size that the canvas shows it at. It reads this size from the scene
+  item's scale while it draws, so it stays sharp at all sizes.
+
 ## Taking a design into the plugin
 
 `overlays\gmeter\design\` contains the source files of the G-meter's themes. Its README has the
