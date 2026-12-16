@@ -8,7 +8,7 @@
 // together. A name of any other form is never touched. Knows nothing about what the files hold.
 //
 // A kind with a count of 0 has one file for each name that its writer gives, in place of the time
-// (corner_reference_<car>_<track>.bin), and keeps them all.
+// (corner_reference_<car> at <track>.bin), and keeps them all.
 #pragma once
 
 #include <cstddef>

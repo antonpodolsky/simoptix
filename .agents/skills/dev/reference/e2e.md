@@ -84,7 +84,9 @@ What it runs and checks: `overlays\e2e\README.md`, "The coach test".
 2. Close OBS and LMU, as for the local files test.
 3. Run `overlays\e2e\bin\coach_e2e.exe`. The speakers play one voice line. While you write a corner
    script, run `coach_e2e.exe --scripts`, which needs no OBS and no fake LMU.
-4. The run's files are in `overlays\e2e\out\coach\`: OBS's log and the fake LMU's output.
+4. The run's files are in `overlays\e2e\out\coach\`: the test `%LOCALAPPDATA%` (the folder
+   `appdata`, with the reference file), OBS's log (`obs.log`) and the fake LMU's output
+   (`lmu_fake.out`).
 
 ## The pipeline replay
 

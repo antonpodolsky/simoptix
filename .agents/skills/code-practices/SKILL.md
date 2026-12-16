@@ -19,8 +19,9 @@ game. The examples are from this repo.
   install and run alone.
   - Neither plugin includes the other's code. Neither loads or calls the other at run time.
   - The code that both need is in `shared\`, and each plugin compiles it in. This code includes the
-    logging, the CPU counters, the crash dump, the writer of the debug files
-    (`shared\trace_writer.*`), the list of libobs functions and the game's telemetry.
+    logging, the CPU counters, the crash dump, the thread that writes the frame trace and the full
+    telemetry to disk (`shared\trace_writer.*`), the list of libobs functions and the game's
+    telemetry.
   - At run time, the plugins share data only through two named memory blocks in the OBS process.
     The plugin that loads first creates each block, and the other plugin opens it. One block
     contains the output delay (`shared\shared_memory.h`, `shared\program_delay.h`). The other
@@ -52,7 +53,8 @@ game. The examples are from this repo.
     - race auto-record (`vr_mirror\obs_plugin\race_auto_record\`)
     - auto sync (`vr_mirror\obs_plugin\auto_sync\`)
     - the lap recorder for the demo (`vr_mirror\obs_plugin\lap_recorder\`)
-    - a VR Mirror source with Debug on, which writes the full telemetry
+    - a VR Mirror source that is shown with Debug on. For it, the reader writes the full telemetry
+      to a file
 
     Each of these users of the telemetry specifies the kinds of data that it reads. None of them
     computes data from the telemetry. A value that is computed from the car's samples goes in an
@@ -96,8 +98,8 @@ game. The examples are from this repo.
   - Adapters are thin and make no decisions. Examples are the PVR session, the reader of LMU's
     shared memory, OBS callbacks, D3D drawing and GDI+ text.
   - For example, the telemetry's G-force analysis is logic: it smooths the force, and keeps the
-    highest values until the session number changes. The reader thread and the OBS source are
-    adapters.
+    highest values until a new driving session starts. The reader thread and the G-meter's OBS
+    source are adapters.
 - **One responsibility per file.**
   - A header's first comment describes what the file is, and what it does not know about, by design
     (code-style skill, "Comments").

@@ -489,7 +489,8 @@ the trace and not to the OBS log:
   - The plugin that runs the telemetry reader logs the reader's footprint to the OBS log every 10 s,
     with that plugin's tag ("footprint: telemetry thread (Le Mans Ultimate) ..."). It logs the
     footprint while the reader is connected to a game and a user of the telemetry has Debug on. Such a
-    user is a G-meter, or a VR Mirror source that records races, measures auto sync or records a lap.
+    user is a G-meter, a Coach Overlay, or a VR Mirror source that records races, measures auto sync
+    or records a lap.
     A VR Mirror source that is shown with Debug on is also such a user, for the full telemetry
     (`shared\telemetry\README.md`).
 - for the OpenXR source, the frames read and the frames that were gone before they were copied

@@ -104,8 +104,9 @@ A new verdict, or a new rule of the corner analysis, gets a script and a row in 
 The run in OBS needs the fake LMU, which is built only with LMU's headers. Without it, the test says so
 and stops. It needs OBS installed, and OBS and LMU closed. A run takes about four minutes. The run in
 OBS also speaks the voice line one time, on Windows' default audio device. The first run of any test
-that runs OBS takes longer, because it copies OBS (466 MB) into `shared\e2e\out\obs_portable\`. The coach test's files are in `out\coach\`, with OBS's log and the fake
-LMU's output.
+that runs OBS takes longer, because it copies OBS (466 MB) into `shared\e2e\out\obs_portable\`. The
+coach test's files are in `out\coach\`: the test `%LOCALAPPDATA%` (the folder `appdata`, with the
+reference file), OBS's log and the fake LMU's output.
 
 ## Files
 

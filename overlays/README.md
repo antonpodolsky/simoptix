@@ -13,7 +13,7 @@ the game (`vr_mirror\frame_sources\openxr\README.md`).
 | output delay | How far VR Mirror's view runs behind the game: about 0.5 s with Look-ahead, none with Instant, and 0 while the source is hidden. The G-meter, the Coach Overlay, race auto-record and OBS's audio follow it |
 | computed data | Data that the telemetry reader computes from the car's samples, one time for all the users that read it, for example the G-force (`shared\telemetry\README.md`, "The data that each user reads") |
 | grip use | The car's G as a share of its grip limit at its speed. The limit is an ellipse of the car's lateral and braking limits, which increase with the square of the speed. 100 % is the limit |
-| under, over | Under: a moment of a corner with grip use below 85 %, in which no pedal is at its end and the G changes at less than 1.5 G/s. Over: a moment in which an axle's slip angle is more than 2 times the tyre's peak, or a wheel is off the road. The rear is also over when its slip angle is above 3.5° and one of these is true: it is 2° more than the front's toward the turn, or the steering has opposite lock |
+| under, over | Under: a moment of a corner with grip use below 85 %, in which neither the throttle nor the brake is fully pressed, ABS and TC do not act, and the G changes at 1.5 G/s or less. Over: a moment in which an axle's slip angle is more than 2 times the tyre's peak, or a wheel is off the road. The rear is also over when its slip angle is above 3.5° and one of these is true: it is 2° more than the front's toward the turn, or the steering has opposite lock |
 | verdict | What the Coach Overlay shows after a corner: the finding (what happened, for example "Spare grip on entry") and the action (what to do, for example "Turn in earlier, carry more speed") |
 | zone | The part of the track around one corner: from halfway between the last corner and this corner, to halfway between this corner and the next corner |
 | zone pass | One pass of the car through a zone, from the zone's start to its end |
@@ -275,9 +275,9 @@ after full throttle continues the same corner.
   | State | Rule | Column |
   |---|---|---|
   | Over | An axle's slip angle above 2 times the tyre's peak, or a wheel off the road. The rear is also over when its slip angle is above 3.5° and one of these is true: it is 2° more than the front's toward the turn, or the steering has opposite lock | Red, above the line. Its height increases with the slip angle, from 1 to 3 times the peak. Off the road: full height |
-  | Under | Grip use below 85 %, no pedal at its end, and the G changes at less than 1.5 G/s | Amber, below the line. Its depth increases as the grip use decreases from 100 % to 50 % |
+  | Under | Grip use below 85 %, no pedal at its end, and the G changes at 1.5 G/s or less | Amber, below the line. Its depth increases as the grip use decreases from 100 % to 50 % |
   | At the limit | Grip use 85 % or more | Green, just below the line, in the faint band round it |
-  | Not rated | Grip use below 85 %, but a pedal is at its end (full throttle, full brake, ABS, TC), or the G changes at 1.5 G/s or more, because the load moves before the G can | White at 16 %, at the depth of its grip use |
+  | Not rated | Grip use below 85 %, but a pedal is at its end (full throttle, full brake, ABS, TC), or the G changes at more than 1.5 G/s, because the load moves before the G can | White at 16 %, at the depth of its grip use |
 
 - **The stage line** above the trace runs from the lift to now, or to the corner's end. It moves to
   the left with the trace, and its start goes out of view at the trace's left edge. Its notches mark
@@ -438,4 +438,5 @@ The plugin that runs the telemetry reader logs the reader's footprint every 10 s
 tag ("footprint: telemetry thread (Le Mans Ultimate) ..."). It logs the footprint while the reader is
 connected to a game and a user of the telemetry has Debug on. Such a user is a G-meter, a Coach
 Overlay, or a VR Mirror source that records races, puts the game's sound in step with the view, or
-records a lap (`shared\telemetry\README.md`).
+records a lap. A VR Mirror source that is shown with Debug on is also such a user, for the full
+telemetry (`shared\telemetry\README.md`).
