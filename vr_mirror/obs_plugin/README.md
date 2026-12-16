@@ -73,8 +73,9 @@ own, so OBS's output never stops for them. The OBS log says "Pimax session ready
 
 Crash dumps of either plugin go to `%LOCALAPPDATA%\simoptix`, at most two per OBS session. The newest
 10 crash dumps are kept. When OBS starts, the plugins delete the oldest beyond 8, so that session's two
-still fit. The OBS log says how many they deleted. The OBS log marks this plugin's lines
-`[simoptix_vr_mirror]`.
+still fit. The OBS log says how many they deleted. A dump made in the same second as an earlier dump has
+a number after the time, starting at 2, so it never replaces the earlier dump. The OBS log marks this
+plugin's lines `[simoptix_vr_mirror]`.
 
 The plugin writes its version to the OBS log when OBS loads it
 (`[simoptix_vr_mirror] loaded, version 0.1.0`). Windows shows the same version in the DLL's
@@ -660,8 +661,8 @@ signal. If the disk falls a minute behind, rows are dropped, and the OBS log say
 
 The newest 10 traces are kept. When a trace starts, VR Mirror deletes the oldest beyond 10, each with
 all its files. The OBS log says how many it deleted, in the "frame trace:" line. A trace that starts in
-the same second as an earlier trace has a number after the time, from 2 (`trace_<time>-2_ticks.csv`),
-so it never replaces the earlier trace.
+the same second as an earlier trace has a number after the time, starting at 2
+(`trace_<time>-2_ticks.csv`), so it never replaces the earlier trace.
 
 ### Debug: the full telemetry
 
@@ -676,6 +677,8 @@ scoring. The first column, `t`, is the time when the update was read.
 - The file contains the driver's name and Steam ID, from LMU. It stays on the PC.
 - The newest 10 files are kept. At 100 updates a second, a file takes 0.3 to 0.9 GB per hour
   (estimated, not measured with LMU).
+- A file that starts in the same second as an earlier file has a number after the time, starting at 2
+  (`full_telemetry_<time>-2_lmu.csv`), so it never replaces the earlier file.
 
 `shared\telemetry\README.md`, "The full telemetry", lists the columns and describes how the reader
 writes the file.

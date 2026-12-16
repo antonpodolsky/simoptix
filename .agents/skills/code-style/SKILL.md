@@ -230,9 +230,9 @@ that breaks it (dev skill, "Consistency comes first").
   (`[simoptix_vr_mirror]`), and shared memory and event names. Environment variables are the same in
   capitals (`SIMOPTIX_VR_MIRROR_TRACE`). Each file that a plugin or the layer writes goes into
   `%LOCALAPPDATA%\simoptix\` (traces go into its `traces\`). `shared\local_files.*` sets each such
-  file's name to `<kind>_<date>_<time>...`, with `-<number>` after the time for a later file of the
-  same kind and second, and keeps the newest 10 files of each kind. Add a new kind of file in
-  `shared\local_files.*`.
+  file's name to `<kind>_<date>_<time>...`, and keeps the newest files of each kind: 10, or one
+  recorded lap. When a file starts in the same second as an earlier file of its kind, its name has
+  `-<number>` after the time, starting at 2. Add a new kind of file in `shared\local_files.*`.
   - The files on a GitHub Release are also an exception: `SimOptixSetup-<version>.exe`,
     `SimOptixOBSPlugins-<version>.zip` and `SimOptixOpenXRLayer-<version>.zip`. Their names have the
     usual form of the downloads of Windows programs (`OculusSetup.exe`, `SimHubSetup_<version>.exe`),

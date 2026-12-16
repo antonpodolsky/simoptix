@@ -326,9 +326,9 @@ that already holds older files of each kind.
 | `openxr_overlay_debug` | The same with the left eye, with only the performance overlay's Debug on | No frame trace is written, and the OBS log has no VR Mirror line except its version. The OBS log has the performance overlay's lines. One layer log is written, with the overlay's line |
 | `openxr_mirror_debug` | The same with the left eye, with only VR Mirror's Debug on | VR Mirror logs and writes its trace as in `openxr_game`, but the OBS log and the layer log say that it reads the left eye. The OBS log has no Overlays line except its version. One layer log is written, with VR Mirror's line and the 48 lines of the fake game's four threads |
 | `layer` | The fake game three times: with the first OpenXR call, without it, and with a call for another layer, which the layer refuses | The first two starts leave no log. The refusal is a failure, so the third start writes a log that starts with the failure, without the lines that the layer buffers while no reader has Debug on. Of 12 older logs and the new one, the newest 10 are left. The layer's logs with older names stay |
-| `same_second` | The fake game with a call for another layer, among older logs with the names of this second and the next 7 seconds | The new log has the name of an older log's second, with the number 2 (`openxr_frame_source_<date>_<time>-2.log`), and it starts with the failure. The older logs stay as they were |
+| `same_second` | The fake game with a call for another layer. The folder already holds older logs with the time of this second and of each of the next 7 seconds | The new log has the time of an older log, with `-2` after it (`openxr_frame_source_<date>_<time>-2.log`), and it starts with the failure. The older logs stay as they were |
 
-Each case also checks that files of other names stay. OBS and LMU must be closed. A run takes about a
+Each run also checks that files of other names stay. OBS and LMU must be closed. A run takes about a
 minute, and the first run takes longer while it copies OBS. Each case's files, OBS's log among them, are
 in `out\local_files\<case>\`.
 
