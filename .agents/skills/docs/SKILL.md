@@ -89,11 +89,11 @@ Do not put a term in a terms table if the reader of that level knows it. All rea
 headset, OpenXR, OBS, LMU, Easy Anti-Cheat and Render Quality. Contributors also know C++,
 shaders and quaternions.
 
-Some terms that SimOptix made are also names that OBS shows. An example is Look-ahead, a selection
-of the Smoothing setting of VR Mirror. When the text uses such a term as the name in OBS, the term
-does not go in a table. In the root README and `CHANGELOG.md`, the sentence that contains the term
-states that the term is a setting. For the readers of these two docs, that sentence is sufficient,
-and a terms table is not necessary. The list `ON_SCREEN_NAMES` in `check_docs.py`
+Some terms that SimOptix made are also names that OBS shows. An example is Look-ahead, a choice
+of VR Mirror's Stabilization Method setting. When the text uses such a term as the name in OBS, the
+term does not go in a table. In the root README and `CHANGELOG.md`, the sentence that contains the
+term states that the term is a setting. For the readers of these two docs, that sentence is
+sufficient, and a terms table is not necessary. The list `ON_SCREEN_NAMES` in `check_docs.py`
 contains these names.
 
 The terms table has the columns `| Term | Meaning |`. The table is after the first paragraph, and
@@ -129,7 +129,9 @@ Quote each line of the log exactly as the code writes it.
 
 ## The words for frames, images and video
 
-The docs use these words. They do not use the word "picture".
+The docs use the words in the table below. New text does not use the word "picture", except for the
+older names in `.agents\skills\dev\reference\terms.md` ("Older names") and for the event name that
+the code-style skill keeps ("Names").
 
 | Word | Meaning |
 |---|---|
@@ -173,8 +175,8 @@ and it does not help the reader.
 These statements are different, and they stay in the docs:
 
 - Rules and prohibitions for contributors. An example is the rule that contributors must not
-  inject code into the game. A different example is the rule that a setting key must not get a new
-  name.
+  inject code into the game. A different example is the rule that no code reads a renamed setting
+  key.
 - The "Must not know" line of a stage. Each stage README has this line (`vr_mirror\core\README.md`,
   "Structure").
 - Warnings, for example: Easy Anti-Cheat does not let LMU load the API layer if the API layer has
