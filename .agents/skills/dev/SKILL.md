@@ -544,8 +544,9 @@ that breaks it.
     e2e results from before keep the old name.
   - The OBS settings Stabilization Method (`stabilization_method`) and Stabilization Strength
     (`stabilization_strength`) had the names Smoothing (`smoothing`) and Strength
-    (`smoothing_strength`) before. The plugin moves a scene's old method key to the new key.
-    Stabilization Strength is a level from 0 to 10, 3 by default.
+    (`smoothing_strength`) before. VR Mirror reads only the new keys from a scene ("Settings",
+    above), so a scene saved before the rename keeps the default Stabilization Method and
+    Stabilization Strength. Stabilization Strength is a level from 0 to 10, 3 by default.
     `vr_mirror\obs_plugin\source_settings.cpp` converts it to the core's strength: 0 at 0 (no
     smoothing), 0.25 at 1, 1 at 5 and 2 at 10. In older builds, the OBS setting was the strength
     itself (0.25 to 2), and the findings from those builds quote it ("Strength 2"). The core's own
