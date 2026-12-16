@@ -32,7 +32,7 @@ public:
     LUID AdapterLuid() const { return luid_; }
     EyeInfo Eye(int eye) const { return eyes_[eye]; }
     double Period() const { return period_; }
-    // The left eye image Pimax renders at Pimax Play's Render Quality (pixels; 0: not told).
+    // The left eye image Pimax renders at Pimax Play's Render Quality (pixels; 0: not reported).
     uint32_t RenderWidth() const { return renderWidth_; }
     uint32_t RenderHeight() const { return renderHeight_; }
 

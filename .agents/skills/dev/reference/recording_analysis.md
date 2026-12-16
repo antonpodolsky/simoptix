@@ -22,13 +22,31 @@ Paths below are relative to `vr_mirror\recording_analysis\`. Run the scripts wit
 ## Setup
 
 - Python with numpy.
-- ffmpeg, with `ffprobe.exe` beside it. The scripts take the one `FFMPEG` names (the full path of
-  `ffmpeg.exe`), else the one on PATH.
+- ffmpeg, with `ffprobe.exe` beside it. The scripts use the `ffmpeg.exe` at the full path that `FFMPEG`
+  is set to. If `FFMPEG` is not set, they use the one on PATH. If there is no `ffmpeg.exe`, ask the
+  user where it is before you download one.
 - `build.bat` builds `patch_shift.exe` and `grid_shift.exe` (Visual Studio's C++ tools).
   `analyse_recording.py` runs it by itself the first time.
 - Extracted frames and trace parts are cached in `%TEMP%\simoptix_recording_analysis` (`TRACE_CACHE`
   moves it). Delete it when done: a few seconds of video are hundreds of MB, and a whole trace's parsed
   copy is about as big as the trace.
+
+## Where the numbers come from
+
+- **The 10 s stats.** A source with Debug on writes them into its frame trace as `#stats,` lines.
+  Older builds wrote them into OBS's log.
+- **The recordings** are in OBS's recording folder (Settings → Output). The recordings that were
+  analysed are AV1, 1920x1080, 90 fps. In OBS's log, `==== Recording Start` shows when a recording
+  started. The log time minus that time is the video time.
+- **Image motion.** Compare patches of the cockpit between frames. The cockpit does not move in the
+  headset's tracking space, so a repeated game frame shows as scenery that moves exactly with the
+  cockpit. The frame trace and the frame-number stamp match a recording to the poses, frame by frame
+  (`vr_mirror\obs_plugin\README.md`, "Debug: stamp and frame trace").
+- **By hand.** Extract greyscale raw frames with ffmpeg (`-ss <time> -t <s> -vf
+  scale=960:540,format=gray -f rawvideo out.gray`), and measure them with numpy (the requirements,
+  above). Do not use OpenCV, because the requirements do not include it. Where a search over many
+  shifts is too slow in Python, write a small C++ program and build it with MSVC's `cl`. Before you
+  write a new script, look for one in this folder that does the job, and extend it.
 
 ## A whole recording
 
@@ -54,7 +72,7 @@ then: the plugin's last `frame trace:` line before that start.
      (`events.py`)
 
 **What it writes.** Everything goes into the output folder. By default that is a new folder
-`<recording> analysis` in the data folder (`SIMOPTIX_DATA`, `SKILL.md`, "5. Verify"), else beside the
+`<recording> analysis` in the data folder (`SIMOPTIX_DATA`, `SKILL.md`, step 5), else beside the
 recording.
 - `summary.txt` has the headline numbers.
 - There is one report per step (`shake.txt`, `lineup.txt`, `traced.txt`, `cadence.txt`,
@@ -164,7 +182,7 @@ python -I sync_check.py "<recording>.mp4" --from 310 --seconds 120 --hud 2775,14
   stretch in parallel, one piece each (half the CPU's logical processors by default). Each frame's search
   for the dial starts around the previous frame's match. With 16 processes, 2 minutes of a 4K recording
   take about a minute.
-- `--out` names a folder for what it read (`hud_rows.npy`, `gear_digits.npy`) and the gear changes
+- `--out` sets a folder for what it read (`hud_rows.npy`, `gear_digits.npy`) and the gear changes
   (`gear_changes.json`). With `--saved`, it reads those files instead of the video, which takes a few
   seconds.
 - LMU's HUD shows N for a few frames between two gears. A gear change is the digit's changes within 12
@@ -179,7 +197,7 @@ over the items, with Debug on, from the main menu on.
 - The recorded sound was moved by its sync offset, so the cut puts it back: the delay from the log's
   "audio sync:" line, and the source's user sync offset (`--user-offset`, -120 ms by default).
 - It fits the view's width from how the menu moves as the head turns. Where the head barely turns, it
-  says so, and `--tan-w` gives the width fitted on another recording with the same headset and zoom.
+  says so, and `--tan-w` sets the width fitted on another recording with the same headset and zoom.
 
 ## A replay test from the moment
 
@@ -207,7 +225,7 @@ smoothing or setting would have shown in that stretch.
    smoothing plans the view half a second before and after each moment, so it needs those seconds.
    The OpenXR source gets no head poses from the runtime, so a replay exported from its trace uses the
    pose that each frame was drawn from as the head pose and the prediction for the frame's slot. The
-   OpenXR source gives the pipeline the same poses during the session.
+   OpenXR source sends the pipeline the same poses during the session.
 2. Run the replay with the session's settings, and write every output frame to a CSV file:
    ```
    vr_mirror\e2e\bin\pipeline_replay.exe --pipeline --arrival_timing reported --drawn_pose reported --ticks <OBS fps> --zoom <zoom> --eye <left>,<right>,<up>,<down> --replay <replay>.csv --dump <out>.csv

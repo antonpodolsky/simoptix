@@ -6,7 +6,7 @@
 // from disk when shown.
 //
 // The plan (a file of "menu,<from>,<to>,<cut moment at from>" lines, seconds from the plan's start, which
-// Begin gives) says which stretch of the cut plays when. Until then, the first frame stays. Between
+// Begin sets) says which stretch of the cut plays when. Until then, the first frame stays. Between
 // stretches, the last frame stays. A restart (Restart) stops the game's frames for a while, as when the game
 // restarts, and then plays the plan's first stretch again. Each frame is drawn from its camera: the eye looks
 // where the recording's camera did, so what was fixed in tracking space in the game (the menu) stays fixed

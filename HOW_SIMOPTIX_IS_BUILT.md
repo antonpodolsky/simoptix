@@ -5,12 +5,12 @@
 The workflow is tailored to a wide type of coding agents.
 - **The dev skill** (`.agents\skills\dev\SKILL.md`) holds the rules for the whole repo and the order
   to work in. The rules cover using only the game's official interfaces, a minimal footprint beside the
-  game, and the code's layers and which way they depend. `AGENTS.md` points every coding agent at the
-  skills.
+  game, and one name for each item everywhere. `AGENTS.md` points every coding agent at the skills.
 - **The code practices skill** (`.agents\skills\code-practices\SKILL.md`) holds the rules for how the
-  code is built, with examples from the repo.
+  code is built: the code's layers and which way they depend, and stages that can be swapped, with
+  examples from the repo.
 - **The code style skill** (`.agents\skills\code-style\SKILL.md`) holds the rules for how the code
-  reads, with examples from the repo and a review checklist.
+  reads, with examples from the repo.
 - Each change is made in its own git worktree, built and tested.
 
 ## Quality and correctness gates
@@ -39,5 +39,7 @@ A change is done when it passes the gates that apply to it.
 ## Review
 
 - The author reviews the code.
+- GitHub Copilot reviews each pull request when it opens and after a push, but not after each push.
+  It does not review a draft. The author answers each comment by the rules of the repo.
 - The code is also reviewed as a whole against the same rules. The author decides which findings are
   acted on.

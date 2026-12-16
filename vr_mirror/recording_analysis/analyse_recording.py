@@ -13,9 +13,9 @@ Finds the OBS log that recorded it and the frame trace that was open (sources.py
    (shake_traced.py, traces with 26 or more columns), the cadence (cadence.py) and the timing events
    (events.py).
 Everything goes into the output folder (default: a new folder '<recording> analysis' in the folder
-SIMOPTIX_DATA names, else beside the recording): one report per step (.txt), their data (.npz, .csv), run.json (what
-was found) and summary.txt (the headline numbers). Steps whose output is already there are skipped
-(--redo runs all again). The trace's parsed copy is cached in trace_common.CACHE.
+SIMOPTIX_DATA specifies, else beside the recording): one report per step (.txt), their data (.npz, .csv),
+run.json (what was found) and summary.txt (the headline numbers). Steps whose output is already there are
+skipped (--redo runs all again). The trace's parsed copy is cached in trace_common.CACHE.
 
 Knows nothing about the measures themselves: it finds the files, runs the steps and collects their
 numbers. Steps in px of the 1920x1080 video.

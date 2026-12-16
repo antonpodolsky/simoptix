@@ -8,15 +8,15 @@
 // it reads what the layer publishes, as two VR Mirror sources showing the two eyes do, on a device of its
 // own (openxr_check_copies.h): every frame's record must hold what was submitted, nearly every frame's
 // image of each eye must be copied, and every copy read back must show its own frame and eye; the layer's
-// clock reading must match the runtime's conversion. It also reads the frame times the layer gives the
-// performance overlay, as the overlay does (shared\performance\performance_reader.h): after the first seconds
-// of frames, the frame rate, the target and both the CPU and the GPU time must be known. The layer only wakes
-// up in a program called "Le Mans Ultimate.exe", which is why build.bat gives this program that name. It is
-// not the game and touches no game file. Then read the layer's log it names at the end, the newest
-// %LOCALAPPDATA%\simoptix\openxr_frame_source_<time>.log: it should hold the runtime, the session, both
-// swapchains, the frame layout, the frame source's lines and no errors. If the headset isn't ready (asleep,
-// Pimax Play closed), the session never starts its frames; the check says so and still makes and destroys
-// everything else.
+// clock reading must match the runtime's conversion. It also reads the frame times the layer writes for
+// the performance overlay, as the overlay does (shared\performance\performance_reader.h): after the first
+// seconds of frames, the frame rate, the target and both the CPU and the GPU time must be known. The layer
+// only wakes up in a program called "Le Mans Ultimate.exe", which is why build.bat gives this program that
+// name. It is not the game and touches no game file. Then read the layer's log whose path it prints at the
+// end, the newest %LOCALAPPDATA%\simoptix\openxr_frame_source_<time>.log: it should hold the runtime, the
+// session, both swapchains, the frame layout, the frame source's lines and no errors. If the headset isn't
+// ready (asleep, Pimax Play closed), the session never starts its frames; the check says so and still makes
+// and destroys everything else.
 //
 // Usage: "Le Mans Ultimate.exe" [--loader <path to openxr_loader.dll>] [--frames <count>] [--installed]
 // (--frames 1100 runs past the layer's first 10 s frame-rate and frame source lines. --installed checks

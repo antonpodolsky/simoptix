@@ -19,6 +19,7 @@ plain words for a VR sim racer, with no code names. Then add one label: feature,
 deprecation or security.
 A change only contributors notice: leave this section empty and add the label documentation
 (contributors' docs, the skills, findings) or maintenance (tests, refactors, the build, the checks).
-The title is type(scope): what changed, with a type the label allows
-(.agents\skills\dev\reference\release.md, "The changelog, from each pull request").
+The title is type(scope): summary, with a type the label allows
+(.agents\skills\dev\reference\release.md, "The changelog, from each pull request"). The summary is in
+the imperative mood, in 50 characters at most: "add a Headset Eye setting", not "a setting shows the eye".
 Nothing goes after this section: a release reads every line below the heading as a Changelog line. -->

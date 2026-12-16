@@ -25,7 +25,7 @@
 
 class FakeOpenXrLayer {
 public:
-    static constexpr int kImages = 3;  // the runtime's swapchain images (Pimax's runtime gives three)
+    static constexpr int kImages = 3;  // the runtime's swapchain images (Pimax's runtime makes three)
 
     // What the game passes to xrEndFrame for its one projection layer.
     struct FrameEnd {

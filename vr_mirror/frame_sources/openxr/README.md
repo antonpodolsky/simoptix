@@ -1,8 +1,8 @@
 # OpenXR frame source
 
-This frame source gives VR Mirror the game's full-size left eye or right eye, with the exact head pose
-each frame was drawn with. It has two halves: an OpenXR API layer in LMU, and the reader in VR Mirror
-that opens what the layer shares.
+This frame source delivers the game's full-size left eye or right eye to VR Mirror, with the exact
+head pose each frame was drawn with. It has two halves: an OpenXR API layer in LMU, and the reader in
+VR Mirror that opens what the layer shares.
 
 **The unsigned layer is blocked by Easy Anti-Cheat,** which LMU runs. With the unsigned layer
 installed, LMU started the usual way showed an "Untrusted system file" warning, and online play was
@@ -23,9 +23,8 @@ sessions, and recordings made there were successful. `uninstall.bat` removes the
 ## The two halves
 
 - **The layer** is an OpenXR API layer that the OpenXR loader puts into LMU when the game starts. It
-  gives VR Mirror the game's full-size frames, where the Pimax source gets a half-size copy, together
-  with the exact pose each frame was drawn with and the
-  moment it was drawn for.
+  shares the game's full-size frames with VR Mirror, together with the exact pose each frame was drawn
+  with and the moment it was drawn for. The Pimax source gets only a half-size copy.
 - **The reader** (`OpenXrSource`) runs in VR Mirror, outside the game. It opens what the layer shares
   and hands the frames to the OBS plugin and the mirror app, like the Pimax source does.
 
@@ -49,13 +48,13 @@ certificate, with SHA-256 and a timestamp, and installed with `install.ps1`.
 
 - **It works only in LMU.** OpenXR loads every registered layer into every OpenXR program (the game,
   Pimax Play's home, SteamVR tools). The layer wakes up only in a program called `Le Mans
-  Ultimate.exe` that tells OpenXR its name is `LeMansUltimate`. In any other program, the layer hands
-  back the runtime's own functions as soon as the program has started OpenXR. After that none of its
-  code runs, and it writes nothing.
+  Ultimate.exe` that reports its name to OpenXR as `LeMansUltimate`. In any other program, the layer
+  hands back the runtime's own functions as soon as the program has started OpenXR. After that none of
+  its code runs, and it writes nothing.
 - **It passes every call on unchanged, with one exception.** When LMU makes its OpenXR instance, the
   layer also asks for the runtime's time conversion (`XR_KHR_win32_convert_performance_counter_time`),
   if LMU didn't and the runtime offers it. VR Mirror needs it to put the moment each frame was drawn for
-  on its own clock. Without it, the layer still loads but gives VR Mirror no frames.
+  on its own clock. Without it, the layer still loads but shares no frames with VR Mirror.
 - **It hands each frame to VR Mirror** (the SimOptix: OpenXR Mirror source in OBS,
   `vr_mirror\obs_plugin\README.md`). After the frame has gone on to the headset, the layer provides:
   - A record of the frame in a small piece of shared memory. It holds the moment the game drew the
@@ -68,8 +67,8 @@ certificate, with SHA-256 and a timestamp, and installed with `install.ps1`.
     already gone to the headset, so the headset gets it no later.
 
   The layer knows a copy is finished by a marker it checks at the next frame without waiting, and
-  then tells VR Mirror. If VR Mirror is still reading the texture that is next in turn, the layer
-  skips that frame's copy, so the game is not held up.
+  then publishes the frame to VR Mirror. If VR Mirror is still reading the texture that is next in
+  turn, the layer skips that frame's copy, so the game is not held up.
 - **It copies only the eyes that VR Mirror reads.** Each eye has three textures of its own. Each
   texture has the size of the eye's image, at 4 bytes per pixel. The layer makes the textures when
   VR Mirror starts to read that eye. It releases them 10 s after VR Mirror's last read of that eye.
@@ -84,8 +83,8 @@ certificate, with SHA-256 and a timestamp, and installed with `install.ps1`.
   - The GPU time is the time between two timestamps the layer puts in the game's immediate context. One
     goes in when xrBeginFrame returns, the other before xrEndFrame goes on to the runtime. The layer
     reads them a few frames later, at the end of a frame, without waiting.
-  - The layer also writes the display period that xrWaitFrame gave the frame, and whether the game
-    called xrWaitFrame for its next frame before it ended this one. The CPU time is then cut short.
+  - The layer also writes the display period that xrWaitFrame returned for the frame, and whether the
+    game called xrWaitFrame for its next frame before it ended this one. The CPU time is then cut short.
   - The timestamps go in on the thread that ends the frames, where the copy goes. When the game begins
     its frames on another thread and its context isn't protected for several threads, the GPU time is
     unknown.
@@ -165,7 +164,8 @@ certificate, with SHA-256 and a timestamp, and installed with `install.ps1`.
   - While its graphics card reads one of the layer's textures, the reader holds the layer off it,
     and lets go as soon as the read is done.
 - **It reads only the memory layout of its own build.** A layer from another build is logged as "the
-  layer's memory has another layout: install the layer from this build", and gives no frames.
+  layer's memory has another layout: install the layer from this build", and the reader gets no
+  frames from it.
 - **Log lines** start with "OpenXR:". They report the layer found, the eye that the reader reads,
   and the clock read. They also report frames coming, going idle after 2 s without a frame, and the
   game's session ending. Every 10 s they report the frames read and the images that were gone before

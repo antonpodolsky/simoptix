@@ -540,7 +540,7 @@ namespace pipeline_replay {
                     copier.Resolve(f.arrival, show || !shownOnly);
 
                     // Held until the next frame: every frame in the reference run, and with only those
-                    // shown copied, a frame the forecast can't tell yet (the picker asking for it).
+                    // shown copied, a frame the forecast can't decide on yet (the picker asking for it).
                     // Copied at once: the plugin's copying today, and the others.
                     if (copying == Copying::kHeld || (shownOnly && record.copiesShownOnly && !sure)) {
                         copier.Hold(frame, copy);

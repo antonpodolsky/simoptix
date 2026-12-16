@@ -7,7 +7,7 @@ rem   TELEMETRY_FILES  the telemetry's source files, with the games whose SDK wa
 rem   TELEMETRY_FLAGS  those games' compiler options (/DHAVE_<GAME> and their SDK's folder)
 rem   LMU_SDK          Le Mans Ultimate's Support\SharedMemoryInterface folder, if found
 rem LMU's headers stay in the game's folder (their licence doesn't allow copying them into this repo):
-rem LMU_SDK, if set, names the folder; otherwise games\lmu\find_lmu_sdk.ps1 looks for the game in every
+rem LMU_SDK, if set, specifies the folder; otherwise games\lmu\find_lmu_sdk.ps1 looks for the game in every
 rem Steam library. Without them the plugin builds without LMU (HAVE_LMU undefined) and reads no game.
 set "T=%~dp0"
 if not defined LMU_SDK (

@@ -18,11 +18,11 @@ beside it.
   Easy Anti-Cheat refuses such a layer: while it is installed, LMU started the usual way shows Easy
   Anti-Cheat's "Untrusted system file" warning, and online play is disabled. The layer then works only
   in LMU started without Easy Anti-Cheat. Its default answer is **Don't install**.
-- **While a change runs,** the band names the part being changed and fills a bar, one step per part.
-  Each row in the change says "Waiting", then turns a spinner with "Installing…" (or "Updating…",
-  "Repairing…", "Uninstalling…"), then shows a tick with "Installed" (and so on), or "Failed". Every
-  button waits until it ends, Close and the window's close box too, because a change can't stop
-  halfway. The results stay 3 s, then the buttons come back.
+- **While a change runs,** the band shows the name of the part being changed and fills a bar, one step
+  per part. Each row in the change says "Waiting", then turns a spinner with "Installing…" (or
+  "Updating…", "Repairing…", "Uninstalling…"), then shows a tick with "Installed" (and so on), or
+  "Failed". Every button waits until it ends, Close and the window's close box too, because a change
+  can't stop halfway. The results stay 3 s, then the buttons come back.
 - A message comes up only when something failed, with the reason.
 
 ## Where the parts go
@@ -77,7 +77,7 @@ running program can't delete its own file. Windows deletes that temporary copy a
 | `setup_payload.cpp` | The files inside the exe: finding, comparing and writing them |
 | `setup_signature.cpp` | A file's code signature, by Windows' own check |
 | `setup_registry.cpp`, `setup_system.cpp` | The registry, folders, processes, and the versions of OBS and of installed files |
-| `setup.rc` | Puts the two plugins and the layer, with their manifests, into the exe, and gives the exe its icon and version resource |
+| `setup.rc` | Puts the two plugins and the layer, with their manifests, into the exe, and adds the exe's icon and version resource |
 | `make_icon.ps1` | Writes setup's icon, a placeholder logo, for each build |
 | `setup.manifest` | Administrator rights, sharp text at any display scale, and Windows' current controls |
 | `build.bat` | Builds both plugins and setup |

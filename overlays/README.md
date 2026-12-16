@@ -170,9 +170,9 @@ Add it to the scene above the VR Mirror source.
 - Its **Properties** window resizes itself when it opens, whatever size it was left at. The preview
   then shows the meter at exactly its size on the canvas (1:1), and again if that size changes while
   the window is open. The window moves up or left if it would leave the screen. With Debug on, the log
-  says "properties preview ... (1:1)". OBS doesn't tell a source which window shows its properties. So the
-  plugin takes the window OBS activates as it opens them, with the source's name in its title. This
-  works in any OBS language.
+  says "properties preview ... (1:1)". OBS has no way for a source to find which window shows its
+  properties. So the plugin takes the window OBS activates as it opens them, with the source's name in
+  its title. This works in any OBS language.
 
 ## Performance Overlay
 
@@ -186,7 +186,7 @@ segmented bars). Three cells sit side by side:
 | GPU HR | GPU headroom, % | Fills with the headroom. Green from 10 %, amber from 5 %, red below 5 % |
 | CPU HR | CPU headroom, % | As GPU HR |
 
-- **The target** is the headset's refresh rate, as the headset's runtime gives it to the game. A
+- **The target** is the headset's refresh rate, as the headset's runtime reports it to the game. A
   frame's budget is one refresh: 11.1 ms at 90 Hz. 34 % GPU headroom means the GPU finished each frame
   with 3.8 ms of that left.
 - **The GPU time** of a frame runs from the game's start of the frame to its hand-over to the

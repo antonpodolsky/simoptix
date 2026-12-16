@@ -1,14 +1,14 @@
 // Copyright (C) 2026 Anton Podolsky
 // SPDX-License-Identifier: GPL-2.0-or-later
 // The fixed delay's rule (FixedDelayStep), and the rule run ahead of the ticks (FixedDelayAhead), the
-// fixed delay's forecast: it tells, before a frame is copied, whether any tick will show it.
+// fixed delay's forecast: it predicts, before a frame is copied, whether any tick will show it.
 //
 // OBS schedules its ticks on a grid of frame periods, which the plugin's ticks keep to within
 // microseconds (findings\pipeline.md). So from the picker's last tick and frame shown (its
 // TickRecord), the rule can be run over the coming ticks. Whether it shows frame N depends only on the
 // frames up to N+1: it moves onto N, or past N only while N+1 is overdue. So once N+1 has arrived, the
-// run ahead decides N. When N arrives it can already tell the frames shown even with N+1 on time,
-// whose copy then needn't wait. It keeps the frames it was told of from the frame shown on, so it
+// run ahead decides N. When N arrives it can already determine the frames shown even with N+1 on time,
+// whose copy then needn't wait. It keeps the frames added to it from the frame shown on, so it
 // needs nothing of the picker but the record. It assumes every copy is ready by the time the frame is
 // due.
 // Logic only; nothing allocated after construction. Knows nothing about textures, threads or OBS.

@@ -58,7 +58,7 @@ PERSONAL_KINDS = [
     ("EMAIL", re.compile(r"(?<![\w.+-])(?!git@)[\w.+-]+@[\w-]+\.[\w.]+"), True),
     ("DATE", re.compile(rf"\b20\d\d-\d\d-\d\d\b|\b\d{{1,2}} ({MONTHS})\b|\b({MONTHS}) \d{{1,2}}\b"), False),
     ("TIME", re.compile(r"\b([01]?\d|2[0-3]):[0-5]\d(:[0-5]\d)?\b"), False),
-    # A name with a number in it, as OBS gives each recording its start; "<recording>.mp4" stays.
+    # A name with a number in it, as OBS names each recording by its start; "<recording>.mp4" stays.
     ("RECORDING", re.compile(r"[\w\-. ]*\d[\w\-. ]*\.(mp4|mkv|mov|flv|avi|webm)\b", re.IGNORECASE), False),
     (
         "LENGTH",
@@ -69,8 +69,8 @@ PERSONAL_KINDS = [
         False,
     ),
     ("TRACK_CAR", re.compile(rf"\b({TRACKS_AND_CARS})\b"), False),
-    # Program Files, ProgramData and Windows are the same on every PC, and so is a folder named by an
-    # environment variable (%LOCALAPPDATA%).
+    # Program Files, ProgramData and Windows are the same on every PC, and so is a folder that an
+    # environment variable points to (%LOCALAPPDATA%).
     (
         "PATH",
         re.compile(
@@ -112,7 +112,7 @@ PLAN_KIND = (
     False,
 )
 
-# Lines that carry what git and the sign-off need, and may name an email address.
+# Lines that carry what git and the sign-off need, and may contain an email address.
 SIGN_OFF = re.compile(r"^\s*(Signed-off-by|Co-authored-by):", re.IGNORECASE)
 
 HUNK_START = re.compile(r"^@@ -\d+(,\d+)? \+(\d+)")

@@ -3,7 +3,7 @@
 // The decisions of SimOptix Setup, from the facts it found: which buttons each part's row offers
 // (install, update or repair, and uninstall), whether it can be changed now and what to close first, and
 // which folder layout an OBS version uses. Logic only: it reads no file, registry or process, so the same
-// facts always give the same answer.
+// facts always lead to the same answer.
 #pragma once
 
 #include <string>

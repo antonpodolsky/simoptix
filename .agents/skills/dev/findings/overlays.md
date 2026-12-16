@@ -33,7 +33,7 @@ DirectWrite against the GDI+ text it replaced, measured at 1:1 on a 300 px Chron
 - **Bahnschrift Medium (500):** Bahnschrift's named weights are Light, SemiLight, Regular, SemiBold
   and Bold. Asked for 500, DirectWrite took SemiBold: "2.62" at 15 px rasterised to the same coverage
   as at 600 (sum 29294). With the weight axis set on the text format (`shared\text_raster.cpp`), 500
-  gives its own outlines (sum 26799, between Regular's 25332 and SemiBold's 29294). Every other weight
+  has its own outlines (sum 26799, between Regular's 25332 and SemiBold's 29294). Every other weight
   (300, 350, 400, 600, 700) at 5.6–20 px rasterised byte for byte as before, so Chrono's labels and
   VR Mirror's empty state are unchanged.
 
@@ -80,7 +80,7 @@ Why some of the specs are as they are:
   0.007 em under the baseline. At 9 px that puts the ink at x 244.91, 244.49 and 244.40, with its bottom
   0.06 under each baseline.
 - **The dot, its glow and its tail are Chrono's,** from one file (`meter_dot.cpp`). The design's card
-  gives OLED's tail the dot's own colour, `#ff5a1f`, which merged with the dot as it did on Chrono
+  shows OLED's tail in the dot's own colour, `#ff5a1f`, which merged with the dot as it did on Chrono
   ("Comet tail colour", above).
 - **The waiting dot:** without telemetry the dot waits at the centre at 35 %, and the layer's centre
   point (white at 50 %) showed through it as a white point. A black disc of the dot's size under it
@@ -130,9 +130,9 @@ the plugin's glass.
   which is the pen at 10 plus each glyph's side bearing. So the plugin places each text by its pen at
   10, as the design's text boxes do.
 - **Sizing it by the scene item's scale was a mistake.** A first build kept the overlay's own size at
-  the design's 312 × 164 and gave a new scene item two thirds of the canvas's scale. The G-meter's size
-  in OBS is its size on 1080p, and its item keeps the canvas's scale. The overlay now does the same at
-  208 × 109 (dev skill, "Overlay size"). Its design scale then came from the box's 109 px height in OBS
+  the design's 312 × 164 and set a new scene item's scale to two thirds of the canvas's. The G-meter's
+  size in OBS is its size on 1080p, and its item keeps the canvas's scale. The overlay now does the same at
+  208 × 109 (`reference\overlays.md`, "Overlay size"). Its design scale then came from the box's 109 px height in OBS
   where the 164 design px belonged, and it drew 1.5× too large, cut off by its box.
 - **Not measured:** sharpness at 1:1 on a recording, and the text's optical centring. Both overlays draw
   1:1 on a 4K canvas (scale 2, scale filtering off). The performance overlay looked softer than the
@@ -146,8 +146,8 @@ switched off, then removed, with its spec and a tool that replayed it over recor
 telemetry. How it worked:
 
 - **The ideal window** was 3 % of each tyre's peak grip.
-- **Grip from slip.** LMU gives no tyre forces or loads. So each tyre's slip was compared with the slip
-  where its axle grips most. The meter learned that while driving, from the car's own G:
+- **Grip from slip.** LMU reports no tyre forces or loads. So each tyre's slip was compared with the
+  slip where its axle grips most. The meter learned that while driving, from the car's own G:
   - the braking limit, where braking G stops rising
   - the cornering limit, where lateral G stops rising, per range of tyre load (from LMU's tyre
     deflection), so downforce, weight transfer and fuel were covered

@@ -3,7 +3,7 @@
 r"""Every cockpit jump of a recording with a frame trace, classified by cause from the trace.
 
 The recording is lined up with the trace by the frame-number stamp. Per video frame the trace
-gives the pose the shown image was warped from (img), the view, the slot the frame arrived for,
+has the pose the shown image was warped from (img), the view, the slot the frame arrived for,
 the edge counters, and the runtime's predicted pose for every slot. The cockpit's measured path
 (shake.py) is split into the view's own path and the error of the warp pose; that error is
 compared with the poses of the neighbouring slots, so each frame's true slot (the one whose pose

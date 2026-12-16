@@ -10,7 +10,7 @@ pose, and the menu panel stays put on auto sync's grid as in the game's own fram
 view is fitted: the width (as the tangent of half the view's angle) at which the panel moves least
 between frames once each is turned back by its camera. The trace doesn't hold the eye's field of view, and
 the output's follows from it and the zoom. The fit needs the head to turn: where it barely does, --tan-w
-gives the width, as fitted on another recording with the same headset and zoom.
+sets the width, as fitted on another recording with the same headset and zoom.
 
 The recorded sound was moved by its sync offset: the view's delay that VR Mirror added (the OBS log's
 "audio sync: ... now +<ms>" line) and the source's user sync offset (--user-offset, ms). The cut's sound is put

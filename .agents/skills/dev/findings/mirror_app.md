@@ -61,8 +61,8 @@ either host changed.
 **The program.** `sim_lookahead.cpp` (with `sim_lookahead_poses.h`, `_smoothers.h`, `_measures.h`), a
 standalone program like `sim_filter.cpp`. It was built in the mirror app's folder with
 `cl /std:c++17 /EHsc /O2 /W3 /DNOMINMAX /I..\core sim_lookahead.cpp @..\core\build\pipeline.rsp`, and
-run as `sim_lookahead.exe [--predicted] [--diag] [--csv out.csv] trace_pimax.csv ...`. Given a zoom
-(`ZOOM`), it ran core's pipeline instead (`vr_mirror\core\pipeline`, built by `pipeline_builder`,
+run as `sim_lookahead.exe [--predicted] [--diag] [--csv out.csv] trace_pimax.csv ...`. When run with a
+zoom (`ZOOM`), it ran core's pipeline instead (`vr_mirror\core\pipeline`, built by `pipeline_builder`,
 through a `PoseSource` of the recorded poses): "Core's pipeline on the same poses", below. Its
 outputs, the extracted traces' paths and the helper scripts are in the data folder's `lookahead_sim\`.
 
@@ -110,8 +110,8 @@ picked (cutoff 0.5–4 Hz, beta 0–12, sigma 3–100 ms). Table A keeps today's
 and the 0.995 safety of `Fits`:
 - zoom for p99 yaw lag: the lowest zoom whose horizontal room, on the side the view trails, covers 99%
   of frames
-- today's margin: zoom 1.29 gives 7.13° on the tighter side, 1.56 times today's p99 lag. The same
-  factor is applied to each smoother.
+- today's margin: zoom 1.29 leaves 7.13° of room on the tighter side, 1.56 times today's p99 lag.
+  The same factor is applied to each smoother.
 - whole frame: the lowest zoom at which 99% of frames fit entirely (yaw, pitch and the roll lock's
   roll), as the pipeline's catch-up judges it
 - native width: 2 × 1.173 / zoom × 1059 px (1323 at Render Quality 1.25)
@@ -168,7 +168,7 @@ On the still part, every row of both tables except the last two leaves under 0.0
 - **Part of the gain at equal jitter needs no delay at all.** Today's filter at 1 Hz and beta 1.5 has
   today's jitter and a p99 of 3.85° (zoom 1.24 at today's margin). It costs 1.5× today's wobble while
   the head shakes, and 2.8× with the head still. The delay adds the rest: forward-backward at 122 ms
-  and 1 Hz gives 1.50°.
+  and 1 Hz has a p99 of 1.50°.
 - **"Causal, D ahead" leads the head in fast flicks.** Its p99 is like forward-backward's. But at the
   start of a 300°/s flick (race A, 2666.2 s on the trace's clock), it ran 24° (122 ms) to
   30° (144 ms) ahead of the head.
@@ -189,7 +189,7 @@ On the still part, every row of both tables except the last two leaves under 0.0
 
 ### Core's pipeline on the same poses
 
-`sim_lookahead.exe` given a zoom (`ZOOM`) ran core's pipeline itself (`vr_mirror\core\pipeline`):
+When run with a zoom (`ZOOM`), `sim_lookahead.exe` ran core's pipeline itself (`vr_mirror\core\pipeline`):
 Instant's catch-up, the look-ahead's edge planning and the last-resort limit included, with LMU's eye
 and its 2° cant. Input: the four traces' measured poses, counted in play (game frames arriving, the
 headset not handled), 1.38 million frames. Jitter is as a share of the head's, as in the tables above.
@@ -219,12 +219,12 @@ headset not handled), 1.38 million frames. Jitter is as a share of the head's, a
 - The pipeline's catch-up and edge limit in Tables A and B, which measure what each smoother needs,
   not what the edge forces. The real pipeline's numbers are in the section before.
 - The eye's 2° cant, and the right eye.
-- How it looks. There was no recording or headset check. Whether 0.016° of wobble instead of 0.011°
-  shows is for a recording to tell.
+- How it looks. There was no recording or headset check. Only a recording can show whether 0.016° of
+  wobble instead of 0.011° is visible.
 - A roll lock that lets the horizon follow slow leans. Its room cost is the same for every smoother
   here.
-- The delay buffer itself: a copy per frame, and GPU time. The video memory figures are frame counts
-  times the given frame sizes, not measured. Late and dropped frames inside the buffer have been
+- The delay buffer itself: a copy per frame, and GPU time. The video memory figures are calculated
+  (frame counts times frame sizes), not measured. Late and dropped frames inside the buffer have been
   covered by e2e at every smoothing since (`findings\e2e.md`, "Smoothing compared with Instant: what
   it found").
 - One driver, LMU on two tracks, four sessions.
@@ -246,7 +246,7 @@ headset not handled), 1.38 million frames. Jitter is as a share of the head's, a
 
 **The question,** before designing the look-ahead smoothing and its edge handling: how do other ways of
 smoothing with future samples, of levelling the horizon, and of handling the zoom do on the recorded
-head poses? Each method is given only what a live output delayed by D can see.
+head poses? Each method uses only the samples that a live output delayed by D can see.
 
 ### The methods
 
@@ -295,8 +295,8 @@ The same simulation, input and measures as Study 1 (4.3 h of measured head poses
 | velocity-adaptive | 0 | 1 s at rest, 100 ms from 60°/s | 0.0004° (1.3) | 0.0012 / 0.0097° (3.0 / 0.9) | 4.31 / 7.15 / 22.0° | 1.486 (1672 / 2089 px) |
 
 At native width one degree at the centre is 18.5 px. So 0.0189° of wobble is 0.35 px, and today's
-0.0107° is 0.20 px. The runtime's predicted poses (`--predicted`, the `S` rows the plugin filtered)
-give the same within 0.01°.
+0.0107° is 0.20 px. With the runtime's predicted poses (`--predicted`, the `S` rows the plugin
+filtered), the results are the same within 0.01°.
 
 **Horizon locks.** The zoom at which 99% of frames fit whole (so roll counts), with no smoothing and
 then with today's, and the horizon's tilt in the view (p99):
@@ -333,9 +333,9 @@ today's filter, and px at native width.
   - Both are far below a pixel.
 - **A second gains little over half a second,** and doubles the memory. A longer τ trades lag for
   smoothness at any delay. At 500 ms and τ 280 ms: a third of today's small movement, but 2° of lag.
-- **The results jump between neighbouring τ,** because of the window's end. At 500 ms, τ 70, 100 and
-  140 ms give 1.8×, 0.8× and 0.75× today's small movement. The setting needs checking at the chosen
-  delay.
+- **The results jump between neighbouring τ,** because of the window's end. At 500 ms, with τ 70,
+  100 and 140 ms, the small movement is 1.8×, 0.8× and 0.75× today's. The setting needs checking at
+  the chosen delay.
 - **Memory:** each frame held is a copy of the game eye. Half a second is 45 of them.
 
 ### Tremor and tracking noise: a time constant that follows the head's speed
@@ -370,8 +370,8 @@ speed, as in the velocity-adaptive filter.
 - **Tried and dropped: one time constant per frame.** The first adaptive version chose a single time
   constant for each frame's whole window, from that frame's speed. Neighbouring frames then got
   different smoothings, and the view jumped between them: 30–200× today's jitter while the head moved
-  slightly (0.1–0.9 px). Giving every moment its own time constant inside one solve keeps consecutive
-  frames on nearly the same path.
+  slightly (0.1–0.9 px). A separate time constant for every moment, inside one solve, keeps
+  consecutive frames on nearly the same path.
 
 ### What the numbers say
 
@@ -379,7 +379,8 @@ speed, as in the velocity-adaptive filter.
   against today's 4.58° and forward-backward's 1.50°.
   - That is zoom 1.03 at today's margin: 2405 px across a native recording instead of 1926 (+25%).
   - Its cost is the 3–10 Hz wobble: 1.8× today's while the head shakes (0.35 px instead of 0.20), and
-    more with the head still (0.06 px against 0.01). Whether that shows is for a recording to tell.
+    more with the head still (0.06 px against 0.01). Only a recording can show whether that is
+    visible.
 - **It needs the delay.** At 122 ms none of its settings reaches today's jitter (the best: 1.9×,
   0.01 px).
   - With the frame near the end of the window it sees, a longer τ acts like an extrapolation and
@@ -390,8 +391,8 @@ speed, as in the velocity-adaptive filter.
     ahead).
 - **Then the horizon lock sets the zoom.** With the jerk path the whole frame fits at zoom 1.098
   (p99), which is the level horizon alone (1.096). Going lower means letting some roll through.
-  Keeping half of it gives 1.056, with the horizon tilting by up to 5.6° (p99). That is a choice of
-  look, still to be made.
+  Keeping half of it lowers the zoom to 1.056, with the horizon tilting by up to 5.6° (p99). That is
+  a choice of look, still to be made.
 - **A lock that lets only slow leans through saves nothing:** below 0.1 Hz, 1.094 against 1.096. The
   head's roll in corners lasts seconds, not minutes, so it isn't "slow".
 - **The velocity-adaptive filter is worse than today's** at every delay (p99 4.2–7.2°). One

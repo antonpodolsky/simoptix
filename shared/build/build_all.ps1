@@ -1,8 +1,9 @@
 # Copyright (C) 2026 Anton Podolsky
 # SPDX-License-Identifier: GPL-2.0-or-later
-# Builds every part of the repo with its own build.bat, in the order of the dev skill's build table,
-# and fails when a build fails or prints a warning of the compiler, the linker or the resource
-# compiler. The checks on GitHub run it, and it runs the same on any PC:
+# Builds every part of the repo with its own build.bat, the OpenXR layer before setup
+# (.agents\skills\dev\reference\build.md), and fails when a build fails or prints a warning of the
+# compiler, the linker or the resource compiler. The checks on GitHub run it, and it runs the same on
+# any PC:
 #   powershell -NoProfile -ExecutionPolicy Bypass -File shared\build\build_all.ps1 [-LogDir <folder>]
 # Each build's output goes to the console and to <part>.log in the log folder (obj\logs beside this
 # script by default). SimOptix Setup builds both plugins itself, and carries the OpenXR layer, so the

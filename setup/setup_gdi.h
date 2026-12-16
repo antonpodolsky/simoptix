@@ -23,7 +23,7 @@ using UniqueBrush = std::unique_ptr<std::remove_pointer_t<HBRUSH>, GdiDeleter>;
 using UniqueBitmap = std::unique_ptr<std::remove_pointer_t<HBITMAP>, GdiDeleter>;
 using UniqueMemoryDc = std::unique_ptr<std::remove_pointer_t<HDC>, DcDeleter>;
 
-// The screen's device context, for measuring text. Get() is nullptr when Windows has none to give.
+// The screen's device context, for measuring text. Get() is nullptr when Windows returns none.
 class ScreenDc {
 public:
     ScreenDc() : dc_(GetDC(nullptr)) {}
@@ -63,7 +63,7 @@ inline int ScaleToDpi(int pixels, UINT dpi) {
     return MulDiv(pixels, static_cast<int>(dpi), 96);
 }
 
-// Where drawing goes: a device context, and the display scale its sizes are given for.
+// Where drawing goes: a device context, and the display scale its sizes are in.
 struct Canvas {
     HDC dc = nullptr;
     UINT dpi = 96;

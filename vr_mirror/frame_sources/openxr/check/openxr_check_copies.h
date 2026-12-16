@@ -3,9 +3,9 @@
 // The check program's reader: what VR Mirror would see of the layer, checked against what the check
 // program submitted. On a D3D11 device of its own (as a reader in another process has), it signs as a
 // reader of both eyes, as two OBS sources showing the two eyes do, reads every frame record the layer
-// publishes and every finished copy of each eye's image, and compares them with the frames it was told
-// about: the display time and poses exactly, and each image by the frame number and eye the check program
-// cleared it to (CheckColour). It also compares the layer's clock reading with the runtime's own
+// publishes and every finished copy of each eye's image, and compares them with the frames passed to
+// Submitted: the display time and poses exactly, and each image by the frame number and eye the check
+// program cleared it to (CheckColour). It also compares the layer's clock reading with the runtime's own
 // conversion.
 //
 // It waits on the GPU when it reads an image back: it is the check program, not the game.

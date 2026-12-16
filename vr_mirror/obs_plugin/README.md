@@ -19,7 +19,7 @@ The two sources show the same view. They differ in where the game's image comes 
 
 | Term | Meaning |
 |---|---|
-| client mirror | A feature of the Pimax runtime. It gives other programs a half-size copy of the left eye image the game draws, and a signal for each new frame |
+| client mirror | A feature of the Pimax runtime. It shares a half-size copy of the left eye image the game draws, and a signal for each new frame, with other programs |
 | game eye | The eye image a source works from. The Pimax source's is the client mirror's half-size copy of the left eye. The OpenXR source's is the full-size image of the eye that its Headset Eye setting selects |
 | output delay | How far the view runs behind the game: about 0.5 s with Look-ahead, none with Instant, and 0 while the source is hidden |
 | auto sync | How a VR Mirror source puts the game's sound in step with its view by itself. It times the ticks of LMU's menus against the items that light up under the pointer |
@@ -37,7 +37,7 @@ The two sources show the same view. They differ in where the game's image comes 
 | frame trace | The CSV file Debug writes, with one row per drawn frame: its poses and timing |
 | full telemetry | Every field that the game publishes for the player's car, in a CSV file that Debug writes, with one row for each update of the game |
 | recorded lap | One full lap of the game that a VR Mirror source recorded for its demo. It contains the raw image of the source's eye in each frame, and the head pose that the game drew it with. The demo plays it in place of the game |
-| frame ring | The store that keeps a copy of each game frame until OBS shows it. The OBS log names it this way |
+| frame ring | The store that keeps a copy of each game frame until OBS shows it. The OBS log uses this name for it |
 
 The G-meter comes from a separate plugin, Overlays (`overlays\README.md`). When both are installed,
 they share two things through memory that each opens on its own:
@@ -101,14 +101,14 @@ its pose is exact and needs no slot check.
 ## Settings
 
 The two sources have the same five settings. SimOptix: OpenXR Mirror also has the Headset Eye
-setting, which is first in its properties. This table gives the six settings:
+setting, which is first in its properties. This table lists the six settings:
 
 | Setting | What it does |
 |---|---|
 | **Headset Eye** | OpenXR Mirror only. The eye that the source shows: Left (the default) or Right |
 | **Stabilization Method** | A list that sets how the camera follows the head: Off, Instant or Look-ahead (below). The list says each one's delay and how much video memory it takes ("no delay, low VRAM usage", "0.5s delay, higher VRAM usage"). Instant is the default |
 | **Stabilization Strength** | A slider from 0 to 10, 3 by default: how strongly Instant and Look-ahead smooth. At 5 each method has its own tuning. Hidden while Stabilization Method is Off. Higher is calmer, and the view follows the head less closely. Lower follows the head more closely. At 0 nothing is smoothed, and the horizon is still kept level ("Stabilization Strength", below) |
-| **Zoom** | A slider from 1 to 3, 1.3 by default. The source shows the middle 1/zoom of the eye image, and the image around it is the room the stabilization uses (below). The same zoom gives the same view in both sources |
+| **Zoom** | A slider from 1 to 3, 1.3 by default. The source shows the middle 1/zoom of the eye image, and the image around it is the room the stabilization uses (below). The same zoom shows the same view in both sources |
 | **Record races automatically** | OBS records each race by itself, from the start lights to 5 s after the car stops past the finish ("Recording races automatically", below). Off by default |
 | **Debug** | Stamps frame numbers on the view and writes a frame trace, for checking a recording frame by frame ("Debug: stamp and frame trace", below). Also writes the game's full telemetry ("Debug: the full telemetry", below) |
 
@@ -286,7 +286,7 @@ dark screen titled "Waiting for the game". That is when the game sends no frames
 2 s), and the demo isn't playing. With the properties window closed, it draws nothing then, as before.
 OBS draws a source alike in every window, so while the properties window is open the empty state is
 also in the recording or stream, if one runs.
-Under the title it gives the next step: start LMU in VR, or press **Play recorded lap**. With no lap
+Under the title it shows the next step: start LMU in VR, or press **Play recorded lap**. With no lap
 recorded, it says how to record one. Under a divider it shows one thing:
 - **An error:** the headset can't be read, or the last lap wasn't recorded. A heading in amber, and the
   numbered steps that fix it.
@@ -297,10 +297,10 @@ recorded, it says how to record one. Under a divider it shows one thing:
     is the game's full resolution or half (Pimax's client mirror), as the game shows them. Until the game
     has run with the source, they are what the runtime reports when the source starts, without the game.
     Pimax reports the refresh rate, the eye, and the size it renders the eye at with Pimax Play's Render
-    Quality, and the client mirror is half that size. OpenXR tells the refresh rate and the eye only to
+    Quality, and the client mirror is half that size. OpenXR reports the refresh rate and the eye only to
     an app in VR. So each time the properties window opens with no game in VR, the OpenXR source is one
     for about a second: the headset shows "Collecting headset info" on black, and the source reads what
-    a game would get. It gives up after 5 s. Meanwhile every row shows a softly
+    a game would get. It stops trying after 5 s. Meanwhile every row shows a softly
     pulsing bar where its value will be, Canvas too, and the values come in together. When the headset
     can't be read (it is off, or its VR software isn't running), the error takes the setup's place, with
     the steps for the source: Pimax Mirror asks for Pimax Play to be started. OpenXR Mirror asks for the
@@ -332,7 +332,7 @@ size and refresh rate, until OBS closes. Nothing is saved with the scene.
 
 The lap is thrown away if, before the start/finish line, the car goes into the pits, the player leaves
 the car, the game pauses or a new session starts. The recording then waits for the next crossing. **Cancel lap
-recording** gives it up, and so does closing the source's properties, unless the lap is already being
+recording** cancels it, and so does closing the source's properties, unless the lap is already being
 saved.
 
 With a lap recorded, the button reads **Record a new lap**, and asks before it starts: once the new lap is
@@ -378,7 +378,7 @@ is kept: the one before is deleted when a new one is saved.
   few frames when the warm-up fixes it.
 - Windows decodes the video on the graphics card. That needs Windows' HEVC Video Extension. Without it,
   the OBS log says the video can't be decoded, and the source goes back to the game.
-- **Play recorded lap** shows once a lap is recorded. Playing it gives up a lap being recorded,
+- **Play recorded lap** shows once a lap is recorded. Playing it cancels a lap being recorded,
   and **Record a new lap** is greyed out while it plays.
 
 ## Recording races automatically
@@ -464,7 +464,7 @@ as "could not write the frame trace". The telemetry reader's lines are also writ
 on (`shared\telemetry\README.md`), and so is the OpenXR layer's log
 (`vr_mirror\frame_sources\openxr\README.md`).
 
-With Debug on, the OBS log says what each source runs with. Each line names where the source takes the
+With Debug on, the OBS log says what each source runs with. Each line shows where the source takes the
 game's frames from, `Pimax session` or `OpenXR layer`:
 - its settings as `key=value`, when Debug is turned on and whenever one of them changes:
   `settings (OpenXR layer): smoothing=2 zoom=1.32 drawn_pose=1`
@@ -576,8 +576,8 @@ The source idles.
   idle: back to full rate".
 - With Debug on, the frame trace starts at the game's first frame ("Debug: stamp and frame trace",
   below).
-- The Pimax session itself stays open. The status check, 4 times a second, is how Pimax tells the
-  source that the game has taken over. While idle, the source's cost to `pi_server` is within
+- The Pimax session itself stays open. The source checks Pimax's status 4 times a second, and that
+  status shows when the game has taken over. While idle, the source's cost to `pi_server` is within
   `pi_server`'s own variation.
 
 ### When the game falls behind
@@ -615,10 +615,10 @@ where 1, the slot check alone, is the default.
   - Where the cockpit is too plain to measure, the frame keeps the slot check's pose
     (`vr_mirror\core\pipeline\2_drawn_pose\README.md`, "The cockpit correction").
   - Every 10 s the log says how many frames it corrected, how many it measured from the image, how
-    many couldn't be measured, and the largest correction ("cockpit correction: ..."). It also gives
+    many couldn't be measured, and the largest correction ("cockpit correction: ..."). It also shows
     the copy thread's time on frames with patches ("looking at images with patches: ... frames, ...
     us avg, ... us max").
-- **0, off:** every frame is warped from the slot its arrival time gives it, and no images are judged.
+- **0, off:** every frame is warped from the slot its arrival time puts it in, and no images are judged.
 
 ### Debug: stamp and frame trace
 

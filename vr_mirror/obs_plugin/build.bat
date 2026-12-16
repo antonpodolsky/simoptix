@@ -9,10 +9,10 @@ rem with video_memory.cpp, its frames
 rem copied by frame_ring.cpp, its frame source started and stopped by session_worker.cpp, the audio kept
 rem in step with its view by audio_sync.cpp, the game's sound by auto_sync\*.cpp, the file beside each
 rem recording by recording_notes.cpp), and its race
-rem auto-record (race_auto_record\race_recorder.cpp decides when, race_auto_record\auto_record.cpp tells
-rem OBS), the lap recorder for the demo (lap_recorder\: lap_finder.cpp finds the lap, lap_video.cpp encodes it,
-rem lap_recorder.cpp runs both), plus the frame sources (..\frame_sources\pimax, openxr and demo, each
-rem listed in its .rsp), the VR
+rem auto-record (race_auto_record\race_recorder.cpp decides when, race_auto_record\auto_record.cpp starts
+rem and stops OBS's recording), the lap recorder for the demo (lap_recorder\: lap_finder.cpp finds the lap,
+rem lap_video.cpp encodes it, lap_recorder.cpp runs both), plus the frame sources (..\frame_sources\pimax,
+rem openxr and demo, each listed in its .rsp), the VR
 rem Mirror's core (..\core, its sources listed in ..\core\build\*.rsp) and ..\..\shared (the view's
 rem delay the plugins share, the crash dump, the files kept in %%LOCALAPPDATA%%\simoptix, the writer of
 rem debug files such as the frame trace, and the game's telemetry listed by

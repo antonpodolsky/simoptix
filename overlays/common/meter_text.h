@@ -52,7 +52,7 @@ struct MeterLabel {
 void UpdateLabels(MeterLabel* labels, int count, double now);
 
 // Asks for `text` in `l` without drawing it (so it is ready when it is first drawn). Keeps the label's
-// placement: give a label that isn't drawn yet its place with PlaceLabel.
+// placement: set the place of a label that isn't drawn yet with PlaceLabel.
 void WantLabel(
     MeterLabel& l,
     const char* text,

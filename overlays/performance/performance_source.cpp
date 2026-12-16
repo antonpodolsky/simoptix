@@ -126,7 +126,7 @@ namespace {
             o->choice = static_cast<int>(ThemeOf(settings));
             o->debug = obs_data_get_bool(settings, "debug");
             o->shapes.reserve(1 << 12);
-            return o.release();  // OBS keeps the pointer as a void* until Destroy gives it back
+            return o.release();  // OBS keeps the pointer as a void* until it passes it back to Destroy
         });
     }
 

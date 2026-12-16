@@ -214,10 +214,10 @@ void FrameRing::Run() {
 
 // A new frame: asks the forecast about the frame before it, which is copied now if it was held and a
 // tick will show it. Then copies this one, unless the picker asks for the frames shown only, the
-// source keeps its image that long, and the forecast can't tell yet that a tick shows it: then it is
+// source keeps its image that long, and the forecast can't yet predict that a tick shows it: then it is
 // held until the next one. Copying at once whatever is sure keeps the source's whole margin before it
 // reuses an image (findings\obs_plugin.md). Without the newest record (the graphics thread was
-// writing it) the forecast is still told of the frame, and nothing is held or skipped. Copy thread.
+// writing it) the forecast still gets the frame, and nothing is held or skipped. Copy thread.
 void FrameRing::Arrived(const GameFrame& f) {
     const bool fresh = TakeTickRecord();
     const bool show = !forecast_ || !hasPrevious_ || forecast_->WillShow(record_, Stored(f));
@@ -286,7 +286,7 @@ bool FrameRing::TakeTickRecord() {
 }
 
 // Copies frame `f`'s image, and hands it to the drawn pose with the images it looks at (a thumbnail,
-// to tell if the game has frames queued). Copy thread.
+// to judge whether the game has frames queued). Copy thread.
 void FrameRing::CopyAndFeed(const GameFrame& f) {
     const int slot = Copy(f);
     const float whole[4] = {0, 0, 1, 1};

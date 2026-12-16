@@ -1,7 +1,7 @@
 # Adding an implementation of a pipeline stage
 
 Terms: `reference\terms.md`. The stages and the parts around them: `vr_mirror\core\pipeline\README.md`.
-The rules that keep stages swappable: `SKILL.md`, "1a. Keep every stage swappable".
+The rules that keep stages swappable: the code-practices skill, "Keep every stage swappable".
 
 ## Steps
 
@@ -21,7 +21,7 @@ The rules that keep stages swappable: `SKILL.md`, "1a. Keep every stage swappabl
    `findings\pipeline.md`, and why, if it is dropped.
 
 To make it the one a host uses, change the host's settings mapping (`ConfigFor`). A default changes only
-on measurements that show it is better (`SKILL.md`, "1a. Keep every stage swappable").
+on measurements that show it is better (code-practices skill, "Keep every stage swappable").
 
 ## What a new method touches, per stage
 
@@ -35,7 +35,7 @@ Every row also adds one line to `vr_mirror\core\build\pipeline.rsp`.
 | 3 frame picker | Yes | One `case` | One value | Hosts ask `Tick`, `OutDelay` and `SlotsInUse`. Its numbers go out through `Report` |
 | 4 smoothing | Yes | One `case` | One value | The glue calls `Window` and `Smooth`, and it keeps its view inside with the image room's functions. A smoothing with a delay of its own also needs its line in `SmoothingDelayS`, because hosts size their hold by it before a pipeline exists |
 | 5 warp | Yes | One `case` | One value | The glue asks `Params`. The GPU half (`warp.hlsli`) is shared by both hosts' shaders, so a warp that changes the shader also changes `warp.hlsli` |
-| observer | Yes | One `case` | One value | The glue hands it records and report lines. Hosts give it a sink and draw `Stamp` |
+| observer | Yes | One `case` | One value | The glue hands it records and report lines. Hosts pass it a sink and draw `Stamp` |
 
 ## What keeps stages separable
 

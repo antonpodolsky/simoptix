@@ -482,7 +482,6 @@ namespace {
             auto s = std::make_unique<Source>();
             s->source = source;
             s->weak = obs_source_get_weak_source(source);
-            UpgradeSavedSettings(settings);
             bool debug = false;
             const MirrorSettings st = MirrorSettingsOf(settings, &debug);
             auto frames = std::make_unique<Frames>();
@@ -496,7 +495,7 @@ namespace {
             s->view = std::make_unique<MirrorView>(std::move(frames), HeadsetSteps<Frames>(), st, debug);
             const ScopedLogGate gate(s->view->DebugFlag());
             FollowAutoRecord(s.get(), obs_data_get_bool(settings, "auto_record"));
-            return s.release();  // OBS keeps the pointer as a void* until Destroy gives it back
+            return s.release();  // OBS keeps the pointer as a void* until it passes it to Destroy
         });
     }
 

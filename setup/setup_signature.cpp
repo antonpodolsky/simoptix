@@ -22,7 +22,7 @@ SignatureKind CheckSignature(const std::wstring& path) {
     fileInfo.cbStruct = sizeof(fileInfo);
     fileInfo.pcwszFilePath = path.c_str();
 
-    // Revocation isn't checked, so the check needs no network and gives the same answer offline.
+    // Revocation isn't checked, so the check needs no network and returns the same answer offline.
     WINTRUST_DATA data = {};
     data.cbStruct = sizeof(data);
     data.dwUIChoice = WTD_UI_NONE;
