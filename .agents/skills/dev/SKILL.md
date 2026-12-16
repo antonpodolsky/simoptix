@@ -46,13 +46,6 @@ and before you show the user a result. It explains how to complete a task fully 
 
 Read `.agents\skills\writing\SKILL.md` before you write or change a doc.
 
-The STE check (docs skill, "The check before you commit a doc", step 4) can find a word that STE
-does not approve. If that word is the precise, natural word, keep it and add it to
-`.agents\skills\writing\terms.txt`. Do not replace it with a different word, because a different
-word can change the meaning of the sentence. When you correct a sentence, keep its meaning. Use
-these rules in your own check of a doc (docs skill) and when you answer a review (docs-review
-skill).
-
 The rules for docs are in `.agents\skills\docs\SKILL.md`. Read that skill when you write or change a
 README, `CONTRIBUTING.md` or a file in `.agents\skills\`. Before you push a change to a doc, a
 separate AI agent reviews it, as `.agents\skills\docs-review\SKILL.md` describes.
@@ -939,10 +932,10 @@ what each start of the game showed in `findings\openxr.md`.
 ## 6. Commit
 
 - Commit each finished change separately. Do not wait until the user tells you to commit.
-- The subject is `type(scope): what changed`. The body states the reason for the change. An AI agent
-  ends the message with the attribution line from its own instructions, if they have one. Write the
-  message by the pull-requests skill ("Commit messages"). Before you push a branch, check its
-  messages.
+- The subject is `type(scope): summary`, with the summary in the imperative mood. The body states the
+  reason for the change. An AI agent ends the message with the attribution line from its own
+  instructions, if they have one. Write the message by the pull-requests skill ("Commit messages").
+  Before you push a branch, check its messages.
 - Each contributor and each AI agent commits with `git commit -s`. This adds a `Signed-off-by:` line
   with the name and the email from the git configuration. The line certifies the Developer
   Certificate of Origin (`CONTRIBUTING.md`, "Sign-off"). An amend or a rebase keeps the line. To add
@@ -1058,7 +1051,7 @@ what each start of the game showed in `findings\openxr.md`.
   - the e2e suite and the local files test
   - the checks in OBS and in the headset
 - **Write the pull request by the pull-requests skill** (`.agents\skills\pull-requests\SKILL.md`):
-  - its title (`type(scope): what changed`)
+  - its title (`type(scope): summary`, with the summary in the imperative mood)
   - its description from the template, about this change only
   - its one type label, which the changelog uses
 

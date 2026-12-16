@@ -55,8 +55,8 @@ Code names and paths are permitted where the reviewer must have them.
 
 ## The title
 
-The title has the format `type(scope): what changed`, from Conventional Commits. GitHub uses the
-title as the subject of the commit of the pull request on `main`.
+The title has the format `type(scope): summary`, from Conventional Commits. GitHub uses the title as
+the subject of the commit of the pull request on `main`.
 
 The type is one of the permitted types of the label of the pull request (refer to "The label").
 The types are `feat`, `fix`, `perf`, `docs`, `refactor`, `test`, `build`, `ci`, `chore` and
@@ -73,13 +73,33 @@ These rules are also for the scope:
 - If the READMEs, `CONTRIBUTING.md` and the skills change with the part, the scope stays the same.
 - If the change is to folders with the same name in different parts, the scope is that name, for
   example `obs_plugin`.
-- The pull request of a release has the scope `release`.
 - Do not use a scope for the full repo, because such a scope adds no information.
 - If a change is about different parts, use the primary part of the change. You can also divide
   the change into two pull requests.
 
-The text after the colon starts with a lowercase letter. If this text starts with a name, for
-example `G-meter` or `OBS`, do not change the name.
+The summary is the text after the colon. A reader of the history often sees only the title, in a
+list of commit subjects. Thus the summary must show the change with no other text. Write it by these
+rules:
+
+- Use the imperative mood. Start with a lowercase verb, for example "add", "fix", "remove", "show"
+  or "move". Write `add a Headset Eye setting`, not `a Headset Eye setting shows the eye` or
+  `added a Headset Eye setting`.
+- Describe the result for a user or a contributor, in SimOptix's words (writing skill, "SimOptix's
+  words"). How the code operates, the conditions and the numbers go in the description of the pull
+  request and in the body of the commit message.
+- Describe one change. Do not join two clauses with "and" or "so". If the pull request has two
+  changes, divide it.
+- The summary has a maximum of 50 characters.
+
+The only title that does not obey these rules is the title of a release's pull request:
+`chore(release): v<version>` (`.agents\skills\dev\reference\release.md`).
+
+| Bad | The problem | Good |
+|---|---|---|
+| `feat(openxr): a Headset Eye setting shows the left or the right eye` | Not in the imperative mood. It describes what the setting does, not the change | `feat(openxr): add a Headset Eye setting` |
+| `test(e2e): the OBS copy makes its folder, so tests run in a new checkout` | Not in the imperative mood, and two clauses | `test(e2e): run the tests in a new checkout` |
+| `docs(dev): Copilot's review, as Auto-fix and the ruleset really work` | Not in the imperative mood. The reader cannot see the change | `docs(dev): poll for Copilot's review` |
+| `fix(overlays): the G-meter's live G moved up 1 px` | Not in the imperative mood | `fix(overlays): move the G-meter's live G up 1 px` |
 
 If the pull request has one commit, the title is the subject of that commit. If the pull request
 has more commits, the title describes the result of all the commits together.
@@ -156,9 +176,8 @@ then GitHub does not show a link between the pull request and the issue.
 
 ## Commit messages
 
-The subject of a commit message has the format of the title of a pull request:
-`type(scope): what changed` (refer to "The title"). Its readers are developers. An example is
-`fix(overlays): the G-meter's live G moved up 1 px`.
+The subject of a commit message has the format and the rules of the title of a pull request (refer
+to "The title"). An example is `fix(overlays): move the G-meter's live G up 1 px`.
 
 Each commit has the type of its change.
 

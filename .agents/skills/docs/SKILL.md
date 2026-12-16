@@ -370,12 +370,6 @@ that you changed:
    rename, search the whole repo (dev skill, "A rename is complete"). Also search for the lists of
    the items of the same kind. Correct each sentence and each list that the change makes incorrect.
    For example, when a new part reads the telemetry, find each list of the parts that read it.
-4. Check the changed text by the rules of STE, with the terms file
-   `.agents\skills\writing\terms.txt`. Add each new term to the terms file. Correct each sentence by
-   the rules of STE, not only to remove an error from a script result (writing skill). The
-   maintainer uses a personal skill outside the repo for this check. Its description states that it
-   checks text against ASD-STE100. If you have this skill, run its checker. If you do not have it,
-   examine each changed sentence and each new word by the rules of STE.
 
 Before you commit a doc, also make sure that:
 
@@ -396,4 +390,5 @@ Before you commit a doc, also make sure that:
   with the code").
 - A change for users has one to three changelog lines in its pull request and one type label.
 - A different pull request has the label `documentation` or `maintenance`.
-- The commit subject is `docs(<scope>): what changed`.
+- The commit subject is `docs(<scope>): summary`, with the summary in the imperative mood
+  (pull-requests skill, "The title").
