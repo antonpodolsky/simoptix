@@ -47,8 +47,9 @@ and before you show the user a result. It explains how to complete a task fully 
 Read `.agents\skills\writing\SKILL.md` before you write or change a doc.
 
 The rules for docs are in `.agents\skills\docs\SKILL.md`. Read that skill when you write or change a
-README, `CONTRIBUTING.md` or a file in `.agents\skills\`. Before you push a change to a doc, a
-separate AI agent reviews it, as `.agents\skills\docs-review\SKILL.md` describes.
+README, `CONTRIBUTING.md` or a file in `.agents\skills\`. Before you push a change to a doc, two
+separate AI agents review it, as `.agents\skills\docs-review\SKILL.md` describes. One checks the
+facts and the other docs that depend on them, and the other checks the language.
 
 The rules for code are in `.agents\skills\code-style\SKILL.md` (how the code looks) and
 `.agents\skills\code-practices\SKILL.md` (how to write the code). Read both when you write, change or
@@ -940,10 +941,12 @@ interfaces"). Sign it with the user's own signing skill. Install it with `instal
 
 - **Each change goes through a pull request on GitHub.** Push the worktree's branch, open a pull
   request against `main`, and merge it on GitHub after its checks. Never push to `main` directly.
-- **The docs review, before each push.** Before you push changes to docs, a separate AI agent
-  reviews all the changes to docs since the last push (`.agents\skills\docs-review\SKILL.md`). Do
-  the same before you post the Changelog section of a pull request. Do not start a review for
-  each commit. Answer each finding, and show the user the findings and your answers.
+- **The docs review, before each push.** Before you push changes to docs, two separate AI agents
+  review all the changes to docs since the last push (`.agents\skills\docs-review\SKILL.md`). One
+  agent checks each changed fact against the code or the source. It also searches the repo for the
+  other docs that state the fact or depend on it. The other agent checks the language. Do the same
+  before you post the Changelog section of a pull request. Do not start a review for each commit.
+  Answer each finding, incorrect facts first, and show the user the findings and your answers.
 - **Copilot's review.** GitHub Copilot reviews each pull request that is not a draft. The repo's
   ruleset "Copilot review for default branch" asks for a review when the pull request opens, and
   again after a push. Each review is for one commit. The review comes some minutes after the
