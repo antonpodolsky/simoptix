@@ -164,8 +164,7 @@ Good (`fake_pvr::Headset::CreateDevice`):
 
 ## Names
 
-Names in the code have these forms. For the names of parts, files and programs, refer to "The names
-of parts, files and programs" (below).
+Names in the code have these forms.
 
 | Item | Form | Example |
 |---|---|---|
@@ -198,8 +197,6 @@ of parts, files and programs" (below).
   - a container that has the interface of a standard container (`Trail` in
     `overlays\gmeter\meter_view.h`: `push_back`, `pop_front`, `size`)
 - **When you rename an item, change each use of the name.** Also change the build lists.
-
-## The names of parts, files and programs
 
 The repo has one naming convention, everywhere. Check each new name against it, and rename each name
 that breaks it (dev skill, "Consistency comes first").
@@ -285,14 +282,13 @@ that breaks it (dev skill, "Consistency comes first").
 
 - **`#pragma once`** in each header. A header includes the header of each type and function
   that it uses. It forward-declares a type that it uses only through a pointer or a reference.
-- **Project includes follow the layers** (code-practices skill, "The structure of the code").
-  Include `shared\` and the frame sources with a path from the repo root, which each build adds to
-  its include path (`/I..\..` in the plugins', the mirror app's and e2e's builds)
-  (`#include "shared/log.h"`,
-  `#include "vr_mirror/frame_sources/pimax/pimax_source.h"`). In core and its hosts, include with a
-  path from `vr_mirror\core\`, which each build adds as `/I..\core` (`#include "common/rot.h"`,
-  `#include "pipeline/4_smoothing/smoothing.h"`). In the same folder, include only the file name. If
-  the order of an include is important, a comment above it explains the reason.
+- **The path in a project include.** Include `shared\` and the frame sources with a path from the
+  repo root (`#include "shared/log.h"`, `#include "vr_mirror/frame_sources/pimax/pimax_source.h"`).
+  In core and its hosts, include with a path from `vr_mirror\core\` (`#include "common/rot.h"`,
+  `#include "pipeline/4_smoothing/smoothing.h"`). In the same folder, include only the file name.
+  Each build adds these folders to its include path (`/I..\..` and `/I..\core` in the plugins', the
+  mirror app's and e2e's builds). If the order of an include is important, a comment above it
+  explains the reason.
 - **`using namespace`** only in a `.cpp` file, and only for the namespace of its own part.
 - **`#define`** only where an SDK requires it (`XR_NO_PROTOTYPES`, `NOMINMAX`).
 - **Casts:** use the named casts. Use `static_cast` for numbers and enums

@@ -30,9 +30,9 @@ The core has three parts. Dependencies point inwards:
 Each stage folder has its own README. It lists what the stage does, its input and output, its
 implementations (file, class, config value, when to use), its thread, and what it must not know.
 The rules for the layers, the stage folders and the build lists are in the code-practices skill
-(`.agents\skills\code-practices\SKILL.md`, "The structure of the code"). The rules for file names and
-includes are in the code-style skill (`.agents\skills\code-style\SKILL.md`, "The names of parts,
-files and programs" and "Other rules for C++").
+(`.agents\skills\code-practices\SKILL.md`, "Code structure"). The rules for file names and
+includes are in the code-style skill (`.agents\skills\code-style\SKILL.md`, "Names" and "Other
+rules for C++").
 
 ## Folders and files
 

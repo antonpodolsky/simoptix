@@ -196,7 +196,7 @@ and `.agents\skills\code-style\SKILL.md` (how it reads). The rules for the whole
     rest: the frame source, the headset and Pimax's software.
   - What OBS shows is "SimOptix: <what>", matching the id.
 
-  The details are in `.agents\skills\code-style\SKILL.md`, "The names of parts, files and programs".
+  The details are in `.agents\skills\code-style\SKILL.md`, "Names".
 - **Logging.** Log state changes once. Periodic stats go out at most every 10 s.
 - **Style.** clang-format (`.clang-format`) lays out the C++ and HLSL, and ruff (`ruff.toml`) the
   Python. Run both on the files you changed before committing:

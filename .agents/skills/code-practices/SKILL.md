@@ -1,6 +1,6 @@
 ---
 name: code-practices
-description: Rules for writing SimOptix's code, to keep the code correct. The structure of the code (the two plugins, the layers and their dependencies, logic apart from I/O), swappable pipeline stages, functions, parameters, const, ownership and RAII, error handling across C APIs, threads, logging, libobs and Python scripts, with examples from the repo. Use this skill when you write, change or review code.
+description: Rules for writing SimOptix's code, to keep the code correct. Code structure (the two plugins, the layers and their dependencies, logic apart from I/O), swappable pipeline stages, functions, parameters, const, ownership and RAII, error handling across C APIs, threads, logging, libobs and Python scripts, with examples from the repo. Use this skill when you write, change or review code.
 ---
 
 # Writing SimOptix's code
@@ -13,7 +13,7 @@ so that the tests can drive the logic and each method can be swapped. The goal i
 one task at a time and owns the resources that it opens, and whose failures cannot crash OBS or the
 game. The examples are from this repo.
 
-## The structure of the code
+## Code structure
 
 - **Two independent plugins.** VR Mirror (`vr_mirror\`) and Overlays (`overlays\`) each build,
   install and run alone.
@@ -314,8 +314,8 @@ Check each change against these rules.
 - **`Start` starts the thread. `Stop` stops the thread and joins it.** It is safe to call `Stop` two
   times.
 - **Logic gets the clock time and its inputs as parameters.** Logic that makes decisions reads no
-  clock and calls no Win32 or D3D function. Thus, `pipeline_replay` can drive it (refer to "The
-  structure of the code", "Logic apart from I/O").
+  clock and calls no Win32 or D3D function. Thus, `pipeline_replay` can drive it (refer to "Code
+  structure", "Logic apart from I/O").
 
 ## Logging
 

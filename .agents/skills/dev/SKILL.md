@@ -259,7 +259,7 @@ older name.
   - "Frame" is a game frame and its record. "Image" is the image in it, in the docs and in the code
     (`image_room\`, `ImageNeeds`, `FrameSource::CopyImage`, `FakeGameImage`). "View" is what VR
     Mirror shows, and "video" is what OBS outputs. New text and new code do not use the word
-    "picture". The exceptions are in the code-style skill ("The names of parts, files and programs")
+    "picture". The exceptions are in the code-style skill ("Names")
     and in `reference\terms.md` ("Older names").
   - "Drawn pose" is the head pose that a frame was drawn with: the stage (`2_drawn_pose\`,
     `DrawnPose`), the setting `drawn_pose`, and the trace's `drawn_pose` column.
@@ -301,7 +301,7 @@ older name.
 - Read the part's README, its findings file (`findings\<part>.md`) and the header comment of each
   file that you change. The findings file contains the measurements, and the dead ends that you must
   not try again.
-- Decide where the change goes (code-practices skill, "The structure of the code"):
+- Decide where the change goes (code-practices skill, "Code structure"):
   - Logic goes in its own module, and gets the time and the inputs as parameters.
   - Adapters (OBS, D3D, PVR, shared memory, GDI+) stay thin.
 - If the file has more than about 500 lines, or mixes responsibilities, first split out the part
