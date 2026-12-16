@@ -65,8 +65,8 @@ checks pass. A check that fails makes the pull request fail.
 | Check | What it runs |
 |---|---|
 | Changes | Lists the files that the pull request changes, and shows whether Build runs |
-| Build | All parts, with no warnings (`shared\build\build_all.ps1`, `SKILL.md`, step 3) |
-| Format | clang-format and ruff, at the versions in `SKILL.md`, step 3 |
+| Build | All parts, with no warnings (`shared\build\build_all.ps1`, `reference\build.md`) |
+| Format | clang-format and ruff, at the versions in `reference\build.md` |
 | Docs | `check_docs.py` |
 | Hooks | `test_hooks.py`: each of Claude Code's hooks on its cases (`reference\hooks.md`) |
 | Public text | `check_public_text.py` on all files and on the pull request's commits |

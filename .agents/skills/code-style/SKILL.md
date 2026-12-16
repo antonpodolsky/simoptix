@@ -14,8 +14,8 @@ descriptive names, and comments only where the code is not clear without them.
 ## The formatters
 
 Two standard formatters set the layout. Before you commit, run them on each file that you change.
-Do not change by hand the layout that the formatters set. Step 3 of the dev skill explains how
-to install them.
+Do not change by hand the layout that the formatters set. The dev skill's
+`.agents\skills\dev\reference\build.md` explains how to install them.
 
 | Language | Formatter | Settings | Format | Check |
 |---|---|---|---|---|

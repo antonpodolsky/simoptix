@@ -18,8 +18,8 @@ The rules apply to the whole repo:
 - `overlays\`: the G-meter and the performance overlay
 - `shared\`: the code that both plugins use, with the telemetry and the fake LMU
 
-`CONTRIBUTING.md` in the repo's root is a short version of this workflow, for human
-contributors. It contains the prerequisites, the build table (step 3), the e2e steps (step 5) and
+`CONTRIBUTING.md` in the repo's root is a short version of this workflow, for human contributors.
+It contains the prerequisites and the build table (`reference\build.md`), the e2e steps (step 5) and
 the code rules. It also contains the sign-off (step 6), the pull-request rule with its label (step 7)
 and the release steps (`reference\release.md`). When one of these items changes here, change it in
 `CONTRIBUTING.md` in the same commit.
@@ -31,6 +31,7 @@ details. The paths below are relative to this skill's folder, `.agents\skills\de
 | File | Contents |
 |---|---|
 | `reference\terms.md` | The terms of this repo, general and coined |
+| `reference\build.md` | What you need to build, what to build and test for each changed folder, and how to run the builds |
 | `reference\e2e.md` | How to run the e2e suite and `pipeline_replay`, their options, how to add a replay of a real session, how to tune the fake, how to measure angles |
 | `reference\e2e_results.md` | The numbers to compare an e2e run with |
 | `reference\recording_analysis.md` | How to analyse a recording frame by frame, how to measure by hand, and how to read the traces of older builds |
@@ -523,62 +524,18 @@ that breaks it.
 
 ## 3. Build (each change)
 
-The automated tests are the e2e suite (step 5).
+`reference\build.md` has what you need to build, the table of what to build and test for each changed
+folder, and how to run the builds. The automated tests are the e2e suite (step 5).
 
-**Necessary to build** (also in `CONTRIBUTING.md`, "What you need"):
-- Visual Studio 2019 or later, or its Build Tools, with the C++ tools. Each `build.bat` finds the
-  newest version through `shared\build\vs_env.bat`. Only 2019 was tried.
-- LMU's headers. `shared\telemetry\sources.bat` finds them in `Support\SharedMemoryInterface` in the
-  game's folder, in any Steam library. `LMU_SDK` overrides this search. Without the headers, both
-  plugins build, state this, and read no game (the G-meter's demo lap still plays).
-- The formatters, clang-format and ruff, from PyPI for the current user. Nothing goes into the repo.
-  Versions 23.1.5 and 0.17.4 were tried.
-
-  ```
-  python -m pip install --user clang-format ruff
-  ```
-
-  pip puts `clang-format.exe` and `ruff.exe` in the user's Python `Scripts` folder. It shows a
-  warning when that folder is not on `PATH`.
-
-The plugin builds make OBS's import library from `shared\obs_lib\obs.def`.
-
-**The version.** `version.txt` in the repo's root contains SimOptix's version, one number for all
-parts (`0.1.0`). Each build of a shipped file adds the commits since the release tag
-(`0.1.0+12.gabc1234`). The version identifies a build for persons, and decides nothing at run time.
-`reference\release.md` describes the files that contain the version, when to increase it, and how
-to make a release.
-
-| Changed | Build | e2e at the end |
-|---|---|---|
-| `vr_mirror\core\`, `vr_mirror\frame_sources\pimax\` | Both plugins (step 4), `vr_mirror\mirror_app\build.bat`, `vr_mirror\e2e\build.bat` | Yes |
-| `shared\` | The same items. Also `shared\telemetry\games\lmu\fake\build.bat` for a telemetry change, and `vr_mirror\frame_sources\openxr\build.bat` for `shared\log.*` and `shared\local_files.*` | If the mirror app or e2e use the file. The local files test for `shared\local_files.*` and the crash dump |
-| `vr_mirror\obs_plugin\`, `overlays\` | Both plugins (step 4) | The local files test for the frame trace's files, and for the lines that a plugin logs with Debug on or off. The same test for the lines that log a source's settings and the game's eye, and for the file adjacent to a recording. The auto sync test for `vr_mirror\obs_plugin\auto_sync\`. If not, no. Verify as step 5 describes |
-| `vr_mirror\mirror_app\` | `vr_mirror\mirror_app\build.bat`. If `simoptix_vr_mirror.exe` runs, build `simoptix_vr_mirror_dev.exe` | Yes, for changes of behaviour |
-| `vr_mirror\e2e\` | `vr_mirror\e2e\build.bat` | The scenarios that changed |
-| `vr_mirror\frame_sources\pimax\pvr_interface.h` | As for `vr_mirror\frame_sources\pimax\`, then `vr_mirror\frame_sources\pimax\check\build.bat`: the layout check. It needs a PC with Pimax's public PC SDK 1.26.1 (`pvr_windows_sdk_setup.exe` from developer.pimax.com) in `C:\Program Files\Pimax\Sdk`. `PVR_SDK` sets a different `Include` folder. Without the SDK, the check is skipped, with a message | Yes |
-| `vr_mirror\frame_sources\openxr\` | `vr_mirror\frame_sources\openxr\build.bat`, then its check program. If the layer goes into the game, sign it (`reference\openxr.md`) | The local files test for the layer's log. If not, no |
-| `vr_mirror\recording_analysis\` | `build.bat` in that folder, for `patch_shift.exe` and `grid_shift.exe` | No |
-| `game\`, `vr_mirror\frame_sources\openxr\openxr_d3d11.h` | `game\build.bat`, for `simoptix_game.exe` | No. Run it with the headset on, and look at the grid in each eye |
-| `setup\` | `setup\build.bat`, after `vr_mirror\frame_sources\openxr\build.bat` and the signature. Setup uses the layer with no change, because a new build of the layer replaces a signed DLL with an unsigned DLL. Setup builds both plugins itself, and puts all three in `simoptix_setup.exe`. A new worktree has no layer build, so first build and sign the layer there. The build ends with a warning when the layer in it has no valid signature, or has a different version from the plugins | No. Run it (Windows asks for administrator rights). Check its buttons, and the items that Install, Update and Uninstall leave on the PC |
-
-- From PowerShell, run the build scripts through `cmd /c "<full path>\build.bat"`. PowerShell does
-  not find a `build.bat` with no path from a different folder.
+- After each change, build each target that the change affects, by the table in
+  `reference\build.md`.
 - A build must end with no new warnings.
-- `shared\build\build_all.ps1` builds all parts in the table's sequence, the layer before setup. It
-  fails when a build fails, or when the compiler, the linker or the resource compiler shows a
-  warning. The checks on GitHub run it (step 7). Each build's output goes to
-  `shared\build\obj\logs\`.
-
-  ```
-  powershell -NoProfile -ExecutionPolicy Bypass -File shared\build\build_all.ps1
-  ```
-
-  It builds the layer and setup without a signature. Thus, run it before you sign, never after.
-  Without LMU's headers, the plugins build without LMU, and the fake LMU does not build. Each build
-  states this in its log.
+- `shared\build\build_all.ps1` builds all parts, and fails on each warning. It builds the layer and
+  setup without a signature, so run it before you sign, never after.
 - Before you commit code, run the formatters on the files that the change affects, as the
   code-style skill describes ("The formatters").
+- `version.txt` in the repo's root contains SimOptix's version, one number for all parts. The
+  version identifies a build for persons, and decides nothing at run time (`reference\release.md`).
 
 ## 4. Install the OBS plugins
 
