@@ -90,7 +90,6 @@ rules:
 - Describe one change. Do not join two clauses with "and" or "so". If the pull request has two
   changes, divide it.
 - The summary has a maximum of 50 characters.
-- The rules of STE are not for the title (writing skill, "Where STE applies").
 
 The only title that does not obey these rules is the title of a release's pull request:
 `chore(release): v<version>` (`.agents\skills\dev\reference\release.md`).
