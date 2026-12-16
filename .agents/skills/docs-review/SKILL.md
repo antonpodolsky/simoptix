@@ -45,8 +45,7 @@ was out of step, and one doc that the change did not update.
    - Wording: correct the text.
 
    Read each corrected paragraph, list or section again as a whole, and make sure that it reads
-   naturally (writing skill). A word that STE does not approve is not a problem when it is the
-   precise, natural word. Add it to the terms file.
+   naturally (writing skill).
 5. Before you push, show the user the findings and your answers, in the sequence of the ranks.
 
 If you cannot start one of the two agents, tell the user which review did not run.
@@ -103,8 +102,7 @@ file and the lines that show it. Do not report wording.
 ```
 Review the language of a change to SimOptix's docs by these rules.
 
-- The writing skill: .agents/skills/writing/SKILL.md, with the terms file
-  .agents/skills/writing/terms.txt
+- The writing skill: .agents/skills/writing/SKILL.md
 - The docs skill: .agents/skills/docs/SKILL.md
 - The changes: git diff <base> -- <files>. A new file is all new. Read each changed section as a
   whole, from its heading to the next heading.
