@@ -164,7 +164,8 @@ While a VR Mirror source is shown with Debug on, the reader writes the full tele
 analysis of the car's data. No overlay reads the file.
 
 - **The file.** `%LOCALAPPDATA%\simoptix\traces\full_telemetry_<time>_lmu.csv`, with the time when the
-  file starts.
+  file starts. A file that starts in the same second as an earlier file has a number after the time,
+  from 2 (`full_telemetry_<time>-2_lmu.csv`), so it never replaces the earlier file.
   - A file starts when the reader connects to the game while such a source is shown, and when such a
     source is shown while the reader is connected. It stops when the game disconnects, or when no such
     source is shown.

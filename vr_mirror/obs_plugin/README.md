@@ -659,7 +659,9 @@ measured). It is written to disk on its own thread, so a slow disk never holds u
 signal. If the disk falls a minute behind, rows are dropped, and the OBS log says how many.
 
 The newest 10 traces are kept. When a trace starts, VR Mirror deletes the oldest beyond 10, each with
-all its files. The OBS log says how many it deleted, in the "frame trace:" line.
+all its files. The OBS log says how many it deleted, in the "frame trace:" line. A trace that starts in
+the same second as an earlier trace has a number after the time, from 2 (`trace_<time>-2_ticks.csv`),
+so it never replaces the earlier trace.
 
 ### Debug: the full telemetry
 

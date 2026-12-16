@@ -80,6 +80,10 @@ separate program that formats rows. LMU itself wasn't running.
 - **The check for LMU's new fields.** With one field removed from the column list of each struct, the
   check reported "TelemInfoV01: 8 byte(s) at 524" and "VehicleScoringInfoV01: 1 byte(s) at 199". With
   the full list, it reports nothing. So the padding of LMU's structs isn't taken for a field.
+- **Two files in one second.** When a file stopped and the next one started in the same second, the
+  next file got the same name, and opening it emptied the earlier file. Now a later file of the same
+  second has a number after the time (`shared\local_files.h`), and the trace writer never opens a file
+  that exists. The local files test checks the name with the layer's log (case `same_second`).
 - Not checked: LMU's own update rate and the size of its rows.
 
 ## The computed data

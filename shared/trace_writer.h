@@ -20,7 +20,8 @@ class TraceWriter {
 public:
     ~TraceWriter() { Close(); }
 
-    // Creates the file and writes `header` first. Closes a trace already open.
+    // Creates the file and writes `header` first. Closes a trace already open. False if the file can't be
+    // made, also if it exists: a trace never replaces a file.
     bool Open(const wchar_t* path, const char* header);
     // Writes what is buffered and closes the file. Safe to call when not open.
     void Close();

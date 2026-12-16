@@ -11,8 +11,8 @@
 bool TraceWriter::Open(const wchar_t* path, const char* header) {
     Close();
 
-    // Binary mode: rows keep their \n line endings.
-    if (_wfopen_s(&file_, path, L"wb") != 0 || !file_) {
+    // Binary mode: rows keep their \n line endings. "x": fails if the file exists, rather than empty it.
+    if (_wfopen_s(&file_, path, L"wbx") != 0 || !file_) {
         file_ = nullptr;
         return false;
     }
