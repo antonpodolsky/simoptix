@@ -99,7 +99,7 @@ namespace {
                 DisplayName(source),
                 source,
                 std::string("{\"debug\":") + (DebugOf(run, source) ? "true" : "false")
-                    + ",\"smoothing\":1,\"auto_record\":false" + eye + "}"
+                    + ",\"stabilization_method\":1,\"auto_record\":false" + eye + "}"
             };
             AddSource(++id, mirror, &items, &list);
         }

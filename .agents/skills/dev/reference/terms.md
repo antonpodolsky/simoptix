@@ -8,10 +8,13 @@ terms table. `.agents\skills\docs\check_docs.py` reads the first column of the f
   one when its reader may not know it (the docs skill, "The readers of each doc"). The script lists the uses
   without a row, for review.
 
-The last table holds everyday words that this repo uses in one narrow sense. They need no row in a
-README, but they always mean what the table says.
-
 A new term goes here, and into the table of every README that uses it.
+
+The third table, "Words with a narrow meaning", holds everyday words that this repo uses in one
+narrow sense. They need no row in a README, but they always mean what the table says.
+
+The last table, "Older names", lists the names that older builds used, with the current name of
+each.
 
 ## Terms coined in this repo
 
@@ -77,7 +80,7 @@ A new term goes here, and into the table of every README that uses it.
 | pipeline, stage | The five stages in `vr_mirror\core\pipeline\` that turn a game frame into the stabilized view: arrival timing, drawn pose, frame picker, smoothing and warp. Each stage answers one question through a small interface, and its implementations can be swapped |
 | arrival timing | Stage 1. It removes the timing noise from a frame's arrival and returns its arrival slot |
 | frame picker | Stage 3. It picks which stored frame the host shows next, and when |
-| smoothing | Stage 4, and the setting that picks how the view follows the head: Off, Instant or Look-ahead |
+| smoothing | Stage 4, which decides how the view follows the head. The Stabilization Method setting selects its method, Instant or Look-ahead, and Off skips the stage |
 | warp | Stage 5. It re-projects the eye image to the view, on the GPU |
 | e2e, scenario | The end-to-end tests in `vr_mirror\e2e\`. A scenario is one of them: a motion or a replay, with the limits it is graded on |
 | telemetry | The readings a game publishes about the car (G-forces, speed, pedals, ABS, TC) and the session (practice or race, the start lights, the finish) |
@@ -86,14 +89,13 @@ A new term goes here, and into the table of every README that uses it.
 ## Older names
 
 Older builds used these names. The findings, traces, logs and e2e results from those builds keep the
-older names. New text uses the current name (`SKILL.md`, "Words").
+older names. New text uses the current names (dev skill, "Words").
 
 | Older name | Current name | Notes |
 |---|---|---|
-| picture (`picture_room`, `FakeGamePicture`, the log's "frames judged by picture") | image (`image_room\`, `FakeGameImage`, "frames judged by image") | |
-| picture pose, the setting `picture_matching` | drawn pose, the setting `drawn_pose` | |
-| Smooth (`_smooth` in the e2e runs) | Look-ahead (`_lookahead`) | Renamed in #22 |
-| Smoothest (a second behind the game, choice 3, `_smoothest`) | none | Removed in #22 (`findings\obs_plugin.md`, "Smoothing and zoom") |
+| picture (the folder `picture_room`, `FakeGamePicture`, the log's "frames judged by picture") | image (the folder `image_room\`, `FakeGameImage`, the log's "frames judged by image") | Renamed in #25 |
+| picture pose, the setting `picture_matching`, the trace columns `picture_pose` and `picture_notes`, the option `--stage picture_pose` | drawn pose, the setting `drawn_pose`, the trace columns `drawn_pose` and `pose_notes`, the option `--stage drawn_pose` | Renamed before the repo's first public commit (`a49d295`) |
+| the OBS settings Smoothing (`smoothing`) and Strength (`smoothing_strength`) | Stabilization Method (`stabilization_method`) and Stabilization Strength (`stabilization_strength`) | Renamed in #52. VR Mirror reads only the new keys from a scene (code-practices skill, "Settings"), so a scene saved before the rename keeps the default Stabilization Method and Stabilization Strength |
+| Strength (`smoothing_strength`), and Stabilization Strength before #54: the core's strength itself, from 0.25 to 2, 1 by default. The findings from those builds quote it ("Strength 2") | Stabilization Strength, a level from 0 to 10, 3 by default | A level since #54, under the same key `stabilization_strength`. `vr_mirror\obs_plugin\source_settings.cpp` converts level 0 to 0 (no smoothing), level 1 to 0.25, level 5 to 1 and level 10 to 2 |
+| Smooth, value 2 of the OBS setting Smoothing, then a slider from 0 to 3 (`_smooth` in the e2e runs) | Look-ahead (`_lookahead`) | Renamed in #22 |
 | stage replay (`stage_replay`) | pipeline replay (`pipeline_replay`) | Renamed in #47 |
-| the OBS settings Smoothing (`smoothing`) and Strength (`smoothing_strength`) | Stabilization Method (`stabilization_method`) and Stabilization Strength (`stabilization_strength`) | The plugin moves a scene's old method key to the new key |
-| Strength as the core's strength itself, 0.25 to 2. The findings from those builds quote it ("Strength 2") | Stabilization Strength, a level from 0 to 10, 3 by default | `source_settings.cpp` converts the level to the core's strength: 0 at 0 (no smoothing), 0.25 at 1, 1 at 5 and 2 at 10 |

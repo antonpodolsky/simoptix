@@ -481,7 +481,6 @@ namespace {
             auto s = std::make_unique<Source>();
             s->source = source;
             s->weak = obs_source_get_weak_source(source);
-            UpgradeSavedSettings(settings);
             bool debug = false;
             const MirrorSettings st = MirrorSettingsOf(settings, &debug);
             auto frames = std::make_unique<Frames>();

@@ -31,7 +31,7 @@ details. The paths below are relative to this skill's folder, `.agents\skills\de
 
 | File | Contents |
 |---|---|
-| `reference\terms.md` | The terms of this repo, general and coined |
+| `reference\terms.md` | The terms of this repo, general and coined, and the names that older builds used, which their findings, traces, logs and e2e results keep |
 | `reference\build.md` | What you need to build, what to build and test for each changed folder, and how to run the builds |
 | `reference\e2e.md` | How to run the e2e suite and `pipeline_replay`, their options, how to add a replay of a real session, how to tune the fake, how to measure angles |
 | `reference\e2e_results.md` | The numbers to compare an e2e run with |
@@ -259,8 +259,8 @@ older name.
   - "Frame" is a game frame and its record. "Image" is the image in it, in the docs and in the code
     (`image_room\`, `ImageNeeds`, `FrameSource::CopyImage`, `FakeGameImage`). "View" is what VR
     Mirror shows, and "video" is what OBS outputs. New text and new code do not use the word
-    "picture". The exceptions are in the code-style skill ("Names")
-    and in `reference\terms.md` ("Older names").
+    "picture", except for the event name that the code-style skill keeps ("Names") and the older
+    names in `reference\terms.md` ("Older names").
   - "Drawn pose" is the head pose that a frame was drawn with: the stage (`2_drawn_pose\`,
     `DrawnPose`), the setting `drawn_pose`, and the trace's `drawn_pose` column.
   - "Look-ahead" is the smoothing that runs half a second behind the game. It is choice 2 of
@@ -270,9 +270,11 @@ older name.
     `pipeline_replay.exe`).
   - The OBS settings are Stabilization Method (`stabilization_method`) and Stabilization Strength
     (`stabilization_strength`). Stabilization Strength is a level from 0 to 10, and
-    `vr_mirror\obs_plugin\source_settings.cpp` converts it to the core's strength. The core's own
-    settings, `pipeline_replay --strength` and the mirror app's ini file use the core's strength
-    (0.25 to 2), not the level. Their keys are `smoothing` (the method) and `smoothing_strength`.
+    `vr_mirror\obs_plugin\source_settings.cpp` converts it to the core's strength: level 0 to 0,
+    which smooths nothing, and the levels from 1 to 10 to the range from 0.25 to 2. The core's own
+    settings, `pipeline_replay --strength` and the mirror app's ini file use the core's strength,
+    not the level. In the core's settings and the ini file, the keys are `smoothing` (the method)
+    and `smoothing_strength`.
   - "Mirror" in a name ("VR Mirror", "Pimax Mirror", `MirrorView`, `vr_mirror\`) is the project's
     plugin and its sources. "The mirror" or "client mirror" in a sentence is only Pimax's client
     mirror (`PvrMirror`). A sentence about the plugin uses "VR Mirror".

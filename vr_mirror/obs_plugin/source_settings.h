@@ -1,8 +1,8 @@
 // Copyright (C) 2026 Anton Podolsky
 // SPDX-License-Identifier: GPL-2.0-or-later
 // The settings of a VR Mirror source as OBS saves them in the scene: their keys, their defaults, the
-// keys of scenes saved by older builds, the core's MirrorSettings they map to, and the OpenXR source's own
-// Eye. Knows nothing about the properties dialog, the view or threads.
+// core's MirrorSettings they map to, and the OpenXR source's own Eye. Knows nothing about the properties
+// dialog, the view or threads.
 #pragma once
 
 #include <obs-data.h>
@@ -38,10 +38,6 @@ namespace source_settings {
     // Left by default.
     constexpr const char* kEyeKey = "eye";
     constexpr int kLeftEye = 0, kRightEye = 1;
-
-    // A scene saved before the method was renamed keeps it: "smoothing" moves to kMethodKey. One saved with
-    // the dropped Smoothest (3) shows Look-ahead in the list, not an empty choice.
-    void UpgradeSavedSettings(obs_data_t* s);
 
     // kMethodKey, kStrengthKey. "zoom": the crop factor (1 to 3). "debug": the frame-number stamp and the
     // frame trace together.
