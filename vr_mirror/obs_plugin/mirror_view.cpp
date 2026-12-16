@@ -515,12 +515,13 @@ void MirrorView::FollowTelemetryDebug() {
     }
 }
 
-// Holds the telemetry while the source runs with Debug on, as a user of the game's full telemetry in a file
-// (kTelemetryFullFile). The reader writes the file while it is connected to the game, in whichever plugin
-// it runs. A holder with Debug on also counts as a telemetry user with Debug on, so the reader logs.
-// Graphics thread, every tick.
+// Holds the telemetry while the source is shown with Debug on, as a user of the game's full telemetry in a
+// file (kTelemetryFullFile). It holds it also while the frame source starts again, or can't start, so one
+// file runs on. The reader writes the file while it is connected to the game, in whichever plugin it runs.
+// A holder with Debug on also counts as a telemetry user with Debug on, so the reader logs. Graphics
+// thread, every tick.
 void MirrorView::FollowFullTelemetry() {
-    const bool want = started_ && debug_;
+    const bool want = shown_ && debug_;
 
     if (want == fullTelemetryHeld_) {
         return;

@@ -97,9 +97,9 @@ public:
     // or as the game's frames showed it. Kept once found. Any thread.
     bool HeadsetFound() const { return headsetFound_; }
 
-    // OBS's show and hide: the frame source starts and stops with them.
-    void Show() { wanted_ = true; }
-    void Hide() { wanted_ = false; }
+    // OBS's show and hide: the frame source starts and stops with them, and the full telemetry follows them.
+    void Show() { wanted_ = shown_ = true; }
+    void Hide() { wanted_ = shown_ = false; }
     // Always the OBS canvas's base size, so it fills it at 1:1.
     uint32_t Width() const { return width_; }
     uint32_t Height() const { return height_; }
@@ -154,6 +154,9 @@ private:
     // ring, the frame source it reads and the Debug setting its thread uses as the log gate flag.
     AutoSync autoSync_{gameSource_.get(), &ring_, &debug_};
     std::atomic<bool> wanted_{false};
+    // Shown in OBS: only OBS's show and hide set it. `wanted_` also changes as the frame source fails to
+    // start or reads the headset.
+    std::atomic<bool> shown_{false};
     std::atomic<bool> demoWanted_{false}, lapWanted_{false};
     std::atomic<bool> telemetryHeld_{false};   // acquired for the lap recorder (Telemetry::Acquire)
     std::atomic<bool> telemetryDebug_{false};  // the value last passed to Telemetry::SetDebug
