@@ -7,7 +7,10 @@ it, how a pull request feeds the changelog, and the steps of a release.
 ## What carries the version
 
 `version.txt` at the repo's root holds the version as major.minor.patch (SemVer), starting at 0.1.0.
-`shared\build\version.bat` reads it for every build that makes a shipped file.
+`shared\build\version.bat` reads it for every build that makes a shipped file: both plugins and the
+OpenXR layer. It adds what `git describe --tags` shows, and writes the version into
+`simoptix_version.h` in the build's `obj\`, which is never committed. Each DLL's own `.rc` holds the
+file name and includes `shared\build\version_info.rc`.
 
 | Build | Version |
 |---|---|
