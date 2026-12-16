@@ -169,6 +169,9 @@ analysis of the car's data. No overlay reads the file.
   - A file starts when the reader connects to the game while such a source is shown, and when such a
     source is shown while the reader is connected. It stops when the game disconnects, or when no such
     source is shown.
+  - The file has a thread of its own. That thread makes the file, deletes the oldest files and closes
+    the file, so the reader doesn't wait on the disk while it reads the game. When the game
+    disconnects, the reader waits until the thread has written the file's last rows.
   - The OBS log shows the file's path and how many older files were deleted ("full telemetry: ..."),
     and at its end, its number of rows ("full telemetry closed: ... rows").
   - The newest 10 files are kept. When a file starts, the oldest beyond 10 are deleted.

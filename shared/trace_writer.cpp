@@ -24,6 +24,7 @@ bool TraceWriter::Open(const wchar_t* path, const char* header) {
             fill_.resize(kBuffer);  // once: rows are never allocated
         }
         used_ = 0;
+        rows_ = 0;
         dropped_ = 0;
         stop_ = false;
     }
@@ -44,12 +45,12 @@ bool TraceWriter::Open(const wchar_t* path, const char* header) {
     return true;
 }
 
-void TraceWriter::Close() {
+uint64_t TraceWriter::Close() {
     if (!thread_.joinable()) {
-        return;
+        return 0;
     }
     open_ = false;
-    uint64_t dropped = 0;
+    uint64_t rows = 0, dropped = 0;
     {
         std::lock_guard<std::mutex> lock(mutex_);
         stop_ = true;
@@ -59,6 +60,7 @@ void TraceWriter::Close() {
     thread_.join();
     {
         std::lock_guard<std::mutex> lock(mutex_);
+        rows = rows_;
         dropped = dropped_;
     }
 
@@ -70,6 +72,8 @@ void TraceWriter::Close() {
             static_cast<unsigned long long>(dropped)
         );
     }
+
+    return rows;
 }
 
 void TraceWriter::Printf(const char* fmt, ...) {
@@ -95,7 +99,12 @@ void TraceWriter::Write(const char* row, size_t length) {
         return;
     }
 
+    // Close may have started since: the writer thread's last pass doesn't take a row given after it.
     std::lock_guard<std::mutex> lock(mutex_);
+    if (stop_) {
+        return;
+    }
+
     if (fill_.size() - used_ < length) {
         dropped_++;
         return;
@@ -103,6 +112,7 @@ void TraceWriter::Write(const char* row, size_t length) {
 
     memcpy(fill_.data() + used_, row, length);
     used_ += length;
+    rows_++;
 }
 
 // Writer thread: swaps the filled buffer out every 200 ms and writes it outside the lock.
