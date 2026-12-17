@@ -65,11 +65,12 @@ namespace {
         return true;
     }
 
-    // The length of the part of `file` that shows its kind and second ("trace_20261109_133311"), or 0 if
-    // the name is of another form: the kind's name, the time, then '_' or '.', ending in its extension.
+    // The length of the stem of `file` ("trace_20261109_133311" or "trace_20261109_133311-2"), or 0 if the
+    // name is of another form: the kind's name, the time, perhaps '-' and a number, then '_' or '.', ending
+    // in its extension.
     size_t StemLength(const Kind& kind, const wchar_t* file) {
         const size_t nameChars = wcslen(kind.name);
-        const size_t stem = nameChars + 1 + kTimeChars;
+        size_t stem = nameChars + 1 + kTimeChars;
         const size_t fileChars = wcslen(file);
         const size_t extensionChars = wcslen(kind.extension);
 
@@ -87,7 +88,21 @@ namespace {
             }
         }
 
-        if (file[stem] != L'_' && file[stem] != L'.') {
+        if (file[stem] == L'-') {
+            size_t digits = 0;
+
+            while (file[stem + 1 + digits] >= L'0' && file[stem + 1 + digits] <= L'9') {
+                digits++;
+            }
+
+            if (digits == 0) {
+                return 0;
+            }
+
+            stem += 1 + digits;
+        }
+
+        if (fileChars < stem + extensionChars || (file[stem] != L'_' && file[stem] != L'.')) {
             return 0;
         }
 
@@ -96,6 +111,59 @@ namespace {
         }
 
         return stem;
+    }
+
+    // The number of a stem of `kind` (StemLength): 1 for the first of its second, n for "-<n>".
+    long StemNumber(const Kind& kind, const wchar_t* file) {
+        const size_t second = wcslen(kind.name) + 1 + kTimeChars;
+        return file[second] == L'-' ? wcstol(file + second + 1, nullptr, 10) : 1;
+    }
+
+    // Whether `a` is older than `b`, both files of `kind`: by their second, then by their number. The
+    // files of one stem keep the order of their names.
+    bool Older(const Kind& kind, const std::wstring& a, const std::wstring& b) {
+        const size_t time = wcslen(kind.name) + 1;
+        const int bySecond = a.compare(time, kTimeChars, b, time, kTimeChars);
+
+        if (bySecond != 0) {
+            return bySecond < 0;
+        }
+
+        const long numberA = StemNumber(kind, a.c_str()), numberB = StemNumber(kind, b.c_str());
+        return numberA != numberB ? numberA < numberB : a < b;
+    }
+
+    // The highest number of the stems of `kind` in `folder` that have the second `second`
+    // ("trace_20261109_133311"), or 0 if no file has it. Windows' own calls only (NewLocalFilePath).
+    long LastNumber(const Kind& kind, const wchar_t* folder, const wchar_t* second) {
+        wchar_t pattern[MAX_PATH];
+
+        if (swprintf(pattern, MAX_PATH, L"%s\\%s*", folder, second) < 0) {
+            return 0;  // never: the caller's path is shorter
+        }
+
+        WIN32_FIND_DATAW found;
+        const HANDLE find = FindFirstFileW(pattern, &found);
+
+        if (find == INVALID_HANDLE_VALUE) {
+            return 0;
+        }
+
+        const size_t secondChars = wcslen(second);
+        long last = 0;
+
+        // The pattern also matches the files' short names: the long name decides.
+        do {
+            const bool ofSecond = StemLength(kind, found.cFileName) != 0
+                                  && wcsncmp(found.cFileName, second, secondChars) == 0;
+
+            if (ofSecond) {
+                last = std::max(last, StemNumber(kind, found.cFileName));
+            }
+        } while (FindNextFileW(find, &found));
+
+        FindClose(find);
+        return last;
     }
 
     // Every file of `kind` in `folder`, by name.
@@ -115,11 +183,13 @@ namespace {
         } while (FindNextFileW(find, &found));
 
         FindClose(find);
-        std::sort(files.begin(), files.end());
+        std::sort(files.begin(), files.end(), [&kind](const std::wstring& a, const std::wstring& b) {
+            return Older(kind, a, b);
+        });
         return files;
     }
 
-    // The kind's seconds, oldest first: the files of one second share their stem.
+    // The kind's stems, oldest first, from its files (FilesOf).
     std::vector<std::wstring> StemsOf(const Kind& kind, const std::vector<std::wstring>& files) {
         std::vector<std::wstring> stems;
 
@@ -149,10 +219,10 @@ bool NewLocalFilePath(LocalFileKind kind, wchar_t* path, size_t size) {
 
     SYSTEMTIME t;
     GetLocalTime(&t);
-    const size_t used = wcslen(path);
+    const size_t folderChars = wcslen(path);
     const int n = swprintf(
-        path + used,
-        size - used,
+        path + folderChars,
+        size - folderChars,
         L"\\%s_%04d%02d%02d_%02d%02d%02d",
         k.name,
         t.wYear,
@@ -163,7 +233,21 @@ bool NewLocalFilePath(LocalFileKind kind, wchar_t* path, size_t size) {
         t.wSecond
     );
 
-    return n > 0;
+    if (n <= 0) {
+        return false;
+    }
+
+    // A later stem of the second adds its number: one more than the highest so far.
+    path[folderChars] = 0;
+    const long last = LastNumber(k, path, path + folderChars + 1);
+    path[folderChars] = L'\\';
+
+    if (last == 0) {
+        return true;
+    }
+
+    const size_t used = folderChars + n;
+    return swprintf(path + used, size - used, L"-%ld", last + 1) > 0;
 }
 
 bool NamedLocalFilePath(LocalFileKind kind, const char* name, wchar_t* path, size_t size) {

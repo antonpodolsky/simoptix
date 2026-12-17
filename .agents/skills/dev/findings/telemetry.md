@@ -80,6 +80,17 @@ separate program that formats rows. LMU itself wasn't running.
 - **The check for LMU's new fields.** With one field removed from the column list of each struct, the
   check reported "TelemInfoV01: 8 byte(s) at 524" and "VehicleScoringInfoV01: 1 byte(s) at 199". With
   the full list, it reports nothing. So the padding of LMU's structs isn't taken for a field.
+- **The file's disk work off the reader's thread.** Before 6622e6e, the reader's thread made the
+  file, deleted the oldest files and closed the file. Each of these waits on the disk. So a slow disk
+  would have held up the reader, and also the G-meter and race auto-record, which read its telemetry.
+  Since 6622e6e, a thread of the file's own does this work (`lmu_full_telemetry.h`). How long the work
+  took on the reader's thread wasn't measured.
+- **Two files in one second.** Before 696a169, when a file stopped and the next one started in the
+  same second, the next file got the same name, and opening it emptied the earlier file. Since 696a169,
+  a file that starts in the same second as an earlier file has a number after the time
+  (`shared\local_files.h`), and the trace writer never opens a file that exists. The local files test
+  checks the numbered name only on the layer's logs, not on the full telemetry files (case
+  `same_second`).
 - Not checked: LMU's own update rate and the size of its rows.
 
 ## The computed data

@@ -283,7 +283,8 @@ While a VR Mirror source is shown with Debug on, the reader writes the full tele
 analysis of the car's data. No overlay reads the file.
 
 - **The file.** `%LOCALAPPDATA%\simoptix\traces\full_telemetry_<time>_lmu.csv`, with the time when the
-  file starts.
+  file starts. A file that starts in the same second as an earlier file has a number after the time,
+  starting at 2 (`full_telemetry_<time>-2_lmu.csv`), so it never replaces the earlier file.
   - A file starts when the reader connects to the game while such a source is shown, and when such a
     source is shown while the reader is connected. It stops when the game disconnects, or when no such
     source is shown.
@@ -320,9 +321,11 @@ analysis of the car's data. No overlay reads the file.
 - **Cost.**
   - The reader copies the update under LMU's lock, and formats the row after it lets go of the lock,
     in a buffer that it makes once.
-  - The file is written to disk on its own thread (`shared\trace_writer.*`), so the reader never waits
-    for the disk. If the disk falls behind by 4 MB, rows are dropped, and the OBS log says how many when
-    the file closes.
+  - The file has two threads of its own. One makes the file, deletes the oldest files and closes the
+    file. The other writes the rows to disk (`shared\trace_writer.*`). So the reader doesn't wait for
+    the disk while it reads the game. When the game disconnects, or the reader stops, the reader waits
+    until the file's last rows are written. If the disk falls behind by 4 MB, rows are dropped, and the
+    OBS log says how many when the file closes.
   - A row is 0.8 to 2.5 KB. At 100 updates a second, the file is 0.3 to 0.9 GB per hour. These sizes
     come from the fake LMU's rows and from rows in which each value has all its digits. They aren't
     measured with LMU.

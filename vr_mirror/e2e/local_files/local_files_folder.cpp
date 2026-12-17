@@ -2,14 +2,75 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "local_files_folder.h"
 
+#include <windows.h>
+
 #include <algorithm>
+#include <cstdint>
 #include <cwchar>
 #include <fstream>
 #include <regex>
 
+namespace {
+
+    constexpr size_t kTimeChars = 15;  // yyyymmdd_hhmmss
+
+    // The number of a timed file's stem: 1 without one.
+    long StemNumber(const std::wstring& file, const wchar_t* name) {
+        const size_t second = wcslen(name) + 1 + kTimeChars;
+        return file.size() > second && file[second] == L'-' ? wcstol(file.c_str() + second + 1, nullptr, 10)
+                                                            : 1;
+    }
+
+    // The length of a timed file's stem.
+    size_t StemLength(const std::wstring& file, const wchar_t* name) {
+        size_t stem = wcslen(name) + 1 + kTimeChars;
+
+        if (stem < file.size() && file[stem] == L'-') {
+            stem++;
+
+            while (stem < file.size() && file[stem] >= L'0' && file[stem] <= L'9') {
+                stem++;
+            }
+        }
+
+        return stem;
+    }
+
+}
+
 std::wstring SeedStem(const wchar_t* name, int i) {
     wchar_t stem[128];
     swprintf(stem, 128, L"%s_20260101_%06d", name, i);
+    return stem;
+}
+
+std::wstring StemFromNow(const wchar_t* name, int offsetS) {
+    SYSTEMTIME local;
+    GetLocalTime(&local);
+    FILETIME time;
+    SystemTimeToFileTime(&local, &time);
+
+    ULARGE_INTEGER ticks;
+    ticks.LowPart = time.dwLowDateTime;
+    ticks.HighPart = time.dwHighDateTime;
+    ticks.QuadPart += static_cast<uint64_t>(offsetS) * 10000000;  // 100 ns ticks
+    time.dwLowDateTime = ticks.LowPart;
+    time.dwHighDateTime = ticks.HighPart;
+    FileTimeToSystemTime(&time, &local);
+
+    wchar_t stem[128];
+    swprintf(
+        stem,
+        128,
+        L"%s_%04d%02d%02d_%02d%02d%02d",
+        name,
+        local.wYear,
+        local.wMonth,
+        local.wDay,
+        local.wHour,
+        local.wMinute,
+        local.wSecond
+    );
     return stem;
 }
 
@@ -27,7 +88,7 @@ std::vector<std::wstring> TimedFiles(const fs::path& dir, const wchar_t* name, c
         return files;
     }
 
-    const std::wregex timed(std::wstring(name) + L"_\\d{8}_\\d{6}([_.].*)?");
+    const std::wregex timed(std::wstring(name) + L"_\\d{8}_\\d{6}(-\\d+)?([_.].*)?");
 
     for (const fs::directory_entry& entry : fs::directory_iterator(dir, ec)) {
         const std::wstring file = entry.path().filename().wstring();
@@ -40,16 +101,21 @@ std::vector<std::wstring> TimedFiles(const fs::path& dir, const wchar_t* name, c
         }
     }
 
-    std::sort(files.begin(), files.end());
+    const size_t time = wcslen(name) + 1;
+
+    std::sort(files.begin(), files.end(), [name, time](const std::wstring& a, const std::wstring& b) {
+        const int bySecond = a.compare(time, kTimeChars, b, time, kTimeChars);
+        const long numberA = StemNumber(a, name), numberB = StemNumber(b, name);
+        return bySecond != 0 ? bySecond < 0 : numberA != numberB ? numberA < numberB : a < b;
+    });
     return files;
 }
 
 std::vector<std::wstring> StemsOf(const std::vector<std::wstring>& files, const wchar_t* name) {
-    const size_t stemChars = wcslen(name) + 1 + 15;
     std::vector<std::wstring> stems;
 
     for (const std::wstring& file : files) {
-        const std::wstring stem = file.substr(0, stemChars);
+        const std::wstring stem = file.substr(0, StemLength(file, name));
 
         if (stems.empty() || stems.back() != stem) {
             stems.push_back(stem);

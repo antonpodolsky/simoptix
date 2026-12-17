@@ -19,7 +19,7 @@
 //
 // While a user wants the full telemetry (GameAdapter::SetFullTelemetry), Read also copies all of the
 // player car's telemetry and its scoring under the lock, and LmuFullTelemetry (lmu_full_telemetry.h)
-// writes them to its file after the lock is let go.
+// writes them to its file after the lock is let go. The file's own thread makes and closes the file.
 //
 // Raw data only: no slip maths, filtering, learning or decisions here. LMU leaves the tyre forces and
 // the tyre load at zero (measured in LMU), so they aren't copied; the vertical tyre deflection

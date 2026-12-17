@@ -228,15 +228,19 @@ that breaks it (dev skill, "Consistency comes first").
 - **Names that programs and files use start with `simoptix_` and are in snake_case, with no
   hyphens.** This applies to DLLs (`simoptix_vr_mirror.dll`), folders, the exe, log tags
   (`[simoptix_vr_mirror]`), and shared memory and event names. Environment variables are the same in
-  capitals (`SIMOPTIX_VR_MIRROR_TRACE`). Each file that a plugin or the layer writes goes into
-  `%LOCALAPPDATA%\simoptix\`, some of them into a folder in it: the traces and the full telemetry
-  into `%LOCALAPPDATA%\simoptix\traces\`, the recorded laps into
-  `%LOCALAPPDATA%\simoptix\recorded_laps\` and the corner references into
-  `%LOCALAPPDATA%\simoptix\references\`. `shared\local_files.*` sets each such file's name to
-  `<kind>_<date>_<time>...`, and keeps the newest 10 files of each kind, but only the newest recorded
-  lap. A corner reference's file is different: its name has the car and the track in place of the
-  date and the time, and all the corner references stay (`shared\telemetry\README.md`, "The data
-  that each user reads", "The corner reference"). Add a new kind of file in `shared\local_files.*`.
+  capitals (`SIMOPTIX_VR_MIRROR_TRACE`).
+  - The files that a plugin or the layer writes are an exception. Each goes into
+    `%LOCALAPPDATA%\simoptix\`, some of them into a folder in it: the traces and the full telemetry
+    into `%LOCALAPPDATA%\simoptix\traces\`, the recorded laps into
+    `%LOCALAPPDATA%\simoptix\recorded_laps\` and the corner references into
+    `%LOCALAPPDATA%\simoptix\references\`. `shared\local_files.*` sets each such file's name to
+    `<kind>_<date>_<time>...`, with no `simoptix_`. When a file of the same kind already has that date
+    and time, the new file's name has `-<number>` after the time: `-2` for the second file of that
+    second, `-3` for the third, and so on. `shared\local_files.*` keeps the newest 10 files of each
+    kind, but only the newest recorded lap. A corner reference's file is different: its name has the
+    car and the track in place of the date and the time, and all the corner references stay
+    (`shared\telemetry\README.md`, "The data that each user reads", "The corner reference"). Add a
+    new kind of file in `shared\local_files.*`.
   - The files on a GitHub Release are also exceptions to this rule: `SimOptixSetup-<version>.exe`,
     `SimOptixOBSPlugins-<version>.zip` and `SimOptixOpenXRLayer-<version>.zip`. Their names have the
     usual form of the downloads of Windows programs (`OculusSetup.exe`, `SimHubSetup_<version>.exe`),

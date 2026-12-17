@@ -302,8 +302,9 @@ Each run's files, OBS's log among them, are in `out\auto_sync\<run>\`.
 `bin\local_files_e2e.exe` checks the frame traces, full telemetry files, crash dumps, corner references
 and OpenXR layer logs that SimOptix keeps in `%LOCALAPPDATA%\simoptix`. It also checks the settings and
 the game's eye in the OBS log and the frame trace, the lines that the OBS log has with Debug on and
-with Debug off, and the file beside a recording. It runs the plugins and the layer as built, with `%LOCALAPPDATA%` pointed at a test folder
-that already holds older files of each kind.
+with Debug off, the file beside a recording, and the name of a new file in a second that already has a
+file of its kind. It runs the plugins and the layer as built, with `%LOCALAPPDATA%` pointed at a test
+folder that already holds older files of each kind.
 - **The plugins** run in OBS 32.2.2, in a copy of the installed OBS in `shared\e2e\out\obs_portable\`,
   made on the first run of any test that runs OBS (`shared\e2e\private_obs.*`). The copy runs in
   OBS's portable mode, with settings of its own made fresh for each run. It loads the plugins from this build and no installed plugin, so the user's own OBS stays as it was.
@@ -332,10 +333,11 @@ that already holds older files of each kind.
 | `openxr_overlay_debug` | The same with the left eye, with only the performance overlay's Debug on | No frame trace is written, and the OBS log has no VR Mirror line except its version. The OBS log has the performance overlay's lines. One layer log is written, with the overlay's line |
 | `openxr_mirror_debug` | The same with the left eye, with only VR Mirror's Debug on | VR Mirror logs and writes its trace as in `openxr_game`, but the OBS log and the layer log say that it reads the left eye. The OBS log has no Overlays line except its version. One layer log is written, with VR Mirror's line and the 48 lines of the fake game's four threads |
 | `layer` | The fake game three times: with the first OpenXR call, without it, and with a call for another layer, which the layer refuses | The first two starts leave no log. The refusal is a failure, so the third start writes a log that starts with the failure, without the lines that the layer buffers while no reader has Debug on. Of 12 older logs and the new one, the newest 10 are left. The layer's logs with older names stay |
+| `same_second` | The fake game with a call for another layer, as in `layer`. The test folder already holds a log for the second when the case starts and for each of the next 7 seconds, so the fake game starts in a second that has a log | The new log's name has the same date and time as the older log of its second, with `-2` after them (`openxr_frame_source_<date>_<time>-2.log`), and the log starts with the failure. The older logs stay as they were |
 
-Each case also checks that files of other names stay. OBS and LMU must be closed. A run takes about two
-minutes. The first run of any test that runs OBS takes longer while it copies OBS. Each case's files,
-OBS's log among them, are in `out\local_files\<case>\`.
+Five of the cases also check that files of other names stay. OBS and LMU must be closed. A run takes
+about two minutes. The first run of any test that runs OBS takes longer while it copies OBS. Each
+case's files, OBS's log among them, are in `out\local_files\<case>\`.
 
 ## Files
 

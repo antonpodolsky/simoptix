@@ -12,9 +12,92 @@
 #include "shared/log.h"
 #include "shared/telemetry/games/lmu/lmu_full_telemetry_columns.h"
 
-bool LmuFullTelemetry::Start() {
-    if (line_.size() != kLmuFullTelemetryLineMax) {
-        line_.resize(kLmuFullTelemetryLineMax);  // once: rows are never allocated
+void LmuFullTelemetry::Want(bool on) {
+    if (on == asked_) {
+        return;
+    }
+
+    asked_ = on;
+
+    if (on && !thread_.joinable()) {
+        if (line_.size() != kLmuFullTelemetryLineMax) {
+            line_.resize(kLmuFullTelemetryLineMax);  // once: rows are never allocated
+        }
+
+        const std::atomic<bool>* logGate = CurrentLogGate();  // the file thread logs as the reader does
+        thread_ = std::thread([this, logGate] {
+            const ScopedLogGate gate(logGate);
+
+            // An exception escaping a thread would end OBS on the spot; log it and stop writing.
+            try {
+                Run();
+            } catch (...) {
+                CoreLogError("full telemetry: its thread stopped by an unexpected error");
+            }
+        });
+    }
+
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        wanted_ = on;
+    }
+
+    wake_.notify_one();
+}
+
+void LmuFullTelemetry::Stop() {
+    asked_ = false;
+
+    if (!thread_.joinable()) {
+        return;
+    }
+
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        stop_ = true;
+    }
+
+    wake_.notify_one();
+    thread_.join();
+
+    std::lock_guard<std::mutex> lock(mutex_);
+    stop_ = false;
+    wanted_ = false;
+}
+
+void LmuFullTelemetry::Run() {
+    bool open = false;
+    bool failed = false;  // the file couldn't be written: not tried again until it isn't wanted
+    std::unique_lock<std::mutex> lock(mutex_);
+
+    for (;;) {
+        wake_.wait(lock, [&] { return stop_ || wanted_ != (open || failed); });
+
+        if (stop_) {
+            break;
+        }
+
+        const bool want = wanted_;
+        lock.unlock();
+
+        if (want) {
+            open = OpenFile();
+            failed = !open;
+        } else {
+            CloseFile();
+            open = failed = false;
+        }
+
+        lock.lock();
+    }
+
+    lock.unlock();
+    CloseFile();
+}
+
+bool LmuFullTelemetry::OpenFile() {
+    if (header_.size() != kLmuFullTelemetryLineMax) {
+        header_.resize(kLmuFullTelemetryLineMax);  // once
     }
 
     wchar_t stem[MAX_PATH], path[MAX_PATH];
@@ -26,17 +109,16 @@ bool LmuFullTelemetry::Start() {
     }
 
     // TraceWriter::Open writes the header as a C string.
-    const size_t headerLength = LmuFullTelemetryHeader(line_.data(), line_.size() - 1);
-    line_[headerLength] = 0;
+    const size_t headerLength = LmuFullTelemetryHeader(header_.data(), header_.size() - 1);
+    header_[headerLength] = 0;
 
-    if (headerLength == 0 || !file_.Open(path, line_.data())) {
+    // Before the file opens: the reader's first row for it is compared with no earlier row (Add).
+    files_++;
+
+    if (headerLength == 0 || !file_.Open(path, header_.data())) {
         CoreLogError("could not write the full telemetry");
         return false;
     }
-
-    lastElapsed_ = -1;
-    lastHadScoring_ = false;
-    rows_ = 0;
 
     const int deleted = PruneLocalFiles(LocalFileKind::kFullTelemetry, 0);
     char utf8[MAX_PATH * 3];
@@ -52,21 +134,34 @@ bool LmuFullTelemetry::Start() {
     return true;
 }
 
-void LmuFullTelemetry::Stop() {
+void LmuFullTelemetry::CloseFile() {
     if (!file_.IsOpen()) {
         return;
     }
 
-    file_.Close();
-    CoreLog("full telemetry closed: %llu rows", static_cast<unsigned long long>(rows_));
+    const uint64_t rows = file_.Close();
+    CoreLog("full telemetry closed: %llu rows", static_cast<unsigned long long>(rows));
 }
 
 void LmuFullTelemetry::Add(double t, const TelemInfoV01& telemetry, const VehicleScoringInfoV01* scoring) {
+    if (!file_.IsOpen()) {
+        return;
+    }
+
+    // A new file since the last row.
+    const uint32_t files = files_.load();
+
+    if (files != rowsFile_) {
+        rowsFile_ = files;
+        lastElapsed_ = -1;
+        lastHadScoring_ = false;
+    }
+
     const bool newStep = telemetry.mElapsedTime != lastElapsed_;
     const bool newScoring = (scoring != nullptr) != lastHadScoring_
                             || (scoring && memcmp(scoring, &lastScoring_, sizeof(lastScoring_)) != 0);
 
-    if (!file_.IsOpen() || (!newStep && !newScoring)) {
+    if (!newStep && !newScoring) {
         return;
     }
 
@@ -84,5 +179,4 @@ void LmuFullTelemetry::Add(double t, const TelemInfoV01& telemetry, const Vehicl
     }
 
     file_.Write(line_.data(), length);
-    rows_++;
 }

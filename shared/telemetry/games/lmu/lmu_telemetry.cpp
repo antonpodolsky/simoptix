@@ -121,7 +121,6 @@ namespace {
         // The full telemetry, while a user wants it (SetFullTelemetry), and the copy that each update
         // makes for it.
         LmuFullTelemetry full_;
-        bool fullFailed_ = false;  // its file couldn't be written: not tried again until no user wants it
         TelemInfoV01 fullCar_ = {};
         VehicleScoringInfoV01 fullScoring_ = {};
         bool fullHasScoring_ = false;
@@ -155,20 +154,13 @@ namespace {
     }
 
     void Lmu::SetFullTelemetry(bool on) {
-        if (!on) {
-            full_.Stop();
-            fullFailed_ = false;
-            return;
-        }
-
-        if (!full_.IsOpen() && !fullFailed_) {
-            fullFailed_ = !full_.Start();
-        }
+        full_.Want(on);
     }
 
+    // Waits for the full telemetry's last rows, if a file is open: the game has gone, or nothing reads the
+    // telemetry, so no update waits behind it.
     void Lmu::Close() {
         full_.Stop();
-        fullFailed_ = false;
         lock_.reset();
         waiter_.reset();
         layout_.Reset();

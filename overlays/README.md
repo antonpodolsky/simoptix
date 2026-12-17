@@ -64,8 +64,9 @@ without the headers says so and reads no game, and the demo lap still plays.
 
 Crash dumps of either plugin go to `%LOCALAPPDATA%\simoptix`, at most two per OBS session. The newest
 10 crash dumps are kept. When OBS starts, the plugins delete the oldest beyond 8, so that session's two
-still fit. The OBS log says how many they deleted. The OBS log marks this plugin's lines
-`[simoptix_overlays]`.
+still fit. The OBS log says how many they deleted. A dump made in the same second as an earlier dump has
+a number after the time, starting at 2, so it never replaces the earlier dump. The OBS log marks this
+plugin's lines `[simoptix_overlays]`.
 
 The plugin writes its version to the OBS log when OBS loads it
 (`[simoptix_overlays] loaded, version 0.1.0`). Windows shows the same version in the DLL's
