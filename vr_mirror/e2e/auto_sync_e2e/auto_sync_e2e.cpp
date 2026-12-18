@@ -40,7 +40,7 @@
 #include "local_files_obs.h"
 #include "shared/unique_handle.h"
 #include "tool_process.h"
-#include "vr_mirror/e2e/fake_game/openxr_game_lock.h"
+#include "vr_mirror/e2e/fake_game/openxr_test_lock.h"
 
 namespace {
 
@@ -322,12 +322,12 @@ namespace {
         const fs::path plan = dir / "plan.csv";
         Touch(plan, planText.c_str());
 
-        const std::wstring stopEvent = L"Local\\SimOptix.AutoSyncE2E.Stop."
+        const std::wstring stopEvent = L"Local\\simoptix_auto_sync_stop_"
                                        + std::to_wstring(GetCurrentProcessId());
-        const std::wstring startName = L"Local\\SimOptix.AutoSyncE2E.Start."
+        const std::wstring startName = L"Local\\simoptix_auto_sync_start_"
                                        + std::to_wstring(GetCurrentProcessId());
         const UniqueHandle startEvent(CreateEventW(nullptr, TRUE, FALSE, startName.c_str()));
-        const std::wstring restartName = L"Local\\SimOptix.AutoSyncE2E.Restart."
+        const std::wstring restartName = L"Local\\simoptix_auto_sync_restart_"
                                          + std::to_wstring(GetCurrentProcessId());
         const UniqueHandle restartEvent(CreateEventW(nullptr, TRUE, FALSE, restartName.c_str()));
         // A quarter of the default image's sides, as the local files test: auto sync looks at grey copies
@@ -447,7 +447,8 @@ namespace {
 
         ASSERT_FALSE(IsRunning(L"obs64.exe") || IsRunning(L"Le Mans Ultimate.exe"))
             << "close OBS and LMU first";
-        ASSERT_TRUE(LockOpenXrGameForTest()) << "the OpenXR tests' lock (openxr_game_lock.h)";
+        std::string error;
+        ASSERT_TRUE(TakeOpenXrTestLock(&error)) << error;
 
         wchar_t self[MAX_PATH];
         GetModuleFileNameW(nullptr, self, MAX_PATH);
@@ -458,7 +459,6 @@ namespace {
         fs::create_directories(out, ec);
 
         ObsCopy obs;
-        std::string error;
         ASSERT_TRUE(PrepareObs(repo, out, &obs, &error)) << error;
 
         const LagRun runs[] = {

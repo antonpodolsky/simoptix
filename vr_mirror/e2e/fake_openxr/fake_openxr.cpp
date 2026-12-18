@@ -46,7 +46,7 @@
 // Configuration: the file specified by SIMOPTIX_FAKE_OPENXR_SCENARIO (key=value lines). Its log (key `log`)
 // has the true head motion and every frame drawn, in fake_pvr's format, so the runner measures both fakes
 // alike. It runs until the event named by key `stop_event` is set. Started by hand, it stops at once, with a
-// message, while another OpenXR test runs on the PC (openxr_game_lock.h).
+// message, while another OpenXR test runs on the PC (openxr_test_lock.h).
 
 #include <windows.h>
 #include <d3d11.h>
@@ -74,7 +74,7 @@
 #include "fake_openxr_recording.h"
 #include "fake_openxr_sound.h"
 #include "shared/unique_handle.h"
-#include "vr_mirror/e2e/fake_game/openxr_game_lock.h"
+#include "vr_mirror/e2e/fake_game/openxr_test_lock.h"
 
 using Microsoft::WRL::ComPtr;
 
@@ -746,7 +746,10 @@ namespace {
 }
 
 int main() {
-    if (!LockOpenXrGame()) {
+    std::string error;
+
+    if (!TakeOpenXrTestLock(&error)) {
+        printf("%s\n", error.c_str());
         return 1;
     }
 

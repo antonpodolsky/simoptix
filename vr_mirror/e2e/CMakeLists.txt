@@ -50,6 +50,7 @@ add_executable(
     fake_openxr/fake_openxr_recording.cpp
     fake_openxr/fake_openxr_sound.cpp
     fake_game/fake_game_image.cpp
+    fake_game/openxr_test_lock.cpp
     "${openxr}/openxr_layer_frames.cpp"
     "${openxr}/openxr_publisher.cpp"
     "${openxr}/openxr_layer_timing.cpp"
@@ -108,6 +109,7 @@ add_executable(
     runner/analysis.cpp
     runner/compare.cpp
     runner/tool_process.cpp
+    fake_game/openxr_test_lock.cpp
 )
 
 target_compile_options(e2e_runner PRIVATE ${runner_std} /EHsc /O2 /Zi /W3)
@@ -132,12 +134,12 @@ file(CONFIGURE OUTPUT "${replay_list}" CONTENT "${replays}" @ONLY)
 set_property(TARGET e2e_runner APPEND PROPERTY LINK_DEPENDS "${replay_list}")
 
 # One scenario at a time, alone on the PC: a test beside it would change its timing. Its OpenXR
-# scenarios run the fake OpenXR game (simoptix_fake_openxr_game).
+# scenarios are OpenXR tests, which run one at a time (fake_game/openxr_test_lock.h).
 simoptix_gtest(
     e2e_runner
     LABEL e2e
     TIMEOUT 300
-    PROPERTIES RUN_SERIAL TRUE RESOURCE_LOCK simoptix_fake_openxr_game
+    PROPERTIES RUN_SERIAL TRUE RESOURCE_LOCK simoptix_openxr_test_lock
 )
 
 add_executable(
@@ -147,6 +149,7 @@ add_executable(
     local_files/local_files_obs.cpp
     local_files/local_files_folder.cpp
     runner/tool_process.cpp
+    fake_game/openxr_test_lock.cpp
 )
 
 target_compile_options(local_files_e2e PRIVATE /std:c++17 /EHsc /O2 /W3)
@@ -165,7 +168,7 @@ simoptix_gtest(
     local_files_e2e
     LABEL local_files
     TIMEOUT 300
-    PROPERTIES RESOURCE_LOCK simoptix_fake_openxr_game
+    PROPERTIES RESOURCE_LOCK simoptix_openxr_test_lock
 )
 
 add_executable(
@@ -174,6 +177,7 @@ add_executable(
     local_files/local_files_obs.cpp
     local_files/local_files_folder.cpp
     runner/tool_process.cpp
+    fake_game/openxr_test_lock.cpp
 )
 
 target_compile_options(auto_sync_e2e PRIVATE /std:c++17 /EHsc /O2 /W3)
@@ -197,10 +201,10 @@ simoptix_gtest(
     auto_sync_e2e
     LABEL auto_sync
     TIMEOUT 300
-    PROPERTIES RUN_SERIAL TRUE RESOURCE_LOCK simoptix_fake_openxr_game
+    PROPERTIES RUN_SERIAL TRUE RESOURCE_LOCK simoptix_openxr_test_lock
 )
 
-add_executable(fake_layer_game fake_layer_game/fake_layer_game.cpp)
+add_executable(fake_layer_game fake_layer_game/fake_layer_game.cpp fake_game/openxr_test_lock.cpp)
 target_compile_options(fake_layer_game PRIVATE /std:c++17 /EHsc /O2 /W3)
 target_compile_definitions(fake_layer_game PRIVATE NOMINMAX UNICODE _UNICODE)
 target_include_directories(fake_layer_game PRIVATE "${SIMOPTIX_ROOT}" "${SIMOPTIX_ROOT}/third_party/openxr")

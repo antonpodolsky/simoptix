@@ -37,7 +37,7 @@
 #include "openxr_check_log.h"
 #include "openxr_d3d11.h"
 #include "shared/performance/performance_reader.h"
-#include "vr_mirror/e2e/fake_game/openxr_game_lock.h"
+#include "vr_mirror/e2e/fake_game/openxr_test_lock.h"
 
 namespace {
 
@@ -506,7 +506,9 @@ namespace {
 
     // The layer as the game runs it (the comment at the top of this file).
     TEST(OpenXrCheck, LayerAsInTheGame) {
-        ASSERT_TRUE(LockOpenXrGame()) << "the OpenXR tests' lock (openxr_game_lock.h)";
+        std::string lockError;
+        ASSERT_TRUE(TakeOpenXrTestLock(&lockError)) << lockError;
+
         ChooseLayer(g_options.installed);
         SetEnvironmentVariableW(L"XR_LOADER_DEBUG", L"warn");
 

@@ -32,7 +32,7 @@
 #include "scenarios.h"
 #include "shared/unique_handle.h"
 #include "tool_process.h"
-#include "vr_mirror/e2e/fake_game/openxr_game_lock.h"
+#include "vr_mirror/e2e/fake_game/openxr_test_lock.h"
 
 // What GoogleTest shows of a test's scenarios, in a list of the tests or a failure: their name. In the
 // type's own namespace, where GoogleTest looks for it.
@@ -295,7 +295,7 @@ namespace {
             // frame_source=openxr: the frames come from the fake game with the OpenXR layer's frames, a
             // process of its own beside the tool, which stops when this event is set.
             const bool openxr = UsesOpenXr(sc);
-            const std::wstring stopEvent = L"Local\\SimOptix.FakeOpenXR.Stop."
+            const std::wstring stopEvent = L"Local\\simoptix_fake_openxr_stop_"
                                            + std::to_wstring(GetCurrentProcessId());
 
             {
@@ -373,7 +373,8 @@ namespace {
         const ScenarioSmoothings& scenario = GetParam();
 
         if (UsesOpenXr(scenario.at[0])) {
-            ASSERT_TRUE(LockOpenXrGameForTest()) << "the OpenXR tests' lock (openxr_game_lock.h)";
+            std::string error;
+            ASSERT_TRUE(TakeOpenXrTestLock(&error)) << error;
         }
 
         Result results[kSmoothings];

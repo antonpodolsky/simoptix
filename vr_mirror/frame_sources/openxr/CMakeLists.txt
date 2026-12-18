@@ -75,6 +75,7 @@ add_executable(
     check/openxr_check.cpp
     check/openxr_check_copies.cpp
     check/openxr_check_log.cpp
+    "${SIMOPTIX_ROOT}/vr_mirror/e2e/fake_game/openxr_test_lock.cpp"
     "${SIMOPTIX_ROOT}/shared/local_files.cpp"
     "${SIMOPTIX_ROOT}/shared/log.cpp"
     "${SIMOPTIX_ROOT}/shared/performance/performance_reader.cpp"
@@ -102,5 +103,5 @@ simoptix_gtest(
     openxr_check
     LABEL openxr_check
     TIMEOUT 120
-    PROPERTIES RUN_SERIAL TRUE RESOURCE_LOCK simoptix_fake_openxr_game
+    PROPERTIES RUN_SERIAL TRUE RESOURCE_LOCK simoptix_openxr_test_lock
 )

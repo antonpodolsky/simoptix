@@ -53,7 +53,7 @@
 #include "local_files_obs.h"
 #include "shared/unique_handle.h"
 #include "tool_process.h"
-#include "vr_mirror/e2e/fake_game/openxr_game_lock.h"
+#include "vr_mirror/e2e/fake_game/openxr_test_lock.h"
 #include "vr_mirror/frame_sources/openxr/openxr_share.h"
 
 namespace {
@@ -129,7 +129,9 @@ namespace {
     void NoGame(const ObsCopy& obs, const fs::path& out) {
         // No fake OpenXR game runs here, but the OpenXR source would read the frames of another test's
         // game.
-        ASSERT_TRUE(LockOpenXrGameForTest()) << "the OpenXR tests' lock (openxr_game_lock.h)";
+        std::string lockError;
+        ASSERT_TRUE(TakeOpenXrTestLock(&lockError)) << lockError;
+
         const Case c = MakeCase(out, "no_game");
 
         for (int i = 0; i < kOlder; i++) {
@@ -235,8 +237,8 @@ namespace {
     bool
     RunOpenXrCase(const ObsCopy& obs, const fs::path& repo, const Case& c, ObsRun run, std::string* log) {
         const fs::path scenario = c.dir / "fake_openxr.cfg";
-        const std::wstring stopEvent = L"Local\\SimOptix.LocalFilesE2E.Stop."
-                                       + std::to_wstring(GetCurrentProcessId()) + L"."
+        const std::wstring stopEvent = L"Local\\simoptix_local_files_stop_"
+                                       + std::to_wstring(GetCurrentProcessId()) + L"_"
                                        + c.dir.filename().wstring();
         // A quarter of the default image's sides: the test checks files, not speed, and on a machine
         // with no graphics card the full-size image left the layer's copies pending (at about 4 fps).
@@ -245,8 +247,10 @@ namespace {
                                  + std::to_string(kBurstLines) + "\n";
         Touch(scenario, text.c_str());
 
-        if (!LockOpenXrGameForTest()) {
-            ADD_FAILURE() << "the OpenXR tests' lock (openxr_game_lock.h)";
+        std::string lockError;
+
+        if (!TakeOpenXrTestLock(&lockError)) {
+            ADD_FAILURE() << lockError;
             return false;
         }
 
@@ -377,7 +381,9 @@ namespace {
     }
 
     void Layer(const fs::path& repo, const fs::path& out) {
-        ASSERT_TRUE(LockOpenXrGameForTest()) << "the OpenXR tests' lock (openxr_game_lock.h)";
+        std::string lockError;
+        ASSERT_TRUE(TakeOpenXrTestLock(&lockError)) << lockError;
+
         const Case c = MakeCase(out, "layer");
         const std::vector<const wchar_t*> fixedNames = {
             L"openxr_frame_source.log",
