@@ -310,8 +310,9 @@ older name.
 - Decide where the change goes (code-practices skill, "Code structure"):
   - Logic goes in its own module, and gets the time and the inputs as parameters.
   - Adapters (OBS, D3D, PVR, shared memory, GDI+) stay thin.
-- If the file has more than about 500 lines, or mixes responsibilities, first split out the part
-  that you change, in a separate commit (code-practices skill, "One responsibility per file").
+- If the file mixes responsibilities, or has more than about 500 lines, and your change adds a
+  function to it, first split out the part that the function belongs to, in a separate commit
+  (code-practices skill, "One responsibility per file").
 - If the change affects a stage of the pipeline, check it against the code-practices skill's "Keep
   every stage swappable".
 

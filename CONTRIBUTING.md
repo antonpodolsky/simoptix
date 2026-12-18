@@ -194,7 +194,10 @@ and `.agents\skills\code-style\SKILL.md` (how it reads). The rules for the whole
   A new way of doing a stage is its own files, tried in the tests side by side before it becomes the
   default (`.agents\skills\dev\reference\pipeline.md`).
 - **One responsibility per file.** Each header starts with a comment that says what the file is and
-  what it deliberately doesn't know. Split files past about 500 lines.
+  what it deliberately doesn't know. Before you add a function to a file past about 500 lines, split
+  out the part that the function belongs to.
+- **Code that two files need is one function.** Put it in a file that both use.
+- **A message states only the cause that the code checked.** Otherwise it shows the error's own text.
 - **Threads.** Comment which thread owns each member. Share only through `std::atomic` or a briefly
   held mutex. Threads catch everything, log it and stop cleanly.
 - **Consistency comes first.** One thing has one name everywhere: in the code, the comments, the docs

@@ -91,7 +91,8 @@ game. The examples are from this repo.
   - A header's first comment describes what the file is, and what it does not know about, by design
     (code-style skill, "Comments").
   - Split a file when it mixes responsibilities, or when it becomes longer than about 500 lines.
-    First split out the part that you change, in a separate commit.
+    When a change adds a function to such a file, first split out the part that the function belongs
+    to, in a separate commit. A change of a few lines in existing functions needs no split.
 - **Small interfaces.** Use plain structs for data. Use classes only where they hold state with
   rules.
 - **Settings.**
@@ -150,6 +151,10 @@ Check each change against these rules.
   examine the function. This number is not a rule. The paragraphs of a long function show where to
   split it. A paragraph that starts with a comment is the first paragraph to examine for a new
   function.
+- **Code that two files need is one function.** Put the function in the file that both already use,
+  or in a new file of the same part. Do not copy the code. For example, the check that OBS, LMU and
+  the programs with the OpenXR layer are closed is one function for the local files test and the
+  auto sync test (`ProgramsClosedForTest` in `vr_mirror\e2e\runner\tool_process.*`).
 - **A split changes no output.** This rule applies to a split and to all other changes that must not
   change the behavior. Build all targets. The build must show no new warnings. Compare the output of
   `pipeline_replay --golden` byte for byte before and after the change. "Keep every stage
@@ -261,6 +266,9 @@ Check each change against these rules.
   reason.
 - **Log a failure one time,** where the code first finds it. Include the name of the call and its
   error code. Do not log it again on each frame (refer to "Logging").
+- **A message states only the cause that the code checked.** For each other cause, the message shows
+  the error's own text. For example, `installed_layer.ps1` (`vr_mirror\frame_sources\openxr\`) says
+  that a program has the layer loaded only when Windows reports a sharing violation.
 - **Report a failure to the caller with a return value:** a `bool` with `std::string* error`, or a
   struct. The code does not use exceptions for control flow.
 - **No exception goes across a C API or a thread.** The outermost function of each of these catches
