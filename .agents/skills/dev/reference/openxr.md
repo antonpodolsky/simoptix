@@ -19,7 +19,8 @@ near the game.
   layer on for itself only.
 - It behaves like LMU: the same extensions, a D3D11 session, one image buffer per eye in the
   game's format and usage, and five seconds of frames. It fills each eye with a colour that encodes
-  the frame's number and the eye.
+  the frame's number and the eye. Each frame also draws 10,000 triangles that cover no pixel, because the
+  layer reports the GPU time only for a game that draws with Direct3D 11.
 - At the same time, it reads the two eyes from the layer on a device of its own. It reads them in the
   same way as two VR Mirror sources, one for each eye. It reads with Debug on, so the layer writes its
   log.

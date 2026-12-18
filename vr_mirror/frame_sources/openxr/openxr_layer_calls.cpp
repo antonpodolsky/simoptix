@@ -151,6 +151,15 @@ namespace {
                     t.gpuMs,
                     t.gpuFrames
                 );
+
+                if (t.countedFrames) {
+                    CoreLog(
+                        "frame timing: at most %llu primitives per frame with Direct3D 11 (%u frames "
+                        "counted)",
+                        t.mostPrimitives,
+                        t.countedFrames
+                    );
+                }
             }
 
             g_statsFrames = 0;

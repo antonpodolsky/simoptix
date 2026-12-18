@@ -4,6 +4,8 @@
 
 #include <d3d11_4.h>
 
+#include <algorithm>
+
 #include "shared/log.h"
 
 using Microsoft::WRL::ComPtr;
@@ -67,12 +69,14 @@ bool OpenXrFrameTiming::Start(ID3D11Device* device) {
     protected_ = IsProtected(context_.Get());
     const D3D11_QUERY_DESC disjoint = {D3D11_QUERY_TIMESTAMP_DISJOINT, 0};
     const D3D11_QUERY_DESC stamp = {D3D11_QUERY_TIMESTAMP, 0};
+    const D3D11_QUERY_DESC primitives = {D3D11_QUERY_PIPELINE_STATISTICS, 0};
     bool queries = true;
 
     for (Slot& s : slots_) {
         queries = queries && SUCCEEDED(device_->CreateQuery(&disjoint, &s.disjoint))
                   && SUCCEEDED(device_->CreateQuery(&stamp, &s.begin))
-                  && SUCCEEDED(device_->CreateQuery(&stamp, &s.end));
+                  && SUCCEEDED(device_->CreateQuery(&stamp, &s.end))
+                  && SUCCEEDED(device_->CreateQuery(&primitives, &s.primitives));
     }
 
     if (!queries) {
@@ -84,7 +88,7 @@ bool OpenXrFrameTiming::Start(ID3D11Device* device) {
     ResetHeader();
     CoreLog(
         "frame timing: shared memory ready; GPU times %s",
-        !queries     ? "unknown (no timestamp queries)"
+        !queries     ? "unknown (the GPU queries weren't made)"
         : protected_ ? "on any thread (the game's context is protected)"
                      : "where the game begins and ends its frames on one thread"
     );
@@ -116,12 +120,13 @@ void OpenXrFrameTiming::ResetHeader() {
     }
 
     for (Slot& s : slots_) {
-        s.begun = s.ended = s.timed = false;
+        s.begun = s.ended = s.timed = s.counted = false;
     }
 
     current_ = -1;
     next_ = 0;
     written_ = 0;
+    sceneDrawn_ = sceneAwaited_ = false;
     stats_ = {};
     cpuSumMs_ = gpuSumMs_ = 0;
 }
@@ -222,6 +227,7 @@ void OpenXrFrameTiming::FrameBegun() {
     s.begun = true;
     s.ended = false;
     s.timed = false;
+    s.counted = false;
 
     const bool sameThread = GetCurrentThreadId() == endThread_.load();
 
@@ -229,14 +235,25 @@ void OpenXrFrameTiming::FrameBegun() {
         context_->Begin(s.disjoint.Get());
         context_->End(s.begin.Get());
         s.timed = true;
+
+        if (!sceneDrawn_) {
+            context_->Begin(s.primitives.Get());
+            s.counted = true;
+        }
     }
 }
 
 void OpenXrFrameTiming::EndQueries(Slot& s) {
-    if (s.timed && s.begun) {
-        context_->End(s.end.Get());
-        context_->End(s.disjoint.Get());
+    if (!s.timed || !s.begun) {
+        return;
     }
+
+    if (s.counted) {
+        context_->End(s.primitives.Get());
+    }
+
+    context_->End(s.end.Get());
+    context_->End(s.disjoint.Get());
 }
 
 void OpenXrFrameTiming::FrameEnding() {
@@ -317,7 +334,23 @@ bool OpenXrFrameTiming::GpuTime(Slot& s, int64_t* gpuUs, bool* resolved) {
         return false;
     }
 
+    if (s.counted) {
+        D3D11_QUERY_DATA_PIPELINE_STATISTICS drawn = {};
+
+        if (context_->GetData(s.primitives.Get(), &drawn, sizeof(drawn), flags) != S_OK) {
+            *resolved = false;
+            return false;
+        }
+
+        s.counted = false;  // judged once, also when the frame's CPU time isn't in yet
+        JudgeScene(drawn.IAPrimitives);
+    }
+
     *resolved = true;
+
+    if (!sceneDrawn_) {
+        return false;
+    }
 
     if (dj.Disjoint || dj.Frequency == 0 || end < begin) {
         return false;
@@ -325,6 +358,35 @@ bool OpenXrFrameTiming::GpuTime(Slot& s, int64_t* gpuUs, bool* resolved) {
 
     *gpuUs = static_cast<int64_t>((end - begin) * 1000000 / dj.Frequency);
     return true;
+}
+
+void OpenXrFrameTiming::JudgeScene(uint64_t primitives) {
+    stats_.countedFrames++;
+    stats_.mostPrimitives = std::max(stats_.mostPrimitives, primitives);
+
+    if (sceneDrawn_) {
+        return;
+    }
+
+    if (primitives >= kScenePrimitives) {
+        sceneDrawn_ = true;
+        CoreLog(
+            "frame timing: the game draws with Direct3D 11 (%llu primitives in a frame): GPU times known",
+            primitives
+        );
+
+        return;
+    }
+
+    if (!sceneAwaited_) {
+        sceneAwaited_ = true;
+        CoreLog(
+            "frame timing: GPU times unknown until a frame draws %llu primitives with Direct3D 11 (this one "
+            "drew %llu)",
+            kScenePrimitives,
+            primitives
+        );
+    }
 }
 
 // The frames ended whose times are all in, oldest first: written for the reader. A frame whose CPU time

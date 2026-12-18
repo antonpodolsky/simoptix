@@ -72,6 +72,7 @@ add_executable(
     openxr_check
     check/openxr_check.cpp
     check/openxr_check_copies.cpp
+    check/openxr_check_scene.cpp
     "${SIMOPTIX_ROOT}/shared/local_files.cpp"
     "${SIMOPTIX_ROOT}/shared/log.cpp"
     "${SIMOPTIX_ROOT}/shared/performance/performance_reader.cpp"
@@ -87,6 +88,6 @@ target_include_directories(
 )
 
 target_link_options(openxr_check PRIVATE /MANIFEST:NO)
-target_link_libraries(openxr_check PRIVATE d3d11.lib dxgi.lib)
+target_link_libraries(openxr_check PRIVATE d3d11.lib d3dcompiler.lib dxgi.lib)
 
 set_target_properties(openxr_check PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${bin}/check")

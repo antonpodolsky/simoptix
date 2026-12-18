@@ -4,14 +4,15 @@
 // It loads a real OpenXR loader (SteamVR's, or the one given), turns the freshly built layer on for
 // itself only (environment variables, no registry), and acts like Le Mans Ultimate: the same extensions,
 // a D3D11 session, one swapchain per eye in the game's format and usage, and five seconds of frames, each
-// eye cleared to a colour that encodes the frame's number and the eye. Meanwhile
-// it reads what the layer publishes, as two VR Mirror sources showing the two eyes do, on a device of its
-// own (openxr_check_copies.h): every frame's record must hold what was submitted, nearly every frame's
-// image of each eye must be copied, and every copy read back must show its own frame and eye; the layer's
-// clock reading must match the runtime's conversion. It also reads the frame times the layer writes for
-// the performance overlay, as the overlay does (shared\performance\performance_reader.h): after the first
-// seconds of frames, the frame rate, the target and both the CPU and the GPU time must be known. It touches
-// no game file. Then read the layer's log whose path it prints at the end, the newest
+// eye cleared to a colour that encodes the frame's number and the eye. Each frame also draws as many
+// triangles as a game's scene, none of them visible (openxr_check_scene.h). Meanwhile it reads what the layer
+// publishes, as two VR Mirror sources showing the two eyes do, on a device of its own
+// (openxr_check_copies.h): every frame's record must hold what was submitted, nearly every frame's image of
+// each eye must be copied, and every copy read back must show its own frame and eye; the layer's clock
+// reading must match the runtime's conversion. It also reads the frame times the layer writes for the
+// performance overlay, as the overlay does (shared\performance\performance_reader.h): after the first seconds
+// of frames, the frame rate, the target and both the CPU and the GPU time must be known. It touches no game
+// file. Then read the layer's log whose path it prints at the end, the newest
 // %LOCALAPPDATA%\simoptix\openxr_frame_source_<time>.log: it should hold the runtime, the session, both
 // swapchains, the frame layout, the frame source's lines and no errors. If the headset isn't ready
 // (asleep, Pimax Play closed), the session never starts its frames; the check says so and still makes and
@@ -30,6 +31,7 @@
 #include <vector>
 
 #include "openxr_check_copies.h"
+#include "openxr_check_scene.h"
 #include "openxr_d3d11.h"
 #include "shared/local_files.h"
 #include "shared/performance/performance_reader.h"
@@ -163,6 +165,7 @@ namespace {
         XrD3d11Requirements reqs = {XR_TYPE_GRAPHICS_REQUIREMENTS_D3D11_KHR};
         ID3D11Device* device = nullptr;
         ID3D11DeviceContext* context = nullptr;
+        OpenXrCheckScene scene;
         XrSession session = XR_NULL_HANDLE;
         int64_t format = 0;
         XrSwapchain chains[2] = {};
@@ -388,6 +391,7 @@ namespace {
         };
 
         DrawEyes(run, i, located, pv);
+        run.scene.Draw(run.context);
 
         XrCompositionLayerProjection layer = {XR_TYPE_COMPOSITION_LAYER_PROJECTION};
         layer.space = run.space;
@@ -500,6 +504,7 @@ namespace {
 
         Check(run.destroySession(run.session), "xrDestroySession");
         Check(run.destroyInstance(run.instance), "xrDestroyInstance");
+        run.scene.Release();
         run.context->Release();
         run.device->Release();
     }
@@ -580,6 +585,11 @@ int wmain(int argc, wchar_t** argv) {
         run.device->Release();
         run.destroyInstance(run.instance);
         return 1;
+    }
+
+    if (!run.scene.Init(run.device)) {
+        printf("  the scene's shader wasn't made\n");
+        g_failures++;
     }
 
     ChooseFormat(run);

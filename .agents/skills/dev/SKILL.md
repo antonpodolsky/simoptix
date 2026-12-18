@@ -78,7 +78,9 @@ hooks in `hooks\` adjacent to this file. The hooks block the commands that break
     - It reads only what the game sends to the headset, and when the game makes its frame calls. It
       copies an eye's image only while VR Mirror reads that eye. It measures the game's frames only
       while the performance overlay reads them. For this measurement, it puts two GPU timestamps for
-      each frame in the game's immediate context, on the thread that its copies use.
+      each frame in the game's immediate context, on the thread that its copies use. Until a frame
+      shows that the game draws in that context, it also puts in a query that counts the frame's
+      primitives.
     - It never makes the game wait. The footprint rules below apply to the layer even more strictly.
     - Nothing else goes into the game process.
     - Sign each build of the layer that goes into the game with a code signing certificate that

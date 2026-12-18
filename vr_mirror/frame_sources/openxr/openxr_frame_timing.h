@@ -9,6 +9,11 @@
 // - the display period xrWaitFrame returned for the frame, and whether the game called xrWaitFrame for
 //   its next frame before it ended this one (pipelining: its CPU time is then cut short)
 //
+// Some games hand their images over with Direct3D 11 but draw them with another graphics API, or on another
+// device. The timestamps then time only the hand-over. So the GPU time is unknown until one frame of the
+// session has drawn at least kScenePrimitives in the game's immediate context, which a hand-over doesn't.
+// The primitives are counted only until then.
+//
 // Only while a reader has signed within performance_share::kReaderTimeoutS: otherwise each call returns at
 // once and nothing goes into the game's context. The GPU timestamps go in only where the layer's copies go
 // (the thread that ends the frames), so xrBeginFrame gets one only when the game begins its frames on that
@@ -33,6 +38,8 @@ struct OpenXrFrameTimingStats {
     uint32_t frames = 0;  // frames timed (written for the reader)
     uint32_t cpuFrames = 0, gpuFrames = 0;
     double cpuMs = 0, gpuMs = 0;  // their average times
+    uint32_t countedFrames = 0;   // frames whose primitives were counted
+    uint64_t mostPrimitives = 0;  // the most that one of them drew in the game's immediate context
 };
 
 class OpenXrFrameTiming {
@@ -68,22 +75,26 @@ public:
 private:
     // A frame whose times are awaited: its GPU queries, and what goes to the reader.
     struct Slot {
-        Microsoft::WRL::ComPtr<ID3D11Query> disjoint, begin, end;
+        Microsoft::WRL::ComPtr<ID3D11Query> disjoint, begin, end, primitives;
         uint64_t frame = 0;
         int64_t endCounter = 0;
-        bool begun = false;  // between FrameBegun and FrameEnded
-        bool ended = false;  // ended, its times not yet written
-        bool timed = false;  // its GPU timestamps went in
+        bool begun = false;    // between FrameBegun and FrameEnded
+        bool ended = false;    // ended, its times not yet written
+        bool timed = false;    // its GPU timestamps went in
+        bool counted = false;  // its primitives are counted, and not yet judged
     };
 
     static constexpr int kSlots = 4;  // frames whose GPU time is awaited
     static constexpr int kWaits = 8;  // frames whose CPU time is kept
+    // The primitives of a frame that draws its scene in the game's immediate context.
+    static constexpr uint64_t kScenePrimitives = 1000;
 
     bool ReaderThere(int64_t now) const;
     void ResetHeader();
     void EndQueries(Slot& s);
     bool CpuTime(uint64_t frame, int64_t* cpuUs, bool* pipelined) const;
     bool GpuTime(Slot& s, int64_t* gpuUs, bool* resolved);
+    void JudgeScene(uint64_t primitives);
     void FinishSlots();
     void Write(Slot& s, int64_t cpuUs, int64_t gpuUs, bool pipelined);
 
@@ -115,6 +126,8 @@ private:
     int current_ = -1;  // the slot of the frame begun; -1 none
     int next_ = 0;
     uint64_t written_ = 0;
+    bool sceneDrawn_ = false;    // a frame of the session drew kScenePrimitives or more
+    bool sceneAwaited_ = false;  // the log says that the GPU time waits for such a frame
     OpenXrFrameTimingStats stats_;
     double cpuSumMs_ = 0, gpuSumMs_ = 0;
 };

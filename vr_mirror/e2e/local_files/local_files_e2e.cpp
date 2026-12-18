@@ -616,6 +616,13 @@ namespace {
                 HasLine(lines, "frame timing: SimOptix reads the game's frame times"),
                 "...with the performance overlay reading their times"
             );
+
+            // The fake game draws one triangle for each image, as a game that only hands its images over
+            // with Direct3D 11 does.
+            Check(
+                HasLine(lines, "frame timing: GPU times unknown until a frame draws"),
+                "...with the GPU times unknown"
+            );
         }
     }
 

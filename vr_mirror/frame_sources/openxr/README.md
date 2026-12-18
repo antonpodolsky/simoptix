@@ -89,6 +89,11 @@ signed with your own certificate, with SHA-256 and a timestamp, and installed wi
   - The timestamps go in on the thread that ends the frames, where the copy goes. When the game begins
     its frames on another thread and its context isn't protected for several threads, the GPU time is
     unknown.
+  - Some games only hand their images over with Direct3D 11, and draw them with another graphics API or
+    on another device. The timestamps then time only the hand-over. So the layer counts the primitives
+    that each frame draws in the game's immediate context, with a pipeline statistics query, and the GPU
+    time is unknown until one frame draws at least 1000. Then the layer stops counting, and the GPU time
+    stays known until the game ends its OpenXR session.
   - With nobody reading, the layer only checks at the end of each frame whether the overlay signed.
 - **It writes one log per program start,**
   `%LOCALAPPDATA%\simoptix\openxr_frame_source_<date>_<time>.log`, while a source that reads the layer
@@ -119,6 +124,9 @@ signed with your own certificate, with SHA-256 and a timestamp, and installed wi
     were not, and the copy's time on the graphics card (median, 99th percentile, longest)
   - when the performance overlay starts and stops reading the frame times, and every 10 seconds while
     it reads, how many frames were timed and their average CPU and GPU times
+  - that the GPU times are unknown until a frame draws enough primitives, or the primitives of the frame
+    that made them known. While the layer counts, the 10 s lines also have the most primitives that one
+    frame drew.
 - **Its footprint in the game is small.** Each call goes on to the runtime first, unchanged. The layer
   then reads what the game passed and the runtime returned.
   - At the end of a frame it first notes which image the frame shows. OpenXR shows the image the game
@@ -126,7 +134,8 @@ signed with your own certificate, with SHA-256 and a timestamp, and installed wi
     call is in the runtime.
   - Per frame, it does a few comparisons, writes the record, and copies the image of each eye
     that VR Mirror reads. While the performance overlay reads, it also reads the clock at three
-    calls and puts in two GPU timestamps.
+    calls and puts in two GPU timestamps. Until the GPU time is known, it also puts in one pipeline
+    statistics query.
   - It uses no locks, no waits on the graphics card, no flushes and no allocations per frame.
   - It makes the textures on a thread of its own. It makes them on the game's thread only if the
     game's graphics device can't be used from another one.
@@ -206,7 +215,7 @@ signed with your own certificate, with SHA-256 and a timestamp, and installed wi
 | `openxr_source.*` | `OpenXrSource`: the reader, a frame source for the hosts (`vr_mirror\core\adapters\d3d\frame_source.h`) |
 | `openxr_images.*` | `OpenXrImages`: the layer's textures opened on a host's device, and the copy of an eye image into the host's store at the size it needs |
 | `openxr_headset_test.*` | The headset test: with no game in VR, the source is an OpenXR app for about a second, showing "Collecting headset info" on black. For the source's eye, it reads the image size, the field of view and the eye's turn. It also reads the refresh rate that a game gets. The runtime is loaded directly, without the OpenXR loader or any layer. Only the OBS plugin runs it, each time a source's properties window opens with no game in VR |
-| `check\` | The check program, `bin\check\openxr_check.exe`. It runs the built layer as LMU will, before the layer goes into a game: with a D3D11 session, one image buffer per eye in LMU's format, and five seconds of frames, through a real OpenXR loader. It reads the two eyes from the layer in the same way as two VR Mirror sources, one for each eye. It reads the frame times as the performance overlay would |
+| `check\` | The check program, `bin\check\openxr_check.exe`. It runs the built layer as LMU will, before the layer goes into a game: with a D3D11 session, one image buffer per eye in LMU's format, and five seconds of frames, through a real OpenXR loader. Each frame also draws 10,000 triangles that cover no pixel, so that the layer reports the GPU time. It reads the two eyes from the layer in the same way as two VR Mirror sources, one for each eye. It reads the frame times as the performance overlay would |
 
 Installed, the DLL and its manifest are in `C:\Program Files\simoptix\openxr_frame_source\`. They are
 registered in `HKLM\SOFTWARE\Khronos\OpenXR\1\ApiLayers\Implicit` (value 0 = on, 1 = off).
