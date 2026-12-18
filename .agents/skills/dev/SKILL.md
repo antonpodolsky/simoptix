@@ -469,14 +469,14 @@ after the merge.
   Write the pull request by the pull-requests skill: its title, its description, its type label, and
   the issues that it closes or works on.
 - **The code review, before each push.** Before you push changes to code, two separate AI agents
-  review them, one against the rules and one for bugs (`.agents\skills\code-review\SKILL.md`). One
-  review covers all the changes to code since the last push, so do not start one for each commit.
-  Start it before you merge GitHub's `main` into the branch (step 0), so that the agents review only
-  the branch's changes. Start it also before the docs review, so that the docs review covers the
-  accepted changes to the rules. Answer the findings in order of rank (code-review skill), and show
-  the user the findings and your answers. The user accepts or rejects each proposed change to the
-  rules. A push that only answers Copilot's review, and a push of the AI agent after Auto-fix starts
-  it again, need no code review.
+  review them, one against the rules and one for correctness
+  (`.agents\skills\code-review\SKILL.md`). One review covers all the changes to code since the last
+  push, so do not start one for each commit. Start it before you merge GitHub's `main` into the
+  branch (step 0), so that the agents review only the branch's changes. Start it also before the docs
+  review, so that the docs review covers the accepted changes to the rules. Answer the findings in
+  order of rank (code-review skill), and show the user the findings and your answers. The user
+  accepts or rejects each proposed change to the rules. A push that only answers Copilot's review,
+  and a push of the AI agent after Auto-fix starts it again, need no code review.
 - **The docs review, before each push.** Before you push changes to docs, two separate AI agents
   review all the changes to docs since the last push, one for the facts and one for the language
   (`.agents\skills\docs-review\SKILL.md`). They also review the Changelog section of a pull request
