@@ -12,6 +12,8 @@ The instructions for coding agents are the skills in `.agents\skills\`, as `AGEN
   `.agents\skills\docs-review\SKILL.md` says.
 - Before writing, changing or reviewing code, read `.agents\skills\code-style\SKILL.md` and
   `.agents\skills\code-practices\SKILL.md`.
+- Before pushing changes to code, and when asked for an audit of the code, have two separate agents
+  review the code, as `.agents\skills\code-review\SKILL.md` says.
 - Before writing a commit message, or opening or editing a pull request, read
   `.agents\skills\pull-requests\SKILL.md`.
 - Before writing or editing an issue or a comment on an issue, read `.agents\skills\issues\SKILL.md`.
