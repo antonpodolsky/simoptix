@@ -3,6 +3,7 @@
 #include "openxr_check_copies.h"
 
 #include <dxgi.h>
+#include <gtest/gtest.h>
 
 #include <cmath>
 #include <cstdio>
@@ -319,8 +320,8 @@ void OpenXrCheckCopies::ReadImage(int eye, const Waiting& w) {
     }
 }
 
-// One eye's images: printed, and the number of failures.
-int OpenXrCheckCopies::ReportEye(int eye) const {
+// One eye's images: printed, and checked.
+void OpenXrCheckCopies::ReportEye(int eye) const {
     const Eye& s = eyes_[eye];
     const uint64_t since = s.firstCopied ? nextFrame_ - s.firstCopied : 0;
     printf(
@@ -335,26 +336,19 @@ int OpenXrCheckCopies::ReportEye(int eye) const {
     );
 
     if (!images_) {
-        return 0;
+        return;
     }
 
-    int failures = s.imagesWrong;
+    EXPECT_EQ(s.imagesWrong, 0) << "images of the " << EyeName(eye) << " eye read back wrong";
+    EXPECT_GT(s.imagesRight, 0) << "images of the " << EyeName(eye) << " eye read back right";
 
-    if (s.imagesRight == 0) {
-        printf("  no image of the %s eye was read back right\n", EyeName(eye));
-        failures++;
+    if (since > 0) {
+        EXPECT_GE(s.withImage, 0.9 * double(since))
+            << "frames of the " << EyeName(eye) << " eye copied, of " << since << " since the first copy";
     }
-
-    if (since > 0 && s.withImage < 0.9 * double(since)) {
-        printf("  fewer than 90%% of the frames' %s eye was copied\n", EyeName(eye));
-        failures++;
-    }
-
-    return failures;
 }
 
-int OpenXrCheckCopies::Report() const {
-    int failures = 0;
+void OpenXrCheckCopies::Report() const {
     printf(
         "frame records: %d read, %d not matching what was submitted, %d lost\n",
         records_,
@@ -362,34 +356,31 @@ int OpenXrCheckCopies::Report() const {
         recordsLost_
     );
 
-    failures += recordsWrong_ + recordsLost_ + (records_ == 0);
+    EXPECT_GT(records_, 0) << "frame records read";
+    EXPECT_EQ(recordsWrong_, 0) << "frame records not matching what was submitted";
+    EXPECT_EQ(recordsLost_, 0) << "frame records lost";
 
     for (int e = 0; e < kEyes; e++) {
-        failures += ReportEye(e);
+        ReportEye(e);
     }
 
     if (!images_) {
         printf("  (the swapchains aren't R8G8B8A8: images not compared)\n");
     }
 
-    if (counterToTime_) {
-        printf(
-            "clock: %d readings, worst %lld ns from the runtime's own conversion\n",
-            clockReadings_,
-            static_cast<long long>(clockWorstNs_)
-        );
-
-        if (clockReadings_ == 0 || clockWorstNs_ > 100000) {
-            failures++;
-        }
-    } else {
-        printf(
-            "clock: the instance has no %s (the layer should have added it)\n",
-            kXrTimeConversionExtension
-        );
-
-        failures++;
+    if (!counterToTime_) {
+        ADD_FAILURE() << "the instance has no " << kXrTimeConversionExtension
+                      << " (the layer should have added it)";
+        return;
     }
 
-    return failures;
+    printf(
+        "clock: %d readings, worst %lld ns from the runtime's own conversion\n",
+        clockReadings_,
+        static_cast<long long>(clockWorstNs_)
+    );
+
+    EXPECT_GT(clockReadings_, 0) << "the layer's clock readings";
+    EXPECT_LE(clockWorstNs_, int64_t{100000})
+        << "the worst clock reading, in ns from the runtime's own conversion";
 }

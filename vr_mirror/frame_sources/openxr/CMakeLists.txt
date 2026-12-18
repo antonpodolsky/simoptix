@@ -9,7 +9,8 @@
 #   load. Its version resource is openxr_layer_version.rc.
 # - openxr_check: the check program, bin\check\Le Mans Ultimate.exe (check\openxr_check.cpp, which also
 #   reads the performance overlay's frame times with shared\performance\). It has the game's file
-#   name because the layer only wakes up in a program of that name. It is not the game.
+#   name because the layer only wakes up in a program of that name. It is not the game. Its
+#   GoogleTest test has the label openxr_check.
 # Installing the layer for the game: install.bat (install.ps1 as administrator, README.md).
 
 add_library(openxr_frame_source INTERFACE)
@@ -93,4 +94,12 @@ target_link_libraries(openxr_check PRIVATE d3d11.lib dxgi.lib)
 set_target_properties(
     openxr_check
     PROPERTIES OUTPUT_NAME "Le Mans Ultimate" RUNTIME_OUTPUT_DIRECTORY "${bin}/check"
+)
+
+# Alone on the PC, with the headset and its runtime: it runs the layer as the game does.
+simoptix_gtest(
+    openxr_check
+    LABEL openxr_check
+    TIMEOUT 120
+    PROPERTIES RUN_SERIAL TRUE RESOURCE_LOCK simoptix_fake_openxr_game
 )

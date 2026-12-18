@@ -13,3 +13,4 @@ vr_mirror/mirror_app/simoptix_vr_mirror.ini
 # Git worktrees of parallel work sessions (each has its own build output)
 .claude/worktrees/
 __pycache__/
+.pytest_cache/

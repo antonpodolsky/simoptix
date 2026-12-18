@@ -5,18 +5,25 @@
 // compiling: each struct's size, alignment and field offsets and sizes, the function table's size and
 // the place of each entry VR Mirror uses, each of those entries' return and parameter types as the
 // x64 calling convention passes them (size, floating point or not, and for pointers the size of what
-// they point to), and the constants' values. If it compiles, it matches; running it only says so.
+// they point to), and the constants' values. If it compiles, it matches; its GoogleTest test only says
+// so. Built without the SDK's headers (SIMOPTIX_PVR_SDK not defined), it checks nothing, and its test is
+// skipped.
 //
 // A standalone program: never part of the plugin, the mirror app or the e2e tests, which need none of
 // Pimax's files. Knows nothing about sessions, mirrors or poses.
+
+#include <gtest/gtest.h>
 
 #include <cstddef>
 #include <cstdio>
 #include <string_view>
 #include <type_traits>
 
-#include "PVR_Interface.h"
 #include "vr_mirror/frame_sources/pimax/pvr_interface.h"
+
+#ifdef SIMOPTIX_PVR_SDK
+
+#include "PVR_Interface.h"
 
 namespace {
 
@@ -158,13 +165,27 @@ CHECK_ENTRY(getFovTextureSize);
 CHECK_ENTRY(getInt64Config);
 static_assert(SameCall<PvrGetInterface, getPvrInterface_Fn>::value, "getPvrInterface: called differently");
 
-int main() {
-    printf(
-        "The PVR declarations match Pimax's SDK headers (interface %u.%u, function table %zu bytes).\n",
-        kPvrInterfaceMajor,
-        kPvrInterfaceMinor,
-        sizeof(PvrInterface)
-    );
+#endif
 
-    return 0;
+namespace {
+
+    TEST(PvrLayout, MatchesPimaxSdk) {
+#ifdef SIMOPTIX_PVR_SDK
+        printf(
+            "The PVR declarations match Pimax's SDK headers (interface %u.%u, function table %zu bytes).\n",
+            kPvrInterfaceMajor,
+            kPvrInterfaceMinor,
+            sizeof(PvrInterface)
+        );
+#else
+        GTEST_SKIP() << "built without Pimax's SDK headers: install the SDK, or set PVR_SDK to its Include "
+                        "folder, and build again";
+#endif
+    }
+
+}
+
+int main(int argc, char** argv) {
+    testing::InitGoogleTest(&argc, argv);
+    return RUN_ALL_TESTS();
 }

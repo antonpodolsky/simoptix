@@ -61,7 +61,7 @@ session of its own. It needs Pimax Play.
 | `pvr_interface.h` | The part of Pimax's client interface that VR Mirror uses, declared by the project: the function table of interface version 1.26, the data it fills in, and the constants |
 | `pvr_poses.h` | The recorded head poses and per-slot predictions under their own lock, and the hosts' lookups |
 | `CMakeLists.txt` | Its `.cpp` files, for the hosts' builds |
-| `check\` | The layout check, a program of its own. Where Pimax's public PC SDK 1.26.1 is installed, the build makes and runs it. It compares `pvr_interface.h` with Pimax's headers, entry by entry and field by field |
+| `check\` | The layout check, a program of its own with one GoogleTest test (label `layout_check`). Where Pimax's public PC SDK 1.26.1 is installed, the compiler compares `pvr_interface.h` with Pimax's headers, entry by entry and field by field. Without the SDK, the program builds with no comparison, and its test shows as not run |
 
 The client mirror's runtime keys (`enable_client_mirror`, `client_mirror_handle`,
 `client_mirror_sync_handle`) and the Render Quality's (`pixels_per_display_pixel_rate`) are undocumented

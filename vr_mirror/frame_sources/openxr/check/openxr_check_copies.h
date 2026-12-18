@@ -43,8 +43,8 @@ public:
     void Submitted(int index, XrTime displayTime, const XrPosef pose[2], const XrFovf fov[2]);
     // Signs, and reads what is new; call after every frame.
     void Poll();
-    // Prints the results; returns the number of failures.
-    int Report() const;
+    // Prints the results, and checks them (GoogleTest).
+    void Report() const;
 
 private:
     struct Sent {
@@ -77,7 +77,7 @@ private:
     void ReadRecords();
     void ReadWaiting(int eye);
     void ReadImage(int eye, const Waiting& w);
-    int ReportEye(int eye) const;
+    void ReportEye(int eye) const;
 
     Microsoft::WRL::ComPtr<ID3D11Device> device_;
     Microsoft::WRL::ComPtr<ID3D11DeviceContext> context_;

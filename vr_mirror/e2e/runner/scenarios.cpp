@@ -181,7 +181,7 @@ namespace {
             c.seconds = 15;
             c.posesExact = true;
             c.viewOnScreen = false;
-            c.limits.minValidPct = -1;
+            c.limits.minValidPct = std::nullopt;
             c.borderPatches = 0;
             c.limits.minToolFps = 75;  // 91% of 90 fps arrive
             c.limits.maxStalls = 0;
@@ -195,7 +195,7 @@ namespace {
             o.name = "queued_cockpit_slot_check";
             o.description = "queued_cockpit with the slot check alone (today's default), to compare";
             o.settings["drawn_pose"] = "1";
-            o.limits.maxPoseJumpPct = o.limits.maxPoseDriftDeg = -1;
+            o.limits.maxPoseJumpPct = o.limits.maxPoseDriftDeg = std::nullopt;
             AddEverySmoothing(o, out);
         }
 
@@ -213,9 +213,10 @@ namespace {
             c.seconds = 9;                     // capture from 1.5 s: idle from 2 s, the game from 5 s
             c.limits.maxIdleCallsPerSec = 50;  // full rate is ~2,500/s; idle: status checks and handles only
             c.limits.maxStartMissed = 1;
-            c.limits.minToolFps = -1;  // the tool's frame rate would count the wait (the others grade it)
-            c.viewOnScreen = false;    // nothing is drawn before the game starts; judged by the tool's trace
-            c.limits.minValidPct = -1;
+            c.limits.minToolFps = std::nullopt;  // the tool's frame rate would count the wait (the others
+                                                 // grade it)
+            c.viewOnScreen = false;  // nothing is drawn before the game starts; judged by the tool's trace
+            c.limits.minValidPct = std::nullopt;
             c.borderPatches = 0;
             c.compareView = false;  // a few seconds of a still head after a start, against the first frames
             AddEverySmoothing(c, out);
@@ -338,13 +339,29 @@ namespace {
             c.fake["game_start_s"] = "5";
             c.seconds = 9;
             c.limits.maxStartMissed = 1;
-            c.limits.minToolFps = -1;
+            c.limits.minToolFps = std::nullopt;
             c.viewOnScreen = false;
-            c.limits.minValidPct = -1;
+            c.limits.minValidPct = std::nullopt;
             c.borderPatches = 0;
             c.compareView = false;
             AddEverySmoothing(OnOpenXr(c), out);
         }
+    }
+
+    // The scenarios in `all` grouped by the scenario they are smoothing variants of, in their order.
+    std::vector<ScenarioSmoothings> BySmoothing(const std::vector<Scenario>& all) {
+        std::vector<ScenarioSmoothings> out;
+
+        for (const Scenario& sc : all) {
+            if (out.empty() || out.back().name != sc.base) {
+                out.push_back({});
+                out.back().name = sc.base;
+            }
+
+            out.back().at[sc.smoothing] = sc;
+        }
+
+        return out;
     }
 
     double LastArrival(const fs::path& replay) {
@@ -393,6 +410,15 @@ namespace {
         return l;
     }
 
+}
+
+const char* SmoothingName(int smoothing) {
+    return kSmoothingName[smoothing];
+}
+
+bool UsesOpenXr(const Scenario& sc) {
+    const auto source = sc.settings.find("frame_source");
+    return source != sc.settings.end() && source->second == "openxr";
 }
 
 std::vector<Scenario> BuiltInScenarios() {
@@ -444,7 +470,7 @@ void AddReplayScenarios(const fs::path& replayDir, std::vector<Scenario>* out) {
         }
 
         c.viewOnScreen = false;
-        c.limits.minValidPct = -1;
+        c.limits.minValidPct = std::nullopt;
         c.borderPatches = 0;
 
         // Capture until shortly before the replay's last frame (the tool starts and settles first).
@@ -460,4 +486,10 @@ void AddReplayScenarios(const fs::path& replayDir, std::vector<Scenario>* out) {
             v.limits.maxWrongPosePct = v.smoothing == 0 ? limits.instant : limits.lookahead;
         });
     }
+}
+
+std::vector<ScenarioSmoothings> AllScenarios(const fs::path& replayDir) {
+    std::vector<Scenario> all = BuiltInScenarios();
+    AddReplayScenarios(replayDir, &all);
+    return BySmoothing(all);
 }

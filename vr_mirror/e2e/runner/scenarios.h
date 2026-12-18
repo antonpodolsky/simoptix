@@ -4,47 +4,54 @@
 // limits it is graded against. Knows nothing about running the tool or measuring.
 #pragma once
 
+#include <optional>
+
 #include "common.h"
 #include "patches.h"
 
+// The limits a run's measures are graded against. A measure whose limit has no value is only reported.
 struct Limits {
-    double maxSmoothedRatio = -1;      // jitter of the tool's intended view relative to the head's
-    double maxSmoothedJitterDeg = -1;  // ...or absolute (when the head itself barely jitters)
+    std::optional<double> maxSmoothedRatio;      // jitter of the tool's intended view relative to the head's
+    std::optional<double> maxSmoothedJitterDeg;  // ...or absolute (when the head itself barely jitters)
     // the view's jitter as a 60 fps recording shows it (held frames included)
-    double maxRecordedJitterDeg = -1;
+    std::optional<double> maxRecordedJitterDeg;
     // On-screen results depend on which head pose the game really renders with, which the fake
     // can only model (.agents\skills\dev\findings\e2e.md, "Open question: the fake game's pose"). They are
     // reported, and graded only where a limit is set.
-    double maxJitterDeg = -1;     // high-frequency wobble of the view on screen (rms)
-    double maxJitterRatio = -1;   // that wobble relative to the head's own
-    double maxMismatchDeg = 1.5;  // on screen vs the tool's intended view (rms): catches gross breakage
+    std::optional<double> maxJitterDeg;    // high-frequency wobble of the view on screen (rms)
+    std::optional<double> maxJitterRatio;  // that wobble relative to the head's own
+    std::optional<double>
+        maxMismatchDeg = 1.5;  // on screen vs the tool's intended view (rms): catches gross breakage
     // ...in the worst captured frame (replays: the game's real poses are known)
-    double maxWorstMismatchDeg = -1;
+    std::optional<double> maxWorstMismatchDeg;
     // replays only: frames re-projected from another pose than they were rendered with
-    double maxWrongPosePct = -1;
-    double maxPoseErrorRmsDeg = -1;  // replays only: rms angle between those poses over all frames
+    std::optional<double> maxWrongPosePct;
+    std::optional<double> maxPoseErrorRmsDeg;  // replays only: rms angle between those poses over all frames
     // replays only: frames whose pose error changed visibly from the frame before
-    double maxPoseJumpPct = -1;
-    double maxPoseDriftDeg = -1;  // the pose error's mean over the run: no drift
+    std::optional<double> maxPoseJumpPct;
+    std::optional<double> maxPoseDriftDeg;  // the pose error's mean over the run: no drift
     // the view's width on screen against the one its zoom asks for (degrees between the quarter patches)
-    double maxViewWidthErrorDeg = 0.2;
-    double maxBlackEdgePct = 0;       // captured frames with black at an edge (view outside the game image)
-    double maxEdgeClampPct = -1;      // frames where the last-resort edge limit acted
-    int maxStalls = -1;               // view slowing to a near stop and speeding up again mid-turn
-    double maxLagDeg = -1;            // how far the view may trail the head
-    double maxViewFromImageDeg = -1;  // how far the view may look from its image (no smoothing: ~0)
-    double minToolFps = 85;           // the tool must keep up with the game (90 fps)
-    double maxMissedPct = 1;          // game frames the tool never showed
+    std::optional<double> maxViewWidthErrorDeg = 0.2;
+    std::optional<double>
+        maxBlackEdgePct = 0;  // captured frames with black at an edge (view outside the game image)
+    std::optional<double> maxEdgeClampPct;      // frames where the last-resort edge limit acted
+    std::optional<double> maxStalls;            // view slowing to a near stop and speeding up again mid-turn
+    std::optional<double> maxLagDeg;            // how far the view may trail the head
+    std::optional<double> maxViewFromImageDeg;  // how far the view may look from its image (no smoothing: ~0)
+    std::optional<double> minToolFps = 85;      // the tool must keep up with the game (90 fps)
+    std::optional<double> maxMissedPct = 1;     // game frames the tool never showed
     // longest gap between the tool's frames (informational: the fake can be late too)
-    double maxToolGapMs = -1;
-    double maxObsRepeatPct = -1;   // 60 fps window-capture repeats (a Windows capture limit; informational)
-    double maxTrackErrorDeg = -1;  // stabilization off: view vs head after best time alignment
-    double maxRollDeg = -1;        // roll lock on: horizon tilt of the view
-    // ...on the frames where the view looks more than 15° up or down (kPitchedDeg, runner.cpp)
-    double maxPitchedRollDeg = -1;
-    double minValidPct = 95;         // frames whose colors decoded to a valid direction
-    double maxIdleCallsPerSec = -1;  // game_start_s: calls into the runtime per second while no game ran
-    int maxStartMissed = -1;         // game_start_s: the game's first frames the tool didn't show
+    std::optional<double> maxToolGapMs;
+    std::optional<double>
+        maxObsRepeatPct;  // 60 fps window-capture repeats (a Windows capture limit; informational)
+    std::optional<double> maxTrackErrorDeg;  // stabilization off: view vs head after best time alignment
+    std::optional<double> maxRollDeg;        // roll lock on: horizon tilt of the view
+    // ...on the frames where the view looks more than 15° up or down (kPitchedDeg, measures.cpp)
+    std::optional<double> maxPitchedRollDeg;
+    std::optional<double> minValidPct = 95;  // frames whose colors decoded to a valid direction
+    std::optional<double>
+        maxIdleCallsPerSec;  // game_start_s: calls into the runtime per second while no game ran
+    std::optional<double> maxStartMissed;  // game_start_s: the game's first frames the tool didn't show
 };
 
 // The smoothings each scenario runs at: 0 Instant, 1 Look-ahead.
@@ -79,8 +86,23 @@ struct Scenario {
     std::string error;  // why it can't run (e.g. a replay's thumbnails missing): reported as a fail
 };
 
+// One e2e test: a scenario at every smoothing, by smoothing (0 Instant, 1 Look-ahead), named after its
+// Instant run.
+struct ScenarioSmoothings {
+    std::string name;
+    Scenario at[kSmoothings];
+};
+
+// The name of smoothing `smoothing` (0 Instant, 1 Look-ahead), as the results show it.
+const char* SmoothingName(int smoothing);
+// Whether the scenario's frames come from the fake game with the OpenXR layer's frames
+// (frame_source=openxr), and not from the fake PVR runtime.
+bool UsesOpenXr(const Scenario& sc);
 // The built-in synthetic scenarios, each at every smoothing (Instant keeps the name; then
 // <name>_lookahead).
 std::vector<Scenario> BuiltInScenarios();
 // Every vr_mirror/e2e/replay/*.csv (a real session from the OBS plugin's frame trace) becomes a scenario.
 void AddReplayScenarios(const fs::path& replayDir, std::vector<Scenario>* out);
+// Every scenario at every smoothing, in the order above: the built-in ones, then the replays in
+// `replayDir`.
+std::vector<ScenarioSmoothings> AllScenarios(const fs::path& replayDir);

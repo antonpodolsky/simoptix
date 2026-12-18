@@ -41,3 +41,8 @@ bool LaunchFakeGame(
 );
 
 void StopFakeGame(FakeGameProcess& p);
+// Whether the fake game has ended by itself, before StopFakeGame. It ends at once while another OpenXR
+// test runs on the PC (openxr_game_lock.h).
+bool HasEnded(const FakeGameProcess& p);
+// What the fake game started in `dir` printed (its fake_openxr.out).
+std::string FakeGameOutput(const fs::path& dir);

@@ -2,6 +2,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "tool_process.h"
 
+#include <fstream>
+#include <sstream>
+
 namespace {
 
     HWND FindToolWindow(DWORD pid) {
@@ -167,6 +170,17 @@ void StopFakeGame(FakeGameProcess& p) {
     }
 
     p = {};
+}
+
+bool HasEnded(const FakeGameProcess& p) {
+    return p.pi.hProcess && WaitForSingleObject(p.pi.hProcess, 0) == WAIT_OBJECT_0;
+}
+
+std::string FakeGameOutput(const fs::path& dir) {
+    std::ifstream file(dir / "fake_openxr.out");
+    std::ostringstream text;
+    text << file.rdbuf();
+    return text.str();
 }
 
 void Close(ToolProcess& p) {

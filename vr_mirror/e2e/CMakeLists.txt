@@ -9,6 +9,10 @@
 # - auto_sync_e2e: the auto sync test, auto_sync_e2e.exe
 # - pipeline_replay: the pipeline and its stages offline, the drawn pose's replay simulation included,
 #   pipeline_replay.exe. It links the pipeline (vr_mirror\core) without the PVR and D3D libraries.
+# - pipeline_output: the Pipeline output test, pipeline_output.exe: pipeline_replay's golden file
+#   against golden_expected.txt
+# The test programs give CTest their GoogleTest tests, each with the label of its program
+# (simoptix_gtest): e2e, local_files, auto_sync and pipeline_output.
 
 set(bin "${CMAKE_CURRENT_SOURCE_DIR}/bin")
 set(core "${SIMOPTIX_ROOT}/vr_mirror/core")
@@ -100,6 +104,7 @@ add_executable(
     e2e_runner
     runner/runner.cpp
     runner/scenarios.cpp
+    runner/measures.cpp
     runner/analysis.cpp
     runner/compare.cpp
     runner/tool_process.cpp
@@ -116,6 +121,21 @@ target_link_options(
 
 target_link_libraries(e2e_runner PRIVATE d3d11.lib dxgi.lib dwmapi.lib windowsapp.lib user32.lib)
 set_target_properties(e2e_runner PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${bin}")
+
+# Each replay is a scenario, which the runner finds when it starts, so the list of its tests changes with
+# the replays: a new replay configures the build again and links the runner again, which lists its tests
+# again (simoptix_gtest).
+file(GLOB replays CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/replay/*.csv")
+set_property(TARGET e2e_runner APPEND PROPERTY LINK_DEPENDS ${replays})
+
+# One scenario at a time, alone on the PC: a test beside it would change its timing. Its OpenXR
+# scenarios run the fake OpenXR game (simoptix_fake_openxr_game).
+simoptix_gtest(
+    e2e_runner
+    LABEL e2e
+    TIMEOUT 300
+    PROPERTIES RUN_SERIAL TRUE RESOURCE_LOCK simoptix_fake_openxr_game
+)
 
 add_executable(
     local_files_e2e
@@ -136,6 +156,13 @@ target_include_directories(
 target_link_options(local_files_e2e PRIVATE /MANIFEST:NO)
 target_link_libraries(local_files_e2e PRIVATE user32.lib)
 set_target_properties(local_files_e2e PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${bin}")
+# Each case runs OBS, and the OpenXR cases the fake OpenXR game: one case at a time.
+simoptix_gtest(
+    local_files_e2e
+    LABEL local_files
+    TIMEOUT 300
+    PROPERTIES RESOURCE_LOCK simoptix_fake_openxr_game
+)
 
 add_executable(
     auto_sync_e2e
@@ -160,11 +187,19 @@ target_include_directories(
 target_link_options(auto_sync_e2e PRIVATE /MANIFEST:NO)
 target_link_libraries(auto_sync_e2e PRIVATE user32.lib)
 set_target_properties(auto_sync_e2e PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${bin}")
+# Alone on the PC: auto sync measures the game's sound against its frames, so another test's load or
+# sound would change what it measures.
+simoptix_gtest(
+    auto_sync_e2e
+    LABEL auto_sync
+    TIMEOUT 300
+    PROPERTIES RUN_SERIAL TRUE RESOURCE_LOCK simoptix_fake_openxr_game
+)
 
 add_executable(fake_layer_game fake_layer_game/fake_layer_game.cpp)
 target_compile_options(fake_layer_game PRIVATE /std:c++17 /EHsc /O2 /W3)
 target_compile_definitions(fake_layer_game PRIVATE NOMINMAX UNICODE _UNICODE)
-target_include_directories(fake_layer_game PRIVATE "${SIMOPTIX_ROOT}/third_party/openxr")
+target_include_directories(fake_layer_game PRIVATE "${SIMOPTIX_ROOT}" "${SIMOPTIX_ROOT}/third_party/openxr")
 target_link_options(fake_layer_game PRIVATE /MANIFEST:NO)
 
 set_target_properties(
@@ -198,6 +233,31 @@ target_include_directories(
 target_link_options(pipeline_replay PRIVATE /MANIFEST:NO)
 target_link_libraries(pipeline_replay PRIVATE pipeline ole32.lib windowscodecs.lib)
 set_target_properties(pipeline_replay PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${bin}")
+
+add_executable(
+    pipeline_output
+    pipeline_replay/pipeline_output.cpp
+    pipeline_replay/golden.cpp
+    pipeline_replay/runs_pipeline.cpp
+    pipeline_replay/scores.cpp
+)
+
+target_compile_options(pipeline_output PRIVATE /std:c++17 /EHsc /O2 /W3)
+target_compile_definitions(pipeline_output PRIVATE NOMINMAX)
+
+target_include_directories(
+    pipeline_output
+    PRIVATE
+        "${SIMOPTIX_ROOT}"
+        "${core}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/fake_pvr"
+        "${CMAKE_CURRENT_SOURCE_DIR}/fake_game"
+)
+
+target_link_options(pipeline_output PRIVATE /MANIFEST:NO)
+target_link_libraries(pipeline_output PRIVATE pipeline ole32.lib windowscodecs.lib bcrypt.lib)
+set_target_properties(pipeline_output PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${bin}")
+simoptix_gtest(pipeline_output LABEL pipeline_output TIMEOUT 900)
 
 # Each test builds the programs that it runs: its fakes, and the mirror app, the plugins or the layer
 # that it tests. A build of only one test (build.ps1 -Target local_files_e2e) is then complete.

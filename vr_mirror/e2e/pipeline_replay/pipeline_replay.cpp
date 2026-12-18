@@ -6,10 +6,10 @@
 // replay").
 //
 //   --golden FILE [--replays DIR]: the golden dump (golden.h) over a fixed matrix: the replays in
-//     kReplays (frames drawn with their true slots' poses) and edge_test+heartbeat and racing+heartbeat, at
-//     smoothing 1/2 and zoom 1.2 and 1.5, as the window and as OBS ticks; then single runs with
-//     stabilization switched off and on. A refactor that must not change behaviour reproduces the
-//     file byte for byte.
+//     golden.cpp's kReplays (frames drawn with their true slots' poses) and edge_test+heartbeat and
+//     racing+heartbeat, at smoothing 1/2 and zoom 1.2 and 1.5, as the window and as OBS ticks; then single
+//     runs with stabilization switched off and on. A refactor that must not change behaviour reproduces
+//     the file byte for byte. The Pipeline output test (pipeline_output.cpp) writes the same file.
 //   --pipeline [stage flags] [--zoom Z] [--strength S] [--ticks HZ] [--input NAME ...] [--replay FILE ...]
 //     [--eye L,R,U,D] [--dump FILE]
 //     Runs the whole pipeline with the configuration that the default settings choose: Look-ahead
@@ -18,9 +18,9 @@
 //     --smoothing instant|lookahead or --warp rotation. The flags have the names of PipelineConfig's
 //     fields and values. Without --ticks, the pipeline draws the way the mirror app's window does. With
 //     --ticks HZ, it draws the way the OBS plugin does at HZ ticks per second, and the frame picker picks
-//     the frame for each tick. The inputs are four of the five replays in kReplays and the two synthetic
-//     motions, or only the replay files given with --replay. --eye sets the game's field of view (see
-//     ParseEye). --dump writes one CSV line for each output frame to FILE (see DumpOutput in
+//     the frame for each tick. The inputs are four of the five replays in golden.cpp's kReplays and the
+//     two synthetic motions, or only the replay files given with --replay. --eye sets the game's field of
+//     view (see ParseEye). --dump writes one CSV line for each output frame to FILE (see DumpOutput in
 //     runs_pipeline.cpp).
 //   --stage drawn_pose <replay .csv> [--show FIRST-LAST] [--dump FILE] [--delays A,B,...]
 //     [--drawn_pose K]: the drawn pose alone on a replay's real thumbnails, its poses scored
@@ -49,121 +49,6 @@
 using namespace pipeline_replay;
 
 namespace {
-
-    const char* const kReplays[] = {
-        "queued_late_frames",
-        "false_retiming_head_turns",
-        "false_retiming_short_hiccup",
-        "false_retiming_featureless_cockpit"
-    };
-
-    const char* const kMotions[] = {"edge_test+heartbeat", "racing+heartbeat"};
-
-    std::string DefaultReplays() {
-        char path[MAX_PATH];
-        GetModuleFileNameA(nullptr, path, MAX_PATH);
-
-        std::string folder = path;
-        folder = folder.substr(0, folder.find_last_of("\\/"));             // vr_mirror\e2e\bin
-        return folder.substr(0, folder.find_last_of("\\/")) + "\\replay";  // vr_mirror\e2e\replay
-    }
-
-    // The replays in kReplays, then the two motions, in that order.
-    bool LoadInputs(const std::string& replays, std::vector<std::unique_ptr<Input>>* inputs) {
-        std::string error;
-
-        for (const char* name : kReplays) {
-            inputs->push_back(std::make_unique<Input>());
-
-            if (!LoadReplay(replays + "\\" + name + ".csv", name, inputs->back().get(), &error)) {
-                printf("%s\n", error.c_str());
-                return false;
-            }
-        }
-
-        for (const char* spec : kMotions) {
-            inputs->push_back(std::make_unique<Input>());
-
-            if (!MakeSynthetic(spec, 12.0, inputs->back().get(), &error)) {
-                printf("%s\n", error.c_str());
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    std::string LabelOf(const GoldenRun& run, const char* extra) {
-        char label[256];
-
-        snprintf(
-            label,
-            sizeof(label),
-            "%s smoothing=%d zoom=%.2f host=%s%s",
-            run.input->name.c_str(),
-            run.settings.smoothing,
-            run.settings.zoom,
-            run.ticks ? "ticks" : "window",
-            extra
-        );
-
-        return std::string(label);
-    }
-
-    std::vector<GoldenRun> GoldenRuns(const std::vector<std::unique_ptr<Input>>& inputs) {
-        std::vector<GoldenRun> runs;
-
-        for (const auto& input : inputs) {
-            for (int smoothing = 1; smoothing <= 2; smoothing++) {
-                for (float zoom : {1.2f, 1.5f}) {
-                    for (bool ticks : {false, true}) {
-                        GoldenRun run;
-                        run.input = input.get();
-                        run.settings.smoothing = smoothing;
-                        run.settings.zoom = zoom;
-                        run.ticks = ticks;
-                        run.label = LabelOf(run, "");
-                        runs.push_back(run);
-                    }
-                }
-            }
-        }
-
-        // Stabilization switched off and on, at every smoothing and both host styles.
-        for (int smoothing = 1; smoothing <= 2; smoothing++) {
-            for (bool ticks : {false, true}) {
-                GoldenRun run;
-                run.input = inputs[4].get();
-                run.settings.smoothing = smoothing;
-                run.settings.zoom = 1.2f;
-                run.ticks = ticks;
-                run.stabilizeOff = 200;
-                run.stabilizeOn = 260;
-                run.label = LabelOf(run, " stabilize off 200-260");
-                runs.push_back(run);
-            }
-        }
-
-        // Strength 0, nothing smoothed: on queued_late_frames, whose ticks show an older image standing in,
-        // and on edge_test+heartbeat, whose fast turns reach the image's edges. At every smoothing and both
-        // host styles.
-        for (int index : {0, 4}) {
-            for (int smoothing = 1; smoothing <= 2; smoothing++) {
-                for (bool ticks : {false, true}) {
-                    GoldenRun run;
-                    run.input = inputs[index].get();
-                    run.settings.smoothing = smoothing;
-                    run.settings.zoom = 1.2f;
-                    run.settings.strength = 0;
-                    run.ticks = ticks;
-                    run.label = LabelOf(run, " strength 0");
-                    runs.push_back(run);
-                }
-            }
-        }
-
-        return runs;
-    }
 
     int Golden(const std::string& outPath, const std::string& replays) {
         std::vector<std::unique_ptr<Input>> inputs;

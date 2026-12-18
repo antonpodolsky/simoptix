@@ -20,8 +20,11 @@
 // output device, OBS and LMU closed, and no other sound playing. The menus' sound is heard. Takes about
 // half a minute.
 //
-// Usage: auto_sync_e2e.exe, from anywhere. It works in vr_mirror\e2e\out\auto_sync\.
+// A GoogleTest test, skipped without the menu cut.
+//
+// Usage: auto_sync_e2e.exe [GoogleTest's options], from anywhere. It works in vr_mirror\e2e\out\auto_sync\.
 #include <windows.h>
+#include <gtest/gtest.h>
 #include <tlhelp32.h>
 
 #include <algorithm>
@@ -60,13 +63,6 @@ namespace {
         kShiftKey = "simoptix_vr_mirror_sync_shift_ns";  // the plugin's key in each source's private settings
     constexpr const char* kGameSound = "Desktop Audio";
     constexpr double kSavedToleranceS = 0.0015;  // the log rounds the delay and the correction to whole ms
-
-    int g_failures = 0;
-
-    void Check(bool ok, const std::string& what) {
-        printf("  %s  %s\n", ok ? "ok  " : "FAIL", what.c_str());
-        g_failures += ok ? 0 : 1;
-    }
 
     bool IsRunning(const wchar_t* exe) {
         const UniqueHandle snapshot(CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0));
@@ -261,7 +257,7 @@ namespace {
         return colon != std::string::npos && sscanf_s(object.c_str() + colon + 1, " %lld", value) == 1;
     }
 
-    struct Run {
+    struct LagRun {
         const char* name;
         double soundLagMs;
         bool again;  // the game's frames stop and start again after auto sync is done: it measures again
@@ -277,34 +273,29 @@ namespace {
     // Checks the sync offset that OBS saved for the game's sound: it must equal the view's delay plus auto
     // sync's last correction, and the saved offset minus the plugin's shift must equal the user sync
     // offset.
-    void CheckSavedOffset(const ObsCopy& obs, const std::string& log, const Settled& last, const Run& run) {
+    void
+    CheckSavedOffset(const ObsCopy& obs, const std::string& log, const Settled& last, const LagRun& run) {
         long long delayMs = 0, syncNs = 0, shiftNs = 0;
         const std::string source = SavedSource(SavedSceneCollection(obs), kGameSound);
         const bool saved = ReadDelay(log, &delayMs) && ReadNumber(source, "sync", &syncNs)
                            && ReadNumber(source, kShiftKey, &shiftNs);
 
         if (!saved || !last.hasSound) {
-            Check(
-                false,
-                "the log has the delay, and the saved Desktop Audio has a sync offset and the plugin's shift"
-            );
+            ADD_FAILURE() << "the log has the delay, and the saved Desktop Audio has a sync offset and the "
+                             "plugin's shift";
             return;
         }
 
         const double wantS = static_cast<double>(delayMs) / 1000 + last.correctionS;
         const double syncS = static_cast<double>(syncNs) / 1e9;
-        Check(
-            std::fabs(syncS - wantS) <= kSavedToleranceS,
-            "Desktop Audio's saved sync offset is " + Ms(syncS) + ": the delay of " + std::to_string(delayMs)
-                + " ms plus the correction of " + Ms(last.correctionS) + ", without its user sync offset of "
-                + std::to_string(run.userOffsetMs) + " ms"
-        );
+        EXPECT_NEAR(syncS, wantS, kSavedToleranceS)
+            << "Desktop Audio's saved sync offset (s): the delay of " << delayMs
+            << " ms plus the correction of " << Ms(last.correctionS) << ", without its user sync offset of "
+            << run.userOffsetMs << " ms";
 
-        Check(
-            syncNs - shiftNs == run.userOffsetMs * 1000000,
-            "Desktop Audio's user sync offset (the saved sync offset minus the plugin's shift) is still "
-                + Ms(static_cast<double>(syncNs - shiftNs) / 1e9)
-        );
+        EXPECT_EQ(syncNs - shiftNs, run.userOffsetMs * 1000000)
+            << "Desktop Audio's user sync offset (the saved sync offset minus the plugin's shift), in ns, "
+               "is still the one it started with";
     }
 
     // One run: the fake game with the menu cut, and OBS until auto sync is done (twice with `again`).
@@ -313,7 +304,7 @@ namespace {
         const fs::path& repo,
         const fs::path& out,
         const MenuCut& cut,
-        const Run& run
+        const LagRun& run
     ) {
         printf("%s: sound lag %.0f ms\n", run.name, run.soundLagMs);
         const fs::path dir = out / run.name;
@@ -371,7 +362,17 @@ namespace {
                 stopEvent,
                 &game
             )) {
-            Check(false, "the fake game (fake_openxr.exe) started");
+            ADD_FAILURE() << "the fake game (fake_openxr.exe) didn't start";
+            StopFakeGame(game);
+            return settled;
+        }
+
+        Sleep(
+            500
+        );  // a fake game stops at once while another OpenXR test runs on the PC (openxr_game_lock.h)
+
+        if (HasEnded(game)) {
+            ADD_FAILURE() << "the fake game (fake_openxr.exe) stopped: " << FakeGameOutput(dir);
             StopFakeGame(game);
             return settled;
         }
@@ -402,95 +403,98 @@ namespace {
         StopFakeGame(game);
         Touch(dir / "obs.log", log.c_str());
 
-        Check(ran, ran ? "OBS ran and closed" : "OBS ran: " + error);
+        EXPECT_TRUE(ran) << "OBS ran: " << error;
         settled = ReadSettled(log);
-        Check(!settled.line.empty(), "auto sync done: " + settled.line);
+        printf("%s: auto sync done, %s\n", run.name, settled.line.c_str());
+        EXPECT_FALSE(settled.line.empty()) << "auto sync done";
         const double soundLag = run.soundLagMs / 1000;
-        Check(
-            settled.hasSound,
-            "the game's sound found, its ticks " + Ms(settled.soundLag)
-                + " after their highlights: the menus' own " + Ms(settled.soundLag - soundLag) + " and the "
-                + Ms(soundLag) + " put in"
-        );
+        EXPECT_TRUE(settled.hasSound) << "the game's sound found";
+
+        if (settled.hasSound) {
+            printf(
+                "%s: the game's ticks %s after their highlights: the menus' own %s and the %s put in\n",
+                run.name,
+                Ms(settled.soundLag).c_str(),
+                Ms(settled.soundLag - soundLag).c_str(),
+                Ms(soundLag).c_str()
+            );
+            testing::Test::RecordProperty(
+                std::string(run.name) + ": the ticks after their highlights",
+                Ms(settled.soundLag)
+            );
+        }
 
         CheckSavedOffset(obs, log, run.again ? ReadSettled(log, 1) : settled, run);
 
         if (run.again) {
             const Settled second = ReadSettled(log, 1);
-            Check(
-                log.find("auto sync: measuring again (the game's frames started again changed)")
-                    != std::string::npos,
-                "auto sync measured again once the game's frames started again"
-            );
-            Check(
-                second.hasSound && std::fabs(second.soundLag - settled.soundLag) <= kMovedToleranceS,
-                "done again, within " + Ms(kMovedToleranceS) + " of the first: " + second.line
-            );
+            printf("%s: done again, %s\n", run.name, second.line.c_str());
+            EXPECT_NE(
+                log.find("auto sync: measuring again (the game's frames started again changed)"),
+                std::string::npos
+            ) << "auto sync measured again once the game's frames started again";
+            EXPECT_TRUE(second.hasSound) << "done again, with the game's sound";
+
+            if (second.hasSound) {
+                EXPECT_NEAR(second.soundLag, settled.soundLag, kMovedToleranceS)
+                    << "done again where it was the first time (s)";
+            }
         }
 
         return settled;
     }
 
+    // Both runs, and the move between them. The runs' files stay in vr_mirror\e2e\out\auto_sync\.
+    TEST(AutoSync, SoundMovesWithItsLag) {
+        MenuCut cut;
+        const fs::path folder = CutFolder();
+
+        if (folder.empty() || !ReadMenuCut(folder, &cut)) {
+            GTEST_SKIP()
+                << "no menu cut: set SIMOPTIX_DATA, or AUTO_SYNC_MENU_CUT (export_menu_cut.py makes one)";
+        }
+
+        ASSERT_FALSE(IsRunning(L"obs64.exe") || IsRunning(L"Le Mans Ultimate.exe"))
+            << "close OBS and LMU first";
+
+        wchar_t self[MAX_PATH];
+        GetModuleFileNameW(nullptr, self, MAX_PATH);
+        const fs::path repo = fs::path(self).parent_path().parent_path().parent_path().parent_path();
+        const fs::path out = repo / "vr_mirror" / "e2e" / "out" / "auto_sync";
+        std::error_code ec;
+        fs::remove_all(out, ec);
+        fs::create_directories(out, ec);
+
+        ObsCopy obs;
+        std::string error;
+        ASSERT_TRUE(PrepareObs(repo, out, &obs, &error)) << error;
+
+        const LagRun runs[] = {
+            {"sound_0", 0, false, -120},
+            {"sound_60_again", 60, true, 0},
+        };
+        Settled settled[2];
+
+        for (int i = 0; i < 2; i++) {
+            SCOPED_TRACE(runs[i].name);
+            settled[i] = RunOnce(obs, repo, out, cut, runs[i]);
+        }
+
+        const double moved = settled[1].soundLag - settled[0].soundLag;
+        const double want = (runs[1].soundLagMs - runs[0].soundLagMs) / 1000;
+        RecordProperty("the sound's lag moved", Ms(moved));
+        ASSERT_TRUE(settled[0].hasSound && settled[1].hasSound) << "both runs found the game's sound";
+        EXPECT_NEAR(moved, want, kMovedToleranceS) << "the sound's lag moved as much as the lags put in (s)";
+    }
+
 }
 
-int wmain() {
-    if (!EndChildrenWithThisProcess()) {
+int wmain(int argc, wchar_t** argv) {
+    testing::InitGoogleTest(&argc, argv);
+
+    if (!GTEST_FLAG_GET(list_tests) && !EndChildrenWithThisProcess()) {
         printf("warning: a run stopped midway may leave OBS or a fake running\n");
     }
 
-    wchar_t self[MAX_PATH];
-    GetModuleFileNameW(nullptr, self, MAX_PATH);
-    const fs::path repo = fs::path(self).parent_path().parent_path().parent_path().parent_path();
-    const fs::path out = repo / "vr_mirror" / "e2e" / "out" / "auto_sync";
-
-    MenuCut cut;
-    const fs::path folder = CutFolder();
-
-    if (folder.empty() || !ReadMenuCut(folder, &cut)) {
-        printf("no menu cut: set SIMOPTIX_DATA, or AUTO_SYNC_MENU_CUT (export_menu_cut.py makes one)\n");
-        return 2;
-    }
-
-    if (IsRunning(L"obs64.exe") || IsRunning(L"Le Mans Ultimate.exe")) {
-        printf("close OBS and LMU first\n");
-        return 2;
-    }
-
-    std::error_code ec;
-    fs::remove_all(out, ec);
-    fs::create_directories(out, ec);
-
-    ObsCopy obs;
-    std::string error;
-
-    if (!PrepareObs(repo, out, &obs, &error)) {
-        printf("%s\n", error.c_str());
-        return 2;
-    }
-
-    const Run runs[] = {
-        {"sound_0", 0, false, -120},
-        {"sound_60_again", 60, true, 0},
-    };
-    Settled settled[2];
-
-    for (int i = 0; i < 2; i++) {
-        settled[i] = RunOnce(obs, repo, out, cut, runs[i]);
-    }
-
-    printf("between the runs\n");
-    const double moved = settled[1].soundLag - settled[0].soundLag;
-    const double want = (runs[1].soundLagMs - runs[0].soundLagMs) / 1000;
-    Check(
-        settled[0].hasSound && settled[1].hasSound && std::fabs(moved - want) <= kMovedToleranceS,
-        "the sound's lag moved " + Ms(moved) + ", within " + Ms(kMovedToleranceS) + " of " + Ms(want)
-    );
-
-    printf(
-        "%s (%d failed). The runs' files: %ls\n",
-        g_failures ? "FAILED" : "passed",
-        g_failures,
-        out.c_str()
-    );
-    return g_failures ? 1 : 0;
+    return RUN_ALL_TESTS();
 }

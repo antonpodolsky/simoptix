@@ -1,19 +1,22 @@
 # Copyright (C) 2026 Anton Podolsky
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""Runs each hook in this folder on its cases, the way Claude Code runs it, and checks what it decides.
+"""The hooks' tests (pytest): each case runs a hook in this folder the way Claude Code runs it, and
+checks what it decides.
 
-Each case is a tool call that the hook must block (exit code 2) or let run (exit code 0). The hook gets
-the call as JSON on stdin, as from Claude Code. When a hook gets a new rule, add cases that it blocks,
-and cases close to them that it lets run.
+Each case is a tool call that the hook must block (exit code 2) or let run (exit code 0), and a test of
+its own. The hook gets the call as JSON on stdin, as from Claude Code. When a hook gets a new rule, add
+cases that it blocks, and cases close to them that it lets run.
 
-Run it from the repo's root:
-    python -I .agents\\skills\\dev\\hooks\\test_hooks.py
+Run them from the repo's root:
+    python -m pytest .agents\\skills\\dev\\hooks
 """
 
 import json
 import os
 import subprocess
 import sys
+
+import pytest
 
 HOOKS_DIR = os.path.dirname(os.path.abspath(__file__))
 
@@ -95,25 +98,14 @@ def run_hook(hook, tool, command):
     return result.returncode, result.stderr.decode("utf-8", errors="replace")
 
 
-def main():
-    failures = 0
-
-    for hook, tool, command, expected in CASES:
-        code, stderr = run_hook(hook, tool, command)
-
-        if code == expected:
-            continue
-
-        failures += 1
-        print(f"FAIL {hook}, {tool}: expected exit code {expected}, got {code}")
-        print(f"  command: {command!r}")
-
-        if stderr:
-            print(f"  stderr: {stderr.strip()}")
-
-    print(f"{len(CASES) - failures} of {len(CASES)} cases passed")
-    return 1 if failures else 0
+def case_id(case):
+    """A case's test name: the hook, the tool, what the hook must decide, and the command."""
+    hook, tool, command, expected = case
+    decision = "blocked" if expected == BLOCKED else "allowed"
+    return f"{hook[:-3]} {tool} {decision}: {command}"
 
 
-if __name__ == "__main__":
-    sys.exit(main())
+@pytest.mark.parametrize(("hook", "tool", "command", "expected"), CASES, ids=[case_id(c) for c in CASES])
+def test_hook(hook, tool, command, expected):
+    code, stderr = run_hook(hook, tool, command)
+    assert code == expected, f"exit code {code}, stderr: {stderr.strip()}"
