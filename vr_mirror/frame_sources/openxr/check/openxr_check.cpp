@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // openxr_check: runs the OpenXR layer the way a game will, before it goes anywhere near a game.
 // It loads a real OpenXR loader (SteamVR's, or the one given), turns the freshly built layer on for
-// itself only (environment variables, no registry), and acts like Le Mans Ultimate: the same extensions,
-// a D3D11 session, one swapchain per eye in the game's format and usage, and five seconds of frames, each
-// eye cleared to a colour that encodes the frame's number and the eye. Each frame also draws as many
+// itself only (environment variables, no registry), and acts like Le Mans Ultimate: a D3D11
+// session, one swapchain per eye in the game's format and usage, and five seconds of frames, each eye
+// cleared to a colour that encodes the frame's number and the eye. Each frame also draws as many
 // triangles as a game's scene, none of them visible (openxr_check_scene.h). Meanwhile it reads what the layer
 // publishes, as two VR Mirror sources showing the two eyes do, on a device of its own
 // (openxr_check_copies.h): every frame's record must hold what was submitted, nearly every frame's image of

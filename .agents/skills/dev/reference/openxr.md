@@ -13,14 +13,13 @@ powershell -NoProfile -ExecutionPolicy Bypass -File shared\build\build.ps1 -Targ
 vr_mirror\frame_sources\openxr\bin\check\openxr_check.exe
 ```
 
-The check program runs the freshly built layer the way the game will, before the layer goes anywhere
-near the game.
+The check program runs the freshly built layer as LMU will, before the layer goes into a game.
 - It loads a real OpenXR loader (SteamVR's, or the one that `--loader` specifies), and switches the
   layer on for itself only.
-- It behaves like LMU: the same extensions, a D3D11 session, one image buffer per eye in the
-  game's format and usage, and five seconds of frames. It fills each eye with a colour that encodes
-  the frame's number and the eye. Each frame also draws 10,000 triangles that cover no pixel, because the
-  layer reports the GPU time only for a game that draws with Direct3D 11.
+- It behaves like LMU: a D3D11 session, one image buffer per eye in LMU's format and usage, and five
+  seconds of frames. It fills each eye with a colour that encodes the frame's number
+  and the eye. Each frame also draws 10,000 triangles that cover no pixel, because the layer reports the
+  GPU time only for a game that draws with Direct3D 11.
 - At the same time, it reads the two eyes from the layer on a device of its own. It reads them in the
   same way as two VR Mirror sources, one for each eye. It reads with Debug on, so the layer writes its
   log.
@@ -47,8 +46,8 @@ conversion asked for, the session, both buffers, the frame layout, the frame sou
 errors. The copy time it logs is not the game's: an image cleared to one colour is stored
 compressed, and copies much faster than a drawn one.
 
-Like every OpenXR program, the check program gets any installed copy of the layer from the OpenXR
-loader. So the check switches that copy off for itself (`DISABLE_XR_APILAYER_SIMOPTIX_frame_source`).
+The OpenXR loader puts an installed copy of the layer into every OpenXR program, the check program too.
+So the check switches that copy off for itself (`DISABLE_XR_APILAYER_SIMOPTIX_frame_source`).
 
 ## Signing
 
@@ -120,17 +119,20 @@ play stayed enabled, and it worked in online sessions (`findings\openxr.md`).
 
 Test a signed DLL cheapest first, and stop at the first step where the game doesn't start:
 1. **Outside online sessions.** Install it, start LMU the usual way, with Easy Anti-Cheat, and drive
-   a few laps outside online sessions. The layer loads whenever LMU runs in OpenXR mode, however it is started. Write down whether the game
-   starts, any Easy Anti-Cheat message, and whether online play is enabled, in `findings\openxr.md`.
+   a few laps outside online sessions. The layer loads when LMU runs in OpenXR mode, and also in OpenVR
+   mode through OpenComposite. Write down whether the game starts, any Easy Anti-Cheat message, and
+   whether online play is enabled, in `findings\openxr.md`.
 2. **Online.** The same, in an online session. This risks the LMU account, so do it only after step 1
    went cleanly.
 
 Where to look after each start:
+- **The layer's own log** (`%LOCALAPPDATA%\simoptix\openxr_frame_source_<date>_<time>.log`). The layer
+  writes it while an OpenXR Mirror or Performance Overlay source that reads it has **Debug** on, and when
+  something fails. An older version of the layer wrote no log with Easy Anti-Cheat, so look also at VR
+  Mirror's log.
 - **VR Mirror's OBS log** (`%APPDATA%\obs-studio\logs`), with an OpenXR Mirror source shown with
   **Debug** on. It has the line "the layer runs in the game" and a line for each of the layer's
-  textures that VR Mirror opened. The source's frame trace has the number of frames in each 10 s. With
-  Easy Anti-Cheat, the layer wrote no log of its own, so VR Mirror's log was the only evidence that the
-  layer loaded. The layer writes its log only while that source has Debug on.
+  textures that VR Mirror opened. The source's frame trace has the number of frames in each 10 s.
 - **Easy Anti-Cheat's launcher log**, in `%APPDATA%\EasyAntiCheat\` under the game's folder:
   "Easy Anti-Cheat successfully loaded in-game".
 - **Windows' System log**, event 26: an "Untrusted system file" popup shows the path of a refused DLL.

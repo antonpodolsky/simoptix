@@ -194,23 +194,25 @@ segmented bars). Three cells sit side by side:
   than its budget.
 - **A red reading** turns its number red too, because green and red differ mostly in hue.
 - **The readings change once a second.** Each is the average of the last whole second.
-- **A reading that isn't known shows as `--`,** with an empty bar:
+- **A reading that isn't known shows as `--`.** For GPU HR and CPU HR, the bar is then empty.
   - All three readings are unknown without the game, without the API layer, in a game whose OpenXR
     session doesn't use Direct3D 11, and in the first second after the source is shown.
-  - CPU HR is unknown when the game starts its next frame before it has ended this one, which cuts its
-    CPU time short.
-  - GPU HR is unknown in a game that only hands its images over with Direct3D 11, and draws them with
-    another graphics API. The layer can time only the hand-over there. GPU HR is also unknown until the
-    game draws its first scene, and when the game begins its frames on one thread and ends them on
-    another without protecting its graphics device for that.
+  - CPU HR is unknown when the game starts its next frame before it has ended the current one, which
+    cuts its CPU time short.
+  - GPU HR is unknown:
+    - in a game that draws its images with another graphics API or on another device, and only hands them
+      over with Direct3D 11. There the layer can time only the hand-over.
+    - until the game draws its first scene.
+    - when the game begins its frames on one thread and ends them on another, without protecting its
+      graphics device for that.
 
 ### Where the numbers come from
 
 The OpenXR API layer times the game's frames, and only while a Performance Overlay source is shown.
 The source signs in a small piece of shared memory (`shared\performance\performance_share.h`), and the
 layer stops timing 1.5 s after it stops signing. While it times, the layer reads the clock three times
-per frame and puts two timestamps in the game's graphics queue. Until the game draws its first scene, it
-also counts what each frame draws (`vr_mirror\frame_sources\openxr\README.md`).
+per frame and puts two timestamps in the game's graphics queue. The layer also counts what each frame
+draws, until the game draws its first scene (`vr_mirror\frame_sources\openxr\README.md`).
 With Debug on, the plugin logs when it finds the layer's frame times ("performance: reading the game's
 frame times").
 

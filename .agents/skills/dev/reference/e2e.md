@@ -28,8 +28,8 @@ list them with `--list`. A name that matches no scenario stops the run with exit
 - Each scenario opens a small window (320×180) on top of everything, for about 15 s.
 - With every scenario at both smoothings, that is 40 runs. They took 594 s (about 10 minutes) in
   run 17 (`reference\e2e_results.md`).
-- Don't use the PC meanwhile. For consistent timing, close LMU, the mirror app, Pimax Play and other
-  heavy apps first.
+- Before the runs, close LMU, the other VR games and apps that use OpenXR, and the mirror app. For
+  consistent timing, also close Pimax Play and other heavy apps. Don't use the PC meanwhile.
 - A run stopped midway (Ctrl+C, or its window closed) ends the mirror app and the fake game it started
   too. The local files test ends its OBS and fake games the same way.
 - Never leave a shell's working directory in `vr_mirror\e2e\out\<scenario>\`. The runner deletes
@@ -38,9 +38,11 @@ list them with `--list`. A name that matches no scenario stops the run with exit
 - Run one test of the OpenXR layer at a time on the PC. The fake OpenXR games of two runs, from two
   worktrees say, write the same shared memory, and each breaks the other's frames
   (`reference\e2e_results.md`, run 7).
-- The runner warns, at the start, if OBS or the mirror app is running: either one's OpenXR source
-  would read the OpenXR scenarios' fake frames too and miss some (`reference\e2e_results.md`, run
-  10). Close them if it does, before running the OpenXR scenarios.
+- The runner warns, at the start, about programs that disturb the OpenXR scenarios. Close them before
+  you run these scenarios.
+  - OBS or the mirror app: the OpenXR source of each would read the fake frames too and miss some
+    (`reference\e2e_results.md`, run 10).
+  - A game in VR with the layer: it writes its frames into the same shared memory as the fake game.
 
 | Option | What it does |
 |---|---|
@@ -67,7 +69,7 @@ What it runs and checks: `vr_mirror\e2e\README.md`, "The local files test".
    the programs that the test runs: both plugins, the OpenXR layer and the e2e fakes. The test runs
    the DLLs that the build wrote into their `bin\` folders.
 2. Close OBS, LMU, and the other VR games and apps that use OpenXR. The test refuses to start while
-   OBS or LMU runs, or while a game in VR publishes the layer's frames. Its OBS would share the
+   OBS or LMU runs, or while the layer publishes the frames of a game in VR. Its OBS would share the
    plugins' memory with OBS and LMU, and its fake game would share the layer's memory with the game.
 3. Run `vr_mirror\e2e\bin\local_files_e2e.exe`. The first run copies the installed OBS into
    `vr_mirror\e2e\out\obs_portable\` (466 MB). To copy another OBS folder, set `OBS_DIR` to it.

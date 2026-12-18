@@ -177,8 +177,8 @@ run them.
   game with the OpenXR layer in it, and covers the `vr_mirror\core\` pipeline.
 - **The e2e suite** (`vr_mirror\e2e\bin\e2e_runner.exe`):
   - Run it one time, at the end of a change to `vr_mirror\core\` or `vr_mirror\mirror_app\`.
-  - Its 40 runs take about 10 minutes. LMU, the other VR games and apps that use OpenXR, and the
-    mirror app must be closed, and nobody may use the PC during the runs, so ask the user before you
+  - Its 40 runs take about 10 minutes. Before the runs, close LMU, the other VR games and apps that
+    use OpenXR, and the mirror app. Nobody may use the PC during the runs, so ask the user before you
     start it.
   - Only one test of the OpenXR layer may run on the PC at a time, across all sessions and
     worktrees, because two fake OpenXR games write to the same shared memory.
@@ -310,8 +310,8 @@ older name.
 - Decide where the change goes (code-practices skill, "Code structure"):
   - Logic goes in its own module, and gets the time and the inputs as parameters.
   - Adapters (OBS, D3D, PVR, shared memory, GDI+) stay thin.
-- If the file mixes responsibilities, or has more than about 500 lines, and your change adds a
-  function to it, first split out the part that the function belongs to, in a separate commit
+- When your change adds a function to a file that mixes responsibilities or has more than about 500
+  lines, first split out the part that the function belongs to, in a separate commit
   (code-practices skill, "One responsibility per file").
 - If the change affects a stage of the pipeline, check it against the code-practices skill's "Keep
   every stage swappable".

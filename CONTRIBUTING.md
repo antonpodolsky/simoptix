@@ -124,8 +124,7 @@ way OBS does and measures what a viewer would see.
 
 1. Build the mirror app and the e2e targets (a build of all parts has them).
 2. Close LMU, the other VR games and apps that use OpenXR, and the mirror app. For runs whose numbers
-   are compared, close Pimax Play too, because its
-   compositor disturbs the timing.
+   are compared, close Pimax Play too, because its compositor disturbs the timing.
 3. Run `vr_mirror\e2e\bin\e2e_runner.exe`. To run some scenarios only, pass their names
    (`e2e_runner.exe head_still`). `--list` lists them. The 40 runs take about 10 minutes, each in a
    small window on top of everything. Don't use the PC meanwhile.
@@ -140,8 +139,8 @@ layer's logs. It also checks the settings and the game's eye in OBS's log and th
 OBS's log has with Debug on and with Debug off, and the file beside a recording. It runs the built
 plugins in a private copy of OBS, and the built layer in a fake game.
 Build all parts first, or only `local_files_e2e`, whose target builds both plugins, the layer and the
-fakes. Close OBS, LMU, and the other VR games and apps that use OpenXR. It takes about a minute, and
-its first run copies OBS (466 MB).
+fakes. Close OBS, LMU, and the other VR games and apps that use OpenXR. The test takes about a minute,
+and its first run copies OBS (466 MB).
 
 The auto sync test (`vr_mirror\e2e\bin\auto_sync_e2e.exe`) checks auto sync in the built plugin, in a
 private copy of OBS, with a fake game that plays a cut of a real recording of LMU's menus. The cut
@@ -194,10 +193,11 @@ and `.agents\skills\code-style\SKILL.md` (how it reads). The rules for the whole
   A new way of doing a stage is its own files, tried in the tests side by side before it becomes the
   default (`.agents\skills\dev\reference\pipeline.md`).
 - **One responsibility per file.** Each header starts with a comment that says what the file is and
-  what it deliberately doesn't know. Before you add a function to a file past about 500 lines, split
-  out the part that the function belongs to.
+  what it deliberately doesn't know. Before you add a function to a file that mixes responsibilities,
+  or that is longer than about 500 lines, split out the part that the function belongs to.
 - **Code that two files need is one function.** Put it in a file that both use.
-- **A message states only the cause that the code checked.** Otherwise it shows the error's own text.
+- **A message states only the cause that the code checked.** For any other cause, it shows the error's
+  own text.
 - **Threads.** Comment which thread owns each member. Share only through `std::atomic` or a briefly
   held mutex. Threads catch everything, log it and stop cleanly.
 - **Consistency comes first.** One thing has one name everywhere: in the code, the comments, the docs

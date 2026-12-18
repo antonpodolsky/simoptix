@@ -7,7 +7,7 @@ its own size.
 
 It is a tool for contributors. Build it from source as the `game` target (`CONTRIBUTING.md`, "Build").
 The API layer runs in the test game too, as in every OpenXR game, so VR Mirror's OpenXR Mirror source
-can show the test game. Not checked with the headset.
+can show the test game. This was not checked with the headset.
 
 ## Terms
 

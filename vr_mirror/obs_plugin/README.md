@@ -10,11 +10,12 @@ The two sources show the same view. They differ in where the game's image comes 
   that the Pimax runtime makes for other programs (`vr_mirror\frame_sources\pimax\`). It needs Pimax
   Play.
 - **SimOptix: OpenXR Mirror** stabilizes the game's own left eye or right eye at full size, from the
-  API layer in the game (`vr_mirror\frame_sources\openxr\`). It works in games whose OpenXR session
-  uses Direct3D 11. The root README lists the tested games. Each frame has the exact head pose it was
-  drawn with. The source needs the layer installed. Unsigned, the layer works in LMU only when the game is started
-  without Easy Anti-Cheat, which means offline. Signed with a code signing certificate Windows trusts,
-  it loads in LMU started the usual way (the layer's README says more). It uses no Pimax software.
+  API layer in the game (`vr_mirror\frame_sources\openxr\`). The source works in games whose OpenXR
+  session uses Direct3D 11 (the root README lists the tested games), and it uses no Pimax software. Each
+  frame has the exact head pose it was drawn with. The source needs the layer installed. Unsigned, the
+  layer works in LMU only when the game is started without Easy Anti-Cheat, which means offline. Signed
+  with a code signing certificate Windows trusts, it loads in LMU started the usual way (the layer's
+  README says more).
 
 ## Terms
 
@@ -98,11 +99,10 @@ frame arrived for, and the slot check finds the slot a late frame was really dra
 falls behind", below).
 
 **SimOptix: OpenXR Mirror** shows the left eye or the right eye that the game itself draws, at full
-size. Its Headset Eye setting (below) selects the eye. The layer copies the eye's image after each
-frame goes to the headset. The copy uses about 0.2 ms of the game's graphics card
-(`vr_mirror\frame_sources\openxr\README.md`). The source keeps the image at the size the
-canvas shows it (below). Each frame says the moment it was drawn for and the pose it was drawn with, so
-its pose is exact and needs no slot check.
+size. Its Headset Eye setting (below) selects the eye. The layer copies the eye's image on the game's
+graphics card after each frame goes to the headset (`vr_mirror\frame_sources\openxr\README.md`). The
+source keeps the image at the size the canvas shows it (below). Each frame says the moment it was drawn
+for and the pose it was drawn with, so its pose is exact and needs no slot check.
 
 ## Settings
 
@@ -292,9 +292,9 @@ dark screen titled "Waiting for the game". That is when the game sends no frames
 2 s), and the demo isn't playing. With the properties window closed, it draws nothing then, as before.
 OBS draws a source alike in every window, so while the properties window is open the empty state is
 also in the recording or stream, if one runs.
-Under the title it shows the next step: start the game in VR, or press **Play recorded lap**. Pimax
-Mirror's step is "Start LMU in VR", and OpenXR Mirror's is "Start a game in VR". While a lap is asked
-for, both show "Start LMU in VR", because the recording reads LMU's telemetry. With no lap recorded, it
+Under the title it shows the next step: start a game, or press **Play recorded lap**. Pimax Mirror says
+"Start LMU in VR", and OpenXR Mirror says "Start a game in VR". While a lap is asked for, both say
+"Start LMU in VR", because the recording reads LMU's telemetry. With no lap recorded, the empty state
 says how to record one. Under a divider it shows one thing:
 - **An error:** the headset can't be read, or the last lap wasn't recorded. A heading in amber, and the
   numbered steps that fix it.

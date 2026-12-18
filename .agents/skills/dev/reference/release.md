@@ -30,7 +30,7 @@ commit whose `version.txt` says 0.2.0.
 | Each plugin's `manifest.json` (the build writes it into `bin\`, `cmake --install build` copies it to the plugin's `data` folder) | The full string as `version`. OBS 32.2.2 keeps it and shows it nowhere (`findings\obs_plugin.md`, "OBS's plugin manifest") |
 | The layer's manifest in `bin\` | `implementation_version`, one decimal number: major × 1000000 + minor × 1000 + patch, so 0.2.0 is 2000. The OpenXR loader skips a layer whose number isn't a whole number |
 | The OBS log | `[simoptix_vr_mirror] loaded, version 0.2.0`, and the same for `[simoptix_overlays]` |
-| The layer's log, written while an OpenXR Mirror source has Debug on | `XR_APILAYER_SIMOPTIX_frame_source 0.2.0 loaded into Le Mans Ultimate.exe, ...` |
+| The layer's log, written while an OpenXR Mirror or Performance Overlay source has Debug on | `XR_APILAYER_SIMOPTIX_frame_source 0.2.0 loaded into Le Mans Ultimate.exe, ...` |
 | SimOptix Setup (`setup\`) | Its own version in the exe's version resource, after its window's title, and as `DisplayVersion` in its entry in Windows' installed apps. Each row shows the installed part's version, read from that DLL's version resource |
 
 The version identifies a build for people, and decides nothing at run time. Whether parts fit
@@ -189,6 +189,6 @@ Work in a worktree from `main` (`SKILL.md`, step 0), named `release_v<version>`.
    `release_files.ps1` copies setup as `SimOptixSetup-<version>.exe` and makes two zips.
    `SimOptixOBSPlugins-<version>.zip` holds both plugins, laid out as in OBS's plugin folder, each with its `manifest.json` in its own `data`
    folder and its sources' icons in `data\icons`. `SimOptixOpenXRLayer-<version>.zip` holds the layer and its manifest in `bin\`, beside `install.ps1`,
-   `uninstall.ps1`, `uninstall.bat` and `installed_layer.ps1`. It refuses when a file's version isn't exactly the release's,
+   `uninstall.ps1`, `uninstall.bat` and `installed_layer.ps1`. `release_files.ps1` refuses when a file's version isn't exactly the release's,
    or when the layer or setup isn't validly signed. `--generate-notes` adds GitHub's list of the
    merged pull requests under the notes, without the `documentation` and `maintenance` ones.
