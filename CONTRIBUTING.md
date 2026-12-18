@@ -211,8 +211,10 @@ and `.agents\skills\code-style\SKILL.md` (how it reads). The rules for the whole
 - **Names.**
   - A part's name is its folder's: `frame_sources\pimax\` holds `pimax_source.*` and `PimaxSource`.
   - File names and the names programs see are snake_case with `simoptix_`, and never have hyphens.
-    The files that SimOptix writes in `%LOCALAPPDATA%\simoptix` and the files on a GitHub Release
-    are exceptions, such as `trace_<date>_<time>-2_ticks.csv` and `SimOptixSetup-<version>.exe`.
+    The files that the plugins and the OpenXR layer write under `%LOCALAPPDATA%\simoptix` have no
+    `simoptix_` (`trace_<date>_<time>_ticks.csv`, or `trace_<date>_<time>-2_ticks.csv` for a second
+    trace in the same second). The notes file beside a recording has the recording's name. The files
+    on a GitHub Release have hyphens (`SimOptixSetup-<version>.exe`).
   - "PVR" is the name for the code that wraps Pimax's client interface. "Pimax" is the name for the
     rest: the frame source, the headset and Pimax's software.
   - What OBS shows is "SimOptix: <what>", matching the id.

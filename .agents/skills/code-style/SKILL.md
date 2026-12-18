@@ -229,19 +229,23 @@ that breaks it (dev skill, "Consistency comes first").
   hyphens.** This applies to DLLs (`simoptix_vr_mirror.dll`), folders, the exe, log tags
   (`[simoptix_vr_mirror]`), and shared memory and event names. Environment variables are the same in
   capitals (`SIMOPTIX_VR_MIRROR_TRACE`).
-  - The files that a plugin or the layer writes are an exception. Each goes into
-    `%LOCALAPPDATA%\simoptix\`, some of them into a folder in it: the traces and the full telemetry
-    into `%LOCALAPPDATA%\simoptix\traces\`, the recorded laps into
-    `%LOCALAPPDATA%\simoptix\recorded_laps\` and the corner references into
-    `%LOCALAPPDATA%\simoptix\references\`. `shared\local_files.*` sets each such file's name to
-    `<kind>_<date>_<time>...`, with no `simoptix_`. When a file of the same kind already has that date
-    and time, the new file's name has `-<number>` after the time: `-2` for the second file of that
-    second, `-3` for the third, and so on. `shared\local_files.*` keeps the newest 10 files of each
-    kind, but only the newest recorded lap. A corner reference's file is different: its name has the
-    car and the track in place of the date and the time, and all the corner references stay
-    (`shared\telemetry\README.md`, "The data that each user reads", "The corner reference"). Add a
-    new kind of file in `shared\local_files.*`.
-  - The files on a GitHub Release are also exceptions to this rule: `SimOptixSetup-<version>.exe`,
+  - The names of the files and folders that the plugins and the layer write under
+    `%LOCALAPPDATA%\simoptix\` are an exception: they have no `simoptix_`, and a hyphen can come
+    before a number. `shared\local_files.*` sets the name of each file that is kept to
+    `<kind>_<date>_<time>`, then the writer's own ending (`trace_<date>_<time>_ticks.csv`). A trace or
+    a recorded lap is several files with one such name, and they count as one. When an earlier name of
+    the same kind has the same date and time, to the second, the new name has `-<number>` after the
+    time: `-2` for the second such name, `-3` for the third, and so on. The crash dumps and the
+    layer's logs go into `%LOCALAPPDATA%\simoptix\` itself, the traces and the full telemetry into its
+    `traces\` folder, the recorded laps into `%LOCALAPPDATA%\simoptix\recorded_laps\` and the corner
+    references into `%LOCALAPPDATA%\simoptix\references\`. `shared\local_files.*` deletes the oldest
+    of each kind and keeps the newest 10, or only the newest recorded lap. A corner reference's name
+    has the car and the track in place of the date and the time, and all the corner references stay
+    (`shared\telemetry\README.md`, "The data that each user reads", "The corner reference"). To add a
+    new kind of file, add it to `shared\local_files.*`.
+  - The notes file beside a recording is also an exception: its name is the recording's name with
+    `.simoptix.txt` in place of the extension.
+  - The files on a GitHub Release are also an exception: `SimOptixSetup-<version>.exe`,
     `SimOptixOBSPlugins-<version>.zip` and `SimOptixOpenXRLayer-<version>.zip`. Their names have the
     usual form of the downloads of Windows programs (`OculusSetup.exe`, `SimHubSetup_<version>.exe`),
     so people who download them know what each file is. The files in them keep their names
