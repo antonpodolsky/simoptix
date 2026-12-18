@@ -41,5 +41,14 @@ A change is done when it passes the gates that apply to it.
 - The author reviews the code.
 - GitHub Copilot reviews each pull request when it opens and after a push, but not after each push.
   It does not review a draft. The author answers each comment by the rules of the repo.
-- The code is also reviewed as a whole against the same rules. The author decides which findings are
-  acted on.
+- Before each push of a change to code, two separate AI agents review the change
+  (`.agents\skills\code-review\SKILL.md`). One checks it against the rules of the dev, code
+  practices and code style skills, and the other searches it for bugs. A push that only corrects the
+  pull request after a check, a conflict or a review needs no such review. When the author asks, AI
+  agents also audit a file, a folder or the whole repo in the same way. In an audit, the author
+  decides which findings are acted on.
+- The agent that checks the change against the rules also proposes a rule for each problem that no
+  rule covers, clearer text for each rule that can be read two ways, and a script check for each rule
+  that a script can enforce. The author accepts or rejects each proposal. Each accepted proposal goes
+  into the skills. An accepted script check also goes into a setting of the formatters or the
+  compiler, a check on GitHub, or a hook.
