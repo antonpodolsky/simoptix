@@ -40,6 +40,7 @@
 #include "local_files_obs.h"
 #include "shared/unique_handle.h"
 #include "tool_process.h"
+#include "vr_mirror/e2e/fake_game/openxr_game_lock.h"
 
 namespace {
 
@@ -367,16 +368,6 @@ namespace {
             return settled;
         }
 
-        Sleep(
-            500
-        );  // a fake game stops at once while another OpenXR test runs on the PC (openxr_game_lock.h)
-
-        if (HasEnded(game)) {
-            ADD_FAILURE() << "the fake game (fake_openxr.exe) stopped: " << FakeGameOutput(dir);
-            StopFakeGame(game);
-            return settled;
-        }
-
         ObsRun obsRun;
         obsRun.sources = {"simoptix_openxr_mirror"};
         obsRun.desktopAudio = true;
@@ -456,6 +447,7 @@ namespace {
 
         ASSERT_FALSE(IsRunning(L"obs64.exe") || IsRunning(L"Le Mans Ultimate.exe"))
             << "close OBS and LMU first";
+        ASSERT_TRUE(LockOpenXrGameForTest()) << "the OpenXR tests' lock (openxr_game_lock.h)";
 
         wchar_t self[MAX_PATH];
         GetModuleFileNameW(nullptr, self, MAX_PATH);

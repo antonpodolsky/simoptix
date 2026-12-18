@@ -30,6 +30,7 @@
 #include "scenarios.h"
 #include "shared/unique_handle.h"
 #include "tool_process.h"
+#include "vr_mirror/e2e/fake_game/openxr_game_lock.h"
 
 // What GoogleTest shows of a test's scenarios, in a list of the tests or a failure: their name. In the
 // type's own namespace, where GoogleTest looks for it.
@@ -330,7 +331,7 @@ namespace {
 
             Sleep(1500);  // let the filter settle and the window show real frames
 
-            // A fake game stops at once while another OpenXR test runs on the PC (openxr_game_lock.h).
+            // A fake game that stopped by itself: its output says why.
             if (openxr && HasEnded(game_)) {
                 AddError(r, "the fake game (fake_openxr.exe) stopped: " + FakeGameOutput(dir));
                 return false;
@@ -368,6 +369,11 @@ namespace {
 
     TEST_P(ScenarioTest, InstantAndLookahead) {
         const ScenarioSmoothings& scenario = GetParam();
+
+        if (UsesOpenXr(scenario.at[0])) {
+            ASSERT_TRUE(LockOpenXrGameForTest()) << "the OpenXR tests' lock (openxr_game_lock.h)";
+        }
+
         Result results[kSmoothings];
 
         for (int k = 0; k < kSmoothings; k++) {

@@ -81,9 +81,10 @@ checks pass. A check that fails makes the pull request fail.
 tests. Pipeline output waits for Build, and runs the files that Build uploaded, so it tests what
 Build built. Pipeline output is skipped when Build fails or is skipped. When Pipeline output
 fails, its run uploads the new golden file and its `golden_expected.txt`. Hooks and Pipeline
-output write each test's result into the job's summary (`.agents\skills\dev\junit_summary.py`). The pull
-request's Checks tab shows these summaries. Docs and Public text fail only on the errors of their
-scripts. The lines that the scripts list for review show in the run, and do not make the check fail.
+output write each test's result into the job's summary (`.agents\skills\dev\junit_summary.py`).
+To read them, open a check's details from the pull request, then the run's Summary. Docs and
+Public text fail only on the errors of their scripts. The lines that the scripts list for review
+show in the run, and do not make the check fail.
 
 On a pull request that changes only Markdown files (`*.md`, in all of the repo), Build and Pipeline
 output are skipped, because no build reads these files. Each other changed file makes them run, also

@@ -52,6 +52,7 @@
 #include "local_files_obs.h"
 #include "shared/unique_handle.h"
 #include "tool_process.h"
+#include "vr_mirror/e2e/fake_game/openxr_game_lock.h"
 #include "vr_mirror/frame_sources/openxr/openxr_share.h"
 
 namespace {
@@ -502,6 +503,12 @@ namespace {
                                  + Narrow(stopEvent) + "\nwidth=1271\nheight=1042\nlayer_log=1\nlog_burst="
                                  + std::to_string(kBurstLines) + "\n";
         Touch(scenario, text.c_str());
+
+        if (!LockOpenXrGameForTest()) {
+            ADD_FAILURE() << "the OpenXR tests' lock (openxr_game_lock.h)";
+            return false;
+        }
+
         FakeGameProcess game;
 
         if (!LaunchFakeGame(
@@ -513,16 +520,6 @@ namespace {
                 {L"LOCALAPPDATA=" + c.appData.wstring()}
             )) {
             ADD_FAILURE() << "the fake game (fake_openxr.exe) didn't start";
-            StopFakeGame(game);
-            return false;
-        }
-
-        Sleep(
-            500
-        );  // a fake game stops at once while another OpenXR test runs on the PC (openxr_game_lock.h)
-
-        if (HasEnded(game)) {
-            ADD_FAILURE() << "the fake game (fake_openxr.exe) stopped: " << FakeGameOutput(c.dir);
             StopFakeGame(game);
             return false;
         }
@@ -682,6 +679,11 @@ namespace {
     // Runs the fake game with the layer in it, with `appData` as its %LOCALAPPDATA% and the game's `option`
     // (L"--handshake", L"--wrong-name" or L"" for none).
     bool RunLayerGame(const fs::path& repo, const fs::path& appData, const wchar_t* option) {
+        if (!LockOpenXrGameForTest()) {
+            ADD_FAILURE() << "the OpenXR tests' lock (openxr_game_lock.h)";
+            return false;
+        }
+
         const fs::path exe = repo / "vr_mirror" / "e2e" / "bin" / "fake_layer_game" / "Le Mans Ultimate.exe";
         const fs::path layer = repo / "vr_mirror" / "frame_sources" / "openxr" / "bin"
                                / "XR_APILAYER_SIMOPTIX_frame_source.dll";

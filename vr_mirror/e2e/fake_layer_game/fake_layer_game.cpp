@@ -6,8 +6,8 @@
 // buffers the load line for the layer's log, and with --handshake makes the loader's first call, which
 // starts the log. With --wrong-name that call passes another layer's name, which the layer refuses and logs
 // as a failure. It needs no OpenXR runtime or headset, creates no instance and reads no frames, so no reader
-// with Debug on connects to the layer. It stops at once, with a message, while another OpenXR test runs on
-// the PC (openxr_game_lock.h).
+// with Debug on connects to the layer. Started by hand, it stops at once, with a message, while another
+// OpenXR test runs on the PC (openxr_game_lock.h).
 //
 // Usage: "Le Mans Ultimate.exe" <the layer's DLL> [--handshake | --wrong-name]
 // Exit code 0 when the DLL loaded and, with --handshake, accepted the handshake, or with --wrong-name,

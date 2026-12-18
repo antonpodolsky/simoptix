@@ -575,7 +575,7 @@ namespace {
 
     // The layer as the game runs it (the comment at the top of this file).
     TEST(OpenXrCheck, LayerAsInTheGame) {
-        ASSERT_TRUE(LockOpenXrGame()) << "the OpenXR test programs' lock (openxr_game_lock.h)";
+        ASSERT_TRUE(LockOpenXrGame()) << "the OpenXR tests' lock (openxr_game_lock.h)";
         ChooseLayer(g_options.installed);
         SetEnvironmentVariableW(L"XR_LOADER_DEBUG", L"warn");
 
