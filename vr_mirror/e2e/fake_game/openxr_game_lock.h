@@ -43,8 +43,8 @@ inline bool LockOpenXrGame() {
     }
 
     printf(
-        "another OpenXR test runs on this PC (a fake OpenXR game or the OpenXR check program): only one at a "
-        "time\n"
+        "another OpenXR test (with a fake OpenXR game or the OpenXR check program) runs on this PC: only one "
+        "at a time\n"
     );
     fflush(stdout);
     CloseHandle(mutex);

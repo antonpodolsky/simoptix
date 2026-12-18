@@ -53,13 +53,16 @@ ctest --test-dir build -L local_files --output-on-failure
 **One OpenXR test at a time on the PC.** An OpenXR test is a test that runs a fake OpenXR game or
 the OpenXR check program. These programs use the same shared memory, so the OpenXR tests of two
 worktrees would break each other's frames (`reference\e2e_results.md`, run 7). CTest knows only the
-tests of its own build. So each of these programs takes a Windows mutex when it starts
-(`vr_mirror\e2e\fake_game\openxr_game_lock.h`). The mutex is in the namespace of the user's Windows
-logon, so all the worktrees and programs of the user share it. While another program
-holds it, the program stops at once with this line, and its test fails:
+tests of its own build. So each OpenXR test first takes a lock, a named Windows mutex
+(`vr_mirror\e2e\fake_game\openxr_game_lock.h`). It takes the lock before it starts a program (the
+mirror app, OBS or a fake game) and before its first OpenXR call. A fake game that the test starts
+does not take the lock again: it finds that its test holds the lock. The lock is in the Windows
+session's `Local` namespace, so all of the user's worktrees in that session share it. When a second
+OpenXR test starts while another test holds the lock, the second test starts no program, writes this
+line and fails:
 
 ```
-another OpenXR test runs on this PC (a fake OpenXR game or the OpenXR check program): only one at a time
+another OpenXR test (with a fake OpenXR game or the OpenXR check program) runs on this PC: only one at a time
 ```
 
 **A test program without CTest.** You can also run a test program without CTest, for example
@@ -87,9 +90,11 @@ The tests of the pipeline are end-to-end tests (`SKILL.md`, "Tests").
   calls `GTEST_SKIP()` with the reason. Make this check in the test or in `SetUp`, not in
   `SetUpTestSuite`. GoogleTest marks the tests as skipped after a failure in `SetUpTestSuite`, so
   CTest shows a real failure as not run.
-- A program that plays an OpenXR game for a test, as a fake OpenXR game or the OpenXR check program
-  does, calls `LockOpenXrGame()` before its first OpenXR call ("One OpenXR test at a time on the
-  PC", above).
+- An OpenXR test that starts the mirror app, OBS or a fake OpenXR game calls
+  `LockOpenXrGameForTest()` before it starts the first of them ("One OpenXR test at a time on the
+  PC", above). The OpenXR check program's test calls `LockOpenXrGame()` before its first OpenXR
+  call. A fake OpenXR game calls `LockOpenXrGame()` when it starts: that call finds that the test
+  that started the game holds the lock, or takes the lock when the game runs by hand.
 
 ## Running the suite
 

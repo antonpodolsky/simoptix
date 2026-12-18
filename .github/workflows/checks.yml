@@ -13,7 +13,7 @@
 #                    vr_mirror\e2e\pipeline_replay\golden_expected.txt. Any change fails it. A change
 #                    that is meant commits a new golden_expected.txt
 # Hooks and Pipeline output write their tests' results as JUnit XML, and junit_summary.py writes each
-# test's result into the job's summary, which the pull request's checks show.
+# test's result into the job's summary, on the summary page of the run.
 # Build builds once, and uploads what it built, with the files that tell CTest the tests. Pipeline
 # output waits for it, and runs those files, so it tests what Build built, and is skipped when it fails
 # or is skipped.

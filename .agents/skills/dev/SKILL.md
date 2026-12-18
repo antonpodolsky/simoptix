@@ -183,8 +183,8 @@ run and write them.
   - Its 40 runs take about 10 minutes. LMU and the mirror app must be closed, and nobody may use the
     PC during the runs, so ask the user before you start it.
   - Only one OpenXR test may run on the PC at a time, across all sessions and worktrees, because
-    two fake OpenXR games write to the same shared memory. When a second one starts, its program
-    stops at once, and that test fails.
+    their programs use the OpenXR layer's shared memory. A second one fails at once, before it
+    starts a program.
   - For runs whose numbers you compare, also close Pimax Play. Its compositor changes the timing.
   - Compare the results with the numbers in `reference\e2e_results.md`. When the numbers change for
     a known cause, update them in that file.
