@@ -5,7 +5,7 @@
 # - fake_openxr: the fake game with the OpenXR layer's frames, fake_openxr.exe
 # - e2e_runner: the e2e runner, e2e_runner.exe
 # - local_files_e2e: the local files test, local_files_e2e.exe, with its fake game that loads the
-#   layer's DLL (fake_layer_game: fake_layer_game\Le Mans Ultimate.exe)
+#   layer's DLL (fake_layer_game: fake_layer_game.exe)
 # - auto_sync_e2e: the auto sync test, auto_sync_e2e.exe
 # - pipeline_replay: the pipeline and its stages offline, the drawn pose's replay simulation included,
 #   pipeline_replay.exe. It links the pipeline (vr_mirror\core) without the PVR and D3D libraries.
@@ -167,10 +167,7 @@ target_compile_definitions(fake_layer_game PRIVATE NOMINMAX UNICODE _UNICODE)
 target_include_directories(fake_layer_game PRIVATE "${SIMOPTIX_ROOT}/third_party/openxr")
 target_link_options(fake_layer_game PRIVATE /MANIFEST:NO)
 
-set_target_properties(
-    fake_layer_game
-    PROPERTIES OUTPUT_NAME "Le Mans Ultimate" RUNTIME_OUTPUT_DIRECTORY "${bin}/fake_layer_game"
-)
+set_target_properties(fake_layer_game PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${bin}")
 
 add_executable(
     pipeline_replay

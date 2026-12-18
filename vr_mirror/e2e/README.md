@@ -303,11 +303,11 @@ that already holds older files of each kind.
   first run. The copy runs in OBS's portable mode, with settings of its own made fresh for each run.
   It loads the plugins from this build and no installed plugin, so the user's own OBS stays as it was.
   The Pimax source reads the fake runtime, which sits beside the copy's `obs64.exe`.
-- **The layer** runs in `bin\fake_layer_game\Le Mans Ultimate.exe`. The fake game loads the layer's DLL
+- **The layer** runs in `bin\fake_layer_game.exe`. The fake game loads the layer's DLL
   and makes the OpenXR loader's first call to it, without a runtime or a headset. Nothing reads the
   layer's frames, so no reader with Debug on connects to the layer.
 - **The layer's log with readers** runs in `fake_openxr.exe`, which runs the layer's frame code and
-  starts the layer's own log as the layer does in LMU (`layer_log=1`). The fake game's own log shows
+  starts the layer's own log as the layer does in a game (`layer_log=1`). The fake game's own log shows
   that VR Mirror copied the frames and that the layer timed them for the performance overlay, so the
   test knows that both sources read the layer even when neither of them logged anything.
 
@@ -332,7 +332,7 @@ in `out\local_files\<case>\`.
 |---|---|
 | `CMakeLists.txt` | Builds the fake runtime, the fake OpenXR game, the runner, the local files test with its fake game, the auto sync test and `pipeline_replay` into `bin\` |
 | `fake_game\` | What `fake_pvr\` and `fake_openxr\` share: the head motion (`fake_game_motion.h`) and the game's image (`fake_game_image.*`: the direction codes or the cockpit, stored as the faked source stores it) |
-| `fake_layer_game\` | `Le Mans Ultimate.exe`: the fake game that loads the real OpenXR layer's DLL, for the local files test |
+| `fake_layer_game\` | `fake_layer_game.exe`: the fake game that loads the real OpenXR layer's DLL, for the local files test |
 | `fake_openxr\` | `fake_openxr.exe`: the fake game with the OpenXR layer's frames, through the layer's own frame code (`fake_openxr_layer.*` makes the game's calls into it). Without its render thread, the layer also times its frames for the performance overlay while the overlay reads. For the local files test, it starts the layer's own log, and four of its threads log 12 lines each at the same moment when VR Mirror connects with Debug on (`log_burst`). For the auto sync test, it plays a cut of a real recording (`fake_openxr_recording.*`) and its sound (`fake_openxr_sound.*`) |
 | `local_files\` | `local_files_e2e.exe`: the local files test. Its cases (`local_files_e2e.cpp`), its copy of OBS (`local_files_obs.*`), and the older files it makes and the files it reads (`local_files_folder.*`) |
 | `fake_pvr\` | `libPVRClient64.dll`: the fake PVR runtime and game, with replays of real sessions (`fake_pvr_replay.h`) and their real thumbnails (`fake_pvr_thumbs.h`) |
