@@ -10,9 +10,9 @@ The two sources show the same view. They differ in where the game's image comes 
   that the Pimax runtime makes for other programs (`vr_mirror\frame_sources\pimax\`). It needs Pimax
   Play.
 - **SimOptix: OpenXR Mirror** stabilizes the game's own left eye or right eye at full size, from the
-  API layer in the game (`vr_mirror\frame_sources\openxr\`). It works in OpenXR games that draw with
-  Direct3D 11, and was tested only in LMU. Each frame has the exact head pose it was drawn with. The
-  source needs the layer installed. Unsigned, the layer works in LMU only when the game is started
+  API layer in the game (`vr_mirror\frame_sources\openxr\`). It works in games whose OpenXR session
+  uses Direct3D 11. The root README lists the tested games. Each frame has the exact head pose it was
+  drawn with. The source needs the layer installed. Unsigned, the layer works in LMU only when the game is started
   without Easy Anti-Cheat, which means offline. Signed with a code signing certificate Windows trusts,
   it loads in LMU started the usual way (the layer's README says more). It uses no Pimax software.
 

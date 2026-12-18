@@ -13,7 +13,9 @@
 
 class OpenXrSceneCheck {
 public:
-    // The fewest primitives of a frame that draws a scene.
+    // The fewest primitives of a frame that draws a scene. Measured: 0 in a game that only hands its images
+    // over, and 7303 in an early frame of a game that draws here (.agents\skills\dev\findings\openxr.md,
+    // "Timing the game's frames").
     static constexpr uint64_t kScenePrimitives = 1000;
 
     // What a frame's count changed, for the log.

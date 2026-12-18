@@ -218,6 +218,31 @@ Override at 1.5, OpenXR Mirror on Look-ahead and a 4K canvas at 90 fps. The laye
 - **The game's rate** was 90.0 frames per second once it settled, in step with VR Mirror's 10 s stats.
   Before that, LMU ran at 41–89 per second for about a minute.
 
+## RaceRoom Racing Experience on a Pimax Dream Air
+
+At Render Quality 1.0, 90 Hz, on Pimax OpenXR 0.1.0. The layer was the signed build of `399aeed` in the
+first two starts and of `d4488a8` in the third.
+
+- **The layer loaded and worked.** The game made its instance for OpenXR 1.0.61, with a Direct3D 11
+  session. The layer added the time conversion extension, which the game didn't ask for.
+- **The game's buffers:** one per eye, 5084×4168 in format 91 (usage 0x31), and two of 3440×1440 in the
+  same format. Each frame has one projection layer and one quad layer, which shows a 3440×1440 buffer. No
+  depth. The field of view is the same as LMU's.
+- **The menus are missing in OpenXR Mirror,** because the game shows them in the quad layer. The car and
+  the track are in the projection layer, and OpenXR Mirror shows them.
+- **The copies** (third start, 132 periods of 10 s, right eye): 116,883 of 116,886 frames were copied. Two
+  were skipped because VR Mirror was still reading the texture. The third was in the first period, and the
+  log states no cause for it. The copy took 0.45 ms on the GPU at the median of the periods' medians, 0.045
+  to 0.66 ms.
+- **The game draws its scene outside the OpenXR device's immediate context.** In the third start, each of
+  the 132 periods had at most 0 primitives per frame, in the menus and on track. So GPU HR was unknown for
+  the whole session.
+  - The process has both Direct3D 9 and Direct3D 11 loaded. Whether the scene is drawn with Direct3D 9 was
+    not measured.
+  - Before the layer counted primitives (`399aeed`), the GPU time read 0.58 ms on track, which the overlay
+    shows as 95 % headroom. Windows showed the game at 64 % of the GPU's 3D engine at 76 fps, which is
+    about 8.4 ms per frame.
+
 ## Timing the game's frames
 
 - **The method.** The CPU time runs from xrWaitFrame's return to the next xrWaitFrame call. The GPU time
@@ -234,8 +259,33 @@ Override at 1.5, OpenXR Mirror on Look-ahead and a 4K canvas at 90 fps. The laye
     frame (0 % headroom). It now waits inside xrWaitFrame until it draws, as a runtime holds a game.
   - The first second after the reader appeared read 82 fps, because the layer had timed only part of
     it. A second the layer didn't time in full now reads as unknown.
-- **Not checked:** in LMU, and with the check program on a headset. The check program reached
-  `xrGetSystem` (−35) with no headset, so its frames and their times didn't run.
+- **When the GPU time counts as the game's: 1000 primitives in a frame.** The layer counts the primitives
+  in the game's immediate context until one frame reaches the limit (`openxr_scene_check.h`). Measured with
+  the signed build `d4488a8` on a Pimax Dream Air at 90 Hz:
+  - RaceRoom drew 0 in each frame of a whole session, in the menus and on track.
+  - LMU, started through OpenComposite, drew 84 in the first frame counted and 7303 in a frame 0.4 s later,
+    before it was on track.
+  - The limit is above a hand-over, which is 0 or a few triangles, and below LMU's frame. LMU's primitives on
+    track were not counted, because the layer had stopped counting.
+- **In LMU on track** (the same start, 5084×4168 per eye, OpenXR Mirror and the performance overlay
+  reading): 90 fps, CPU 4.0 to 5.0 ms and GPU 6.5 to 7.4 ms, averaged over each 10 s. That is 59 to 67 % of
+  the GPU. Windows showed 48 to 54 % of the GPU's 3D engine for LMU in the same 50 s. The time between the
+  two timestamps also has the work of other programs that the GPU does in between. In a sample from the
+  same minute, the other programs used about 13 % of the 3D engine.
+- **Not checked:** with the check program on a headset. The check program reached `xrGetSystem` (−35) with
+  no headset, so its frames and their times didn't run.
+
+## LMU through OpenComposite
+
+LMU can also start in its OpenVR mode, with OpenComposite, which passes the game's OpenVR calls to OpenXR.
+
+- **The layer worked** (signed build `d4488a8`, Pimax Dream Air, Pimax OpenXR 0.1.0). The instance's app
+  name was `OpenComposite_Le Mans Ultimate`. It had two sessions, the second 7 s after the first, and
+  OpenXR Mirror and the performance overlay read the second.
+- **One `xrEndFrame` failed** at the start of the second session, with −25
+  (`XR_ERROR_SWAPCHAIN_RECT_INVALID`). The only swapchain then was 1080×1080, and the two of 5084×4168 came
+  2.5 s later. The frames after it succeeded. The layer passes each frame on unchanged. Whether the call
+  also fails without the layer was not checked.
 
 ## The installed DLL in use
 

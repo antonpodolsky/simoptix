@@ -46,10 +46,11 @@ signed with your own certificate, with SHA-256 and a timestamp, and installed wi
 
 ## What the layer does
 
-- **It works in every OpenXR game that draws with Direct3D 11.** It was tested only in LMU. OpenXR
-  loads every registered layer into every OpenXR program (the games, Pimax Play's home, SteamVR tools),
-  and the layer runs in each of them. In a program that draws with another graphics API, the layer
-  passes the calls on. It shares no frames and doesn't time the frames for the performance overlay, so
+- **It works in every game whose OpenXR session uses Direct3D 11.** The root README lists the tested
+  games. The game can draw its scene with another graphics API, if it hands its images over with
+  Direct3D 11. OpenXR loads every registered layer into every OpenXR program (the games, Pimax Play's
+  home, SteamVR tools), and the layer runs in each of them. In a program whose session uses another
+  graphics API, the layer passes the calls on. It shares no frames and doesn't time the frames for the performance overlay, so
   no source can read it there, and it writes no log unless something fails.
 - **It passes every call on unchanged, with one exception.** When a program makes its OpenXR instance,
   the layer also asks for the runtime's time conversion
@@ -70,6 +71,8 @@ signed with your own certificate, with SHA-256 and a timestamp, and installed wi
   The layer knows a copy is finished by a marker it checks at the next frame without waiting, and
   then publishes the frame to VR Mirror. If VR Mirror is still reading the texture that is next in
   turn, the layer skips that frame's copy, so the game is not held up.
+- **It copies only the first projection layer's images.** A game can also give the runtime flat panels
+  (quad layers), for example for its menus. VR Mirror doesn't show them.
 - **It copies only the eyes that VR Mirror reads.** Each eye has three textures of its own. Each
   texture has the size of the eye's image, at 4 bytes per pixel. The layer makes the textures when
   VR Mirror starts to read that eye. It releases them 10 s after VR Mirror's last read of that eye.
