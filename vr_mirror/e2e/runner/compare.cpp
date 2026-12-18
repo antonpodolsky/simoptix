@@ -98,6 +98,7 @@ namespace {
         }
 
         const auto floor = run.values.find(rule.floorMeasure);
+
         return floor != run.values.end() && floor->second <= rule.floor;
     }
 
@@ -117,12 +118,15 @@ Comparison CompareSmoothings(const Scenario& instant, const Result (&results)[kS
             continue;
         }
 
-        const double at = *m.values[0];
-        m.allowed = rule.lessIsBetter ? at * (1 + rule.rel) + rule.abs : at * (1 - rule.rel) - rule.abs;
+        const double instantValue = *m.values[0];
+
+        m.allowed = rule.lessIsBetter ? instantValue * (1 + rule.rel) + rule.abs
+                                      : instantValue * (1 - rule.rel) - rule.abs;
+
         m.lessIsBetter = rule.lessIsBetter;
 
         for (int k = 1; k < kSmoothings; k++) {
-            m.graded[k] = m.values[k] && !UnderFloor(rule, results[k]);
+            m.isGraded[k] = m.values[k] && !UnderFloor(rule, results[k]);
         }
 
         c.graded.push_back(m);

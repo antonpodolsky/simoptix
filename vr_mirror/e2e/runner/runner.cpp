@@ -42,32 +42,47 @@ void PrintTo(const ScenarioSmoothings& scenario, std::ostream* out) {
 
 namespace {
 
-    bool g_foreground = true;  // keep the tool window on top (unoccluded); --background turns this off
-    std::string g_outputSize;  // --output WxH: tool window size for every scenario
-    fs::path g_tool;           // --tool <exe>: test this build instead of mirror_app\simoptix_vr_mirror.exe
-    std::map<std::string, std::string> g_settings;  // --set key=value: tool setting for every scenario
-    std::map<std::string, std::string> g_fake;  // --fake key=value: fake runtime setting for every scenario
-                                                // (a scenario's own settings take precedence)
+    // The runner's own options (ParseArguments).
+    struct Options {
+        bool foreground = true;  // keep the tool window on top (unoccluded); --background turns this off
+        std::string outputSize;  // --output WxH: tool window size for every scenario
+        fs::path tool;           // --tool <exe>: test this build instead of mirror_app\simoptix_vr_mirror.exe
+        std::map<std::string, std::string> settings;  // --set key=value: tool setting for every scenario
+        // --fake key=value: fake runtime setting for every scenario (a scenario's own settings take
+        // precedence)
+        std::map<std::string, std::string> fake;
+    };
+
+    Options g_options;
 
     // Command-line text to a std::string (the arguments are plain ASCII: names, numbers, paths aren't
     // passed this way).
-    std::string Narrow(const std::wstring& w) {
-        std::string s;
-        for (wchar_t c : w) {
-            s += char(c < 128 ? c : '?');
+    std::string Narrow(const std::wstring& text) {
+        std::string narrow;
+
+        for (wchar_t letter : text) {
+            narrow += static_cast<char>(letter < 128 ? letter : '?');
         }
-        return s;
+
+        return narrow;
     }
 
     // vr_mirror\: the folder that holds mirror_app\ and e2e\, two above the runner in e2e\bin\.
+    // Empty when Windows doesn't return the runner's path.
     fs::path Root() {
         wchar_t path[MAX_PATH];
-        GetModuleFileNameW(nullptr, path, MAX_PATH);
+        const DWORD length = GetModuleFileNameW(nullptr, path, MAX_PATH);
+
+        if (length == 0 || length == MAX_PATH) {
+            return {};
+        }
+
         return fs::path(path).parent_path().parent_path().parent_path();
     }
 
-    fs::path ToolExe(const fs::path& root) {
-        return g_tool.empty() ? root / "mirror_app" / "simoptix_vr_mirror.exe" : g_tool;
+    // The tool to test: `tool` (--tool), else the mirror app that the build made.
+    fs::path ToolExe(const fs::path& root, const fs::path& tool) {
+        return tool.empty() ? root / "mirror_app" / "simoptix_vr_mirror.exe" : tool;
     }
 
     bool IsRunning(const wchar_t* exe) {
@@ -96,8 +111,10 @@ namespace {
             printf("WARNING: OBS (obs64.exe) is running. If it has an OpenXR Mirror source, the OpenXR\n");
             printf("  scenarios will miss frames to it. Close OBS before running them.\n\n");
         }
+
         if (IsRunning(L"simoptix_vr_mirror.exe")) {
             printf("WARNING: the mirror app (simoptix_vr_mirror.exe) is running. If its source reads the\n");
+
             printf(
                 "  OpenXR layer, the OpenXR scenarios will miss frames to it. Close it before running "
                 "them.\n\n"
@@ -105,46 +122,45 @@ namespace {
         }
     }
 
-    // The tool window's client size, WxH (--output, else the scenario's size).
-    const std::string& OutputSize(const Scenario& sc) {
-        return g_outputSize.empty() ? sc.output : g_outputSize;
-    }
-
-    // The tool window's width / height.
-    double OutputAspect(const Scenario& sc) {
-        const std::string& size = OutputSize(sc);
+    // The width / height of a tool window of `size` (WxH).
+    double OutputAspect(const std::string& size) {
         const size_t x = size.find('x');
         const double width = std::atof(size.substr(0, x).c_str());
         const double height = x != std::string::npos ? std::atof(size.substr(x + 1).c_str()) : 0;
+
         return height > 0 ? width / height : 16.0 / 9.0;
     }
 
-    // A scenario's folder: a private copy of the real tool next to the fake runtime, and the tool's ini.
-    fs::path PrepareFolder(const Scenario& sc, const fs::path& root) {
-        fs::path dir = root / "e2e" / "out" / sc.name;
+    // A scenario's folder: a private copy of the real tool next to the fake runtime, and the tool's ini,
+    // with the settings of `options` and the window's client `size` (WxH).
+    fs::path
+    PrepareFolder(const Scenario& sc, const fs::path& root, const Options& options, const std::string& size) {
+        const fs::path dir = root / "e2e" / "out" / sc.name;
         fs::remove_all(dir);
         fs::create_directories(dir);
 
         // A private copy of the real tool next to the fake runtime. A distinct exe name keeps the
         // tool's handle lookup away from any other simoptix_vr_mirror.exe that may be running.
-        fs::path exe = dir / "simoptix_vr_mirror_e2e.exe";
-        fs::copy_file(ToolExe(root), exe);
+        const fs::path exe = dir / "simoptix_vr_mirror_e2e.exe";
+        fs::copy_file(ToolExe(root, options.tool), exe);
         fs::copy_file(root / "e2e" / "bin" / "libPVRClient64.dll", dir / "libPVRClient64.dll");
 
         std::ofstream(dir / "simoptix_vr_mirror.ini") << [&] {
             std::ostringstream ini;
             ini << "[mirror]\n";
+
             for (const auto& kv : sc.settings) {
                 ini << kv.first << "=" << kv.second << "\n";
             }
-            for (const auto& kv : g_settings) {
+
+            for (const auto& kv : options.settings) {
                 if (!sc.settings.count(kv.first)) {
                     ini << kv.first << "=" << kv.second << "\n";
                 }
             }
 
-            const std::string& size = OutputSize(sc);
             const size_t x = size.find('x');
+
             if (x != std::string::npos) {
                 ini << "output_width=" << size.substr(0, x) << "\noutput_height=" << size.substr(x + 1)
                     << "\n";
@@ -160,6 +176,7 @@ namespace {
     std::string Formatted(double value) {
         char text[32];
         snprintf(text, sizeof(text), "%.9g", value);
+
         return text;
     }
 
@@ -193,23 +210,23 @@ namespace {
 
     // Records each measure of a run at `smoothing` in the JUnit XML, and grades the run: each error, and
     // each measure that has a limit.
-    void Grade(const Result& r, int smoothing) {
-        for (const std::string& error : r.errors) {
+    void Grade(const Result& result, int smoothing) {
+        for (const std::string& error : result.errors) {
             ADD_FAILURE() << error;
         }
 
-        for (size_t i = 0; i < r.measures.size(); i++) {
-            const Measure& m = r.measures[i];
-            const std::string name = PropertyName(smoothing, r.measures, i);
-            testing::Test::RecordProperty(name, Formatted(m.value));
+        for (size_t i = 0; i < result.measures.size(); i++) {
+            const Measure& measure = result.measures[i];
+            const std::string name = PropertyName(smoothing, result.measures, i);
+            testing::Test::RecordProperty(name, Formatted(measure.value));
 
-            if (!m.limit) {
+            if (!measure.limit) {
                 continue;
             }
 
-            const double value = m.value, limit = *m.limit;
+            const double value = measure.value, limit = *measure.limit;
 
-            if (m.lessIsBetter) {
+            if (measure.lessIsBetter) {
                 EXPECT_LE(value, limit) << name;
             } else {
                 EXPECT_GE(value, limit) << name;
@@ -232,23 +249,54 @@ namespace {
     }
 
     // Records the allowed value of each graded measure in the JUnit XML, and grades each.
-    void GradeComparison(const Comparison& c) {
-        for (const ComparedMeasure& m : c.graded) {
+    void GradeComparison(const Comparison& comparison) {
+        for (const ComparedMeasure& compared : comparison.graded) {
             testing::Test::RecordProperty(
-                "Look-ahead compared with Instant: " + m.measure + ": allowed",
-                Formatted(m.allowed)
+                "Look-ahead compared with Instant: " + compared.measure + ": allowed",
+                Formatted(compared.allowed)
             );
 
             for (int k = 1; k < kSmoothings; k++) {
-                if (!m.graded[k]) {
+                if (!compared.isGraded[k]) {
                     continue;
                 }
 
-                SCOPED_TRACE(std::string(SmoothingName(k)) + " compared with Instant: " + m.measure);
-                const double measured = *m.values[k];
-                EXPECT_THAT(measured, IsNoWorseThanInstant(m));
+                SCOPED_TRACE(std::string(SmoothingName(k)) + " compared with Instant: " + compared.measure);
+                const double measured = *compared.values[k];
+                EXPECT_THAT(measured, IsNoWorseThanInstant(compared));
             }
         }
+    }
+
+    // Writes the settings of the scenario's fake (the runtime or the game) into `path`: the motion, the
+    // fake's log beside the file, the event that stops the fake game (`stopEvent`, empty for the fake
+    // runtime), and the scenario's own settings, which `fake` (--fake) replaces.
+    bool WriteScenarioFile(
+        const fs::path& path,
+        const Scenario& sc,
+        const std::map<std::string, std::string>& fake,
+        const std::string& stopEvent
+    ) {
+        std::ofstream file(path);
+        file << "motion=" << sc.motion << "\nlog=" << (path.parent_path() / "fake.log").string() << "\n";
+
+        if (!stopEvent.empty()) {
+            file << "stop_event=" << stopEvent << "\n";
+        }
+
+        for (const auto& setting : sc.fake) {
+            if (!fake.count(setting.first)) {
+                file << setting.first << "=" << setting.second << "\n";
+            }
+        }
+
+        for (const auto& setting : fake) {
+            file << setting.first << "=" << setting.second << "\n";
+        }
+
+        file.close();
+
+        return file.good();
     }
 
     // Each test runs the tool, and for OpenXR the fake game, once at each smoothing. TearDown stops them
@@ -257,7 +305,7 @@ namespace {
     protected:
         void SetUp() override {
             root_ = Root();
-            const fs::path tool = ToolExe(root_);
+            const fs::path tool = ToolExe(root_, g_options.tool);
             ASSERT_TRUE(fs::exists(tool)) << tool.string() << " not found: build the mirror app first";
         }
 
@@ -272,7 +320,8 @@ namespace {
                 return r;
             }
 
-            const fs::path dir = PrepareFolder(sc, root_);
+            const std::string& size = g_options.outputSize.empty() ? sc.output : g_options.outputSize;
+            const fs::path dir = PrepareFolder(sc, root_, g_options, size);
             Measured d;
             const bool recorded = Record(sc, dir, &d.caps, r);
             StopProcesses();
@@ -281,7 +330,8 @@ namespace {
                 return r;
             }
 
-            MeasureRun(sc, d, OutputAspect(sc), r);
+            MeasureRun(sc, d, OutputAspect(size), r);
+
             return r;
         }
 
@@ -290,51 +340,41 @@ namespace {
         // captured. False, with the reason in the result, when something didn't start.
         bool Record(const Scenario& sc, const fs::path& dir, std::vector<ViewSample>* caps, Result& r) {
             const fs::path exe = dir / "simoptix_vr_mirror_e2e.exe";
-            const fs::path scenarioFile = dir / "scenario.cfg", logFile = dir / "fake.log";
+            const fs::path scenarioFile = dir / "scenario.cfg";
 
             // frame_source=openxr: the frames come from the fake game with the OpenXR layer's frames, a
             // process of its own beside the tool, which stops when this event is set.
             const bool openxr = UsesOpenXr(sc);
+
             const std::wstring stopEvent = L"Local\\simoptix_fake_openxr_stop_"
                                            + std::to_wstring(GetCurrentProcessId());
 
-            {
-                std::ofstream cfg(scenarioFile);
-                cfg << "motion=" << sc.motion << "\nlog=" << logFile.string() << "\n";
-                if (openxr) {
-                    cfg << "stop_event=" << Narrow(stopEvent) << "\n";
-                }
-                for (const auto& kv : sc.fake) {
-                    if (!g_fake.count(kv.first)) {
-                        cfg << kv.first << "=" << kv.second << "\n";
-                    }
-                }
-
-                for (const auto& kv : g_fake) {
-                    cfg << kv.first << "=" << kv.second << "\n";
-                }
+            if (!WriteScenarioFile(scenarioFile, sc, g_options.fake, openxr ? Narrow(stopEvent) : "")) {
+                AddError(r, "the fake's settings were not written (" + scenarioFile.string() + ")");
+                return false;
             }
 
             const fs::path fakeGame = root_ / "e2e" / "bin" / "fake_openxr.exe";
 
-            if (openxr && !LaunchFakeGame(dir, fakeGame, scenarioFile, stopEvent, &game_)) {
+            if (openxr && !game_.Launch(dir, fakeGame, scenarioFile, stopEvent)) {
                 AddError(r, "the fake game (fake_openxr.exe) did not start");
                 return false;
             }
 
-            if (!Launch(dir, exe, scenarioFile, &tool_)) {
+            if (!tool_.Launch(dir, exe, scenarioFile)) {
                 AddError(r, "tool did not start or show its window (see tool.log)");
                 return false;
             }
 
-            if (g_foreground) {
-                SetWindowPos(tool_.hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW);
+            if (g_options.foreground) {
+                const UINT flags = SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW;
+                SetWindowPos(tool_.Window(), HWND_TOPMOST, 0, 0, 0, 0, flags);
             }
 
             Sleep(1500);  // let the filter settle and the window show real frames
 
             // A fake game that stopped by itself: its output says why.
-            if (openxr && HasEnded(game_)) {
+            if (openxr && game_.HasEnded()) {
                 AddError(r, "the fake game (fake_openxr.exe) stopped: " + FakeGameOutput(dir));
                 return false;
             }
@@ -342,37 +382,35 @@ namespace {
             // Never destroyed: Windows can still be inside a capture callback after Stop(), and one
             // small object per scenario is cheaper than racing that.
             WindowCapture& cap = *new WindowCapture();
-            if (!cap.Start(tool_.hwnd)) {
+
+            if (!cap.Start(tool_.Window())) {
                 AddError(r, "window capture failed to start");
                 return false;
             }
 
-            Sleep(DWORD(sc.seconds * 1000));
+            Sleep(static_cast<DWORD>(sc.seconds * 1000));
             cap.Stop();
             StopProcesses();
             *caps = cap.Samples();
+
             return true;
         }
 
         // Closes the tool, then stops the fake game; each only if it runs.
         void StopProcesses() {
-            if (tool_.pi.hProcess) {
-                Close(tool_);
-            }
-
-            tool_ = {};
-            StopFakeGame(game_);
+            tool_.Close();
+            game_.Stop();
         }
 
         fs::path root_;
-        ToolProcess tool_;
         FakeGameProcess game_;
+        ToolProcess tool_;
     };
 
     TEST_P(ScenarioTest, InstantAndLookahead) {
         const ScenarioSmoothings& scenario = GetParam();
 
-        if (UsesOpenXr(scenario.at[0])) {
+        if (UsesOpenXr(scenario.bySmoothing[0])) {
             std::string error;
             ASSERT_TRUE(TakeOpenXrTestLock(&error)) << error;
         }
@@ -380,7 +418,7 @@ namespace {
         Result results[kSmoothings];
 
         for (int k = 0; k < kSmoothings; k++) {
-            const Scenario& sc = scenario.at[k];
+            const Scenario& sc = scenario.bySmoothing[k];
             printf("\n%s: %s\n", sc.name.c_str(), sc.description.c_str());
             fflush(stdout);
             results[k] = Run(sc);
@@ -390,7 +428,7 @@ namespace {
             Grade(results[k], k);
         }
 
-        const Comparison comparison = CompareSmoothings(scenario.at[0], results);
+        const Comparison comparison = CompareSmoothings(scenario.bySmoothing[0], results);
         printf("\nLook-ahead compared with Instant\n");
         PrintLines(ComparisonLines(comparison));
         GradeComparison(comparison);
@@ -417,42 +455,44 @@ namespace {
         TestName
     );
 
-    // Reads the runner's own options, which InitGoogleTest left, into the g_ settings. False, with the
-    // reason, on an option it doesn't know.
-    bool ParseArguments(int argc, wchar_t** argv) {
+    // Reads the runner's own options, which InitGoogleTest left, into `options`. False, with the reason
+    // printed, on an option it doesn't know.
+    bool ParseArguments(int argc, wchar_t** argv, Options* options) {
         for (int i = 1; i < argc; i++) {
-            std::wstring a = argv[i];
-            if (a == L"--background") {
-                g_foreground = false;
+            const std::wstring option = argv[i];
+
+            if (option == L"--background") {
+                options->foreground = false;
                 continue;
             }
 
-            if (a == L"--tool" && i + 1 < argc) {
-                g_tool = fs::absolute(argv[++i]);
+            if (option == L"--tool" && i + 1 < argc) {
+                options->tool = fs::absolute(argv[++i]);
                 continue;
             }
 
-            if ((a == L"--set" || a == L"--fake") && i + 1 < argc) {
-                std::wstring kv = argv[++i];
-                const size_t eq = kv.find(L'=');
-                if (eq != std::wstring::npos) {
-                    (a == L"--set" ? g_settings
-                                   : g_fake)[Narrow(kv.substr(0, eq))] = Narrow(kv.substr(eq + 1));
+            if ((option == L"--set" || option == L"--fake") && i + 1 < argc) {
+                const std::wstring setting = argv[++i];
+                const size_t equals = setting.find(L'=');
+                auto& settings = option == L"--set" ? options->settings : options->fake;
+
+                if (equals != std::wstring::npos) {
+                    settings[Narrow(setting.substr(0, equals))] = Narrow(setting.substr(equals + 1));
                 }
 
                 continue;
             }
 
-            if (a == L"--output" && i + 1 < argc) {
-                std::wstring v = argv[++i];
-                g_outputSize = Narrow(v);
+            if (option == L"--output" && i + 1 < argc) {
+                options->outputSize = Narrow(argv[++i]);
                 continue;
             }
 
             printf(
                 "unknown option %s (to run one scenario: --gtest_filter=*/<scenario>)\n",
-                Narrow(a).c_str()
+                Narrow(option).c_str()
             );
+
             return false;
         }
 
@@ -464,7 +504,7 @@ namespace {
 int wmain(int argc, wchar_t** argv) {
     testing::InitGoogleTest(&argc, argv);
 
-    if (!ParseArguments(argc, argv)) {
+    if (!ParseArguments(argc, argv, &g_options)) {
         return 1;
     }
 
@@ -480,5 +520,6 @@ int wmain(int argc, wchar_t** argv) {
     winrt::init_apartment(winrt::apartment_type::multi_threaded);
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     WarnIfCompetingForFrames();
+
     return RUN_ALL_TESTS();
 }

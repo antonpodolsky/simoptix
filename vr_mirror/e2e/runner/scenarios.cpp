@@ -358,7 +358,7 @@ namespace {
                 out.back().name = sc.base;
             }
 
-            out.back().at[sc.smoothing] = sc;
+            out.back().bySmoothing[sc.smoothing] = sc;
         }
 
         return out;

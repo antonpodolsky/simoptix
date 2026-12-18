@@ -6,7 +6,12 @@
 // the fake game, nor about grading.
 #pragma once
 
+#include <vector>
+
 #include "analysis.h"
+#include "capture.h"
+#include "common.h"
+#include "fake_log.h"
 #include "scenarios.h"
 
 // What a run left to measure: the fake's log, the tool's trace, the captures and the view tracks matched

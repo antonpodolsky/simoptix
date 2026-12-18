@@ -52,8 +52,10 @@ namespace {
 
     int Golden(const std::string& outPath, const std::string& replays) {
         std::vector<std::unique_ptr<Input>> inputs;
+        std::string error;
 
-        if (!LoadInputs(replays, &inputs)) {
+        if (!LoadInputs(replays, &inputs, &error)) {
+            printf("%s\n", error.c_str());
             return 1;
         }
 
@@ -105,7 +107,7 @@ namespace {
 
     struct Options {
         std::string golden;
-        std::string replays = DefaultReplays();
+        std::string replays = (E2eFolder() / "replay").string();
         std::string stage;
         bool pipeline = false;
         bool bad = false;
@@ -217,15 +219,17 @@ namespace {
 
     // Loads the replay files given with --replay. Each input gets its file's name, without the folder and
     // without `.csv`.
-    bool LoadReplayFiles(const std::vector<std::string>& paths, std::vector<std::unique_ptr<Input>>* inputs) {
+    bool LoadReplayFiles(
+        const std::vector<std::string>& paths,
+        std::vector<std::unique_ptr<Input>>* inputs,
+        std::string* error
+    ) {
         for (const std::string& path : paths) {
             std::string name = path.substr(path.find_last_of("\\/") + 1);
             name = name.substr(0, name.rfind(".csv"));
             inputs->push_back(std::make_unique<Input>());
-            std::string error;
 
-            if (!LoadReplay(path, name, inputs->back().get(), &error)) {
-                printf("%s\n", error.c_str());
+            if (!LoadReplay(path, name, inputs->back().get(), error)) {
                 return false;
             }
         }
@@ -235,10 +239,13 @@ namespace {
 
     int PipelineRun(const Options& options) {
         std::vector<std::unique_ptr<Input>> inputs;
-        const bool loaded = options.replayFiles.empty() ? LoadInputs(options.replays, &inputs)
-                                                        : LoadReplayFiles(options.replayFiles, &inputs);
+        std::string error;
+        const bool loaded = options.replayFiles.empty()
+                                ? LoadInputs(options.replays, &inputs, &error)
+                                : LoadReplayFiles(options.replayFiles, &inputs, &error);
 
         if (!loaded) {
+            printf("%s\n", error.c_str());
             return 1;
         }
 

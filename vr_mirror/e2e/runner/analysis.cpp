@@ -526,34 +526,29 @@ double TrackErrorDeg(const Series& seen, const FakeLog& log, double* bestDelayMs
     return best;
 }
 
-void AddMeasure(
-    Result& r,
-    const char* what,
-    double value,
-    std::optional<double> limit,
-    const char* unit,
-    bool lessIsBetter
-) {
+void AddMeasure(Result& r, const Measure& measure) {
+    const char* name = measure.name.c_str();
+    const char* unit = measure.unit.c_str();
     char line[256];
 
-    if (limit) {
+    if (measure.limit) {
         snprintf(
             line,
             sizeof(line),
             "  %-26s %9.3f %s  (limit %s %.3f)",
-            what,
-            value,
+            name,
+            measure.value,
             unit,
-            lessIsBetter ? "<=" : ">=",
-            *limit
+            measure.lessIsBetter ? "<=" : ">=",
+            *measure.limit
         );
     } else {
-        snprintf(line, sizeof(line), "  %-26s %9.3f %s", what, value, unit);
+        snprintf(line, sizeof(line), "  %-26s %9.3f %s", name, measure.value, unit);
     }
 
     r.lines.push_back(line);
-    r.measures.push_back({what, value, limit, lessIsBetter});
-    r.values[what] = value;
+    r.measures.push_back(measure);
+    r.values[measure.name] = measure.value;
 }
 
 void AddError(Result& r, const std::string& why) {

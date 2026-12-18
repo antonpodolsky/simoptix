@@ -134,8 +134,9 @@ struct Measure {
     // ("  its spread").
     std::string name;
     double value = 0;
-    std::optional<double> limit;
-    bool lessIsBetter = true;  // the value must be at most the limit; else at least it
+    std::optional<double> limit;  // what the test grades the measure against
+    std::string unit;             // with a note after it where it needs one ("ms (median)")
+    bool lessIsBetter = true;     // the value must be at most the limit; else at least it
 };
 
 // What one run of a scenario left: its lines, its measures, and why it stopped early or couldn't run.
@@ -218,16 +219,8 @@ double JitterDeg(const Series& s);
 int CountStalls(const Series& view, const Series& eye);
 // Stabilization off: the view should match the eye up to a small constant delay.
 double TrackErrorDeg(const Series& seen, const FakeLog& log, double* bestDelayMs);
-// Adds a measure and its result line. `limit`, where it has a value, is what the test grades the
-// measure against.
-void AddMeasure(
-    Result& r,
-    const char* what,
-    double value,
-    std::optional<double> limit,
-    const char* unit,
-    bool lessIsBetter = true
-);
+// Adds a measure and its result line.
+void AddMeasure(Result& r, const Measure& measure);
 
 // Adds why the run failed for a reason that is not a measure (the tool did not start, too few frames),
 // and its result line.

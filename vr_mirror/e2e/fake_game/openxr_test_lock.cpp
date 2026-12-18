@@ -24,6 +24,7 @@ bool TakeOpenXrTestLock(std::string* error) {
     if (!mutex) {
         *error = "the OpenXR test lock was not created: CreateMutex failed (" + std::to_string(GetLastError())
                  + ")";
+
         return false;
     }
 
@@ -32,14 +33,17 @@ bool TakeOpenXrTestLock(std::string* error) {
 
     if (waited != WAIT_OBJECT_0 && waited != WAIT_ABANDONED) {
         CloseHandle(mutex);
+
         *error = "another OpenXR test (with a fake OpenXR game, the OpenXR check program or an OpenXR Mirror "
                  "source) runs on this PC: only one at a time";
+
         return false;
     }
 
     if (!SetEnvironmentVariableW(kHeldVariable, L"1")) {
         *error = "the OpenXR test lock was not passed on: SetEnvironmentVariable failed ("
                  + std::to_string(GetLastError()) + ")";
+
         return false;
     }
 

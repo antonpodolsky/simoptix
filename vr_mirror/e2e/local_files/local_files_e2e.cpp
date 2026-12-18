@@ -82,25 +82,29 @@ namespace {
         return fs::path(text).string();
     }
 
-    // The case's folder, empty: what an earlier run of it left is deleted.
+    // The case's folder, empty: what an earlier run of it left is deleted. A folder that can't be emptied
+    // fails the case.
     Case MakeCase(const fs::path& out, const char* name) {
         Case c;
         c.dir = out / name;
         c.appData = c.dir / "appdata";
         c.simoptix = c.appData / "simoptix";
         c.traces = c.simoptix / "traces";
-        std::error_code ec;
-        fs::remove_all(c.dir, ec);
-        fs::create_directories(c.traces, ec);
+        std::string error;
+        EXPECT_TRUE(MakeEmptyFolder(c.dir, &error) && MakeEmptyFolder(c.traces, &error)) << error;
+
         return c;
     }
 
     // The fake runtime's settings, with its game starting after `gameStartS` (1e6: never).
     fs::path FakePvrScenario(const Case& c, double gameStartS) {
         const fs::path file = c.dir / "fake_pvr.cfg";
+
         const std::string text = "log=" + (c.dir / "fake_pvr.log").string()
                                  + "\ngame_start_s=" + std::to_string(gameStartS) + "\n";
+
         Touch(file, text.c_str());
+
         return file;
     }
 
@@ -120,9 +124,10 @@ namespace {
         std::string error;
         const bool ran = RunObs(obs, run, log, &error);
         Touch(c.dir / "obs.log", log->c_str());
-        EXPECT_TRUE(ran) << "OBS ran: " << error;
-        EXPECT_NE(log->find("[simoptix_vr_mirror] loaded"), std::string::npos) << "VR Mirror loaded";
-        EXPECT_NE(log->find("[simoptix_overlays] loaded"), std::string::npos) << "Overlays loaded";
+        EXPECT_TRUE(ran) << "OBS did not run: " << error;
+        EXPECT_NE(log->find("[simoptix_vr_mirror] loaded"), std::string::npos) << "VR Mirror did not load";
+        EXPECT_NE(log->find("[simoptix_overlays] loaded"), std::string::npos) << "Overlays did not load";
+
         return ran;
     }
 
@@ -150,15 +155,21 @@ namespace {
         std::string log;
         RunObsCase(obs, c, run, &log);
 
-        EXPECT_TRUE(TimedFiles(c.traces, L"trace", L".csv").empty()) << "no frame trace while no game runs";
-        EXPECT_TRUE(TracesLogged(log).empty()) << "OBS's log names no frame trace";
+        EXPECT_TRUE(TimedFiles(c.traces, L"trace", L".csv").empty())
+            << "a frame trace was written while no game runs";
+
+        EXPECT_TRUE(TracesLogged(log).empty()) << "OBS's log has a frame trace while no game runs";
         CheckSetupLogged(log, "Pimax session", false);
         CheckSetupLogged(log, "OpenXR layer", false);
 
         const std::vector<std::wstring> dumps = TimedFiles(c.simoptix, L"obs", L".dmp");
-        EXPECT_EQ(dumps.size(), static_cast<size_t>(kKept - 2)) << "the newest crash dumps left";
+
+        EXPECT_EQ(dumps.size(), static_cast<size_t>(kKept - 2))
+            << "crash dumps left, not the newest ones alone";
+
         EXPECT_TRUE(!dumps.empty() && dumps.front().compare(0, 19, SeedStem(L"obs", kOlder - kKept + 2)) == 0)
-            << "the oldest left is the right one";
+            << "the oldest crash dump left is not the oldest one to keep";
+
         CheckOthersStay(c.simoptix, {L"obs_crash.dmp"});
     }
 
@@ -173,10 +184,8 @@ namespace {
         run.holdUntilLogged = kTraceLogged;
         run.holdMs = 14000;  // long enough for the first 10 s of stats to be written
         run.recordTo = c.dir / "recordings";
-        std::error_code ec;
-        fs::remove_all(run.recordTo, ec);
-        fs::create_directories(run.recordTo, ec);
-        std::string log;
+        std::string log, error;
+        ASSERT_TRUE(MakeEmptyFolder(run.recordTo, &error)) << error;
 
         if (!RunObsCase(obs, c, run, &log)) {
             return;
@@ -204,16 +213,15 @@ namespace {
         run.localAppData = c.appData;
         run.fakePvrScenario = FakePvrScenario(c, 0);
         run.recordTo = c.dir / "recordings";
-        std::error_code ec;
-        fs::remove_all(run.recordTo, ec);
-        fs::create_directories(run.recordTo, ec);
-        std::string log;
+        std::string log, error;
+        ASSERT_TRUE(MakeEmptyFolder(run.recordTo, &error)) << error;
 
         if (!RunObsCase(obs, c, run, &log)) {
             return;
         }
 
         std::vector<fs::path> recordings, notes;
+        std::error_code ec;
 
         for (const fs::directory_entry& entry : fs::directory_iterator(run.recordTo, ec)) {
             const std::string name = entry.path().filename().string();
@@ -221,14 +229,19 @@ namespace {
             (isNotes ? notes : recordings).push_back(entry.path());
         }
 
-        EXPECT_EQ(recordings.size(), 1u) << "one recording";
-        EXPECT_TRUE(notes.empty()) << "no notes file beside it, with Debug off";
-        EXPECT_TRUE(TimedFiles(c.traces, L"trace", L".csv").empty()) << "no frame trace, with Debug off";
-        EXPECT_EQ(log.find("settings ("), std::string::npos) << "no settings in OBS's log, with Debug off";
-        EXPECT_EQ(log.find("eye ("), std::string::npos) << "no eye in OBS's log, with Debug off";
+        EXPECT_EQ(recordings.size(), 1u) << "recordings, where one was expected";
+        EXPECT_TRUE(notes.empty()) << "a notes file beside the recording, with Debug off";
+
+        EXPECT_TRUE(TimedFiles(c.traces, L"trace", L".csv").empty())
+            << "a frame trace was written, with Debug off";
+
+        EXPECT_EQ(log.find("settings ("), std::string::npos) << "OBS's log has settings, with Debug off";
+        EXPECT_EQ(log.find("eye ("), std::string::npos) << "OBS's log has an eye, with Debug off";
         CheckOnlyVersionLogged(log, "[simoptix_vr_mirror] ", "VR Mirror");
         CheckOnlyVersionLogged(log, "[simoptix_overlays] ", "Overlays");
-        EXPECT_EQ(log.find("telemetry: "), std::string::npos) << "no telemetry line, with Debug off";
+
+        EXPECT_EQ(log.find("telemetry: "), std::string::npos)
+            << "OBS's log has a telemetry line, with Debug off";
     }
 
     // Runs the fake OpenXR game, with the layer's own log in this case's %LOCALAPPDATA%, and OBS with `run`'s
@@ -237,14 +250,17 @@ namespace {
     bool
     RunOpenXrCase(const ObsCopy& obs, const fs::path& repo, const Case& c, ObsRun run, std::string* log) {
         const fs::path scenario = c.dir / "fake_openxr.cfg";
+
         const std::wstring stopEvent = L"Local\\simoptix_local_files_stop_"
                                        + std::to_wstring(GetCurrentProcessId()) + L"_"
                                        + c.dir.filename().wstring();
+
         // A quarter of the default image's sides: the test checks files, not speed, and on a machine
         // with no graphics card the full-size image left the layer's copies pending (at about 4 fps).
         const std::string text = "log=" + (c.dir / "fake_openxr.log").string() + "\nstop_event="
                                  + Narrow(stopEvent) + "\nwidth=1271\nheight=1042\nlayer_log=1\nlog_burst="
                                  + std::to_string(kBurstLines) + "\n";
+
         Touch(scenario, text.c_str());
 
         std::string lockError;
@@ -256,23 +272,22 @@ namespace {
 
         FakeGameProcess game;
 
-        if (!LaunchFakeGame(
+        if (!game.Launch(
                 c.dir,
                 repo / "vr_mirror" / "e2e" / "bin" / "fake_openxr.exe",
                 scenario,
                 stopEvent,
-                &game,
                 {L"LOCALAPPDATA=" + c.appData.wstring()}
             )) {
             ADD_FAILURE() << "the fake game (fake_openxr.exe) didn't start";
-            StopFakeGame(game);
             return false;
         }
 
         run.localAppData = c.appData;
         run.fakePvrScenario = FakePvrScenario(c, 1e6);
         const bool ran = RunObsCase(obs, c, run, log);
-        StopFakeGame(game);
+        game.Stop();
+
         return ran;
     }
 
@@ -326,11 +341,16 @@ namespace {
         if (mirrorDebug) {
             const std::string read = std::string("reading its ") + openxr_share::EyeName(eye) + " eye";
             CheckSetupLogged(log, "OpenXR layer", true);
-            EXPECT_NE(log.find(read), std::string::npos) << "...and the eye it reads (\"" << read << "\")";
+
+            EXPECT_NE(log.find(read), std::string::npos)
+                << "OBS's log has no line of the eye that VR Mirror reads (\"" << read << "\")";
+
             CheckNewTrace(c, log, L"_openxr.csv");
             CheckTracesKept(c, kKept);
         } else {
-            EXPECT_TRUE(TimedFiles(c.traces, L"trace", L".csv").empty()) << "no frame trace, with Debug off";
+            EXPECT_TRUE(TimedFiles(c.traces, L"trace", L".csv").empty())
+                << "a frame trace was written, with Debug off";
+
             CheckOnlyVersionLogged(log, "[simoptix_vr_mirror] ", "VR Mirror");
         }
 
@@ -343,8 +363,10 @@ namespace {
     // (L"--handshake", L"--wrong-name" or L"" for none).
     bool RunLayerGame(const fs::path& repo, const fs::path& appData, const wchar_t* option) {
         const fs::path exe = repo / "vr_mirror" / "e2e" / "bin" / "fake_layer_game" / "Le Mans Ultimate.exe";
+
         const fs::path layer = repo / "vr_mirror" / "frame_sources" / "openxr" / "bin"
                                / "XR_APILAYER_SIMOPTIX_frame_source.dll";
+
         std::wstring environment = EnvironmentWith({L"LOCALAPPDATA=" + appData.wstring()});
         std::wstring command = L"\"" + exe.wstring() + L"\" \"" + layer.wstring() + L"\" " + option;
         STARTUPINFOW startup = {sizeof(startup)};
@@ -385,6 +407,7 @@ namespace {
         ASSERT_TRUE(TakeOpenXrTestLock(&lockError)) << lockError;
 
         const Case c = MakeCase(out, "layer");
+
         const std::vector<const wchar_t*> fixedNames = {
             L"openxr_frame_source.log",
             L"openxr_frame_source.prev.log",
@@ -402,32 +425,44 @@ namespace {
         // No VR Mirror source reads the frames, so no reader has Debug on, and the layer keeps its lines
         // buffered.
         EXPECT_TRUE(RunLayerGame(repo, c.appData, L"--handshake"))
-            << "the layer loaded and accepted the handshake";
+            << "the layer did not load, or refused the handshake";
+
         size_t logs = TimedFiles(c.simoptix, L"openxr_frame_source", L".log").size();
+
         EXPECT_EQ(logs, static_cast<size_t>(kOlder))
-            << "no new log and none deleted, with no VR Mirror's Debug";
+            << "layer logs after a handshake, where none is written or deleted with no reader's Debug on";
 
         Sleep(kNewSecondMs);
-        EXPECT_TRUE(RunLayerGame(repo, c.appData, L"")) << "the layer loaded (no handshake)";
+        EXPECT_TRUE(RunLayerGame(repo, c.appData, L"")) << "the layer did not load, without a handshake";
         logs = TimedFiles(c.simoptix, L"openxr_frame_source", L".log").size();
-        EXPECT_EQ(logs, static_cast<size_t>(kOlder)) << "...nor with no handshake";
+
+        EXPECT_EQ(logs, static_cast<size_t>(kOlder))
+            << "layer logs without a handshake, where none is written or deleted with no reader's Debug on";
 
         // The layer writes a failure even when no reader has Debug on, and creates the log file for it.
         Sleep(kNewSecondMs);
+
         EXPECT_TRUE(RunLayerGame(repo, c.appData, L"--wrong-name"))
-            << "the layer refused a handshake for another layer";
+            << "the layer did not refuse a handshake for another layer";
+
         const std::vector<std::string> lines = NewestLayerLog(c);
+
         EXPECT_TRUE(
             !lines.empty()
             && lines[0].find("handshake refused: the layer name doesn't match") != std::string::npos
-        ) << "a new log, starting with the refusal";
-        EXPECT_FALSE(HasLine(lines, "loaded into process")) << "...and without the lines Debug holds back";
+        ) << "no new layer log, or its first line is not the refusal";
+
+        EXPECT_FALSE(HasLine(lines, "loaded into process"))
+            << "the layer's log has the lines that it writes only for a reader with Debug on";
+
         logs = TimedFiles(c.simoptix, L"openxr_frame_source", L".log").size();
-        EXPECT_EQ(logs, static_cast<size_t>(kKept)) << "logs left";
+        EXPECT_EQ(logs, static_cast<size_t>(kKept)) << "layer logs left, not the newest ones alone";
+
         EXPECT_TRUE(
             !Exists(c.simoptix / (SeedStem(L"openxr_frame_source", kOlder - kKept) + L".log"))
             && Exists(c.simoptix / (SeedStem(L"openxr_frame_source", kOlder - kKept + 1) + L".log"))
-        ) << "the oldest are the ones gone";
+        ) << "the deleted layer logs are not the oldest ones";
+
         CheckOthersStay(c.simoptix, fixedNames);
     }
 
@@ -437,17 +472,18 @@ namespace {
     class LocalFilesTest : public testing::Test {
     protected:
         static void SetUpTestSuite() {
-            wchar_t self[MAX_PATH];
-            GetModuleFileNameW(nullptr, self, MAX_PATH);
-            repo_ = fs::path(self).parent_path().parent_path().parent_path().parent_path();
+            repo_ = RepoFolder();
             out_ = repo_ / "vr_mirror" / "e2e" / "out" / "local_files";
             running_ = IsRunning(L"obs64.exe") || IsRunning(L"Le Mans Ultimate.exe");
-            std::error_code ec;
-            fs::create_directories(out_, ec);
             obsError_.clear();
 
+            if (repo_.empty()) {
+                obsError_ = "Windows did not return this program's path";
+                return;
+            }
+
             if (!running_ && !PrepareObs(repo_, out_, &obs_, &obsError_) && obsError_.empty()) {
-                obsError_ = "OBS's copy not prepared";
+                obsError_ = "OBS's copy was not prepared";
             }
         }
 

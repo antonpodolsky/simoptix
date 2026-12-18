@@ -27,6 +27,7 @@
 #include <d3d11.h>
 #include <dxgi.h>
 #include <gtest/gtest.h>
+#include <wrl/client.h>
 
 #include <cstdio>
 #include <cstring>
@@ -40,6 +41,8 @@
 #include "vr_mirror/e2e/fake_game/openxr_test_lock.h"
 
 namespace {
+
+    using Microsoft::WRL::ComPtr;
 
     constexpr int64_t kGameFormat = 29;  // DXGI_FORMAT_R8G8B8A8_UNORM_SRGB, what LMU asks for
     constexpr int kDefaultFrames = 450;  // five seconds at 90 Hz (the layer makes its textures in the first)
@@ -62,25 +65,33 @@ namespace {
         PFN_xrVoidFunction f = nullptr;
         const XrResult r = g_gipa(instance, name, &f);
         EXPECT_TRUE(XR_SUCCEEDED(r) && f) << name << ": not found (" << static_cast<int>(r) << ")";
+
         return reinterpret_cast<Fn>(f);
     }
 
     // Whether the OpenXR call `call` returned success with `r`. A failure fails the test.
     bool Succeeded(XrResult r, const char* call) {
         EXPECT_TRUE(XR_SUCCEEDED(r)) << call << " failed (" << static_cast<int>(r) << ")";
+
         return XR_SUCCEEDED(r);
     }
 
+    // The folder of this program. Empty when Windows doesn't return the program's path.
     std::wstring ExeDir() {
-        wchar_t path[MAX_PATH];
-        GetModuleFileNameW(nullptr, path, MAX_PATH);
-        std::wstring p = path;
-        return p.substr(0, p.find_last_of(L'\\'));
+        wchar_t self[MAX_PATH];
+        const DWORD length = GetModuleFileNameW(nullptr, self, MAX_PATH);
+
+        if (length == 0 || length == MAX_PATH) {
+            return L"";
+        }
+
+        const std::wstring path = self;
+
+        return path.substr(0, path.find_last_of(L'\\'));
     }
 
-    HMODULE LoadLoader() {
-        std::vector<std::wstring> candidates = g_options.loaders;
-
+    // Loads the first OpenXR loader found: each of `candidates`, then the usual places.
+    HMODULE LoadLoader(std::vector<std::wstring> candidates) {
         candidates.push_back(
             L"C:\\Program Files (x86)\\Steam\\steamapps\\common\\SteamVR\\bin\\win64\\"
             L"openxr_loader.dll"
@@ -91,11 +102,12 @@ namespace {
             L"openxr_loader.dll"
         );
 
-        for (const std::wstring& c : candidates) {
-            HMODULE m = LoadLibraryExW(c.c_str(), nullptr, LOAD_WITH_ALTERED_SEARCH_PATH);
-            if (m) {
-                printf("loader: %ls\n", c.c_str());
-                return m;
+        for (const std::wstring& candidate : candidates) {
+            const HMODULE loader = LoadLibraryExW(candidate.c_str(), nullptr, LOAD_WITH_ALTERED_SEARCH_PATH);
+
+            if (loader) {
+                printf("loader: %ls\n", candidate.c_str());
+                return loader;
             }
         }
 
@@ -105,15 +117,19 @@ namespace {
     // Waits up to `seconds` for the session to reach `want`; false on timeout or loss.
     bool WaitForState(XrInstance instance, PFN_xrPollEvent poll, XrSessionState want, double seconds) {
         ULONGLONG end = GetTickCount64() + static_cast<ULONGLONG>(seconds * 1000);
+
         while (GetTickCount64() < end) {
             XrEventDataBuffer e = {XR_TYPE_EVENT_DATA_BUFFER};
+
             while (poll(instance, &e) == XR_SUCCESS) {
                 if (e.type == XR_TYPE_EVENT_DATA_SESSION_STATE_CHANGED) {
                     auto* s = reinterpret_cast<XrEventDataSessionStateChanged*>(&e);
                     printf("  session state %d\n", static_cast<int>(s->state));
+
                     if (s->state == want) {
                         return true;
                     }
+
                     if (s->state == XR_SESSION_STATE_LOSS_PENDING || s->state == XR_SESSION_STATE_EXITING) {
                         return false;
                     }
@@ -128,7 +144,14 @@ namespace {
         return false;
     }
 
+    // The OpenXR game that the check program is: its calls, and what it made. Destroying it destroys each
+    // thing that was made, in the order a game does.
     struct GameRun {
+        GameRun() = default;
+        GameRun(const GameRun&) = delete;
+        GameRun& operator=(const GameRun&) = delete;
+        ~GameRun();
+
         PFN_xrDestroyInstance destroyInstance = nullptr;
         PFN_xrGetSystem getSystem = nullptr;
         PFN_xrEnumerateViewConfigurationViews enumViews = nullptr;
@@ -155,6 +178,7 @@ namespace {
 
         XrInstance instance = XR_NULL_HANDLE;
         XrSystemId system = XR_NULL_SYSTEM_ID;
+
         XrViewConfigurationView views[2] = {
             {XR_TYPE_VIEW_CONFIGURATION_VIEW},
             {XR_TYPE_VIEW_CONFIGURATION_VIEW}
@@ -162,27 +186,57 @@ namespace {
 
         uint32_t viewCount = 0;
         XrD3d11Requirements reqs = {XR_TYPE_GRAPHICS_REQUIREMENTS_D3D11_KHR};
-        ID3D11Device* device = nullptr;
-        ID3D11DeviceContext* context = nullptr;
+        ComPtr<ID3D11Device> device;
+        ComPtr<ID3D11DeviceContext> context;
         XrSession session = XR_NULL_HANDLE;
         int64_t format = 0;
         XrSwapchain chains[2] = {};
-        std::vector<ID3D11RenderTargetView*> targets[2];
+        std::vector<ComPtr<ID3D11RenderTargetView>> targets[2];
         XrSpace space = XR_NULL_HANDLE;
     };
 
-    void ChooseLayer(bool installed) {
+    GameRun::~GameRun() {
+        if (space) {
+            destroySpace(space);
+        }
+
+        for (uint32_t eye = 0; eye < 2; eye++) {
+            targets[eye].clear();
+
+            if (chains[eye]) {
+                Succeeded(destroySwapchain(chains[eye]), "xrDestroySwapchain");
+            }
+        }
+
+        if (session) {
+            Succeeded(destroySession(session), "xrDestroySession");
+        }
+
+        if (instance && destroyInstance) {
+            Succeeded(destroyInstance(instance), "xrDestroyInstance");
+        }
+    }
+
+    // Sets the loader's variables for the layer to check: the installed copy, or the freshly built one.
+    // False when Windows refused one of them.
+    bool ChooseLayer(bool installed) {
+        bool set = SetEnvironmentVariableW(L"XR_LOADER_DEBUG", L"warn");
+
         if (installed) {
             printf("layer from: the registry (the installed copy)\n");
         } else {
             // The freshly built layer, for this program only. An installed copy is kept out, so this checks
             // the build next to it.
-            std::wstring layerDir = ExeDir() + L"\\..";
-            SetEnvironmentVariableW(L"XR_API_LAYER_PATH", layerDir.c_str());
-            SetEnvironmentVariableW(L"XR_ENABLE_API_LAYERS", L"XR_APILAYER_SIMOPTIX_frame_source");
-            SetEnvironmentVariableW(L"DISABLE_XR_APILAYER_SIMOPTIX_frame_source", L"1");
+            const std::wstring layerDir = ExeDir() + L"\\..";
+
+            set = set && SetEnvironmentVariableW(L"XR_API_LAYER_PATH", layerDir.c_str())
+                  && SetEnvironmentVariableW(L"XR_ENABLE_API_LAYERS", L"XR_APILAYER_SIMOPTIX_frame_source")
+                  && SetEnvironmentVariableW(L"DISABLE_XR_APILAYER_SIMOPTIX_frame_source", L"1");
+
             printf("layer from: %ls\n", layerDir.c_str());
         }
+
+        return set;
     }
 
     XrResult CreateGameInstance(PFN_xrCreateInstance createInstance, XrInstance* instance) {
@@ -192,6 +246,7 @@ namespace {
         ci.applicationInfo.apiVersion = XR_MAKE_VERSION(1, 0, 0);
         ci.enabledExtensionCount = 1;
         ci.enabledExtensionNames = extensions;
+
         return createInstance(&ci, instance);
     }
 
@@ -199,6 +254,7 @@ namespace {
         const XrInstance instance = run.instance;
         run.destroyInstance = Get<PFN_xrDestroyInstance>(instance, "xrDestroyInstance");
         run.getSystem = Get<PFN_xrGetSystem>(instance, "xrGetSystem");
+
         run.enumViews = Get<PFN_xrEnumerateViewConfigurationViews>(
             instance,
             "xrEnumerateViewConfigurationViews"
@@ -226,22 +282,33 @@ namespace {
         run.locateViews = Get<PFN_xrLocateViews>(instance, "xrLocateViews");
     }
 
-    bool CreateDevice(GameRun& run) {
-        IDXGIFactory1* factory = nullptr;
-        IDXGIAdapter1* adapter = nullptr;
-        CreateDXGIFactory1(__uuidof(IDXGIFactory1), reinterpret_cast<void**>(&factory));
-        for (UINT i = 0; factory && factory->EnumAdapters1(i, &adapter) != DXGI_ERROR_NOT_FOUND; i++) {
-            DXGI_ADAPTER_DESC1 d;
-            adapter->GetDesc1(&d);
-            if (memcmp(&d.AdapterLuid, &run.reqs.adapterLuid, sizeof(LUID)) == 0) {
-                break;
-            }
-            adapter->Release();
-            adapter = nullptr;
+    // The adapter that the runtime requires, or null when it isn't found.
+    ComPtr<IDXGIAdapter1> FindAdapter(LUID luid) {
+        ComPtr<IDXGIFactory1> factory;
+
+        if (FAILED(CreateDXGIFactory1(IID_PPV_ARGS(&factory)))) {
+            return nullptr;
         }
 
-        HRESULT hr = D3D11CreateDevice(
-            adapter,
+        ComPtr<IDXGIAdapter1> adapter;
+
+        for (UINT i = 0; SUCCEEDED(factory->EnumAdapters1(i, &adapter)); i++) {
+            DXGI_ADAPTER_DESC1 description = {};
+
+            if (SUCCEEDED(adapter->GetDesc1(&description))
+                && memcmp(&description.AdapterLuid, &luid, sizeof(LUID)) == 0) {
+                return adapter;
+            }
+        }
+
+        return nullptr;
+    }
+
+    bool CreateDevice(GameRun& run) {
+        const ComPtr<IDXGIAdapter1> adapter = FindAdapter(run.reqs.adapterLuid);
+
+        const HRESULT hr = D3D11CreateDevice(
+            adapter.Get(),
             adapter ? D3D_DRIVER_TYPE_UNKNOWN : D3D_DRIVER_TYPE_HARDWARE,
             nullptr,
             0,
@@ -253,12 +320,6 @@ namespace {
             &run.context
         );
 
-        if (adapter) {
-            adapter->Release();
-        }
-        if (factory) {
-            factory->Release();
-        }
         if (FAILED(hr)) {
             ADD_FAILURE() << "D3D11CreateDevice failed (" << std::hex << std::showbase << hr << ")";
             return false;
@@ -273,6 +334,7 @@ namespace {
         std::vector<int64_t> formats(formatCount);
         run.enumFormats(run.session, formatCount, &formatCount, formats.data());
         run.format = formats.empty() ? kGameFormat : formats[0];
+
         for (int64_t f : formats) {
             if (f == kGameFormat) {
                 run.format = f;
@@ -301,6 +363,7 @@ namespace {
             uint32_t n = 0;
             run.enumImages(run.chains[eye], 0, &n, nullptr);
             std::vector<XrD3d11SwapchainImage> images(n, {XR_TYPE_SWAPCHAIN_IMAGE_D3D11_KHR});
+
             run.enumImages(
                 run.chains[eye],
                 n,
@@ -312,9 +375,10 @@ namespace {
                 D3D11_RENDER_TARGET_VIEW_DESC rd = {};
                 rd.Format = static_cast<DXGI_FORMAT>(run.format);
                 rd.ViewDimension = D3D11_RTV_DIMENSION_TEXTURE2D;
-                ID3D11RenderTargetView* rtv = nullptr;
-                run.device->CreateRenderTargetView(img.texture, &rd, &rtv);
-                run.targets[eye].push_back(rtv);  // may be null: that image is then left as it is
+                ComPtr<ID3D11RenderTargetView> target;
+                // Null when it fails: that image is then left as it is.
+                (void)run.device->CreateRenderTargetView(img.texture, &rd, &target);
+                run.targets[eye].push_back(target);
             }
         }
     }
@@ -337,6 +401,7 @@ namespace {
             for (int k = 0; k < 2; k++) {
                 XrView& v = located[k];
                 v.pose = {{0, 0, 0, 1}, {0, 0, 0}};
+
                 if (v.fov.angleRight <= v.fov.angleLeft) {
                     v.fov = {-0.8f, 0.8f, 0.8f, -0.8f};
                 }
@@ -352,16 +417,18 @@ namespace {
             XrSwapchainImageWaitInfo wi = {XR_TYPE_SWAPCHAIN_IMAGE_WAIT_INFO};
             wi.timeout = XR_INFINITE_DURATION;
             run.waitImage(run.chains[eye], &wi);
+
             if (index < run.targets[eye].size() && run.targets[eye][index]) {
                 float colour[4];
                 CheckColour(i, static_cast<int>(eye), colour);
-                run.context->ClearRenderTargetView(run.targets[eye][index], colour);
+                run.context->ClearRenderTargetView(run.targets[eye][index].Get(), colour);
             }
 
             run.release(run.chains[eye], nullptr);
             pv[eye].pose = located[eye].pose;
             pv[eye].fov = located[eye].fov;
             pv[eye].subImage.swapchain = run.chains[eye];
+
             pv[eye].subImage.imageRect.extent.width = static_cast<int32_t>(
                 run.views[eye].recommendedImageRectWidth
             );
@@ -374,9 +441,11 @@ namespace {
 
     bool RunFrame(const GameRun& run, int i, OpenXrCheckCopies& copies) {
         XrFrameState fs = {XR_TYPE_FRAME_STATE};
+
         if (XR_FAILED(run.waitFrame(run.session, nullptr, &fs))) {
             return false;
         }
+
         if (XR_FAILED(run.beginFrame(run.session, nullptr))) {
             return false;
         }
@@ -395,6 +464,7 @@ namespace {
         layer.space = run.space;
         layer.viewCount = 2;
         layer.views = pv;
+
         const XrCompositionLayerBaseHeader* layers[] = {
             reinterpret_cast<const XrCompositionLayerBaseHeader*>(&layer)
         };
@@ -404,6 +474,7 @@ namespace {
         ei.environmentBlendMode = XR_ENVIRONMENT_BLEND_MODE_OPAQUE;
         ei.layerCount = fs.shouldRender ? 1 : 0;
         ei.layers = layers;
+
         if (fs.shouldRender) {
             const XrPosef poses[2] = {pv[0].pose, pv[1].pose};
             const XrFovf fovs[2] = {pv[0].fov, pv[1].fov};
@@ -438,30 +509,35 @@ namespace {
         if (framesEnded >= kPerformanceFrames) {
             EXPECT_TRUE(
                 complete
-            ) << "performance: the frame rate, target, CPU and GPU time should all be known";
+            ) << "performance: the frame rate, the target, the CPU time or the GPU time is "
+                 "not known";
         }
     }
 
-    enum class Frames { kNotReady, kNotBegun, kRan };
+    // How far a run came. kNotReady: the runtime or the headset wasn't ready, so there is nothing to check.
+    // kFailed: a step failed the test. kRan: it came to its end, or its first step (StartGame) did.
+    enum class RunOutcome { kNotReady, kFailed, kRan };
 
-    Frames RunFrames(const GameRun& run, int frameCount, OpenXrCheckCopies& copies) {
+    RunOutcome RunFrames(const GameRun& run, int frameCount, OpenXrCheckCopies& copies) {
         PerformanceReader performance;
         int framesEnded = 0;
+
         if (!WaitForState(run.instance, run.pollEvent, XR_SESSION_STATE_READY, 5.0)) {
-            return Frames::kNotReady;
+            return RunOutcome::kNotReady;
         }
 
         XrSessionBeginInfo bi = {XR_TYPE_SESSION_BEGIN_INFO};
         bi.primaryViewConfigurationType = XR_VIEW_CONFIGURATION_TYPE_PRIMARY_STEREO;
 
         if (!Succeeded(run.beginSession(run.session, &bi), "xrBeginSession")) {
-            return Frames::kNotBegun;
+            return RunOutcome::kFailed;
         }
 
         for (int i = 0; i < frameCount; i++) {
             if (!RunFrame(run, i, copies)) {
                 break;
             }
+
             framesEnded++;
             copies.Poll();
             performance.Read();
@@ -470,6 +546,7 @@ namespace {
         ReportPerformance(performance.Read(), framesEnded);
 
         printf("  frames ended: %d of %d\n", framesEnded, frameCount);
+
         for (int i = 0; i < 20; i++) {  // the last copies' markers are only checked at later frames
             Sleep(10);
             copies.Poll();
@@ -479,78 +556,46 @@ namespace {
         run.requestExit(run.session);
         WaitForState(run.instance, run.pollEvent, XR_SESSION_STATE_STOPPING, 3.0);
         Succeeded(run.endSession(run.session), "xrEndSession");
-        return Frames::kRan;
+
+        return RunOutcome::kRan;
     }
 
-    void ReleaseAll(GameRun& run) {
-        if (run.space) {
-            run.destroySpace(run.space);
-        }
-        for (uint32_t eye = 0; eye < 2; eye++) {
-            for (ID3D11RenderTargetView* t : run.targets[eye]) {
-                if (t) {
-                    t->Release();
-                }
-            }
+    // Creates the game's instance, finds the headset, and makes the D3D11 device that the runtime requires.
+    RunOutcome StartGame(GameRun& run, std::string* skipReason) {
+        const auto createInstance = Get<PFN_xrCreateInstance>(XR_NULL_HANDLE, "xrCreateInstance");
 
-            if (run.chains[eye]) {
-                Succeeded(run.destroySwapchain(run.chains[eye]), "xrDestroySwapchain");
-            }
+        if (!createInstance) {
+            return RunOutcome::kFailed;
         }
 
-        Succeeded(run.destroySession(run.session), "xrDestroySession");
-        Succeeded(run.destroyInstance(run.instance), "xrDestroyInstance");
-        run.context->Release();
-        run.device->Release();
-    }
+        const XrResult instanceResult = CreateGameInstance(createInstance, &run.instance);
 
-    // The layer as the game runs it (the comment at the top of this file).
-    TEST(OpenXrCheck, LayerAsInTheGame) {
-        std::string lockError;
-        ASSERT_TRUE(TakeOpenXrTestLock(&lockError)) << lockError;
-
-        ChooseLayer(g_options.installed);
-        SetEnvironmentVariableW(L"XR_LOADER_DEBUG", L"warn");
-
-        HMODULE loader = LoadLoader();
-
-        if (!loader) {
-            GTEST_SKIP() << "no OpenXR loader found; pass --loader <path>";
+        if (instanceResult == XR_ERROR_RUNTIME_UNAVAILABLE) {
+            *skipReason = "no OpenXR runtime (xrCreateInstance: XR_ERROR_RUNTIME_UNAVAILABLE)";
+            return RunOutcome::kNotReady;
         }
 
-        g_gipa = reinterpret_cast<PFN_xrGetInstanceProcAddr>(GetProcAddress(loader, "xrGetInstanceProcAddr"));
-        ASSERT_TRUE(g_gipa) << "the loader has no xrGetInstanceProcAddr";
-
-        auto createInstance = Get<PFN_xrCreateInstance>(XR_NULL_HANDLE, "xrCreateInstance");
-        ASSERT_TRUE(createInstance);
-        const std::wstring logBefore = NewestLayerLog();
-
-        GameRun run;
-        const XrResult made = CreateGameInstance(createInstance, &run.instance);
-
-        if (made == XR_ERROR_RUNTIME_UNAVAILABLE) {
-            GTEST_SKIP() << "no OpenXR runtime (xrCreateInstance: XR_ERROR_RUNTIME_UNAVAILABLE)";
+        if (!Succeeded(instanceResult, "xrCreateInstance")) {
+            return RunOutcome::kFailed;
         }
 
-        ASSERT_TRUE(Succeeded(made, "xrCreateInstance"));
         LoadCalls(run);
 
-        if (HasFailure()) {
-            return;
+        if (testing::Test::HasFailure()) {
+            return RunOutcome::kFailed;
         }
 
-        XrSystemGetInfo si = {XR_TYPE_SYSTEM_GET_INFO};
-        si.formFactor = XR_FORM_FACTOR_HEAD_MOUNTED_DISPLAY;
-        const XrResult system = run.getSystem(run.instance, &si, &run.system);
+        XrSystemGetInfo systemInfo = {XR_TYPE_SYSTEM_GET_INFO};
+        systemInfo.formFactor = XR_FORM_FACTOR_HEAD_MOUNTED_DISPLAY;
+        const XrResult systemResult = run.getSystem(run.instance, &systemInfo, &run.system);
 
-        if (system == XR_ERROR_FORM_FACTOR_UNAVAILABLE) {
-            run.destroyInstance(run.instance);
-            GTEST_SKIP() << "no headset (xrGetSystem: XR_ERROR_FORM_FACTOR_UNAVAILABLE)";
+        if (systemResult == XR_ERROR_FORM_FACTOR_UNAVAILABLE) {
+            *skipReason = "no headset (xrGetSystem: XR_ERROR_FORM_FACTOR_UNAVAILABLE)";
+            return RunOutcome::kNotReady;
         }
 
-        if (!Succeeded(system, "xrGetSystem")) {
-            run.destroyInstance(run.instance);
-            return;
+        if (!Succeeded(systemResult, "xrGetSystem")) {
+            return RunOutcome::kFailed;
         }
 
         Succeeded(
@@ -567,60 +612,103 @@ namespace {
 
         Succeeded(run.getReqs(run.instance, run.system, &run.reqs), "xrGetD3D11GraphicsRequirementsKHR");
 
-        if (!CreateDevice(run)) {
-            run.destroyInstance(run.instance);
-            return;
-        }
+        return CreateDevice(run) ? RunOutcome::kRan : RunOutcome::kFailed;
+    }
 
-        XrD3d11Binding binding = {XR_TYPE_GRAPHICS_BINDING_D3D11_KHR, nullptr, run.device};
-        XrSessionCreateInfo sci = {XR_TYPE_SESSION_CREATE_INFO};
-        sci.next = &binding;
-        sci.systemId = run.system;
+    // Creates the session, the eyes' swapchains and the space of the poses. False when there is no session.
+    bool CreateGameSession(GameRun& run) {
+        XrD3d11Binding binding = {XR_TYPE_GRAPHICS_BINDING_D3D11_KHR, nullptr, run.device.Get()};
+        XrSessionCreateInfo sessionInfo = {XR_TYPE_SESSION_CREATE_INFO};
+        sessionInfo.next = &binding;
+        sessionInfo.systemId = run.system;
 
-        if (!Succeeded(run.createSession(run.instance, &sci, &run.session), "xrCreateSession")) {
-            run.context->Release();
-            run.device->Release();
-            run.destroyInstance(run.instance);
-            return;
+        if (!Succeeded(run.createSession(run.instance, &sessionInfo, &run.session), "xrCreateSession")) {
+            return false;
         }
 
         ChooseFormat(run);
         CreateSwapchains(run);
 
-        XrReferenceSpaceCreateInfo rs = {XR_TYPE_REFERENCE_SPACE_CREATE_INFO};
-        rs.referenceSpaceType = XR_REFERENCE_SPACE_TYPE_LOCAL;
-        rs.poseInReferenceSpace.orientation.w = 1;
-        Succeeded(run.createSpace(run.session, &rs, &run.space), "xrCreateReferenceSpace");
+        XrReferenceSpaceCreateInfo spaceInfo = {XR_TYPE_REFERENCE_SPACE_CREATE_INFO};
+        spaceInfo.referenceSpaceType = XR_REFERENCE_SPACE_TYPE_LOCAL;
+        spaceInfo.poseInReferenceSpace.orientation.w = 1;
+        Succeeded(run.createSpace(run.session, &spaceInfo, &run.space), "xrCreateReferenceSpace");
 
-        // The reader, on a device of its own, and the runtime's own time conversion (the layer asks for the
-        // extension, as for the game).
-        OpenXrCheckCopies copies;
-        const bool rgba = run.format == DXGI_FORMAT_R8G8B8A8_UNORM_SRGB
-                          || run.format == DXGI_FORMAT_R8G8B8A8_UNORM;
-        EXPECT_TRUE(copies.Start(run.reqs.adapterLuid, rgba, run.format == DXGI_FORMAT_R8G8B8A8_UNORM_SRGB))
-            << "the reader's device wasn't made";
+        return true;
+    }
+
+    // Starts the reader, on a device of its own, with the runtime's own time conversion (the layer asks for
+    // the extension, as for the game).
+    void StartReader(const GameRun& run, OpenXrCheckCopies& copies) {
+        const bool srgb = run.format == DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;
+        const bool rgba = srgb || run.format == DXGI_FORMAT_R8G8B8A8_UNORM;
+        EXPECT_TRUE(copies.Start(run.reqs.adapterLuid, rgba, srgb)) << "the reader's device was not made";
 
         PFN_xrVoidFunction convert = nullptr;
+
         if (XR_SUCCEEDED(g_gipa(run.instance, "xrConvertWin32PerformanceCounterToTimeKHR", &convert))) {
             copies.SetClock(run.instance, reinterpret_cast<PFN_XrCounterToTime>(convert));
         }
+    }
 
-        const Frames frames = RunFrames(run, g_options.frames, copies);
-        ReleaseAll(run);
+    // Runs the game for `frameCount` frames, and destroys what it made. The reason for kNotReady goes into
+    // `skipReason`.
+    RunOutcome RunGame(int frameCount, std::string* skipReason) {
+        OpenXrCheckCopies copies;  // declared first: it reads on while the game destroys its session
+        GameRun run;
+        const RunOutcome started = StartGame(run, skipReason);
 
-        if (frames == Frames::kNotReady) {
-            GTEST_SKIP() << "the session didn't become ready in 5 s (headset asleep, or Pimax Play closed?): "
-                            "no frames";
+        if (started != RunOutcome::kRan) {
+            return started;
         }
 
-        if (frames != Frames::kRan) {
+        if (!CreateGameSession(run)) {
+            return RunOutcome::kFailed;
+        }
+
+        StartReader(run, copies);
+        const RunOutcome outcome = RunFrames(run, frameCount, copies);
+
+        if (outcome == RunOutcome::kNotReady) {
+            *skipReason = "the session didn't become ready in 5 s (headset asleep, or Pimax Play closed?): "
+                          "no frames";
+        }
+
+        return outcome;
+    }
+
+    // The layer as the game runs it (the comment at the top of this file).
+    TEST(OpenXrCheck, LayerAsInTheGame) {
+        std::string lockError;
+        ASSERT_TRUE(TakeOpenXrTestLock(&lockError)) << lockError;
+        ASSERT_TRUE(ChooseLayer(g_options.installed))
+            << "SetEnvironmentVariable failed (" << GetLastError() << ")";
+
+        const HMODULE loader = LoadLoader(g_options.loaders);
+
+        if (!loader) {
+            GTEST_SKIP() << "no OpenXR loader found; pass --loader <path>";
+        }
+
+        g_gipa = reinterpret_cast<PFN_xrGetInstanceProcAddr>(GetProcAddress(loader, "xrGetInstanceProcAddr"));
+        ASSERT_TRUE(g_gipa) << "the loader has no xrGetInstanceProcAddr";
+
+        const std::wstring logBefore = NewestLayerLog();
+        std::string skipReason;
+        const RunOutcome outcome = RunGame(g_options.frames, &skipReason);
+
+        if (outcome == RunOutcome::kNotReady) {
+            GTEST_SKIP() << skipReason;
+        }
+
+        if (outcome == RunOutcome::kFailed) {
             return;
         }
 
         Sleep(500);  // the layer's log writer, a thread of this process, writes the last lines
         const std::wstring log = NewestLayerLog();
         printf("the layer's log: %ls\n", log.empty() ? L"(none found)" : log.c_str());
-        ASSERT_TRUE(!log.empty() && log != logBefore) << "the layer wrote a log of this run";
+        ASSERT_TRUE(!log.empty() && log != logBefore) << "the layer wrote no log of this run";
         CheckLayerLog(log);
     }
 
@@ -638,6 +726,7 @@ int wmain(int argc, wchar_t** argv) {
             g_options.installed = true;
         } else {
             printf("unknown option: %ls\n", argv[i]);
+
             return 1;
         }
     }

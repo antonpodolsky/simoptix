@@ -5,6 +5,9 @@
 // Also ending every process a test starts when the test ends, however it ends.
 #pragma once
 
+#include <string>
+#include <vector>
+
 #include "common.h"
 #include "shared/unique_handle.h"
 
@@ -13,35 +16,54 @@
 // game or OBS running, holding its files. Call it first in wmain. False if Windows refused.
 bool EndChildrenWithThisProcess();
 
-struct ToolProcess {
-    PROCESS_INFORMATION pi = {};
-    HWND hwnd = nullptr;
+// A running copy of simoptix_vr_mirror.exe, with its window. It owns the process: destroying it closes the
+// copy.
+class ToolProcess {
+public:
+    ToolProcess() = default;
+    ToolProcess(const ToolProcess&) = delete;
+    ToolProcess& operator=(const ToolProcess&) = delete;
+    ~ToolProcess() { Close(); }
+
+    // Starts `exe` in `dir` with the fake runtime's settings (`scenarioFile`), its log to tool.log and
+    // its frame trace to tool_frames.csv, and waits up to 10 s for its window.
+    bool Launch(const fs::path& dir, const fs::path& exe, const fs::path& scenarioFile);
+    // Closes the window, and ends the process if it still runs 8 s later. Does nothing when none runs.
+    void Close();
+    HWND Window() const { return window_; }
+
+private:
+    UniqueHandle process_;
+    HWND window_ = nullptr;
 };
 
-// Starts `exe` in `dir` with the fake runtime's settings (`scenarioFile`), its log to tool.log and
-// its frame trace to tool_frames.csv, and waits up to 10 s for its window.
-bool Launch(const fs::path& dir, const fs::path& exe, const fs::path& scenarioFile, ToolProcess* out);
-void Close(ToolProcess& p);
+// A running fake_openxr.exe. It owns the process: destroying it stops the fake game.
+class FakeGameProcess {
+public:
+    FakeGameProcess() = default;
+    FakeGameProcess(const FakeGameProcess&) = delete;
+    FakeGameProcess& operator=(const FakeGameProcess&) = delete;
+    ~FakeGameProcess() { Stop(); }
 
-// A running fake_openxr.exe, started from `exe` in `dir` with its settings (`scenarioFile`), its output in
-// fake_openxr.out, and this program's environment, where each NAME=value of `set` replaces the variable of
-// that name. It runs until StopFakeGame sets the event that the settings name (`stopEvent`, created here).
-struct FakeGameProcess {
-    PROCESS_INFORMATION pi = {};
-    UniqueHandle stop;
+    // Starts `exe` in `dir` with its settings (`scenarioFile`), its output in fake_openxr.out, and this
+    // program's environment, where each NAME=value of `set` replaces the variable of that name. The fake
+    // game runs until Stop sets the event that the settings name (`stopEvent`, created here).
+    bool Launch(
+        const fs::path& dir,
+        const fs::path& exe,
+        const fs::path& scenarioFile,
+        const std::wstring& stopEvent,
+        const std::vector<std::wstring>& set = {}
+    );
+    // Sets the event, and ends the process if it still runs 10 s later. Does nothing when none runs.
+    void Stop();
+    // Whether the fake game has ended by itself, before Stop.
+    bool HasEnded() const;
+
+private:
+    UniqueHandle process_;
+    UniqueHandle stop_;
 };
 
-bool LaunchFakeGame(
-    const fs::path& dir,
-    const fs::path& exe,
-    const fs::path& scenarioFile,
-    const std::wstring& stopEvent,
-    FakeGameProcess* out,
-    const std::vector<std::wstring>& set = {}
-);
-
-void StopFakeGame(FakeGameProcess& p);
-// Whether the fake game has ended by itself, before StopFakeGame.
-bool HasEnded(const FakeGameProcess& p);
 // What the fake game started in `dir` printed (its fake_openxr.out).
 std::string FakeGameOutput(const fs::path& dir);

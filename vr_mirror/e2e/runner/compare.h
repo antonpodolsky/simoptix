@@ -7,6 +7,8 @@
 #pragma once
 
 #include <optional>
+#include <string>
+#include <vector>
 
 #include "analysis.h"
 #include "scenarios.h"
@@ -20,7 +22,7 @@ struct ComparedMeasure {
     // where its run has no value, or where its value of a second measure stays under that one's floor.
     double allowed = 0;
     bool lessIsBetter = true;
-    bool graded[kSmoothings] = {};
+    bool isGraded[kSmoothings] = {};
 };
 
 struct Comparison {

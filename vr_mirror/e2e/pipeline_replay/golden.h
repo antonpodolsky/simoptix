@@ -9,6 +9,7 @@
 #pragma once
 
 #include <cstdio>
+#include <filesystem>
 #include <memory>
 #include <string>
 #include <vector>
@@ -27,12 +28,14 @@ namespace pipeline_replay {
             stabilizeOn = -1;  // ...where stabilization goes off and on again (with a reset)
     };
 
-    // vr_mirror\e2e\replay, beside the bin folder of this program.
-    std::string DefaultReplays();
+    // vr_mirror\e2e, above the bin folder of this program. Empty when Windows doesn't return the
+    // program's path.
+    std::filesystem::path E2eFolder();
 
     // The golden inputs: four replays from the folder `replays`, then two synthetic motions, in that order.
-    // False, with the reason printed, if a replay can't be read.
-    bool LoadInputs(const std::string& replays, std::vector<std::unique_ptr<Input>>* inputs);
+    // False, with the reason, if a replay can't be read.
+    bool
+    LoadInputs(const std::string& replays, std::vector<std::unique_ptr<Input>>* inputs, std::string* error);
 
     // The golden runs over `inputs` (LoadInputs), in the golden file's order.
     std::vector<GoldenRun> GoldenRuns(const std::vector<std::unique_ptr<Input>>& inputs);

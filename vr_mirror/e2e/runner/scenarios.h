@@ -90,7 +90,7 @@ struct Scenario {
 // Instant run.
 struct ScenarioSmoothings {
     std::string name;
-    Scenario at[kSmoothings];
+    Scenario bySmoothing[kSmoothings];
 };
 
 // The name of smoothing `smoothing` (0 Instant, 1 Look-ahead), as the results show it.

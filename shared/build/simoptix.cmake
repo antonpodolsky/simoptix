@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 # The build steps that the parts of the repo share, as CMake functions. The root CMakeLists.txt
 # includes this file, and sets SIMOPTIX_BUILD (this folder) and SIMOPTIX_GENERATED (the build's folder
-# for generated files) before it. Knows nothing about the parts.
+# for generated files) before it. simoptix_gtest also needs enable_testing(), include(GoogleTest) and the
+# googletest target of the root CMakeLists.txt. Knows nothing about the parts.
 
 # Compiles a .rc file into <target>_<name>.res in the build, and links it into the target. rc runs in
 # the folder of the .rc file, so its relative paths stay as they are. A warning stops the build

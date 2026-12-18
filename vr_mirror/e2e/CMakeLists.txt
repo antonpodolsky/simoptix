@@ -11,8 +11,8 @@
 #   pipeline_replay.exe. It links the pipeline (vr_mirror\core) without the PVR and D3D libraries.
 # - pipeline_output: the Pipeline output test, pipeline_output.exe: pipeline_replay's golden file
 #   against golden_expected.txt
-# The test programs give CTest their GoogleTest tests, each with the label of its program
-# (simoptix_gtest): e2e, local_files, auto_sync and pipeline_output.
+# CTest lists each GoogleTest test of the test programs, with the label of its program (simoptix_gtest):
+# e2e, local_files, auto_sync and pipeline_output.
 
 set(bin "${CMAKE_CURRENT_SOURCE_DIR}/bin")
 set(core "${SIMOPTIX_ROOT}/vr_mirror/core")

@@ -36,39 +36,35 @@ namespace {
                                             "its label. Written by the Pipeline\n"
                                             "# output test (pipeline_output.cpp), which compares with it.\n";
 
-    // vr_mirror\e2e, above the bin folder of this program.
-    fs::path E2eFolder() {
-        wchar_t self[MAX_PATH];
-        GetModuleFileNameW(nullptr, self, MAX_PATH);
-        return fs::path(self).parent_path().parent_path();
-    }
-
     // The SHA-256 of `text`, in lowercase hex.
-    std::string Sha256(const std::string& text) {
-        unsigned char digest[32];
+    bool Sha256(const std::string& text, std::string* digest, std::string* error) {
+        std::vector<unsigned char> input(text.begin(), text.end());  // BCryptHash takes no const bytes
+        unsigned char hash[32];
+
         const NTSTATUS status = BCryptHash(
             BCRYPT_SHA256_ALG_HANDLE,
             nullptr,
             0,
-            reinterpret_cast<PUCHAR>(const_cast<char*>(text.data())),
-            static_cast<ULONG>(text.size()),
-            digest,
-            sizeof(digest)
+            input.data(),
+            static_cast<ULONG>(input.size()),
+            hash,
+            sizeof(hash)
         );
 
         if (!BCRYPT_SUCCESS(status)) {
-            return "(not hashed)";
+            *error = "BCryptHash failed (" + std::to_string(status) + ")";
+            return false;
         }
 
-        std::string hex;
-        char pair[3];
+        digest->clear();
 
-        for (unsigned char byte : digest) {
+        for (unsigned char byte : hash) {
+            char pair[3];
             snprintf(pair, sizeof(pair), "%02x", byte);
-            hex += pair;
+            *digest += pair;
         }
 
-        return hex;
+        return true;
     }
 
     // golden_expected.txt: each run's SHA-256 by its label, and the labels in the file's order.
@@ -100,15 +96,19 @@ namespace {
         const fs::path e2e = E2eFolder();
         const fs::path out = e2e / "out" / "pipeline_output";
         const Expected expected = ReadExpected(e2e / "pipeline_replay" / "golden_expected.txt");
-        ASSERT_FALSE(expected.order.empty()) << "golden_expected.txt not read";
+        ASSERT_FALSE(expected.order.empty()) << "golden_expected.txt was not read";
 
         std::vector<std::unique_ptr<Input>> inputs;
-        ASSERT_TRUE(LoadInputs(DefaultReplays(), &inputs)) << "the golden inputs";
+        std::string error;
+        ASSERT_TRUE(LoadInputs((e2e / "replay").string(), &inputs, &error)) << error;
         const std::vector<GoldenRun> runs = GoldenRuns(inputs);
 
         std::error_code ec;
         fs::create_directories(out, ec);
+        ASSERT_FALSE(ec) << out.string() << " was not created: " << ec.message();
         fs::remove(out / "golden_expected.txt", ec);  // an earlier run's
+        ASSERT_FALSE(ec) << "an earlier golden_expected.txt was not deleted: " << ec.message();
+
         std::ofstream golden(out / "golden.txt", std::ios::binary);
         std::string newExpected = kExpectedHeader;
         std::set<std::string> labels;
@@ -116,7 +116,8 @@ namespace {
 
         for (const GoldenRun& run : runs) {
             const std::string outputs = GoldenOutput(run);
-            const std::string digest = Sha256(outputs);
+            std::string digest;
+            ASSERT_TRUE(Sha256(outputs, &digest, &error)) << error;
             golden << "# " << run.label << "\n" << outputs;
             newExpected += digest + " " + run.label + "\n";
             labels.insert(run.label);
@@ -128,7 +129,7 @@ namespace {
                 continue;
             }
 
-            EXPECT_EQ(digest, found->second) << "the outputs of the run " << run.label;
+            EXPECT_EQ(digest, found->second) << "the outputs changed in the run " << run.label;
             changed = changed || digest != found->second;
         }
 
@@ -140,13 +141,16 @@ namespace {
         }
 
         golden.close();
-        ASSERT_TRUE(golden) << "the golden file written, " << (out / "golden.txt").string();
+        ASSERT_TRUE(golden) << "the golden file was not written: " << (out / "golden.txt").string();
         RecordProperty("runs", static_cast<int>(runs.size()));
         printf("%zu runs written to %s\n", runs.size(), (out / "golden.txt").string().c_str());
 
         if (changed) {
             std::ofstream file(out / "golden_expected.txt", std::ios::binary);
             file << newExpected;
+            file.close();
+            ASSERT_TRUE(file) << "the new golden_expected.txt was not written";
+
             printf(
                 "The golden_expected.txt of this output: %s. If the change is meant, commit the one "
                 "that the Pipeline output check on GitHub uploads: a build with another compiler can "
@@ -160,5 +164,6 @@ namespace {
 
 int main(int argc, char** argv) {
     testing::InitGoogleTest(&argc, argv);
+
     return RUN_ALL_TESTS();
 }

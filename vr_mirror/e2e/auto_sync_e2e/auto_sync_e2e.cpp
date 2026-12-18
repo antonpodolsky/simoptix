@@ -60,8 +60,10 @@ namespace {
 
     constexpr const char* kDone = "[simoptix_vr_mirror] auto sync done, ";
     constexpr const char* kShifted = "[simoptix_vr_mirror] audio sync: ";
+
     constexpr const char*
         kShiftKey = "simoptix_vr_mirror_sync_shift_ns";  // the plugin's key in each source's private settings
+
     constexpr const char* kGameSound = "Desktop Audio";
     constexpr double kSavedToleranceS = 0.0015;  // the log rounds the delay and the correction to whole ms
 
@@ -139,6 +141,7 @@ namespace {
 
         cut->folder = folder;
         cut->sound = folder / "sound.f32";
+
         return any && cut->rate > 0 && Exists(cut->sound);
     }
 
@@ -164,10 +167,12 @@ namespace {
         }
 
         const size_t end = log.find_first_of("\r\n", at);
+
         s.line = log.substr(
             at + strlen(kDone),
             end == std::string::npos ? std::string::npos : end - at - strlen(kDone)
         );
+
         const char* sound = strstr(s.line.c_str(), "' has them ");
         double ms = 0;
 
@@ -255,6 +260,7 @@ namespace {
         }
 
         const size_t colon = object.find(':', at);
+
         return colon != std::string::npos && sscanf_s(object.c_str() + colon + 1, " %lld", value) == 1;
     }
 
@@ -268,6 +274,7 @@ namespace {
     std::string Ms(double seconds) {
         char text[32];
         snprintf(text, sizeof(text), "%.0f ms", seconds * 1000);
+
         return text;
     }
 
@@ -278,25 +285,29 @@ namespace {
     CheckSavedOffset(const ObsCopy& obs, const std::string& log, const Settled& last, const LagRun& run) {
         long long delayMs = 0, syncNs = 0, shiftNs = 0;
         const std::string source = SavedSource(SavedSceneCollection(obs), kGameSound);
+
         const bool saved = ReadDelay(log, &delayMs) && ReadNumber(source, "sync", &syncNs)
                            && ReadNumber(source, kShiftKey, &shiftNs);
 
         if (!saved || !last.hasSound) {
-            ADD_FAILURE() << "the log has the delay, and the saved Desktop Audio has a sync offset and the "
-                             "plugin's shift";
+            ADD_FAILURE()
+                << "the log has no delay, or the saved Desktop Audio has no sync offset or no plugin's "
+                   "shift";
+
             return;
         }
 
         const double wantS = static_cast<double>(delayMs) / 1000 + last.correctionS;
         const double syncS = static_cast<double>(syncNs) / 1e9;
+
         EXPECT_NEAR(syncS, wantS, kSavedToleranceS)
-            << "Desktop Audio's saved sync offset (s): the delay of " << delayMs
+            << "Desktop Audio's saved sync offset (s) is not the delay of " << delayMs
             << " ms plus the correction of " << Ms(last.correctionS) << ", without its user sync offset of "
             << run.userOffsetMs << " ms";
 
         EXPECT_EQ(syncNs - shiftNs, run.userOffsetMs * 1000000)
             << "Desktop Audio's user sync offset (the saved sync offset minus the plugin's shift), in ns, "
-               "is still the one it started with";
+               "is not the one it started with";
     }
 
     // One run: the fake game with the menu cut, and OBS until auto sync is done (twice with `again`).
@@ -309,8 +320,12 @@ namespace {
     ) {
         printf("%s: sound lag %.0f ms\n", run.name, run.soundLagMs);
         const fs::path dir = out / run.name;
-        std::error_code ec;
-        fs::create_directories(dir / "appdata", ec);
+        std::string error;
+
+        if (!MakeEmptyFolder(dir / "appdata", &error)) {
+            ADD_FAILURE() << error;
+            return {};
+        }
 
         // The plan: the menus, from when the test sets startEvent. With `again`, the fake game restarts when
         // it sets restartEvent.
@@ -324,12 +339,17 @@ namespace {
 
         const std::wstring stopEvent = L"Local\\simoptix_auto_sync_stop_"
                                        + std::to_wstring(GetCurrentProcessId());
+
         const std::wstring startName = L"Local\\simoptix_auto_sync_start_"
                                        + std::to_wstring(GetCurrentProcessId());
+
         const UniqueHandle startEvent(CreateEventW(nullptr, TRUE, FALSE, startName.c_str()));
+
         const std::wstring restartName = L"Local\\simoptix_auto_sync_restart_"
                                          + std::to_wstring(GetCurrentProcessId());
+
         const UniqueHandle restartEvent(CreateEventW(nullptr, TRUE, FALSE, restartName.c_str()));
+
         // A quarter of the default image's sides, as the local files test: auto sync looks at grey copies
         // far smaller than that.
         snprintf(
@@ -350,21 +370,17 @@ namespace {
             run.again ? fs::path(restartName).string().c_str() : "",
             kRestartS
         );
+
         const fs::path scenario = dir / "fake_openxr.cfg";
         Touch(scenario, text);
 
         FakeGameProcess game;
         Settled settled;
 
-        if (!LaunchFakeGame(
-                dir,
-                repo / "vr_mirror" / "e2e" / "bin" / "fake_openxr.exe",
-                scenario,
-                stopEvent,
-                &game
-            )) {
+        const fs::path fakeGame = repo / "vr_mirror" / "e2e" / "bin" / "fake_openxr.exe";
+
+        if (!game.Launch(dir, fakeGame, scenario, stopEvent)) {
             ADD_FAILURE() << "the fake game (fake_openxr.exe) didn't start";
-            StopFakeGame(game);
             return settled;
         }
 
@@ -379,27 +395,30 @@ namespace {
         Touch(obsRun.fakePvrScenario, pvr.c_str());
         obsRun.holdUntilLogged = kDone;
         obsRun.holdUntilTimes = run.again ? 2 : 1;
+
         obsRun.holdUntilMs = static_cast<DWORD>(
             (kMeasuringMostS + menuS + (run.again ? kRestartS + menuS : 0) + 2) * 1000
         );
+
         // The menus start once auto sync measures, and the game restarts once it is done the first time.
         obsRun.cues.push_back({kMeasuring, [&] { SetEvent(startEvent.Get()); }});
 
         if (run.again) {
             obsRun.cues.push_back({kDone, [&] { SetEvent(restartEvent.Get()); }});
         }
+
         obsRun.holdMs = 1000;
-        std::string log, error;
+        std::string log;
         const bool ran = RunObs(obs, obsRun, &log, &error);
-        StopFakeGame(game);
+        game.Stop();
         Touch(dir / "obs.log", log.c_str());
 
-        EXPECT_TRUE(ran) << "OBS ran: " << error;
+        EXPECT_TRUE(ran) << "OBS did not run: " << error;
         settled = ReadSettled(log);
         printf("%s: auto sync done, %s\n", run.name, settled.line.c_str());
-        EXPECT_FALSE(settled.line.empty()) << "auto sync done";
+        EXPECT_FALSE(settled.line.empty()) << "auto sync was not done in time";
         const double soundLag = run.soundLagMs / 1000;
-        EXPECT_TRUE(settled.hasSound) << "the game's sound found";
+        EXPECT_TRUE(settled.hasSound) << "auto sync did not find the game's sound";
 
         if (settled.hasSound) {
             printf(
@@ -409,6 +428,7 @@ namespace {
                 Ms(settled.soundLag - soundLag).c_str(),
                 Ms(soundLag).c_str()
             );
+
             testing::Test::RecordProperty(
                 std::string(run.name) + ": the ticks after their highlights",
                 Ms(settled.soundLag)
@@ -420,15 +440,17 @@ namespace {
         if (run.again) {
             const Settled second = ReadSettled(log, 1);
             printf("%s: done again, %s\n", run.name, second.line.c_str());
+
             EXPECT_NE(
                 log.find("auto sync: measuring again (the game's frames started again changed)"),
                 std::string::npos
-            ) << "auto sync measured again once the game's frames started again";
-            EXPECT_TRUE(second.hasSound) << "done again, with the game's sound";
+            ) << "auto sync did not measure again once the game's frames started again";
+
+            EXPECT_TRUE(second.hasSound) << "auto sync did not find the game's sound again";
 
             if (second.hasSound) {
                 EXPECT_NEAR(second.soundLag, settled.soundLag, kMovedToleranceS)
-                    << "done again where it was the first time (s)";
+                    << "the sound's lag measured again is not the one measured first (s)";
             }
         }
 
@@ -447,16 +469,14 @@ namespace {
 
         ASSERT_FALSE(IsRunning(L"obs64.exe") || IsRunning(L"Le Mans Ultimate.exe"))
             << "close OBS and LMU first";
+
         std::string error;
         ASSERT_TRUE(TakeOpenXrTestLock(&error)) << error;
 
-        wchar_t self[MAX_PATH];
-        GetModuleFileNameW(nullptr, self, MAX_PATH);
-        const fs::path repo = fs::path(self).parent_path().parent_path().parent_path().parent_path();
+        const fs::path repo = RepoFolder();
+        ASSERT_FALSE(repo.empty()) << "Windows did not return this program's path";
         const fs::path out = repo / "vr_mirror" / "e2e" / "out" / "auto_sync";
-        std::error_code ec;
-        fs::remove_all(out, ec);
-        fs::create_directories(out, ec);
+        ASSERT_TRUE(MakeEmptyFolder(out, &error)) << error;
 
         ObsCopy obs;
         ASSERT_TRUE(PrepareObs(repo, out, &obs, &error)) << error;
@@ -465,6 +485,7 @@ namespace {
             {"sound_0", 0, false, -120},
             {"sound_60_again", 60, true, 0},
         };
+
         Settled settled[2];
 
         for (int i = 0; i < 2; i++) {
@@ -475,8 +496,10 @@ namespace {
         const double moved = settled[1].soundLag - settled[0].soundLag;
         const double want = (runs[1].soundLagMs - runs[0].soundLagMs) / 1000;
         RecordProperty("the sound's lag moved", Ms(moved));
-        ASSERT_TRUE(settled[0].hasSound && settled[1].hasSound) << "both runs found the game's sound";
-        EXPECT_NEAR(moved, want, kMovedToleranceS) << "the sound's lag moved as much as the lags put in (s)";
+        ASSERT_TRUE(settled[0].hasSound && settled[1].hasSound) << "a run did not find the game's sound";
+
+        EXPECT_NEAR(moved, want, kMovedToleranceS)
+            << "the sound's lag did not move as much as the lags put in (s)";
     }
 
 }

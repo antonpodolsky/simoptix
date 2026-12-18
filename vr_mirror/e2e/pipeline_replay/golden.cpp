@@ -27,9 +27,11 @@ namespace pipeline_replay {
             std::memcpy(w, &p, sizeof(w));
             char line[2048];
             int n = snprintf(line, sizeof(line), "%d", index);
+
             for (float v : w) {
                 n += snprintf(line + n, sizeof(line) - n, " %.6a", double(v));
             }
+
             for (const Quat* q : {&st.LastRaw(), &st.LastView(), &st.LastImagePose()}) {
                 n += snprintf(
                     line + n,
@@ -65,23 +67,23 @@ namespace pipeline_replay {
 
     }
 
-    std::string DefaultReplays() {
-        char path[MAX_PATH];
-        GetModuleFileNameA(nullptr, path, MAX_PATH);
+    std::filesystem::path E2eFolder() {
+        wchar_t self[MAX_PATH];
+        const DWORD length = GetModuleFileNameW(nullptr, self, MAX_PATH);
 
-        std::string folder = path;
-        folder = folder.substr(0, folder.find_last_of("\\/"));             // vr_mirror\e2e\bin
-        return folder.substr(0, folder.find_last_of("\\/")) + "\\replay";  // vr_mirror\e2e\replay
+        if (length == 0 || length == MAX_PATH) {
+            return {};
+        }
+
+        return std::filesystem::path(self).parent_path().parent_path();
     }
 
-    bool LoadInputs(const std::string& replays, std::vector<std::unique_ptr<Input>>* inputs) {
-        std::string error;
-
+    bool
+    LoadInputs(const std::string& replays, std::vector<std::unique_ptr<Input>>* inputs, std::string* error) {
         for (const char* name : kReplays) {
             inputs->push_back(std::make_unique<Input>());
 
-            if (!LoadReplay(replays + "\\" + name + ".csv", name, inputs->back().get(), &error)) {
-                printf("%s\n", error.c_str());
+            if (!LoadReplay(replays + "\\" + name + ".csv", name, inputs->back().get(), error)) {
                 return false;
             }
         }
@@ -89,8 +91,7 @@ namespace pipeline_replay {
         for (const char* spec : kMotions) {
             inputs->push_back(std::make_unique<Input>());
 
-            if (!MakeSynthetic(spec, 12.0, inputs->back().get(), &error)) {
-                printf("%s\n", error.c_str());
+            if (!MakeSynthetic(spec, 12.0, inputs->back().get(), error)) {
                 return false;
             }
         }
@@ -163,6 +164,7 @@ namespace pipeline_replay {
         host.stabilizeOff = run.stabilizeOff, host.stabilizeOn = run.stabilizeOn;
         std::string out;
         RunHost(host, [&](const HostOutput& o) { Write(&out, o.index, o.warp, *o.pipeline); });
+
         return out;
     }
 

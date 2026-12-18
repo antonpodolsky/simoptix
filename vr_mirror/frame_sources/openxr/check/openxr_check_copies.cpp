@@ -339,12 +339,13 @@ void OpenXrCheckCopies::ReportEye(int eye) const {
         return;
     }
 
-    EXPECT_EQ(s.imagesWrong, 0) << "images of the " << EyeName(eye) << " eye read back wrong";
-    EXPECT_GT(s.imagesRight, 0) << "images of the " << EyeName(eye) << " eye read back right";
+    EXPECT_EQ(s.imagesWrong, 0) << "images of the " << EyeName(eye)
+                                << " eye that don't show their frame and eye";
+    EXPECT_GT(s.imagesRight, 0) << "no image of the " << EyeName(eye) << " eye shows its frame and eye";
 
     if (since > 0) {
-        EXPECT_GE(s.withImage, 0.9 * double(since))
-            << "frames of the " << EyeName(eye) << " eye copied, of " << since << " since the first copy";
+        EXPECT_GE(s.withImage, 0.9 * double(since)) << "too few frames of the " << EyeName(eye)
+                                                    << " eye copied, of " << since << " since the first copy";
     }
 }
 
@@ -356,9 +357,9 @@ void OpenXrCheckCopies::Report() const {
         recordsLost_
     );
 
-    EXPECT_GT(records_, 0) << "frame records read";
-    EXPECT_EQ(recordsWrong_, 0) << "frame records not matching what was submitted";
-    EXPECT_EQ(recordsLost_, 0) << "frame records lost";
+    EXPECT_GT(records_, 0) << "no frame record was read";
+    EXPECT_EQ(recordsWrong_, 0) << "frame records that don't match what was submitted";
+    EXPECT_EQ(recordsLost_, 0) << "frame records were lost";
 
     for (int e = 0; e < kEyes; e++) {
         ReportEye(e);
@@ -380,7 +381,7 @@ void OpenXrCheckCopies::Report() const {
         static_cast<long long>(clockWorstNs_)
     );
 
-    EXPECT_GT(clockReadings_, 0) << "the layer's clock readings";
+    EXPECT_GT(clockReadings_, 0) << "the layer's clock was not read";
     EXPECT_LE(clockWorstNs_, int64_t{100000})
-        << "the worst clock reading, in ns from the runtime's own conversion";
+        << "the worst clock reading is too far from the runtime's own conversion (ns)";
 }
