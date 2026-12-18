@@ -105,10 +105,9 @@ def PathCandidates(lines):
             yield n, m.group(1), False
 
 
-# Paths that are real but not in the repo: the response files' relative paths, folders under
-# %LOCALAPPDATA%, the data folder's files, a branch name, and removed code that findings mention.
+# Paths that are real but not in the repo: folders under %LOCALAPPDATA%, the data folder's files, a
+# branch name, and removed code that findings mention.
 IGNORE_PATHS = {
-    "..\\..\\shared\\log.cpp",
     ".claude\\worktrees\\",
     "traces\\",
     "mod/launch.ps1",
@@ -121,7 +120,9 @@ IGNORE_PATHS = {
     "vr_mirror\\core\\pipeline\\pipeline_builder",
 }
 
-SKIP_PATH = re.compile(r"^(%|[A-Za-z]:|HK|\.\.\.|<|--|/[A-Za-z]|~)|[*<>%=+,]|\.\.\.|\b(bin|obj|out)[\\/]|\s")
+SKIP_PATH = re.compile(
+    r"^(%|[A-Za-z]:|HK|\.\.\.|<|--|/[A-Za-z]|~)|[*<>%=+,]|\.\.\.|\b(bin|out)[\\/]|^build[\\/]|\s"
+)
 GENERATED = re.compile(r"(simoptix_vr_mirror\.ini$|\.exe$|^Support[\\/])")
 
 

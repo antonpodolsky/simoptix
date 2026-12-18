@@ -29,7 +29,7 @@
 
 #include "shared/telemetry/demo_lap.h"
 #include "shared/unique_handle.h"
-#include "SharedMemoryInterface.hpp"  // from LMU's Support\SharedMemoryInterface (see build.bat)
+#include "SharedMemoryInterface.hpp"  // from LMU's Support\SharedMemoryInterface (see CMakeLists.txt)
 
 namespace {
 

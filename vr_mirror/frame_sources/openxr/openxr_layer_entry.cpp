@@ -28,7 +28,7 @@
 #include "openxr_layer_log.h"
 #include "openxr_layer_timing.h"
 #include "shared/log.h"
-#include "simoptix_version.h"  // written into obj\ by shared\build\version.bat
+#include "simoptix_version.h"  // written into the build folder by shared\build\version.cmake
 
 namespace {
 

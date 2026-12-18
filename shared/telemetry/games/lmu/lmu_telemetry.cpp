@@ -12,7 +12,7 @@
 #include "shared/telemetry/games/lmu/lmu_convert.h"
 #include "shared/telemetry/qpc_clock.h"
 #include "shared/unique_handle.h"
-#include "SharedMemoryInterface.hpp"  // from LMU's Support\SharedMemoryInterface (see build.bat)
+#include "SharedMemoryInterface.hpp"  // LMU's Support\SharedMemoryInterface (shared\telemetry\CMakeLists.txt)
 
 namespace {
 

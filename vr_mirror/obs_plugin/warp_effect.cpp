@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "warp_effect.h"
 
-#include "warp_hlsli.h"  // generated from vr_mirror\core\pipeline\5_warp\warp.hlsli by build.bat
+#include "warp_hlsli.h"  // generated from vr_mirror\core\pipeline\5_warp\warp.hlsli by the build
 
 std::string WarpEffectText() {
     std::string

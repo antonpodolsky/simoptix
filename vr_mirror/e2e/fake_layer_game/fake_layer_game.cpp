@@ -1,7 +1,7 @@
 // Copyright (C) 2026 Anton Podolsky
 // SPDX-License-Identifier: GPL-2.0-or-later
 // fake_layer_game: a fake game that loads the real OpenXR layer's DLL as the OpenXR loader does in LMU, for
-// the local files test (vr_mirror\e2e\local_files\). build.bat names it bin\fake_layer_game\Le Mans
+// the local files test (vr_mirror\e2e\local_files\). The build names it bin\fake_layer_game\Le Mans
 // Ultimate.exe, because the layer does nothing in a program with any other name. It loads the DLL, which
 // buffers the load line for the layer's log, and with --handshake makes the loader's first call, which
 // starts the log. With --wrong-name that call passes another layer's name, which the layer refuses and logs

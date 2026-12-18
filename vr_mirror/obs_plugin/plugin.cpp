@@ -33,7 +33,7 @@
 #include "shared/log.h"
 #include "shared/source_icon.h"
 #include "shared/telemetry/telemetry.h"
-#include "simoptix_version.h"  // written into obj\ by shared\build\version.bat
+#include "simoptix_version.h"  // written into the build folder by shared\build\version.cmake
 #include "source_settings.h"
 #include "video_memory.h"
 #include "vr_mirror/frame_sources/demo/recorded_lap.h"

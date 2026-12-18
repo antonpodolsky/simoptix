@@ -66,7 +66,8 @@ command that breaks one of the dev skill's rules for the shell, and explains to 
 
 | For | Needs |
 |---|---|
-| Every build | 64-bit Windows. Visual Studio 2019 or later, or its Build Tools, with "Desktop development with C++". The builds find it with `shared\build\vs_env.bat`. Only 2019 has been tried |
+| Every build | 64-bit Windows. Visual Studio 2019 or later, or its Build Tools, with "Desktop development with C++". The build finds it with `shared\build\vs_env.bat`. Only 2019 has been tried |
+| Every build, also | Python 3, then CMake 3.21 or later and Ninja: `python -m pip install --user cmake==4.5.1 ninja==1.13.2`, with pip's `Scripts` folder on PATH. Visual Studio 2019's own CMake is too old |
 | Reading LMU's telemetry | LMU installed through Steam, or `LMU_SDK` set to the game's `Support\SharedMemoryInterface` folder. The build finds that folder in any Steam library. Without it, both plugins build, the build says so, and they read no game. The fake LMU isn't built |
 | Trying the plugins | OBS Studio 32.2.2. For VR Mirror's Pimax source, a Pimax headset with Pimax Play running. For its OpenXR source, a headset whose VR software is the active OpenXR runtime, and the API layer installed |
 | The layout check of `pvr_interface.h` | Pimax's public PC SDK 1.26.1 (`pvr_windows_sdk_setup.exe` from developer.pimax.com) in `C:\Program Files\Pimax\Sdk`, or `PVR_SDK` set to its `Include` folder. Nothing else needs it |
@@ -77,32 +78,42 @@ command that breaks one of the dev skill's rules for the shell, and explains to 
 
 ## Build
 
-Each part has a `build.bat`. Run it from a command prompt or PowerShell with its full path, for
-example `cmd /c "<repo>\vr_mirror\obs_plugin\build.bat"`. Build output stays beside the script
-(`obj\`, `bin\`) and is ignored by git. Builds must finish with no new warnings at `/W3`. To build
-every part at once, and fail on any warning of the compiler, the linker or the resource compiler,
-run `powershell -NoProfile -ExecutionPolicy Bypass -File shared\build\build_all.ps1`.
+One CMake project in the repo's root builds all parts. Each part's `CMakeLists.txt` lists its files
+and flags, and `CMakePresets.json` holds the settings (Ninja, Release, the `build\` folder). From the
+repo's root, run:
 
-| Changed | Build | e2e tests at the end |
+```
+powershell -NoProfile -ExecutionPolicy Bypass -File shared\build\build.ps1
+```
+
+It sets up Visual Studio's environment, then configures and builds all parts. `-Target` builds only the
+targets you give it and what they need, for example `-Target mirror_app,e2e_runner`. A test's target
+also builds the programs the test runs. Object files go to `build\`, and each part's programs and DLLs
+to its own `bin\` folder or beside its sources, all ignored by git. Use only one build folder in each
+working copy: a build in a second one writes the same programs and DLLs. A warning from the compiler,
+the linker or the resource compiler stops the build.
+
+| Changed | Build (targets) | e2e tests at the end |
 |---|---|---|
-| `vr_mirror\core\`, `vr_mirror\frame_sources\pimax\` | Both plugins, `vr_mirror\mirror_app\build.bat`, `vr_mirror\e2e\build.bat` | Yes |
-| `shared\` | The same, and `shared\telemetry\games\lmu\fake\build.bat` for a telemetry change, and `vr_mirror\frame_sources\openxr\build.bat` for `shared\log.*`, `shared\local_files.*`, `shared\unique_handle.h` and `shared\performance\` | If the mirror app or the tests use the file. The local files test for `shared\local_files.*` and the crash dump |
-| `vr_mirror\obs_plugin\`, `overlays\` | Both plugins | The local files test for the trace files that Debug writes, what a plugin logs with Debug on or off, the lines that log a source's settings and the game's eye, or the file beside a recording. The auto sync test for `vr_mirror\obs_plugin\auto_sync\`. Otherwise no. Check in OBS (below) |
-| `vr_mirror\mirror_app\` | `vr_mirror\mirror_app\build.bat` | Yes, for a change in behaviour |
-| `vr_mirror\e2e\` | `vr_mirror\e2e\build.bat` | The scenarios that changed |
-| `vr_mirror\frame_sources\pimax\pvr_interface.h` | As for `vr_mirror\frame_sources\pimax\`, then `vr_mirror\frame_sources\pimax\check\build.bat`, which checks the declarations against Pimax's headers. Without the SDK it says so and skips | Yes |
-| `vr_mirror\frame_sources\openxr\` | Its `build.bat`, then its check program, then signed if the layer goes into the game | The local files test for the layer's log. Otherwise no |
-| `vr_mirror\recording_analysis\` | Its `build.bat` (`patch_shift.exe`, `grid_shift.exe`) | No |
-| `game\`, `vr_mirror\frame_sources\openxr\openxr_d3d11.h` | `game\build.bat` (`simoptix_game.exe`) | No. Run it with the headset on, and look at the grid in each eye |
-| `setup\` | Its `build.bat`, after the layer's `build.bat` (and signing). It builds both plugins too | No. Check its window and what it installs |
+| `vr_mirror\core\`, `vr_mirror\frame_sources\pimax\` | Both plugins, `mirror_app` and the e2e targets (`e2e_runner`, `fake_pvr`, `fake_openxr`, `fake_layer_game`, `local_files_e2e`, `auto_sync_e2e`, `pipeline_replay`) | Yes |
+| `shared\` | The same, and `lmu_fake` for a telemetry change, and `openxr_layer` for `shared\log.*`, `shared\local_files.*`, `shared\unique_handle.h` and `shared\performance\` | If the mirror app or the tests use the file. The local files test for `shared\local_files.*` and the crash dump |
+| `vr_mirror\obs_plugin\`, `overlays\` | Both plugins (`vr_mirror_obs_plugin`, `overlays_obs_plugin`) | The local files test for the trace files that Debug writes, what a plugin logs with Debug on or off, the lines that log a source's settings and the game's eye, or the file beside a recording. The auto sync test for `vr_mirror\obs_plugin\auto_sync\`. Otherwise no. Check in OBS (below) |
+| `vr_mirror\mirror_app\` | `mirror_app` | Yes, for a change in behaviour |
+| `vr_mirror\e2e\` | The e2e targets | The scenarios that changed |
+| `vr_mirror\frame_sources\pimax\pvr_interface.h` | As for `vr_mirror\frame_sources\pimax\`. A build of all parts also builds and runs `pvr_layout_check`, which checks the declarations against Pimax's headers. Without the SDK the configure step says so, and there is no such target | Yes |
+| `vr_mirror\frame_sources\openxr\` | `openxr_layer` and `openxr_check`, then run the check program, then sign the layer if it goes into the game | The local files test for the layer's log. Otherwise no |
+| `vr_mirror\recording_analysis\` | `patch_shift`, `grid_shift` | No |
+| `game\`, `vr_mirror\frame_sources\openxr\openxr_d3d11.h` | `game` (`simoptix_game.exe`) | No. Run it with the headset on, and look at the grid in each eye |
+| `setup\` | `setup`, after `openxr_layer` (and signing). It builds both plugins too. Change no file between signing and this build: a new commit or a first uncommitted change makes a new version, which links the layer again without its signature. The build then ends with a warning. Sign the layer and build `setup` again | No. Check its window and what it installs |
 
-The two plugins are `vr_mirror\obs_plugin\build.bat` and `overlays\obs_plugin\build.bat`. With the
-argument `install`, each also copies its DLL to `C:\ProgramData\obs-studio\plugins\<its name>\bin\64bit`,
-its `manifest.json`, which OBS 32 reads for the plugin's name and version, to `data` beside it, and its
-sources' icons from its `data\icons` folder to `data\icons` there.
-OBS must be closed, because it holds the DLLs. Install both from the same build, because the telemetry
-they share checks that they match. Plugins that SimOptix Setup installed belong to the administrators:
-the install then stops with "cannot install", and it has to run as administrator.
+To install the plugins, build them, then run `cmake --install build`. It copies each plugin's DLL to
+`C:\ProgramData\obs-studio\plugins\<its name>\bin\64bit`. It copies the plugin's `manifest.json`, from
+which OBS 32 reads the plugin's name and version, to `data` beside `bin`. It also copies the sources'
+icons from the plugin's `data\icons` folder to `data\icons` there. `--component simoptix_vr_mirror` or
+`--component simoptix_overlays` installs only that plugin. OBS must be closed, because it holds the
+DLLs. Install both from the same build, because the telemetry they share checks that they match. Plugins
+that SimOptix Setup installed belong to the administrators: the install then stops with "cannot
+install", and it has to run as administrator.
 
 ## Test
 
@@ -111,7 +122,7 @@ SimOptix is tested by the end-to-end suite in `vr_mirror\e2e\` rather than by un
 app against the fake runtime, which plays synthetic head motion or a replay. It captures the window the
 way OBS does and measures what a viewer would see.
 
-1. Build `vr_mirror\mirror_app\build.bat`, then `vr_mirror\e2e\build.bat`.
+1. Build the mirror app and the e2e targets (a build of all parts has them).
 2. Close LMU and the mirror app. For runs whose numbers are compared, close Pimax Play too, because its
    compositor disturbs the timing.
 3. Run `vr_mirror\e2e\bin\e2e_runner.exe`. To run some scenarios only, pass their names
@@ -127,8 +138,8 @@ OpenXR layer write under `%LOCALAPPDATA%\simoptix`: the Debug setting's traces, 
 layer's logs. It also checks the settings and the game's eye in OBS's log and the trace, the lines that
 OBS's log has with Debug on and with Debug off, and the file beside a recording. It runs the built
 plugins in a private copy of OBS, and the built layer in a fake game.
-Build both plugins, the layer and `vr_mirror\e2e\build.bat` first, and close OBS and LMU. It takes about
-a minute, and its first run copies OBS (466 MB).
+Build all parts first, or only `local_files_e2e`, whose target builds both plugins, the layer and the
+fakes. Close OBS and LMU. It takes about a minute, and its first run copies OBS (466 MB).
 
 The auto sync test (`vr_mirror\e2e\bin\auto_sync_e2e.exe`) checks auto sync in the built plugin, in a
 private copy of OBS, with a fake game that plays a cut of a real recording of LMU's menus. The cut

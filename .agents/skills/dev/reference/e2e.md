@@ -6,15 +6,17 @@ with it: `findings\e2e.md`.
 
 ## Running the suite
 
-Build `vr_mirror\mirror_app\build.bat` first, because the runner tests whatever
-`vr_mirror\mirror_app\simoptix_vr_mirror.exe` currently is. Then:
+The runner tests whatever `vr_mirror\mirror_app\simoptix_vr_mirror.exe` currently is. A build of
+all parts (`shared\build\build.ps1`, `reference\build.md`) builds the mirror app and the e2e
+targets. To build only the runner, the programs that it runs and `pipeline_replay`:
 
 ```
-vr_mirror\e2e\build.bat
+powershell -NoProfile -ExecutionPolicy Bypass -File shared\build\build.ps1 -Target e2e_runner,pipeline_replay
 ```
 
-It builds the fake runtime (`bin\libPVRClient64.dll`), the fake OpenXR game, `bin\e2e_runner.exe` and
-`bin\pipeline_replay.exe`.
+The `e2e_runner` target also builds the mirror app, the fake runtime (`libPVRClient64.dll`) and the
+fake OpenXR game (`fake_openxr.exe`). They go to `vr_mirror\e2e\bin\`, with `e2e_runner.exe` and
+`pipeline_replay.exe`. The mirror app stays in `vr_mirror\mirror_app\`.
 
 ```
 vr_mirror\e2e\bin\e2e_runner.exe
@@ -42,7 +44,7 @@ list them with `--list`. A name that matches no scenario stops the run with exit
 
 | Option | What it does |
 |---|---|
-| `--tool <exe>` | Tests another build, for example one made with `vr_mirror\mirror_app\build.bat simoptix_vr_mirror_dev.exe` while `simoptix_vr_mirror.exe` is running |
+| `--tool <exe>` | Tests another build, for example `simoptix_vr_mirror_dev.exe` (the `mirror_app_dev` target) while `simoptix_vr_mirror.exe` runs |
 | `--set key=value` | Sets a mirror app setting for every scenario (`--set zoom=1.3`), with the keys of its ini (`vr_mirror\mirror_app\README.md`, "Settings"). A scenario's own settings take precedence |
 | `--fake key=value` | Sets a fake runtime setting for every scenario (`--fake drawn_fov=0.96`, "Tuning the fake", below). It takes precedence over the scenario's own |
 | `--output WxH` | Sets the window size for every scenario. The default is 320x180: small, and it reads the same as larger windows (`reference\e2e_results.md`, "Window size") |
@@ -61,8 +63,9 @@ earlier slot ..., Y frames judged by image".
 
 What it runs and checks: `vr_mirror\e2e\README.md`, "The local files test".
 
-1. Build both plugins, the OpenXR layer (`vr_mirror\frame_sources\openxr\build.bat`) and
-   `vr_mirror\e2e\build.bat`. The test runs the DLLs those builds left in their `bin\` folders.
+1. Build all parts (`shared\build\build.ps1`), or only `local_files_e2e`. Its target also builds
+   the programs that the test runs: both plugins, the OpenXR layer and the e2e fakes. The test runs
+   the DLLs that the build wrote into their `bin\` folders.
 2. Close OBS and LMU. The test refuses to start while either runs, because its OBS would share the
    plugins' memory with the other.
 3. Run `vr_mirror\e2e\bin\local_files_e2e.exe`. The first run copies the installed OBS into

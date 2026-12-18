@@ -1,7 +1,7 @@
 // Copyright (C) 2026 Anton Podolsky
 // SPDX-License-Identifier: GPL-2.0-or-later
-// SimOptix Setup's own version, as shared\build\version.bat wrote it for this build into obj\
-// (simoptix_version.h). The plugins inside setup come from the same build, so it is theirs too. Knows
+// SimOptix Setup's own version, as shared\build\version.cmake wrote it for this build into the build
+// folder (simoptix_version.h). The plugins inside setup come from the same build, so it is theirs too. Knows
 // nothing about where the version is shown.
 #pragma once
 

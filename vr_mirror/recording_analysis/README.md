@@ -36,10 +36,10 @@ closer at one moment. They need the trace that the Pimax source's **Debug** sett
 | `export_thumbs.py` | A replay's real thumbnails, rebuilt from the recording (`<replay>.thumbs.png`) |
 | `thumbs.py` | Rebuilding the mirror app's thumbnails from a recording (used by `replica.py` and `export_thumbs.py`) |
 | `e2e_frames.py` | The frames of an e2e replay run that came out from the wrong pose |
-| `patch_shift.cpp` | The frame-to-frame shift of image patches in a raw greyscale clip (`build.bat`) |
+| `patch_shift.cpp` | The frame-to-frame shift of image patches in a raw greyscale clip (the `patch_shift` target) |
 | `analyse_recording.py` | A whole recording with one command: finds its log and trace, runs the steps below, and writes `summary.txt` |
 | `sources.py` | Which OBS log recorded a recording, and which frame trace was open then |
-| `grid_shift.cpp` | The frame-to-frame shift of a grid of 88 patches over a whole recording, read from ffmpeg (`build.bat`) |
+| `grid_shift.cpp` | The frame-to-frame shift of a grid of 88 patches over a whole recording, read from ffmpeg (the `grid_shift` target) |
 | `shake.py` | The cockpit's rotation per frame from those shifts, its path and its jumps |
 | `shake_causes.py` | The jumps by kind of frame, and against the 10 s stats. It reads the stats from the frame trace, or from OBS's log for older builds, where it needs no trace |
 | `trace_ticks.py` | A whole trace read into one layout, whatever its format (cached). An OpenXR source's trace has no slot predictions, so `analyse_recording.py` skips the per-jump causes for it |

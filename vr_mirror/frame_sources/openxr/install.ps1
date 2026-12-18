@@ -1,6 +1,6 @@
 # Copyright (C) 2026 Anton Podolsky
 # SPDX-License-Identifier: GPL-2.0-or-later
-# Installs the OpenXR layer for Le Mans Ultimate: copies the DLL and its manifest from bin\ (build.bat)
+# Installs the OpenXR layer for Le Mans Ultimate: copies the DLL and its manifest from bin\ (the build)
 # to C:\Program Files\simoptix\openxr_frame_source\ and registers it with the OpenXR loader for
 # every user (HKLM, as layers loaded into games should be). Run as administrator, with the game closed.
 # From then on, every OpenXR program loads the layer; it only does anything in Le Mans Ultimate.
@@ -19,7 +19,7 @@ if (Get-Process -Name 'Le Mans Ultimate' -ErrorAction SilentlyContinue) {
 }
 foreach ($f in "$name.dll", "$name.json") {
     if (-not (Test-Path (Join-Path $source $f))) {
-        Write-Host "Missing $source\$f`: run build.bat first."
+        Write-Host "Missing $source\$f`: build the layer first (shared\build\build.ps1 -Target openxr_layer)."
         exit 1
     }
 }

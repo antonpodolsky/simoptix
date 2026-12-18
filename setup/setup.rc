@@ -1,8 +1,8 @@
 // Copyright (C) 2026 Anton Podolsky
 // SPDX-License-Identifier: GPL-2.0-or-later
 // The files SimOptix Setup carries inside its exe, by the resource names in setup_parts.h, and the exe's
-// version resource (shared\build\version_info.rc). build.bat builds the plugins first and takes the
-// OpenXR layer as it is.
+// version resource (shared\build\version_info.rc). The build (setup\CMakeLists.txt) builds the plugins
+// first and takes the OpenXR layer as it is in its bin\.
 
 VR_MIRROR_DLL RCDATA "..\\vr_mirror\\obs_plugin\\bin\\simoptix_vr_mirror.dll"
 VR_MIRROR_MANIFEST RCDATA "..\\vr_mirror\\obs_plugin\\bin\\manifest.json"
@@ -17,8 +17,9 @@ OVERLAYS_ICON_PERFORMANCE_LIGHT RCDATA "..\\overlays\\obs_plugin\\data\\icons\\p
 OPENXR_LAYER_DLL RCDATA "..\\vr_mirror\\frame_sources\\openxr\\bin\\XR_APILAYER_SIMOPTIX_frame_source.dll"
 OPENXR_LAYER_MANIFEST RCDATA "..\\vr_mirror\\frame_sources\\openxr\\bin\\XR_APILAYER_SIMOPTIX_frame_source.json"
 
-// The icon, which make_icon.ps1 writes into obj\ for each build (kSetupIconId in setup_theme.h).
-1 ICON "obj\\setup.ico"
+// The icon, which make_icon.ps1 writes into the build folder (kSetupIconId in setup_theme.h). rc finds
+// it through its /i folders.
+1 ICON "setup.ico"
 
 #define SIMOPTIX_FILE_NAME "simoptix_setup.exe"
 #define SIMOPTIX_FILE_DESCRIPTION "SimOptix Setup"

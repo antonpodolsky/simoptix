@@ -54,19 +54,20 @@ the reasons for each specification, in `findings\overlays.md` ("The G-meter's de
   Then look at `#preview`.
 - **The plugin embeds the images** by name. `overlays\gmeter\gmeter.rc` embeds them as RCDATA:
   `GMETER_BASE` is `gmeter_base.png`, `GMETER_GLASS` is `gmeter_glass.png` and `GMETER_OLED_BASE` is
-  `gmeter_oled_base.png`. `overlays\common\meter_image.cpp` reads them.
-  `overlays\obs_plugin\build.bat` compiles the `.rc`. So after you render a layer again, build and
-  install the plugin (`SKILL.md`, steps 3 and 4). A new layer (for example, a different reflection)
-  needs its own RCDATA line, and its own `MeterImage` in its theme's header (`meter_chrono.h`,
-  `meter_oled.h`). If the user can select it, it also needs a setting, and `overlays\README.md`
-  changes.
+  `gmeter_oled_base.png`. `overlays\common\meter_image.cpp` reads them. The build compiles the `.rc`
+  (`overlays\obs_plugin\CMakeLists.txt`), and compiles it again when an image in its `DEPENDS` list
+  changes. So after you render a layer again, build and install the plugin (`SKILL.md`, steps 3 and
+  4). A new layer (for example, a different reflection) needs its own RCDATA line, its own
+  `MeterImage` in its theme's header (`meter_chrono.h`, `meter_oled.h`), and its image in the
+  `.rc`'s `DEPENDS` list. If the user can select it, it also needs a setting, and
+  `overlays\README.md` changes.
 - **The live parts are code.** Each theme draws them (`meter_chrono.cpp`, `meter_oled.cpp`) from
   constants in design pixels. These constants are on the 480 px board, with its centre at
   (240, 240), and with angles clockwise from up (as in `meter_draw.h`). Keep those constants and the
   tables in `overlays\gmeter\design\README.md` the same, and change both at the same time.
 - **A new theme** is a `MeterTheme` (`meter_theme.h`) in its own `meter_<theme>.h/.cpp`, with its
   layers in the design folder. It adds one choice to the Theme list, and one case in `MakeTheme`
-  (`gmeter_source.cpp`). It also adds its `.cpp` to `overlays\obs_plugin\build.bat`.
+  (`gmeter_source.cpp`). It also adds its `.cpp` to `overlays\obs_plugin\CMakeLists.txt`.
 - **Text** is drawn live and is never in an image. In an image, the text becomes smaller with the
   image and becomes soft. DirectWrite (`shared\text_raster.cpp`) rasterises it at the size that the
   canvas shows. `meter_text.cpp` makes labels from it, and puts them by their ink to a fraction of a

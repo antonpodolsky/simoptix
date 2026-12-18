@@ -97,7 +97,7 @@ def main():
 
     exe = os.path.join(HERE, "patch_shift.exe")
     if not os.path.exists(exe):
-        raise SystemExit(f"build {exe} first (build.bat)")
+        raise SystemExit(f"build {exe} first (shared\\build\\build.ps1 -Target patch_shift)")
     out = subprocess.run(
         [exe, raw, str(W), str(H)] + sum([q.split(",") for q in args.patches.split(";")], []),
         capture_output=True,

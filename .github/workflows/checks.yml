@@ -3,7 +3,7 @@
 # The checks GitHub runs on each pull request and each push to main. Each is a job, and a pull request
 # passes only when every one passes:
 #   Changes          the files a pull request changes, and whether Build runs
-#   Build            every part, with no warnings (shared\build\build_all.ps1)
+#   Build            every part, with no warnings (the CMake project, through shared\build\build.ps1)
 #   Format           clang-format and ruff
 #   Docs             check_docs.py
 #   Hooks            test_hooks.py: each of Claude Code's hooks (.agents\skills\dev\hooks\) on its cases
@@ -80,16 +80,26 @@ jobs:
     if: needs.changes.outputs.build == 'true'
     runs-on: windows-latest
     steps:
-      # The whole history and the tags, for the version (shared\build\version.bat).
+      # The whole history and the tags, for the version (shared\build\version.cmake).
       - name: Check out
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
-      # Every build's output is in this step's log.
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      # The versions in the dev skill's step 3. build.ps1 takes these from PATH, not the runner's Visual
+      # Studio copies.
+      - name: Install CMake and Ninja
+        run: python -m pip install cmake==4.5.1 ninja==1.13.2
+
+      # The configuration and the whole build are in this step's log.
       - name: Build
         run: |
-          powershell -NoProfile -ExecutionPolicy Bypass -File shared\build\build_all.ps1
+          powershell -NoProfile -ExecutionPolicy Bypass -File shared\build\build.ps1
           exit $LASTEXITCODE
 
       # At their paths in the repo, for the jobs that test them.

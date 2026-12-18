@@ -40,13 +40,13 @@ CASES = (
     (
         "check_shell_command.py",
         "Bash",
-        "python - <<'EOF'\nprint('shared\\\\build\\\\version.bat')\nEOF",
+        "python - <<'EOF'\nprint('shared\\\\build\\\\version.cmake')\nEOF",
         ALLOWED,
     ),
     (
         "check_shell_command.py",
         "Bash",
-        "git commit -s -F - <<'EOF'\nfix(dev): shared\\build\\version.bat\nEOF",
+        "git commit -s -F - <<'EOF'\nfix(dev): shared\\build\\version.cmake\nEOF",
         ALLOWED,
     ),
     ("check_shell_command.py", "Bash", 'cat << "EOF"\na\\b\nEOF', ALLOWED),
