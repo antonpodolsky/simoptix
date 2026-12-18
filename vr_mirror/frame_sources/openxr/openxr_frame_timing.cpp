@@ -126,7 +126,7 @@ void OpenXrFrameTiming::ResetHeader() {
     current_ = -1;
     next_ = 0;
     written_ = 0;
-    sceneDrawn_ = sceneAwaited_ = false;
+    scene_.Reset();
     stats_ = {};
     cpuSumMs_ = gpuSumMs_ = 0;
 }
@@ -217,6 +217,7 @@ void OpenXrFrameTiming::FrameBegun() {
         CpuTime(s.frame, &cpuUs, &pipelined);
         int64_t gpuUs = performance_share::kUnknown;
         bool resolved = false;
+        JudgeCountedFrame(s);
         GpuTime(s, &gpuUs, &resolved);
         Write(s, cpuUs, gpuUs, pipelined);
     }
@@ -236,7 +237,7 @@ void OpenXrFrameTiming::FrameBegun() {
         context_->End(s.begin.Get());
         s.timed = true;
 
-        if (!sceneDrawn_) {
+        if (!scene_.SceneDrawn()) {
             context_->Begin(s.primitives.Get());
             s.counted = true;
         }
@@ -323,6 +324,11 @@ bool OpenXrFrameTiming::GpuTime(Slot& s, int64_t* gpuUs, bool* resolved) {
         return false;
     }
 
+    if (s.counted) {
+        *resolved = false;  // whether the game draws a scene here isn't known yet
+        return false;
+    }
+
     D3D11_QUERY_DATA_TIMESTAMP_DISJOINT dj = {};
     UINT64 begin = 0, end = 0;
     const UINT flags = D3D11_ASYNC_GETDATA_DONOTFLUSH;
@@ -334,21 +340,9 @@ bool OpenXrFrameTiming::GpuTime(Slot& s, int64_t* gpuUs, bool* resolved) {
         return false;
     }
 
-    if (s.counted) {
-        D3D11_QUERY_DATA_PIPELINE_STATISTICS drawn = {};
-
-        if (context_->GetData(s.primitives.Get(), &drawn, sizeof(drawn), flags) != S_OK) {
-            *resolved = false;
-            return false;
-        }
-
-        s.counted = false;  // judged once, also when the frame's CPU time isn't in yet
-        JudgeScene(drawn.IAPrimitives);
-    }
-
     *resolved = true;
 
-    if (!sceneDrawn_) {
+    if (!scene_.SceneDrawn()) {
         return false;
     }
 
@@ -360,32 +354,45 @@ bool OpenXrFrameTiming::GpuTime(Slot& s, int64_t* gpuUs, bool* resolved) {
     return true;
 }
 
-void OpenXrFrameTiming::JudgeScene(uint64_t primitives) {
+// Judges a counted frame once its count is in. Until then, s.counted stays true.
+void OpenXrFrameTiming::JudgeCountedFrame(Slot& s) {
+    if (!s.counted) {
+        return;
+    }
+
+    D3D11_QUERY_DATA_PIPELINE_STATISTICS drawn = {};
+    const HRESULT
+        hr = context_->GetData(s.primitives.Get(), &drawn, sizeof(drawn), D3D11_ASYNC_GETDATA_DONOTFLUSH);
+
+    if (hr != S_OK) {
+        return;
+    }
+
+    s.counted = false;
     stats_.countedFrames++;
-    stats_.mostPrimitives = std::max(stats_.mostPrimitives, primitives);
+    stats_.mostPrimitives = std::max<uint64_t>(stats_.mostPrimitives, drawn.IAPrimitives);
 
-    if (sceneDrawn_) {
-        return;
-    }
+    switch (scene_.Judge(drawn.IAPrimitives)) {
+        case OpenXrSceneCheck::Change::kSceneDrawn:
+            CoreLog(
+                "frame timing: the game draws with Direct3D 11 (%llu primitives in a frame): GPU times known",
+                drawn.IAPrimitives
+            );
 
-    if (primitives >= kScenePrimitives) {
-        sceneDrawn_ = true;
-        CoreLog(
-            "frame timing: the game draws with Direct3D 11 (%llu primitives in a frame): GPU times known",
-            primitives
-        );
+            break;
 
-        return;
-    }
+        case OpenXrSceneCheck::Change::kFirstWithoutScene:
+            CoreLog(
+                "frame timing: GPU times unknown until a frame draws %llu primitives with Direct3D 11 (this "
+                "one drew %llu)",
+                OpenXrSceneCheck::kScenePrimitives,
+                drawn.IAPrimitives
+            );
 
-    if (!sceneAwaited_) {
-        sceneAwaited_ = true;
-        CoreLog(
-            "frame timing: GPU times unknown until a frame draws %llu primitives with Direct3D 11 (this one "
-            "drew %llu)",
-            kScenePrimitives,
-            primitives
-        );
+            break;
+
+        case OpenXrSceneCheck::Change::kNone:
+            break;
     }
 }
 
@@ -402,6 +409,7 @@ void OpenXrFrameTiming::FinishSlots() {
         int64_t cpuUs = performance_share::kUnknown, gpuUs = performance_share::kUnknown;
         bool pipelined = false, resolved = false;
         const bool cpu = CpuTime(s.frame, &cpuUs, &pipelined);
+        JudgeCountedFrame(s);
         GpuTime(s, &gpuUs, &resolved);
         const bool cpuGone = !active_ || waits_.load() > s.frame + 1;
 

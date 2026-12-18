@@ -38,10 +38,13 @@
 //    `menu_sound_lag_ms` late (fake_openxr_sound.h). Once the event named by `restart_event` is set, the
 //    game restarts: its frames and sound stop for `restart_s`, and the cut plays again from its start.
 //  - With `layer_log=1`, for the local files test, the fake game starts the layer's own log in
-//    %LOCALAPPDATA%\simoptix, as the layer does in LMU. The layer then writes its log while a source that
+//    %LOCALAPPDATA%\simoptix, as the layer does in a game. The layer then writes its log while a source that
 //    reads the frames or the frame times has Debug on. Without `layer_log=1`, the layer's lines go to the
 //    console. With `log_burst=N` as well, four threads each log N lines at the same moment when VR
 //    Mirror first connects with Debug on, so that the test can check that the layer loses none of them.
+//  - With `scene=1`, for the local files test, each frame also draws as many triangles as a game's scene,
+//    none of them visible (openxr_check_scene.h), so the layer reports the frame's GPU time. Without it, a
+//    frame draws one triangle, as a game that only hands its images over with Direct3D 11 does.
 //
 // Configuration: the file specified by SIMOPTIX_FAKE_OPENXR_SCENARIO (key=value lines). Its log (key `log`)
 // has the true head motion and every frame drawn, in fake_pvr's format, so the runner measures both fakes
@@ -73,6 +76,7 @@
 #include "fake_openxr_recording.h"
 #include "fake_openxr_sound.h"
 #include "shared/unique_handle.h"
+#include "vr_mirror/frame_sources/openxr/check/openxr_check_scene.h"
 
 using Microsoft::WRL::ComPtr;
 
@@ -137,8 +141,9 @@ namespace {
         double menuSoundAfter = 0, menuSoundLagMs = 0, menuSoundRate = 48000;
         double restartS = 3;
         bool layerLog = false;
-        int logBurst = 0;  // lines that each of the layer log's burst threads logs
-                           // (FakeOpenXrLayer::StartLog)
+        int logBurst = 0;    // lines that each of the layer log's burst threads logs
+                             // (FakeOpenXrLayer::StartLog)
+        bool scene = false;  // also draw a scene's triangles, for the GPU times
 
         bool Load() {
             char path[MAX_PATH] = {};
@@ -204,6 +209,7 @@ namespace {
             menuSoundRate = num("menu_sound_rate", menuSoundRate);
             layerLog = num("layer_log", 0) != 0;
             logBurst = static_cast<int>(num("log_burst", 0));
+            scene = num("scene", 0) != 0;
             return true;
         }
     };
@@ -420,6 +426,11 @@ namespace {
                 sound_.Start(config_.menuSoundLagMs / 1000);
             }
 
+            if (config_.scene && !scene_.Init(device_.Get())) {
+                fprintf(stderr, "fake_openxr: the scene's shader wasn't made\n");
+                return false;
+            }
+
             return image_.Init(device_.Get(), false);
         }
 
@@ -469,6 +480,8 @@ namespace {
             look.drawnFov = float(config_.drawnFov);
             look.cockpit = config_.cockpit;
             look.encodedTwice = false;  // as the game draws it: the layer copies it so
+
+            scene_.Draw(context_.Get());  // nothing without `scene`
             image_.Draw(
                 context_.Get(),
                 target,
@@ -732,6 +745,7 @@ namespace {
         ComPtr<ID3D11Device> device_;
         ComPtr<ID3D11DeviceContext> context_;
         FakeGameImage image_;
+        OpenXrCheckScene scene_;
         FakeOpenXrLayer layer_;
 
         // Frames between the render thread and the thread ending them (render_thread).

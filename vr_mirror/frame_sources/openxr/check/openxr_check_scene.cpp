@@ -38,9 +38,14 @@ bool OpenXrCheckScene::Init(ID3D11Device* device) {
         return false;
     }
 
-    return SUCCEEDED(
-        device->CreateVertexShader(code->GetBufferPointer(), code->GetBufferSize(), nullptr, &vertexShader_)
+    const HRESULT made = device->CreateVertexShader(
+        code->GetBufferPointer(),
+        code->GetBufferSize(),
+        nullptr,
+        &vertexShader_
     );
+
+    return SUCCEEDED(made);
 }
 
 void OpenXrCheckScene::Draw(ID3D11DeviceContext* context) const {

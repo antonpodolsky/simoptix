@@ -504,7 +504,6 @@ namespace {
 
         Check(run.destroySession(run.session), "xrDestroySession");
         Check(run.destroyInstance(run.instance), "xrDestroyInstance");
-        run.scene.Release();
         run.context->Release();
         run.device->Release();
     }

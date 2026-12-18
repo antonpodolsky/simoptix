@@ -27,7 +27,9 @@
 //    logged, and one new trace (_ticks and _openxr) has rows, as in pimax_game. Of the new trace and 10
 //    older traces, the newest 10 are left. When VR Mirror has Debug off, no trace is written. The layer
 //    writes one log, which has the line of each reader with Debug on, and no log when both readers have
-//    Debug off.
+//    Debug off. In openxr_game, the fake game draws a scene, and the layer's log says that the GPU times
+//    are known. In openxr_overlay_debug, it draws one triangle per frame, and the log says that they are
+//    unknown.
 //  - layer: the layer's DLL is loaded into fake_layer_game.exe, once with the loader's handshake and
 //    once without. No VR Mirror source reads the layer's frames, so no reader has Debug on, and neither
 //    start leaves a log. Then the fake game makes a handshake for another layer, which the layer refuses.
@@ -35,8 +37,7 @@
 //    without the buffered lines. Of the new log and 12 older logs, the newest 10 are left. The files that
 //    the layer wrote before under fixed names stay.
 // Each run checks that names of any other form stay. OBS, LMU, and the other VR games and apps that use
-// OpenXR must be closed. Takes about a minute (the
-// first run longer: it copies OBS).
+// OpenXR must be closed. Takes about a minute (the first run longer: it copies OBS).
 //
 // Usage: local_files_e2e.exe, from anywhere. It works in vr_mirror\e2e\out\local_files\.
 #include <windows.h>
@@ -511,8 +512,14 @@ namespace {
     // Runs the fake OpenXR game, with the layer's own log in this case's %LOCALAPPDATA%, and OBS with `run`'s
     // sources meanwhile. The fake game starts before OBS and runs until OBS has closed. Returns false if OBS
     // didn't run, and records the reason as a failed check.
-    bool
-    RunOpenXrCase(const ObsCopy& obs, const fs::path& repo, const Case& c, ObsRun run, std::string* log) {
+    bool RunOpenXrCase(
+        const ObsCopy& obs,
+        const fs::path& repo,
+        const Case& c,
+        ObsRun run,
+        bool scene,
+        std::string* log
+    ) {
         const fs::path scenario = c.dir / "fake_openxr.cfg";
         const std::wstring stopEvent = L"Local\\SimOptix.LocalFilesE2E.Stop."
                                        + std::to_wstring(GetCurrentProcessId()) + L"."
@@ -521,7 +528,7 @@ namespace {
         // with no graphics card the full-size image left the layer's copies pending (at about 4 fps).
         const std::string text = "log=" + (c.dir / "fake_openxr.log").string() + "\nstop_event="
                                  + Narrow(stopEvent) + "\nwidth=1271\nheight=1042\nlayer_log=1\nlog_burst="
-                                 + std::to_string(kBurstLines) + "\n";
+                                 + std::to_string(kBurstLines) + "\nscene=" + (scene ? "1" : "0") + "\n";
         Touch(scenario, text.c_str());
         FakeGameProcess game;
 
@@ -573,7 +580,7 @@ namespace {
     // The layer discards its lines while only readers with Debug off are connected, and the order in which
     // the readers connect varies, so the load line is certain to be the first line only when both have Debug
     // on.
-    void CheckLayerLog(const Case& c, int eye, bool mirrorDebug, bool overlayDebug) {
+    void CheckLayerLog(const Case& c, int eye, bool mirrorDebug, bool overlayDebug, bool scene) {
         const size_t logs = TimedFiles(c.simoptix, L"openxr_frame_source", L".log").size();
 
         if (!mirrorDebug && !overlayDebug) {
@@ -617,12 +624,16 @@ namespace {
                 "...with the performance overlay reading their times"
             );
 
-            // The fake game draws one triangle for each image, as a game that only hands its images over
-            // with Direct3D 11 does.
-            Check(
-                HasLine(lines, "frame timing: GPU times unknown until a frame draws"),
-                "...with the GPU times unknown"
-            );
+            const bool known = HasLine(lines, "frame timing: the game draws with Direct3D 11");
+
+            if (scene) {
+                Check(known, "...with the GPU times known, as the game draws a scene");
+            } else {
+                Check(
+                    !known && HasLine(lines, "frame timing: GPU times unknown until a frame draws"),
+                    "...with the GPU times unknown, as the game draws no scene"
+                );
+            }
         }
     }
 
@@ -643,12 +654,12 @@ namespace {
     }
 
     // Runs the OpenXR source on eye `eye` (0 left, 1 right) and a performance overlay with the fake OpenXR
-    // game, with VR Mirror's Debug set to `mirrorDebug` and the overlay's to `overlayDebug`. It checks that
-    // each plugin logs according to its own Debug setting, and that the layer writes its log while either
-    // source has Debug on. When VR Mirror has Debug on, the settings, the eye read and the eye's geometry are
-    // logged, the layer's log says that VR Mirror reads that eye, and one new trace (_ticks and _openxr) has
-    // rows, as in pimax_game. Of the new trace and 10 older traces, the newest 10 are left. When VR Mirror
-    // has Debug off, no trace is written.
+    // game, with VR Mirror's Debug set to `mirrorDebug` and the overlay's to `overlayDebug`. With `scene`,
+    // the game draws a scene in each frame. It checks that each plugin logs according to its own Debug
+    // setting, and that the layer writes its log while either source has Debug on. When VR Mirror has Debug
+    // on, the settings, the eye read and the eye's geometry are logged, the layer's log says that VR Mirror
+    // reads that eye, and one new trace (_ticks and _openxr) has rows, as in pimax_game. Of the new trace and
+    // 10 older traces, the newest 10 are left. When VR Mirror has Debug off, no trace is written.
     void OpenXrCase(
         const ObsCopy& obs,
         const fs::path& repo,
@@ -656,7 +667,8 @@ namespace {
         const char* name,
         int eye,
         bool mirrorDebug,
-        bool overlayDebug
+        bool overlayDebug,
+        bool scene
     ) {
         printf("%s\n", name);
         const Case c = MakeCase(out, name);
@@ -686,7 +698,7 @@ namespace {
 
         std::string log;
 
-        if (!RunOpenXrCase(obs, repo, c, run, &log)) {
+        if (!RunOpenXrCase(obs, repo, c, run, scene, &log)) {
             return;
         }
 
@@ -703,7 +715,7 @@ namespace {
 
         CheckPerformanceLogged(log, overlayDebug);
         CheckSourcesRead(c);
-        CheckLayerLog(c, eye, mirrorDebug, overlayDebug);
+        CheckLayerLog(c, eye, mirrorDebug, overlayDebug, scene);
     }
 
     // Runs the fake game with the layer in it, with `appData` as its %LOCALAPPDATA% and the game's `option`
@@ -833,10 +845,10 @@ int wmain() {
     NoGame(obs, out);
     PimaxGame(obs, out);
     NoDebug(obs, out);
-    OpenXrCase(obs, repo, out, "openxr_game", 1, true, true);
-    OpenXrCase(obs, repo, out, "openxr_no_debug", 0, false, false);
-    OpenXrCase(obs, repo, out, "openxr_overlay_debug", 0, false, true);
-    OpenXrCase(obs, repo, out, "openxr_mirror_debug", 0, true, false);
+    OpenXrCase(obs, repo, out, "openxr_game", 1, true, true, true);
+    OpenXrCase(obs, repo, out, "openxr_no_debug", 0, false, false, false);
+    OpenXrCase(obs, repo, out, "openxr_overlay_debug", 0, false, true, false);
+    OpenXrCase(obs, repo, out, "openxr_mirror_debug", 0, true, false, false);
     Layer(repo, out);
 
     printf(

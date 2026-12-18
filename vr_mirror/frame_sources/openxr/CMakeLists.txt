@@ -9,7 +9,7 @@
 #   load. Its version resource is openxr_layer_version.rc.
 # - openxr_check: the check program, bin\check\openxr_check.exe (check\openxr_check.cpp, which also
 #   reads the performance overlay's frame times with shared\performance\).
-# Installing the layer for the game: install.bat (install.ps1 as administrator, README.md).
+# Installing the layer: install.bat (install.ps1 as administrator, README.md).
 
 add_library(openxr_frame_source INTERFACE)
 
@@ -32,6 +32,7 @@ add_library(
     openxr_layer_timing.cpp
     openxr_frame_timing.cpp
     openxr_layer_log.cpp
+    openxr_scene_check.cpp
     openxr_frame_layout.cpp
     "${SIMOPTIX_ROOT}/shared/log.cpp"
     "${SIMOPTIX_ROOT}/shared/local_files.cpp"
