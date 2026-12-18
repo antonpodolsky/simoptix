@@ -20,8 +20,8 @@ Markdown:
   `.agents\skills\docs-review\SKILL.md` says.
 - Before writing, changing or reviewing code, read `.agents\skills\code-style\SKILL.md` (how it looks) and
   `.agents\skills\code-practices\SKILL.md` (how it is built).
-- Before pushing changes to code, and when asked for an audit of the code, have a separate agent
-  review the code against the rules, as `.agents\skills\code-review\SKILL.md` says.
+- Before pushing changes to code, and when asked for an audit of the code, have two separate agents
+  review the code, as `.agents\skills\code-review\SKILL.md` says.
 - Before writing a commit message, or opening or editing a pull request, read
   `.agents\skills\pull-requests\SKILL.md`.
 - Before writing or editing an issue, or a comment on an issue, read
