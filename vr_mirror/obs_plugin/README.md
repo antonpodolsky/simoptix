@@ -292,8 +292,10 @@ dark screen titled "Waiting for the game". That is when the game sends no frames
 2 s), and the demo isn't playing. With the properties window closed, it draws nothing then, as before.
 OBS draws a source alike in every window, so while the properties window is open the empty state is
 also in the recording or stream, if one runs.
-Under the title it shows the next step: start LMU in VR, or press **Play recorded lap**. With no lap
-recorded, it says how to record one. Under a divider it shows one thing:
+Under the title it shows the next step: start the game in VR, or press **Play recorded lap**. Pimax
+Mirror asks for LMU, and OpenXR Mirror for any game. With no lap recorded, it says how to record one.
+While a lap is asked for, both ask for LMU, because the recording reads LMU's telemetry. Under a
+divider it shows one thing:
 - **An error:** the headset can't be read, or the last lap wasn't recorded. A heading in amber, and the
   numbered steps that fix it.
 - **The recording's steps:** while a lap is asked for, how to drive it, with a note on what starts it

@@ -44,12 +44,14 @@ EmptyText EmptyStateText(const EmptyStateTextInput& in, const FrameSource& game)
     EmptyText text;
     text.title = L"Waiting for the game";
 
+    const std::wstring gameStep = in.gameStep ? *in.gameStep : L"Start the game in VR";
+
     if (in.lapWanted) {
         text.lines = {L"Start LMU in VR."};
     } else if (in.lapRecorded) {
-        text.lines = {L"Start LMU in VR, or press \"Play recorded lap\" below."};
+        text.lines = {gameStep + L", or press \"Play recorded lap\" below."};
     } else {
-        text.lines = {L"Start LMU in VR, or record a lap with \"Record a lap\" below."};
+        text.lines = {gameStep + L", or record a lap with \"Record a lap\" below."};
     }
 
     if (in.setup.headsetUnread && in.setup.facts.imageWidth == 0) {
