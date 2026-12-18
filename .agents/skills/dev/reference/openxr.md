@@ -46,9 +46,8 @@ conversion asked for, the session, both buffers, the frame layout, the frame sou
 errors. The copy time it logs is not the game's: an image cleared to one colour is stored
 compressed, and copies much faster than a drawn one.
 
-The OpenXR loader also puts an installed copy of the layer into the check program, as into every
-OpenXR program. So the check switches off an installed copy of the same name for itself
-(`DISABLE_XR_APILAYER_SIMOPTIX_frame_source`).
+Like every OpenXR program, the check program gets any installed copy of the layer from the OpenXR
+loader. So the check switches that copy off for itself (`DISABLE_XR_APILAYER_SIMOPTIX_frame_source`).
 
 ## Signing
 
@@ -65,9 +64,8 @@ skill whose description says it signs the OpenXR layer.
    says how to reach the certificate, how to sign and how to install.
 2. **If there is none,** tell the user that the layer is unsigned. Started the usual way, LMU's Easy
    Anti-Cheat refuses it and disables online play. In LMU, an unsigned layer works only when the game
-   is started without Easy Anti-Cheat ("Starting LMU without Easy Anti-Cheat", below), which is
-   offline. So
-   install it only if the user starts LMU that way, or ask them how they sign.
+   is started without Easy Anti-Cheat ("Starting LMU without Easy Anti-Cheat", below), which means
+   offline. So install it only if the user starts LMU that way, or ask them how they sign.
 
 A signature that gets past Easy Anti-Cheat, whatever skill makes it:
 - covers `bin\XR_APILAYER_SIMOPTIX_frame_source.dll`, after the build and before `install.ps1`
@@ -83,7 +81,8 @@ and so installs an unsigned DLL. `install.ps1` shows the installed DLL's signatu
 
 ## Install for the game
 
-Close LMU and double-click `vr_mirror\frame_sources\openxr\install.bat`.
+Close the VR games and apps that use OpenXR, and double-click
+`vr_mirror\frame_sources\openxr\install.bat`.
 1. It builds the layer first, so it never installs an old build. That build is unsigned. To install
    a signed layer, sign it and run `install.ps1` instead ("Signing", above).
 2. It asks Windows for administrator rights.

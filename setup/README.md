@@ -13,12 +13,13 @@ beside it.
   everything of the part, from every place below. **Uninstall all** asks first.
 - Windows asks for administrator rights when setup starts, because the layer goes into
   `C:\Program Files` and the registry for every user.
-- Close OBS to change the plugins. To change the layer, close the VR games and apps that use OpenXR:
-  setup checks whether a program has the installed layer loaded.
+- Close OBS to change the plugins. To change the layer, close the VR games and apps that use OpenXR.
+  While a program has the installed layer loaded, setup doesn't change the layer, and says why.
 - Before it installs a layer that isn't signed with a certificate Windows trusts, setup asks first.
   Easy Anti-Cheat refuses such a layer: while it is installed, LMU started the usual way shows Easy
   Anti-Cheat's "Untrusted system file" warning, and online play is disabled. In LMU, the layer then works
-  only when the game is started without Easy Anti-Cheat. Its default answer is **Don't install**.
+  only when the game is started without Easy Anti-Cheat. The question's default answer is **Don't
+  install**.
 - **While a change runs,** the band shows the name of the part being changed and fills a bar, one step
   per part. Each row in the change says "Waiting", then turns a spinner with "Installing…" (or
   "Updating…", "Repairing…", "Uninstalling…"), then shows a tick with "Installed" (and so on), or
@@ -77,7 +78,7 @@ running program can't delete its own file. Windows deletes that temporary copy a
 | `setup_facts.h` | What setup found on the PC, as plain data |
 | `setup_payload.cpp` | The files inside the exe: finding, comparing and writing them |
 | `setup_signature.cpp` | A file's code signature, by Windows' own check |
-| `setup_registry.cpp`, `setup_system.cpp` | The registry, folders, processes, and the versions of OBS and of installed files |
+| `setup_registry.cpp`, `setup_system.cpp` | The registry, folders, processes, whether a program holds a file, and the versions of OBS and of installed files |
 | `setup.rc` | Puts the two plugins and the layer, with their manifests, into the exe, and adds the exe's icon and version resource |
 | `make_icon.ps1` | Writes setup's icon, a placeholder logo, for each build |
 | `setup.manifest` | Administrator rights, sharp text at any display scale, and Windows' current controls |

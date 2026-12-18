@@ -29,7 +29,7 @@
 ## Installation
 
 1. Download the [latest release](https://github.com/antonpodolsky/simoptix/releases/latest) (this includes the signed OpenXR layer).
-2. Close OBS and LMU, and run the installer.
+2. Close OBS and the VR games and apps that use OpenXR, and run the installer.
 3. Click **Install all** or install individual parts. Note that the OpenXR layer is required for 
    OpenXR Mirror to work.
 
@@ -41,7 +41,7 @@ To uninstall SimOptix, run the installer and click **Uninstall all**.
 | Game | VR Mirror | Overlays and race auto-record |
 |---|---|---|
 | Le Mans Ultimate | Supported, with both sources | Supported |
-| Other games | Pimax Mirror should work, not tested. OpenXR Mirror should work in OpenXR games that draw with Direct3D 11 (not Direct3D 12 or Vulkan), not tested. | The Performance Overlay should work in the same games as OpenXR Mirror, not tested. The G-Meter Overlay and race auto-record are not supported. |
+| Other games | Pimax Mirror should work, not tested. OpenXR Mirror should work in OpenXR games that draw with Direct3D 11 (DX11), not with DX12 or Vulkan. Not tested. | The Performance Overlay should work in the same games as OpenXR Mirror, not tested. The G-Meter Overlay and race auto-record are not supported. |
 
 ### Headsets
 | Headset | Sources | Status |

@@ -46,10 +46,11 @@ signed with your own certificate, with SHA-256 and a timestamp, and installed wi
 
 ## What the layer does
 
-- **It works in every OpenXR game that draws with Direct3D 11.** OpenXR loads every registered layer
-  into every OpenXR program (the games, Pimax Play's home, SteamVR tools), and the layer runs in each of
-  them. In a program that draws with another graphics API, the layer passes the calls on and shares no
-  frames. Its log then says "frame source: not a D3D11 session: no frames for VR Mirror".
+- **It works in every OpenXR game that draws with Direct3D 11.** It was tested only in LMU. OpenXR
+  loads every registered layer into every OpenXR program (the games, Pimax Play's home, SteamVR tools),
+  and the layer runs in each of them. In a program that draws with another graphics API, the layer
+  passes the calls on. It shares no frames and doesn't time the frames for the performance overlay, so
+  no source can read it there, and it writes no log unless something fails.
 - **It passes every call on unchanged, with one exception.** When a program makes its OpenXR instance,
   the layer also asks for the runtime's time conversion
   (`XR_KHR_win32_convert_performance_counter_time`), if the program didn't and the runtime offers it.
@@ -95,17 +96,17 @@ signed with your own certificate, with SHA-256 and a timestamp, and installed wi
   reads its frame times. Until a source reads, the layer buffers its lines in memory. It writes them
   while at least one reading source has Debug on, and discards them while every reading source has
   Debug off. When the last source stops reading, the layer keeps writing or discarding as before, until
-  a source reads again. A program start that no source reads leaves no log.
+  a source reads again. If no source reads the layer while the program runs, the layer writes no log.
 - **Failures are always written,** even with Debug off: a refused handshake, a session or swapchain
   the runtime didn't make, or shared memory the layer couldn't make.
 - **The newest 10 logs are kept.** When the layer creates a log, it deletes the oldest logs beyond 10,
   and writes in the new log how many it deleted.
 - **The log's first line says that Windows loaded the DLL into the program,** before any OpenXR step.
   With Easy Anti-Cheat, the signed layer loaded and worked but wrote no log, and the reason is not
-  known. In that case, VR Mirror's OBS log, with Debug on, shows that the layer runs in the game.
+  known. In that case, VR Mirror's OBS log, with Debug on, shows that the layer runs in LMU.
 - **After that line, the log holds:**
   - the layer's version, when OpenXR first calls it
-    (`XR_APILAYER_SIMOPTIX_frame_source 0.1.0 loaded into Le Mans Ultimate.exe, ...`)
+    (`XR_APILAYER_SIMOPTIX_frame_source 0.2.0 loaded into Le Mans Ultimate.exe, ...`)
   - what the game's OpenXR loader offered in the first handshake, and why the layer refused it if it did
   - that the layer loaded, which runtime and headset the game uses, and whether it asked for the time
     conversion
@@ -133,10 +134,9 @@ signed with your own certificate, with SHA-256 and a timestamp, and installed wi
     game's threads never wait for the disk. That thread sleeps until there is a line. A game thread
     waits at most 0.2 ms for the memory's lock, which is otherwise held for microseconds. If the lock
     is still held then, or the memory is full, the line is skipped and the log says how many were.
-  - The layer starts the log thread when a source first reads it, or at the first failure. The thread
-    runs until the program exits, so from then on the layer's DLL stays loaded until the program
-    exits. In a program that no source reads and that has no failure, the OpenXR loader can unload the
-    DLL.
+  - The layer starts its log thread the first time a source reads the layer, or at the first failure.
+    From then on, the thread runs and the layer's DLL stays loaded until the program exits. In a
+    program that no source reads and that has no failure, the OpenXR loader can unload the DLL.
 - **It is one file.** The DLL has the C runtime built in and depends on nothing but Windows. It is the
   only file the install copies, besides its manifest.
 
@@ -187,7 +187,7 @@ signed with your own certificate, with SHA-256 and a timestamp, and installed wi
 
 | File | What |
 |---|---|
-| `openxr_layer_entry.cpp` | What the OpenXR loader calls: joins the chain of layers, and asks for the time conversion |
+| `openxr_layer_entry.cpp` | What the OpenXR loader calls: joins the chain of layers and asks for the time conversion |
 | `openxr_layer_calls.*` | The calls the layer looks at, what it logs from each, and what it hands on to the frame source |
 | `openxr_layer_frames.*` | The game's swapchain images and the frame each end of frame shows, handed to the publisher |
 | `openxr_publisher.*` | The frame records, the copies of each eye's image and the layer's own thread. It is plain D3D11 with no OpenXR calls. The e2e tests' fake game publishes with it too |
@@ -206,7 +206,7 @@ signed with your own certificate, with SHA-256 and a timestamp, and installed wi
 | `openxr_source.*` | `OpenXrSource`: the reader, a frame source for the hosts (`vr_mirror\core\adapters\d3d\frame_source.h`) |
 | `openxr_images.*` | `OpenXrImages`: the layer's textures opened on a host's device, and the copy of an eye image into the host's store at the size it needs |
 | `openxr_headset_test.*` | The headset test: with no game in VR, the source is an OpenXR app for about a second, showing "Collecting headset info" on black. For the source's eye, it reads the image size, the field of view and the eye's turn. It also reads the refresh rate that a game gets. The runtime is loaded directly, without the OpenXR loader or any layer. Only the OBS plugin runs it, each time a source's properties window opens with no game in VR |
-| `check\` | The check program, `bin\check\openxr_check.exe`. It runs the built layer the way a game will, before the layer goes anywhere near a game: a D3D11 session, one image buffer per eye in LMU's format, and five seconds of frames, through a real OpenXR loader. It reads the two eyes from the layer in the same way as two VR Mirror sources, one for each eye. It reads the frame times as the performance overlay would |
+| `check\` | The check program, `bin\check\openxr_check.exe`. It runs the built layer as LMU will, before the layer goes into a game: with a D3D11 session, one image buffer per eye in LMU's format, and five seconds of frames, through a real OpenXR loader. It reads the two eyes from the layer in the same way as two VR Mirror sources, one for each eye. It reads the frame times as the performance overlay would |
 
 Installed, the DLL and its manifest are in `C:\Program Files\simoptix\openxr_frame_source\`. They are
 registered in `HKLM\SOFTWARE\Khronos\OpenXR\1\ApiLayers\Implicit` (value 0 = on, 1 = off).
