@@ -7,7 +7,7 @@
 //   below it), critical then.
 // - GPU and CPU: the headroom in percent, with a bar of the headroom over 100 in the level's colour. Good
 //   from 10 %, warning from 5 %, critical below. A negative headroom is shown as it is, with an empty bar.
-// A reading that isn't known is left out: the cell shows its label and an empty bar.
+// - A reading that isn't known: the cell shows "--" and an empty bar.
 //
 // Plain logic: it knows nothing of OBS, drawing or the shared memory.
 #pragma once

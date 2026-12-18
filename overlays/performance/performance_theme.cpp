@@ -162,11 +162,12 @@ void PerformanceTheme::DrawText(const PerformanceView& view, float k) {
             kLabelTracking
         );
 
-        if (!c.known) {
-            continue;
+        if (c.known) {
+            snprintf(text, sizeof(text), "%d", c.value);
+        } else {
+            snprintf(text, sizeof(text), "--");
         }
 
-        snprintf(text, sizeof(text), "%d", c.value);
         const uint32_t rgb = c.level == PerformanceLevel::kCritical ? kCriticalRgb : kInk;
         DrawLabelCentred(
             values_[i],
