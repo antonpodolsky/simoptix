@@ -127,12 +127,7 @@ void FramesSessionCreated(
     const XrSessionCreateInfo& info,
     PFN_XrCounterToTime counterToTime
 ) {
-    ID3D11Device* device = nullptr;
-    for (auto* s = static_cast<const XrBaseInStructure*>(info.next); s; s = s->next) {
-        if (s->type == XR_TYPE_GRAPHICS_BINDING_D3D11_KHR) {
-            device = reinterpret_cast<const XrD3d11Binding*>(s)->device;
-        }
-    }
+    ID3D11Device* const device = D3d11DeviceOf(info);
 
     // A program that draws with another API is no failure of the layer, so the line is written only for a
     // reader with Debug on.
@@ -163,6 +158,10 @@ void FramesSessionDestroyed() {
 }
 
 void FramesSwapchainCreated(XrSwapchain swapchain, const XrSwapchainCreateInfo& info) {
+    if (!g_publisher.Started()) {
+        return;
+    }
+
     for (Chain& c : g_chains) {
         if (c.handle.load() != 0) {
             continue;

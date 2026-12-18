@@ -16,8 +16,8 @@
 // millisecond, from any thread. The program's threads never wait for the disk. A line is copied into a
 // buffer, and the writer thread writes it to disk. A program thread waits at most 0.2 ms for the buffer's
 // lock. If the lock is still held then, or the buffer is full, the line is skipped and counted. The writer
-// thread starts when the first line is to be written: a failure, or a reader's Debug setting. From then it
-// keeps the layer's DLL loaded until the program exits, so it can't run after the DLL is unloaded. Until
+// thread starts with the program's first D3D11 session (StartLogWriter), or at a failure before it. From then
+// it keeps the layer's DLL loaded until the program exits, so it can't run after the DLL is unloaded. Until
 // then, nothing of the log holds the DLL. This file doesn't know what the layer logs or why.
 #pragma once
 
@@ -26,9 +26,14 @@
 // no DLL.
 void NoteDllLoaded();
 
-// Routes CoreLog and CoreLogError to the log's buffer. The writer thread starts later, when the first line is
-// to be written. Returns false if the log can't start, and CoreLog and CoreLogError then discard every line.
+// Routes CoreLog and CoreLogError to the log's buffer. The writer thread starts later. Returns false if the
+// log can't start, and CoreLog and CoreLogError then discard every line.
 bool StartLayerLog();
+
+// Starts the writer thread, once for the program. Nothing without StartLayerLog. Call it as the program makes
+// a session that sources can read, so that the thread that ends the frames doesn't have to start it when a
+// source connects. If it can't start, CoreLog and CoreLogError discard every line from then on.
+void StartLogWriter();
 
 // Identifies the two readers of the layer, whose state SetLogReader keeps separately.
 enum LayerLogReader : int {

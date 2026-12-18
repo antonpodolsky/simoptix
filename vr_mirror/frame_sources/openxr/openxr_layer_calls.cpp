@@ -10,6 +10,7 @@
 #include "openxr_d3d11.h"
 #include "openxr_frame_layout.h"
 #include "openxr_layer_frames.h"
+#include "openxr_layer_log.h"
 #include "openxr_layer_timing.h"
 #include "shared/log.h"
 
@@ -213,6 +214,11 @@ namespace {
                 BindingName(info->next),
                 system
             );
+
+            // Sources can read the layer only in a D3D11 session.
+            if (D3d11DeviceOf(*info)) {
+                StartLogWriter();
+            }
 
             FramesSessionCreated(instance, *info, g_next.counterToTime);
             TimingSessionCreated(*info);

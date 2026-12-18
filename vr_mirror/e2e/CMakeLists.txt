@@ -51,6 +51,7 @@ add_executable(
     "${openxr}/openxr_layer_timing.cpp"
     "${openxr}/openxr_frame_timing.cpp"
     "${openxr}/openxr_layer_log.cpp"
+    "${openxr}/openxr_program_path.cpp"
     "${openxr}/openxr_scene_check.cpp"
     "${openxr}/check/openxr_check_scene.cpp"
     "${SIMOPTIX_ROOT}/shared/local_files.cpp"

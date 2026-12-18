@@ -14,14 +14,7 @@ void TimingSetReaderCallback(OpenXrFrameTiming::ReaderCallback callback) {
 }
 
 void TimingSessionCreated(const XrSessionCreateInfo& info) {
-    ID3D11Device* device = nullptr;
-
-    for (auto* s = static_cast<const XrBaseInStructure*>(info.next); s; s = s->next) {
-        if (s->type == XR_TYPE_GRAPHICS_BINDING_D3D11_KHR) {
-            device = reinterpret_cast<const XrD3d11Binding*>(s)->device;
-        }
-    }
-
+    ID3D11Device* const device = D3d11DeviceOf(info);
     g_started = device && g_timing.Start(device);
 }
 

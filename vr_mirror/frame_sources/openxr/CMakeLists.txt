@@ -32,6 +32,7 @@ add_library(
     openxr_layer_timing.cpp
     openxr_frame_timing.cpp
     openxr_layer_log.cpp
+    openxr_program_path.cpp
     openxr_scene_check.cpp
     openxr_frame_layout.cpp
     "${SIMOPTIX_ROOT}/shared/log.cpp"

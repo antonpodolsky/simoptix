@@ -133,6 +133,7 @@ bool FakeOpenXrLayer::Start(
     XrD3d11Binding binding = {XR_TYPE_GRAPHICS_BINDING_D3D11_KHR, nullptr, device};
     XrSessionCreateInfo session = {XR_TYPE_SESSION_CREATE_INFO};
     session.next = &binding;
+    StartLogWriter();  // nothing without StartLog
     FramesSessionCreated(kInstance, session, CounterToTime);
     TimingSessionCreated(session);
 

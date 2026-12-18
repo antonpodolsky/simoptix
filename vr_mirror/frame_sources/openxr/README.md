@@ -143,9 +143,9 @@ signed with your own certificate, with SHA-256 and a timestamp, and installed wi
     game's threads never wait for the disk. That thread sleeps until there is a line. A game thread
     waits at most 0.2 ms for the memory's lock, which is otherwise held for microseconds. If the lock
     is still held then, or the memory is full, the line is skipped and the log says how many were.
-  - The layer starts its log thread the first time a source reads the layer, or at the first failure.
-    From then on, the thread runs and the layer's DLL stays loaded until the program exits. In a
-    program that no source reads and that has no failure, the OpenXR loader can unload the DLL.
+  - The layer starts its log thread when the program creates a Direct3D 11 session, or at a failure
+    before that. From then on, the thread runs and the layer's DLL stays loaded until the program
+    exits. In a program that has no such session and no failure, the OpenXR loader can unload the DLL.
 - **It is one file.** The DLL has the C runtime built in and depends on nothing but Windows. It is the
   only file the install copies, besides its manifest.
 

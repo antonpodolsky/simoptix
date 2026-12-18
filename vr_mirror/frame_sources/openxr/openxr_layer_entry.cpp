@@ -26,6 +26,7 @@
 #include "openxr_layer_frames.h"
 #include "openxr_layer_log.h"
 #include "openxr_layer_timing.h"
+#include "openxr_program_path.h"
 #include "shared/log.h"
 #include "simoptix_version.h"  // written into the build folder by shared\build\version.cmake
 
@@ -33,25 +34,11 @@ namespace {
 
     constexpr const char* kLayerName = "XR_APILAYER_SIMOPTIX_frame_source";  // as in the manifest
     // Set by the first xrNegotiateLoaderApiLayerInterface, which starts the log.
-    std::atomic<bool> g_logStarted{false};
+    std::atomic<bool> g_logStartTried{false};
     // Set when the program's instance is made: hand out the layer's own calls.
     std::atomic<bool> g_active{false};
     // The next layer's or the runtime's xrGetInstanceProcAddr, from the newest instance.
     std::atomic<PFN_xrGetInstanceProcAddr> g_nextGetInstanceProcAddr{nullptr};
-
-    // The program's file name, without its folder, into `name`. An empty string if Windows can't say.
-    void ProgramName(wchar_t* name, size_t size) {
-        wchar_t path[MAX_PATH];
-        const DWORD n = GetModuleFileNameW(nullptr, path, MAX_PATH);
-        name[0] = L'\0';
-
-        if (n == 0 || n >= MAX_PATH) {
-            return;
-        }
-
-        const wchar_t* slash = wcsrchr(path, L'\\');
-        wcsncpy_s(name, size, slash ? slash + 1 : path, _TRUNCATE);
-    }
 
     XrResult XRAPI_CALL
     LayerGetInstanceProcAddr(XrInstance instance, const char* name, PFN_xrVoidFunction* function) {
@@ -228,6 +215,7 @@ BOOL WINAPI DllMain(HINSTANCE, DWORD reason, LPVOID) {
     if (reason == DLL_PROCESS_ATTACH) {
         NoteDllLoaded();
     }
+
     return TRUE;
 }
 
@@ -238,23 +226,25 @@ extern "C" XrResult XRAPI_CALL xrNegotiateLoaderApiLayerInterface(
 ) {
     // The log starts first, so a refused handshake is written down too.
     try {
-        if (!g_logStarted.exchange(true) && StartLayerLog()) {
+        if (!g_logStartTried.exchange(true) && StartLayerLog()) {
             // The layer writes its log while VR Mirror or the performance overlay reads the layer with Debug
             // on.
             FramesSetReaderCallback([](bool connected, bool debug) {
                 SetLogReader(kFramesReader, connected, debug);
             });
+
             TimingSetReaderCallback([](bool connected, bool debug) {
                 SetLogReader(kTimingReader, connected, debug);
             });
 
-            wchar_t program[MAX_PATH];
-            ProgramName(program, MAX_PATH);
+            char program[kProgramPathBytes];
+            (void)ProgramPath(program);  // a path that isn't known is written as such
+
             CoreLog(
-                "%s %s loaded into %ls, process %lu (layer built %s %s)",
+                "%s %s loaded into %s, process %lu (layer built %s %s)",
                 kLayerName,
                 SIMOPTIX_VERSION,
-                program,
+                FileNameOf(program),
                 GetCurrentProcessId(),
                 __DATE__,
                 __TIME__

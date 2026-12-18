@@ -10,6 +10,7 @@
 #include <cstring>
 #include <mutex>
 
+#include "openxr_program_path.h"
 #include "shared/local_files.h"
 #include "shared/log.h"
 #include "shared/unique_handle.h"
@@ -22,7 +23,7 @@ namespace {
     constexpr int kMaxHeld = 48;
     constexpr int kLineChars = 320;  // with the time of day in front
 
-    // How long a game thread tries the buffer's lock before it skips its line. The lock is held only
+    // How long a program's thread tries the buffer's lock before it skips its line. The lock is held only
     // while a line is copied into the buffer or while the writer thread copies the buffer out (at most 20
     // KB), which takes microseconds. A line is skipped only if the lock stays held longer, for example
     // because Windows preempted the thread that holds it.
@@ -56,7 +57,7 @@ namespace {
         return ModeOf(g_state.load());
     }
 
-    // The buffer of lines that wait to be written, or that are held until a reader connects. The game's
+    // The buffer of lines that wait to be written, or that are held until a reader connects. The program's
     // threads add lines with TryLockBriefly, so they never wait longer than kLockWaitUs. The writer thread
     // takes the lines with a short lock, and copies at most 20 KB while it holds the lock.
     std::mutex g_pendingMutex;
@@ -64,10 +65,7 @@ namespace {
     std::atomic<uint32_t> g_skipped{0};  // lines skipped because the lock was held or the buffer was full
     HANDLE g_wake = nullptr;             // set when a line is ready, and the writer thread waits on it
     bool g_started = false;              // StartLayerLog succeeded
-    std::atomic<bool> g_writerStarted{false};  // StartWriter ran, whether or not the thread started
-
-    // Starts the writer thread if it hasn't started, and wakes it. Defined after the thread's function.
-    void WakeWriter();
+    std::atomic<bool> g_writerStartTried{false};  // StartLogWriter ran
 
     // The path of this program start's log, set once by NoteDllLoaded or the writer thread.
     wchar_t g_path[MAX_PATH] = {};
@@ -92,7 +90,7 @@ namespace {
     }
 
     // Takes `lock` if it becomes free within kLockWaitUs, and returns whether it did. It spins rather than
-    // waits, so that the game's thread doesn't sleep.
+    // waits, so that the program's thread doesn't sleep.
     bool TryLockBriefly(std::unique_lock<std::mutex>& lock) {
         if (lock.try_lock()) {
             return true;
@@ -114,6 +112,10 @@ namespace {
         } while (now.QuadPart - start.QuadPart < limit);
 
         return false;
+    }
+
+    void WakeWriter() {
+        (void)SetEvent(g_wake);  // can't fail: the event stays open until the program exits
     }
 
     // The caller holds g_pendingMutex.
@@ -150,6 +152,10 @@ namespace {
         }
         Push(failure, line);
         lock.unlock();
+
+        if (failure) {
+            StartLogWriter();  // a failure can come before the program's first session
+        }
 
         if (failure || mode == kWrite) {
             WakeWriter();
@@ -238,7 +244,7 @@ namespace {
                     skippedReported = skipped;
                 }
 
-                fflush(g_file);  // the game may be closed or crash at any moment
+                fflush(g_file);  // the program may be closed or crash at any moment
             }
         } catch (...) {
             SetCoreLog(Discard);
@@ -248,52 +254,22 @@ namespace {
         return 0;
     }
 
-    // Starts the writer thread once, when the first line is to be written. Until then nothing holds the
-    // DLL, so a program that only makes an OpenXR instance, or a game start that no source reads and that
-    // has no failure, lets the OpenXR loader unload it. The writer then runs until the program exits, so
-    // the DLL must stay loaded that long, even if the loader lets go of it when the program destroys its
-    // instance. On a game's thread, it runs at most once, for the first failure.
-    void StartWriter() {
-        if (g_writerStarted.exchange(true)) {
-            return;
-        }
-
-        HMODULE self = nullptr;
-        const BOOL pinned = GetModuleHandleExW(
-            GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_PIN,
-            reinterpret_cast<LPCWSTR>(&StartWriter),
-            &self
-        );
-
-        if (!pinned) {
-            return;
-        }
-
-        // The handle is closed when this function returns, and the thread keeps running.
-        const UniqueHandle thread(CreateThread(nullptr, 0, WriterThread, nullptr, 0, nullptr));
-    }
-
-    void WakeWriter() {
-        StartWriter();
-        SetEvent(g_wake);
-    }
-
 }
 
 void NoteDllLoaded() {
     MakePath();  // names the file after the time the DLL was loaded
 
-    wchar_t exe[MAX_PATH];
-    if (!GetModuleFileNameW(nullptr, exe, MAX_PATH)) {
-        exe[0] = L'\0';
-    }
+    char program[kProgramPathBytes];
+    (void)ProgramPath(program);  // a path that isn't known is written as such
+
     SYSTEMTIME t;
     GetLocalTime(&t);
-    char line[kLineChars];  // holds the program's path, which tells the game apart from the check program
+
+    char line[kLineChars];
     snprintf(
         line,
         sizeof(line),
-        "%04d-%02d-%02d %02d:%02d:%02d.%03d  loaded into process %lu, %ls",
+        "%04d-%02d-%02d %02d:%02d:%02d.%03d  loaded into process %lu, %s",
         t.wYear,
         t.wMonth,
         t.wDay,
@@ -302,7 +278,7 @@ void NoteDllLoaded() {
         t.wSecond,
         t.wMilliseconds,
         GetCurrentProcessId(),
-        exe
+        program
     );
 
     const std::lock_guard<std::mutex> lock(g_pendingMutex);
@@ -315,6 +291,7 @@ bool StartLayerLog() {
     if (g_started) {
         return true;
     }
+
     SetCoreLog(Discard);  // never stdout: the program owns it
     SetCoreLogError(Discard);
 
@@ -328,6 +305,35 @@ bool StartLayerLog() {
     SetCoreLog(AddLine);
     SetCoreLogError(AddFailure);
     return true;
+}
+
+// The writer runs until the program exits, so the DLL must stay loaded that long, even if the OpenXR loader
+// lets go of it when the program destroys its instance.
+void StartLogWriter() {
+    if (!g_started || g_writerStartTried.exchange(true)) {
+        return;
+    }
+
+    HMODULE self = nullptr;
+
+    const BOOL pinned = GetModuleHandleExW(
+        GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_PIN,
+        reinterpret_cast<LPCWSTR>(&StartLogWriter),
+        &self
+    );
+
+    if (pinned) {
+        // The handle is closed at the end of this block, and the thread keeps running.
+        const UniqueHandle thread(CreateThread(nullptr, 0, WriterThread, nullptr, 0, nullptr));
+
+        if (thread) {
+            return;
+        }
+    }
+
+    // Nothing can write the lines, and there is no other log to report it in.
+    SetCoreLog(Discard);
+    SetCoreLogError(Discard);
 }
 
 void SetLogReader(LayerLogReader reader, bool connected, bool debug) {
