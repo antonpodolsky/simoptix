@@ -48,8 +48,8 @@ namespace {
         std::string outputSize;  // --output WxH: tool window size for every scenario
         fs::path tool;           // --tool <exe>: test this build instead of mirror_app\simoptix_vr_mirror.exe
         std::map<std::string, std::string> settings;  // --set key=value: tool setting for every scenario
-        // --fake key=value: fake runtime setting for every scenario (a scenario's own settings take
-        // precedence)
+        // --fake key=value: fake runtime setting for every scenario (it takes precedence over a scenario's
+        // own)
         std::map<std::string, std::string> fake;
     };
 

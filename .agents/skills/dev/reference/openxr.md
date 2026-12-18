@@ -52,9 +52,9 @@ The check prints the path of the layer's log (the newest
 not the game's: an image cleared to one colour is stored compressed, and copies much faster than a
 drawn one.
 
-The check program and the fake OpenXR games of the e2e tests use the same shared memory. So only one
-OpenXR test runs on the PC at a time, and a second one fails at once, before it starts a program
-(`reference\e2e.md`, "One OpenXR test at a time on the PC").
+The check program, the fake OpenXR games of the e2e tests and an OpenXR Mirror source in OBS use the
+same shared memory. So only one OpenXR test runs on the PC at a time, and a second one fails at once,
+before it starts a program (`reference\e2e.md`, "One OpenXR test at a time on the PC").
 
 An installed copy of the layer wakes up in the check program too, because the program is called
 `Le Mans Ultimate.exe`. So the check switches off an installed copy of the same name for itself

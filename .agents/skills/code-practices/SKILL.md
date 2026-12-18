@@ -243,9 +243,11 @@ Check each change against these rules.
 - **A Win32 call that writes a handle** (`DuplicateHandle`) writes it into
   `UniqueHandle::Receive()`.
 - **These handles do not use `UniqueHandle`, on purpose, and a comment in the code explains this:**
-  - A handle that the code closes in the same function only when a step fails, and otherwise keeps
-    open for the lifetime of the process (the mutex of the OpenXR test lock,
-    `vr_mirror\e2e\fake_game\openxr_test_lock.cpp`).
+  - The mutex of the OpenXR test lock (`vr_mirror\e2e\fake_game\openxr_test_lock.cpp`). It stays open
+    for the lifetime of the process. The function that opens it closes it only when another program
+    holds the lock.
+  - The job object that ends the programs that a test started when the test itself ends
+    (`vr_mirror\e2e\runner\tool_process.cpp`). It also stays open for the lifetime of the process.
   - The file mapping that stays open for the lifetime of the process (`shared\shared_memory.cpp`).
 - **A class with RAII members declares no copy operations, no move operations and no destructor**
   (the rule of zero). A class that owns a thread or a handle and declares a destructor deletes its

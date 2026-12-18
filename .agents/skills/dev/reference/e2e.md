@@ -11,8 +11,8 @@ CMake (`reference\build.md`, "What you need"). The hooks' tests are pytest tests
 (`reference\hooks.md`).
 
 After the build links a test program, it runs the program with `--gtest_list_tests`, and adds each
-test that the program lists to CTest's files in `build\` (`gtest_discover_tests`). Each test has its
-program's label:
+test that the program lists to CTest's files in `build\` (`gtest_discover_tests`). When the program no
+longer has a test that CTest still lists, that test fails. Each test has its program's label:
 
 | Label | Program | Tests | What the tests need |
 |---|---|---|---|
@@ -51,19 +51,27 @@ ctest --test-dir build -L local_files --output-on-failure
 - Of the OpenXR tests, CTest starts only one at a time (below).
 
 **One OpenXR test at a time on the PC.** An OpenXR test is a test that runs a fake OpenXR game, the
-OpenXR check program, or an OpenXR Mirror source in OBS. These programs use the same shared memory,
-so the OpenXR tests of two worktrees would break each other's frames (`reference\e2e_results.md`,
-run 7). CTest knows only the tests of its own build. So each OpenXR test first takes the OpenXR test
-lock, a named Windows mutex (`vr_mirror\e2e\fake_game\openxr_test_lock.*`). It takes the lock before
-it starts a program (the mirror app, OBS or a fake game) and before its first OpenXR call. A fake
+OpenXR check program, or OBS with an OpenXR Mirror source. All of these use the OpenXR layer's shared
+memory. So two OpenXR tests that run at the same time, for example in two worktrees, would break each
+other's frames (`reference\e2e_results.md`, run 7).
+
+CTest knows only the tests of its own build. So each OpenXR test first takes the OpenXR test lock, a
+named Windows mutex (`vr_mirror\e2e\fake_game\openxr_test_lock.*`). It takes the lock before it starts
+a program (the mirror app, OBS or a fake OpenXR game) and before its first OpenXR call. A fake OpenXR
 game that the test starts does not take the lock again: it finds that its test holds the lock. The
 lock is in the Windows session's `Local` namespace, so all of the user's worktrees in that session
-share it. When a second OpenXR test starts while another test holds the lock, the second test starts
-no program, writes this line and fails:
+share it.
+
+When a second OpenXR test starts while another test holds the lock, the second test starts no
+program, writes this line and fails:
 
 ```
 another OpenXR test (with a fake OpenXR game, the OpenXR check program or an OpenXR Mirror source) runs on this PC: only one at a time
 ```
+
+The local files test and the auto sync test first check that OBS and LMU are closed. When the test
+that holds the lock runs OBS or a program with LMU's name, `Le Mans Ultimate.exe`, these two fail
+with `close OBS and LMU first` instead.
 
 **A test program without CTest.** You can also run a test program without CTest, for example
 `vr_mirror\e2e\bin\local_files_e2e.exe`. GoogleTest's options select the tests: `--gtest_list_tests`
@@ -90,10 +98,12 @@ The tests of the pipeline are end-to-end tests (`SKILL.md`, "Tests").
   calls `GTEST_SKIP()` with the reason. Make this check in the test or in `SetUp`, not in
   `SetUpTestSuite`. GoogleTest marks the tests as skipped after a failure in `SetUpTestSuite`, so
   CTest shows a real failure as not run.
-- An OpenXR test calls `TakeOpenXrTestLock()` before it starts the mirror app, OBS or a fake OpenXR
-  game, and before its first OpenXR call ("One OpenXR test at a time on the PC", above). A fake
-  OpenXR game also calls it when it starts: that call finds that the test that started the game
-  holds the lock, or takes the lock when the game runs by hand.
+- An OpenXR test calls `TakeOpenXrTestLock()` before it starts its first program (the mirror app,
+  OBS or a fake OpenXR game) or makes its first OpenXR call ("One OpenXR test at a time on the PC",
+  above). When the function returns `false`, the test fails with the reason that the function gives.
+- A fake OpenXR game calls the same function at its start. When a test started the game, the
+  function finds that the test already holds the lock. When you start the game by hand, the function
+  takes the lock.
 
 ## Running the suite
 
@@ -185,8 +195,8 @@ What it runs and checks: `vr_mirror\e2e\README.md`, "The local files test".
 4. Each case's files are in `vr_mirror\e2e\out\local_files\<case>\`: the test `%LOCALAPPDATA%` (the
    folder `appdata`), OBS's log (`obs.log`) and the fakes' logs.
 
-A change to a kind of file, or a new kind, gets a case or a check in `local_files_e2e.cpp` that fails
-on the build before the change.
+A change to a kind of file, or a new kind, gets a case (`local_files_e2e.cpp`) or a check
+(`local_files_checks.*`) that fails on the build before the change.
 
 ## The pipeline replay
 
