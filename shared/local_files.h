@@ -8,13 +8,25 @@
 // files, and the oldest beyond the kind's count are deleted as new ones start. The files of one stem are one
 // (a trace's _ticks and _pimax files) and go together. A name of any other form is never touched. Knows
 // nothing about what the files hold.
+//
+// A kind with a count of 0 has one file for each name that its writer gives, in place of the time
+// (corner_reference_<car> at <track>.bin), and keeps them all.
 #pragma once
 
 #include <cstddef>
 
 // A recorded lap is two files of one stem: its video (.mp4) and its frames' times and poses (.csv). The
-// full telemetry is the game's every field for the player's car (shared\telemetry\game_adapter.h).
-enum class LocalFileKind { kFrameTrace, kCrashDump, kLayerLog, kRecordedLap, kFullTelemetry };
+// full telemetry is the game's every field for the player's car (shared\telemetry\game_adapter.h). A corner
+// reference is the best pass through each corner of one car on one track
+// (shared\telemetry\reference_file.h).
+enum class LocalFileKind {
+    kFrameTrace,
+    kCrashDump,
+    kLayerLog,
+    kRecordedLap,
+    kFullTelemetry,
+    kCornerReference
+};
 
 // How many files of `kind` are kept.
 int LocalFilesKept(LocalFileKind kind);
@@ -29,6 +41,11 @@ bool NewLocalFilePath(LocalFileKind kind, wchar_t* path, size_t size);
 // Deletes the oldest files of `kind` until `room` more fit within its count, and returns how many it
 // deleted (the files of one stem count once). A file in use stays.
 int PruneLocalFiles(LocalFileKind kind, int room);
+
+// The path of the file of `kind` (a kind with a count of 0) for `name`: "<folder>\<kind's name>_<name>
+// <extension>". Each character of `name` (UTF-8) that a file name can't have becomes '_'. Creates the
+// folder. False if the path doesn't fit in `size` characters.
+bool NamedLocalFilePath(LocalFileKind kind, const char* name, wchar_t* path, size_t size);
 
 // The full path of the newest file of `kind`. False if there is none.
 bool NewestLocalFile(LocalFileKind kind, wchar_t* path, size_t size);

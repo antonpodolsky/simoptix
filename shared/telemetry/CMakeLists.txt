@@ -33,8 +33,12 @@ target_sources(
         "${CMAKE_CURRENT_SOURCE_DIR}/telemetry_area.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/telemetry_reader.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/game_registry.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/reference_file.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/analyses/car_analyses.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/analyses/g_force_analysis.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/analyses/lap_distance_analysis.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/analyses/corner_analysis.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/analyses/corner_reference.cpp"
 )
 
 if(EXISTS "${LMU_SDK}/SharedMemoryInterface.hpp")

@@ -1,6 +1,6 @@
 // Copyright (C) 2026 Anton Podolsky
 // SPDX-License-Identifier: GPL-2.0-or-later
-#include "local_files_obs.h"
+#include "shared/e2e/private_obs.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -9,7 +9,6 @@
 #include <map>
 #include <sstream>
 
-#include "local_files_folder.h"
 #include "shared/unique_handle.h"
 
 namespace {
@@ -34,6 +33,10 @@ namespace {
 
         if (id == "simoptix_performance_overlay") {
             return "SimOptix: Performance Overlay";
+        }
+
+        if (id == "simoptix_coach_overlay") {
+            return "SimOptix: Coach Overlay";
         }
 
         return id.c_str();
@@ -85,8 +88,9 @@ namespace {
     }
 
     // Returns a scene collection that shows each source of `run` at the canvas's top left, with Debug on or
-    // off as `run` says, Instant smoothing (no output delay), race auto-record off, and the OpenXR source on
-    // the eye `run` says. It adds Desktop Audio if `run` asks for it.
+    // off as `run` says, Instant smoothing (no output delay), race auto-record off, the OpenXR source on
+    // the eye `run` says, and the Coach Overlay's Voice as `run` says. It adds Desktop Audio if `run` asks
+    // for it.
     std::string SceneCollection(const ObsRun& run) {
         std::string items, list;
         int id = 0;
@@ -95,11 +99,13 @@ namespace {
             const std::string eye = source == "simoptix_openxr_mirror"
                                         ? ",\"eye\":" + std::to_string(run.openXrEye)
                                         : "";
+            const std::string voice = source == "simoptix_coach_overlay" && run.coachVoice ? ",\"voice\":true"
+                                                                                           : "";
             const SceneSource mirror = {
                 DisplayName(source),
                 source,
                 std::string("{\"debug\":") + (DebugOf(run, source) ? "true" : "false")
-                    + ",\"stabilization_method\":1,\"auto_record\":false" + eye + "}"
+                    + ",\"stabilization_method\":1,\"auto_record\":false" + eye + voice + "}"
             };
             AddSource(++id, mirror, &items, &list);
         }
@@ -272,15 +278,21 @@ std::wstring EnvironmentWith(const std::vector<std::wstring>& set) {
     return environment + L'\0';
 }
 
-bool PrepareObs(const fs::path& repo, const fs::path& out, ObsCopy* obs, std::string* error) {
+bool PrepareObs(
+    const fs::path& repo,
+    const fs::path& out,
+    const std::vector<fs::path>& besideObs,
+    ObsCopy* obs,
+    std::string* error
+) {
     wchar_t installed[MAX_PATH] = L"C:\\Program Files\\obs-studio";
     GetEnvironmentVariableW(L"OBS_DIR", installed, MAX_PATH);  // keeps the default if unset
-    obs->dir = repo / "vr_mirror" / "e2e" / "out" / "obs_portable";
+    obs->dir = repo / "shared" / "e2e" / "out" / "obs_portable";
     obs->plugins = out / "plugins";
     obs->pluginData = out / "plugin_data";
     std::error_code ec;
 
-    if (!Exists(obs->dir / "bin" / "64bit" / "obs64.exe")) {
+    if (!fs::exists(obs->dir / "bin" / "64bit" / "obs64.exe", ec)) {
         if (!fs::exists(fs::path(installed) / "bin" / "64bit" / "obs64.exe", ec)) {
             *error = "no OBS in " + fs::path(installed).string() + " (OBS_DIR names another)";
             return false;
@@ -290,6 +302,7 @@ bool PrepareObs(const fs::path& repo, const fs::path& out, ObsCopy* obs, std::st
         printf("copying OBS from %ls to %ls (once)\n", installed, obs->dir.c_str());
         const fs::path partial = obs->dir.wstring() + L".partial";
         fs::remove_all(partial, ec);
+        fs::create_directories(obs->dir.parent_path(), ec);  // a new checkout has no out folder yet
         fs::copy(installed, partial, fs::copy_options::recursive, ec);
 
         if (ec) {
@@ -321,10 +334,13 @@ bool PrepareObs(const fs::path& repo, const fs::path& out, ObsCopy* obs, std::st
         }
     }
 
-    const fs::path e2eBin = repo / "vr_mirror" / "e2e" / "bin";
+    for (const fs::path& file : besideObs) {
+        if (!CopyFileTo(file, obs->dir / "bin" / "64bit" / file.filename(), error)) {
+            return false;
+        }
+    }
 
-    return CopyFileTo(e2eBin / "libPVRClient64.dll", obs->dir / "bin" / "64bit" / "libPVRClient64.dll", error)
-           && CopyFileTo(
+    return CopyFileTo(
                repo / "vr_mirror" / "obs_plugin" / "bin" / "simoptix_vr_mirror.dll",
                obs->plugins / "simoptix_vr_mirror.dll",
                error
@@ -344,13 +360,13 @@ bool RunObs(const ObsCopy& obs, const ObsRun& run, std::string* log, std::string
 
     const fs::path bin = obs.dir / "bin" / "64bit";
     const fs::path exe = bin / "obs64.exe";
-    std::wstring environment = EnvironmentWith({
+    std::vector<std::wstring> set = {
         L"LOCALAPPDATA=" + run.localAppData.wstring(),
         L"OBS_PLUGINS_PATH=" + obs.plugins.wstring(),
         L"OBS_PLUGINS_DATA_PATH=" + obs.pluginData.wstring(),
-        L"SIMOPTIX_FAKE_PVR_SCENARIO=" + run.fakePvrScenario.wstring(),
-        L"SIMOPTIX_VR_MIRROR_SERVER_EXE=obs64.exe",  // the fake runtime's frame signal is OBS's own
-    });
+    };
+    set.insert(set.end(), run.environment.begin(), run.environment.end());
+    std::wstring environment = EnvironmentWith(set);
     std::wstring
         command = L"\"" + exe.wstring()
                   + L"\" --portable --disable-shutdown-check --disable-updater --disable-missing-files-check";

@@ -5,15 +5,14 @@
 // cut of the recording (vr_mirror\recording_analysis\export_menu_cut.py): each frame from the camera it was
 // recorded from, and its sound through Windows' default output device, a chosen lag late. Auto sync
 // measures the game's sound at the hovers.
-// OBS (local_files_obs.h) shows the OpenXR source and captures Desktop Audio. The sound in a real recording
-// has a lag of its own after its image, which isn't known exactly, so two runs, with different lags, check
-// that the game's sound moves by as much as the lags. In the second, once auto sync is done, the game's
-// frames stop for a few seconds, as when LMU restarts, and the menus play again: auto sync measures again,
-// and settles where it did.
-// In the first run, Desktop Audio starts with a user sync offset (the Sync Offset set in OBS, without the
-// plugin's shift) of -120 ms. After each run, the test reads Desktop Audio's sync offset from the scene
-// collection that OBS saved at exit. It must equal the view's delay plus auto sync's correction, without
-// the user sync offset.
+// OBS (shared\e2e\private_obs.h) shows the OpenXR source and captures Desktop Audio. The sound in a real
+// recording has a lag of its own after its image, which isn't known exactly, so two runs, with different
+// lags, check that the game's sound moves by as much as the lags. In the second, once auto sync is done, the
+// game's frames stop for a few seconds, as when LMU restarts, and the menus play again: auto sync measures
+// again, and settles where it did. In the first run, Desktop Audio starts with a user sync offset (the Sync
+// Offset set in OBS, without the plugin's shift) of -120 ms. After each run, the test reads Desktop Audio's
+// sync offset from the scene collection that OBS saved at exit. It must equal the view's delay plus auto
+// sync's correction, without the user sync offset.
 //
 // The cut shows LMU's menus, with cars and tracks, so it stays in the data folder: in the folder
 // AUTO_SYNC_MENU_CUT specifies, else SIMOPTIX_DATA\auto_sync_menu_cut. Needs OBS installed and a sound
@@ -34,7 +33,7 @@
 #include <vector>
 
 #include "local_files_folder.h"
-#include "local_files_obs.h"
+#include "shared/e2e/private_obs.h"
 #include "shared/unique_handle.h"
 #include "tool_process.h"
 
@@ -382,9 +381,10 @@ namespace {
         obsRun.desktopAudioSyncNs = run.userOffsetMs * 1000000;
         obsRun.localAppData = dir / "appdata";
         // The fake runtime, which only the Pimax source loads, with no game.
-        obsRun.fakePvrScenario = dir / "fake_pvr.cfg";
+        const fs::path pvrScenario = dir / "fake_pvr.cfg";
         const std::string pvr = "log=" + (dir / "fake_pvr.log").string() + "\ngame_start_s=1e6\n";
-        Touch(obsRun.fakePvrScenario, pvr.c_str());
+        Touch(pvrScenario, pvr.c_str());
+        obsRun.environment = FakePvrEnvironment(pvrScenario);
         obsRun.holdUntilLogged = kDone;
         obsRun.holdUntilTimes = run.again ? 2 : 1;
         obsRun.holdUntilMs = static_cast<DWORD>(
@@ -463,7 +463,9 @@ int wmain() {
     ObsCopy obs;
     std::string error;
 
-    if (!PrepareObs(repo, out, &obs, &error)) {
+    const fs::path fakeRuntime = repo / "vr_mirror" / "e2e" / "bin" / "libPVRClient64.dll";
+
+    if (!PrepareObs(repo, out, {fakeRuntime}, &obs, &error)) {
         printf("%s\n", error.c_str());
         return 2;
     }

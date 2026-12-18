@@ -6,6 +6,8 @@ bin/
 
 # Test runs
 vr_mirror/e2e/out/
+overlays/e2e/out/
+shared/e2e/out/
 
 # The mirror app's local settings
 vr_mirror/mirror_app/simoptix_vr_mirror.ini

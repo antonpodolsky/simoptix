@@ -236,9 +236,12 @@ that breaks it (dev skill, "Consistency comes first").
     the same kind has the same date and time, to the second, the new name has `-<number>` after the
     time: `-2` for the second such name, `-3` for the third, and so on. The crash dumps and the
     layer's logs go into `%LOCALAPPDATA%\simoptix\` itself, the traces and the full telemetry into its
-    `traces\` folder, and the recorded laps into `%LOCALAPPDATA%\simoptix\recorded_laps\`.
-    `shared\local_files.*` deletes the oldest of each kind and keeps the newest 10, or only the newest
-    recorded lap. To add a new kind of file, add it to `shared\local_files.*`.
+    `traces\` folder, the recorded laps into `%LOCALAPPDATA%\simoptix\recorded_laps\` and the corner
+    references into `%LOCALAPPDATA%\simoptix\references\`. `shared\local_files.*` deletes the oldest
+    of each kind and keeps the newest 10, or only the newest recorded lap. A corner reference's name
+    has the car and the track in place of the date and the time, and all the corner references stay
+    (`shared\telemetry\README.md`, "The data that each user reads", "The corner reference"). To add a
+    new kind of file, add it to `shared\local_files.*`.
   - The notes file beside a recording is also an exception: its name is the recording's name with
     `.simoptix.txt` in place of the extension.
   - The files on a GitHub Release are also an exception: `SimOptixSetup-<version>.exe`,

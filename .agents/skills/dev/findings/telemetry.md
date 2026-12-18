@@ -118,3 +118,96 @@ bit:
   fake LMU.
 - Checked in OBS: the G-meter's demo. Not checked: the G-meter with LMU's telemetry, the same highest
   values in two G-meters, and the game's highest values after the demo stops.
+
+## The corner analysis
+
+The corner analysis (`shared\telemetry\analyses\corner_analysis.*`) applies the rules of a Python
+reference script. The script is in the data folder, outside the repo, and was made on recordings of one
+GT3 car. The car's limits and peak slip angle in the code come from that reference's fit to the same
+recordings: lateral 1.274 + 2.198e-4 v² G, braking 1.635 + 1.029e-4 v² G, with v in m/s, and a peak
+slip angle of 3.0° on both axles. Build: pull request #104.
+
+- **Signs, in recordings A and B.** LMU's longitudinal ground speed is negative when the car goes
+  forward. Each wheel's lateral ground speed is negative in left turns, with the same sign as the
+  car's lateral velocity: the contact patch slides to the outside. The steering is negative in left
+  turns, as LMU's header says. With these signs, the understeer angle (the front axle's slip angle
+  minus the rear's, toward the turn) at more than 1 G is 0.5° at the median: toward understeer.
+- **Against the reference.** A separate program fed each row of the recordings to the analysis as a
+  car sample.
+
+  | Recording | Corners, reference | Corners, analysis | Largest difference in the times of the lift, the slowest point, full throttle and the end | Largest difference in the under and over time |
+  |---|---|---|---|---|
+  | A | 21 | 21 | 0 s | 0 s |
+  | B | 32 | 32 | 0 s | 0.01 s |
+
+  - The 0.01 s comes from the time of each moment: the analysis counts the time to the next sample,
+    and the reference counts 0.01 s for each sample.
+  - The first version took the slowest point from the speed averaged over 0.25 s. It differed by up
+    to 0.08 s from the reference, which takes it from the speed of each sample.
+- **The verdicts** in the 53 corners: 38 at the limit, 4 front slides on entry, 2 rear slides on
+  entry, 2 spare grip under braking, 2 spare grip on exit, and one each of spare grip on entry,
+  understeer on exit, front slide on exit, off road on exit and off road at full throttle. The
+  reference has no verdicts, so nothing was compared.
+- Checked by the coach test: the analysis in the reader in OBS, with the fake LMU's corner scripts.
+  Not checked: the analysis with LMU itself.
+
+## The lap distance
+
+LMU's lap distance (`mLapDist`, in the player's scoring) was measured in recording C: one GT3 car on one
+track, 7 laps, 78,001 telemetry steps of 10 ms. Build: pull request #104.
+
+- **Rate.** `mLapDist` changed 3811 times, every 200 ms at the median: 5 times a second. In
+  comparison, the world position (`mPos`) changed in 97.6 % of the telemetry steps.
+- **No delay.** Each new value of `mLapDist` was compared with the distance from the car's speed, for
+  delays of -300 to 200 ms. Each difference was measured against the median of the differences of its
+  10 adjacent values. The best fit was no delay: the difference was 0.28 m rms, against 0.38 m at
+  200 ms. Thus each new value is the distance at the step that brings it. Between two values, the lap
+  distance analysis adds only the distance from the speed.
+- **Not the car's path.** In each full lap, `mLapDist` increased by 5749 to 5760 m. The distance from
+  the car's speed, and from its world position, was 5723 to 5734 m: 0.4 to 0.5 % less. The game
+  measures the distance along a fixed path of the track, not along the car's path. Thus the distance
+  from the speed alone can move away from the game's value by a maximum of 30 m in a lap, and the
+  game's values correct it 5 times a second.
+- **The analysis on the recording.** Recording C was replayed through the analyses, as the reader runs
+  them. When a new value came, the lap distance decreased by a maximum of 1.84 m.
+
+## The corner reference
+
+Recording C was replayed two times through the corner reference
+(`shared\telemetry\analyses\corner_reference.*`). The second replay started with the zones and best
+passes of the first. Build: pull request #104.
+
+- **The zones.** The replay found 7 zones, with the corner rules of "The rear slide and the chicane at
+  full throttle", below. The zones did not change in the second replay.
+- **The first passes.** A zone ends halfway to the next corner, and the analysis closes the next corner
+  only after the car leaves it. At that time, the car is already past the end of the zone before it.
+  The first version did not finish that zone, so the lap that found the zones had no passes. Now the
+  corner reference finishes the zone when it adds the next one. The out lap holds the first passes of
+  5 zones. In lap 1, the passes from its third zone on have a best pass to compare with.
+- **The best passes.** The sum of the best passes is 109.73 s. The best lap was 109.92 s.
+- **The passes.** In laps 3 to 6, after 2 full laps had set the best passes, the passes lost -0.08 to
+  +0.15 s against the best pass, except 1.16 s in the zone of a spin. For example, one pass of the last
+  zone lost 0.15 s. It lost 0.10 s of it before the best pass's slowest point, with the brakes on 10 m
+  earlier and a slowest speed 3.1 km/h lower. The pass with the spin lost 1.26 s after the slowest
+  point (it was 0.10 s faster before it), with a slowest speed 59 km/h lower.
+- Not checked in OBS with LMU.
+
+## The rear slide and the chicane at full throttle
+
+Two rules of the corner analysis, checked on recording C (45 corners) with a replay through the analysis.
+Build: pull request #104.
+
+- **The rear slide.** In recording C, the rear's lateral G was highest at a slip angle of 2.5 to 3.0°
+  (1.74 G), and fell above about 3.5°. The front's G still increased at 5°, so its peak is not known.
+  The rule of 2 times the peak (6°) found a rear slide only twice in recording C. One corner had the
+  rear at 4.0 to 4.7° and the front at 1.3 to 2.4°, with opposite lock, for 0.5 s on exit. The
+  analysis found no slide there. Thus the rear is now also over when its slip angle is above 3.5° and
+  one of these is true: it is 2° more than the front's toward the turn, or the steering has opposite
+  lock. The front's rule did not change.
+- **The chicane at full throttle.** A corner ended at the first moment after full throttle with the
+  lateral G at 0.5 G or less. In a chicane at full throttle, that moment is where the lateral G goes
+  through 0 G. The second part of the chicane then belonged to no corner. Thus a spin in it got no
+  verdict. Now the lateral G must stay at 0.5 G or less for 0.5 s.
+- **The verdicts of recording C**, before and after the two rules: 45 corners both times. At the limit:
+  41, then 34. Rear slides: 1, then 8. The corner with the slide on exit and the corner with the spin
+  are now rear slides. The other verdicts did not change.

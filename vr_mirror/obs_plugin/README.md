@@ -136,7 +136,7 @@ Everything else is fixed in the code (the constants in `source_settings.h`, and 
 - Each frame is warped from the pose the game drew it with.
 - The Pimax source runs the slot check while the game is behind ("When the game falls behind", below).
 - The OpenXR source takes the slot and the pose each frame reports.
-- Instant's filter has a 0.5 Hz cutoff, beta 2 and a 0.5° dead zone, at Stabilization Strength 5.
+- Instant's filter has a 0.5 Hz cutoff, beta 2 and a 0.5° deadzone, at Stabilization Strength 5.
 
 ### Stabilization Method
 
@@ -495,7 +495,8 @@ the trace and not to the OBS log:
   - The plugin that runs the telemetry reader logs the reader's footprint to the OBS log every 10 s,
     with that plugin's tag ("footprint: telemetry thread (Le Mans Ultimate) ..."). It logs the
     footprint while the reader is connected to a game and a user of the telemetry has Debug on. Such a
-    user is a G-meter, or a VR Mirror source that records races, measures auto sync or records a lap.
+    user is a G-meter, a Coach Overlay, or a VR Mirror source that records races, measures auto sync
+    or records a lap.
     A VR Mirror source that is shown with Debug on is also such a user, for the full telemetry
     (`shared\telemetry\README.md`).
 - for the OpenXR source, the frames read and the frames that were gone before they were copied

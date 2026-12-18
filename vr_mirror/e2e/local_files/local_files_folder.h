@@ -35,3 +35,7 @@ std::vector<std::wstring> StemsOf(const std::vector<std::wstring>& files, const 
 std::vector<std::string> Lines(const fs::path& path);
 
 bool Exists(const fs::path& path);
+
+// The environment for the test's OBS (shared\e2e\private_obs.h) in which the Pimax source loads the fake
+// runtime with `scenario`, its settings, and finds its frame signal in OBS's own process.
+std::vector<std::wstring> FakePvrEnvironment(const fs::path& scenario);

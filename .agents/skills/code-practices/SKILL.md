@@ -48,7 +48,8 @@ game. The examples are from this repo.
   - Telemetry (`shared\telemetry\`): game adapters (`shared\telemetry\games\`) send data to one
     reader in each OBS process. The reader computes data from the car's samples
     (`shared\telemetry\analyses\`). It sends the game's data and the computed data to:
-    - the overlays (`overlays\gmeter\`, with `overlays\obs_plugin\` as their OBS module)
+    - the overlays (`overlays\gmeter\` and `overlays\coach\`, with `overlays\obs_plugin\` as their OBS
+      module)
     - race auto-record (`vr_mirror\obs_plugin\race_auto_record\`)
     - auto sync (`vr_mirror\obs_plugin\auto_sync\`)
     - the lap recorder for the demo (`vr_mirror\obs_plugin\lap_recorder\`)
@@ -59,10 +60,11 @@ game. The examples are from this repo.
     computes data from the telemetry. A value that is computed from the car's samples goes in an
     analysis in `shared\telemetry\analyses\`, as computed data (dev skill, step 5e). Thus all users
     read the same values, and the reader computes them one time.
-  - These are standalone programs: `vr_mirror\e2e\`, `vr_mirror\recording_analysis\`, the fake LMU,
-    the OpenXR layer's check program, the test game (`game\`) and SimOptix Setup (`setup\`). The
-    test game includes only the layer's OpenXR declarations for Direct3D 11 (`openxr_d3d11.h`).
-    Setup contains the plugins' and the layer's built DLLs, and includes none of their code.
+  - These are standalone programs: `vr_mirror\e2e\`, `overlays\e2e\`,
+    `vr_mirror\recording_analysis\`, the fake LMU, the OpenXR layer's check program, the test game
+    (`game\`) and SimOptix Setup (`setup\`). The test game includes only the layer's OpenXR
+    declarations for Direct3D 11 (`openxr_d3d11.h`). Setup contains the plugins' and the layer's
+    built DLLs, and includes none of their code.
   - In core and its hosts, includes are relative to core's root. `shared\` and the frame sources are
     included from the repo root (code-style skill, "Other rules for C++").
 - **The pipeline's folders** (`vr_mirror\core\pipeline\`):

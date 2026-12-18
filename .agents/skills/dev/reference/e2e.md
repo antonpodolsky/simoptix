@@ -63,19 +63,33 @@ earlier slot ..., Y frames judged by image".
 
 What it runs and checks: `vr_mirror\e2e\README.md`, "The local files test".
 
-1. Build all parts (`shared\build\build.ps1`), or only `local_files_e2e`. Its target also builds
-   the programs that the test runs: both plugins, the OpenXR layer, the e2e fakes and, when LMU's
-   headers are found, the fake LMU. The test runs the DLLs that the build wrote into their `bin\`
+1. Build all parts (`shared\build\build.ps1`), or only the `local_files_e2e` target, which also
+   builds the programs that the test runs: both plugins, the OpenXR layer, the e2e fakes and, when
+   LMU's headers are found, the fake LMU. The test runs the DLLs and programs from the parts' `bin\`
    folders.
 2. Close OBS and LMU. The test refuses to start while either runs, because its OBS would share the
    plugins' memory with the other.
-3. Run `vr_mirror\e2e\bin\local_files_e2e.exe`. The first run copies the installed OBS into
-   `vr_mirror\e2e\out\obs_portable\` (466 MB). To copy another OBS folder, set `OBS_DIR` to it.
+3. Run `vr_mirror\e2e\bin\local_files_e2e.exe`. The first run of any test that runs OBS copies the
+   installed OBS into `shared\e2e\out\obs_portable\` (466 MB). To copy another OBS folder, set
+   `OBS_DIR` to it.
 4. Each case's files are in `vr_mirror\e2e\out\local_files\<case>\`: the test `%LOCALAPPDATA%` (the
    folder `appdata`), OBS's log (`obs.log`) and the fakes' logs.
 
 A change to a kind of file, or a new kind, gets a case or a check in `local_files_e2e.cpp` that fails
 on the build before the change.
+
+## The coach test
+
+What it runs and checks: `overlays\e2e\README.md`, "The coach test".
+
+1. Build all parts (`shared\build\build.ps1`), or only the `coach_e2e` target, which also builds the
+   Overlays plugin and, when LMU's headers are found, the fake LMU.
+2. Close OBS and LMU, as for the local files test.
+3. Run `overlays\e2e\bin\coach_e2e.exe`. The speakers play one voice line. While you write a corner
+   script, run `coach_e2e.exe --scripts`, which needs no OBS and no fake LMU.
+4. The run's files are in `overlays\e2e\out\coach\`: the test `%LOCALAPPDATA%` (the folder
+   `appdata`, with the reference file), OBS's log (`obs.log`) and the fake LMU's output
+   (`lmu_fake.out`).
 
 ## The pipeline replay
 

@@ -103,6 +103,7 @@ add_executable(
     runner/analysis.cpp
     runner/compare.cpp
     runner/tool_process.cpp
+    "${SIMOPTIX_ROOT}/shared/e2e/child_processes.cpp"
 )
 
 target_compile_options(e2e_runner PRIVATE ${runner_std} /EHsc /O2 /Zi /W3)
@@ -120,9 +121,10 @@ set_target_properties(e2e_runner PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${bin}")
 add_executable(
     local_files_e2e
     local_files/local_files_e2e.cpp
-    local_files/local_files_obs.cpp
+    "${SIMOPTIX_ROOT}/shared/e2e/private_obs.cpp"
     local_files/local_files_folder.cpp
     runner/tool_process.cpp
+    "${SIMOPTIX_ROOT}/shared/e2e/child_processes.cpp"
 )
 
 target_compile_options(local_files_e2e PRIVATE /std:c++17 /EHsc /O2 /W3)
@@ -140,9 +142,10 @@ set_target_properties(local_files_e2e PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${bin
 add_executable(
     auto_sync_e2e
     auto_sync_e2e/auto_sync_e2e.cpp
-    local_files/local_files_obs.cpp
+    "${SIMOPTIX_ROOT}/shared/e2e/private_obs.cpp"
     local_files/local_files_folder.cpp
     runner/tool_process.cpp
+    "${SIMOPTIX_ROOT}/shared/e2e/child_processes.cpp"
 )
 
 target_compile_options(auto_sync_e2e PRIVATE /std:c++17 /EHsc /O2 /W3)

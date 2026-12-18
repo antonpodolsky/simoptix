@@ -2,10 +2,13 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 # SimOptix: Overlays, bin\simoptix_overlays.dll (overlays_obs_plugin): plugin.cpp registers the
 # G-meter (overlays\gmeter\gmeter_source.cpp: SimOptix: G-Meter Overlay, drawn by meter_chrono.cpp or
-# meter_oled.cpp with meter_dot.cpp, its image layers embedded by gmeter.rc from its design folder) and
+# meter_oled.cpp with meter_dot.cpp, its image layers embedded by gmeter.rc from its design folder),
 # the performance overlay (overlays\performance\performance_source.cpp: SimOptix: Performance Overlay,
 # drawn by performance_theme.cpp, its image layers embedded by performance.rc, the frame times it
-# reads from shared\performance). What any overlay uses is in overlays\common: shapes
+# reads from shared\performance) and the Coach Overlay (overlays\coach\coach_source.cpp: SimOptix:
+# Coach Overlay, drawn by coach_theme.cpp from coach_view.cpp, its image layers embedded by coach.rc,
+# its voice's lines from coach_voice.cpp, spoken with Windows' speech by sapi_speaker.cpp). What any
+# overlay uses is in overlays\common: shapes
 # (meter_draw.cpp), labels (meter_text.cpp, their text rasterised by shared\text_raster.cpp with
 # DirectWrite), image layers (meter_image.cpp), the box on the canvas (overlay_box.cpp) and the
 # Properties preview (properties_preview.cpp).
@@ -25,6 +28,7 @@ set(bin "${CMAKE_CURRENT_SOURCE_DIR}/bin")
 set(gmeter "${SIMOPTIX_ROOT}/overlays/gmeter")
 set(common "${SIMOPTIX_ROOT}/overlays/common")
 set(performance "${SIMOPTIX_ROOT}/overlays/performance")
+set(coach "${SIMOPTIX_ROOT}/overlays/coach")
 
 add_library(
     overlays_obs_plugin SHARED
@@ -38,6 +42,11 @@ add_library(
     "${performance}/performance_source.cpp"
     "${performance}/performance_theme.cpp"
     "${performance}/performance_view.cpp"
+    "${coach}/coach_source.cpp"
+    "${coach}/coach_theme.cpp"
+    "${coach}/coach_view.cpp"
+    "${coach}/coach_voice.cpp"
+    "${coach}/sapi_speaker.cpp"
     "${SIMOPTIX_ROOT}/shared/performance/performance_reader.cpp"
     "${SIMOPTIX_ROOT}/shared/performance/performance_reading.cpp"
     "${common}/meter_draw.cpp"
@@ -64,6 +73,7 @@ target_include_directories(
         "${gmeter}"
         "${common}"
         "${performance}"
+        "${coach}"
         "${SIMOPTIX_GENERATED}"
         "${SIMOPTIX_ROOT}/third_party/obs-32.2.2/libobs"
 )
@@ -82,6 +92,8 @@ target_link_libraries(
         gdi32.lib
         gdiplus.lib
         dbghelp.lib
+        ole32.lib
+        sapi.lib
 )
 
 set_target_properties(
@@ -110,6 +122,15 @@ simoptix_resource(
         "${performance}/design/perf_chrono_base.png"
         "${performance}/design/perf_chrono_glass.png"
         "${performance}/design/perf_oled_base.png"
+)
+
+simoptix_resource(
+    overlays_obs_plugin "${coach}/coach.rc"
+    INCLUDES "${coach}"
+    DEPENDS
+        "${coach}/design/coach_chrono_base.png"
+        "${coach}/design/coach_chrono_glass.png"
+        "${coach}/design/coach_oled_base.png"
 )
 
 simoptix_resource(

@@ -33,6 +33,11 @@ command that breaks one of the dev skill's rules for the shell, and explains to 
 | pipeline replay | `pipeline_replay.exe`. It runs the pipeline's stages offline, without the mirror app, the fake runtime or the GPU |
 | data folder | The folder that `SIMOPTIX_DATA` is set to, outside the repo, where analyses of recordings are kept |
 | auto sync | How a VR Mirror source puts the game's sound in step with its view by itself. It times the ticks of LMU's menus against the items that light up under the pointer |
+| lap distance | The car's distance along the lap from the start line, in metres, at each sample of the car |
+| zone | The part of the track around one corner: from halfway between the previous corner and this corner, to halfway between this corner and the next corner |
+| zone pass | One pass of the car through a zone, from the zone's start to its end |
+| best pass | Of the zone passes through a zone that never had 2 or more wheels off the road, the fastest |
+| corner reference | The zones of one car on one track, and the best pass through each zone. The telemetry reader keeps them in one file for each car and track |
 
 ## Before you start
 
@@ -96,10 +101,11 @@ the linker or the resource compiler stops the build.
 | Changed | Build (targets) | e2e tests at the end |
 |---|---|---|
 | `vr_mirror\core\`, `vr_mirror\frame_sources\pimax\` | Both plugins, `mirror_app` and the e2e targets (`e2e_runner`, `fake_pvr`, `fake_openxr`, `fake_layer_game`, `local_files_e2e`, `auto_sync_e2e`, `pipeline_replay`) | Yes |
-| `shared\` | The same, and `lmu_fake` for a telemetry change, and `openxr_layer` for `shared\log.*`, `shared\local_files.*`, `shared\unique_handle.h` and `shared\performance\` | If the mirror app or the tests use the file. The local files test for a change to `shared\local_files.*`, `shared\trace_writer.*`, the crash dump or the telemetry file that VR Mirror's Debug writes |
-| `vr_mirror\obs_plugin\`, `overlays\` | Both plugins (`vr_mirror_obs_plugin`, `overlays_obs_plugin`) | The local files test for the trace files and the telemetry file that VR Mirror's Debug writes, what a plugin logs with Debug on or off, the lines that log a source's settings and the game's eye, or the file beside a recording. The auto sync test for `vr_mirror\obs_plugin\auto_sync\`. Otherwise no. Check in OBS (below) |
+| `shared\` | The same, and `lmu_fake` and `coach_e2e` for a telemetry change, and `openxr_layer` for `shared\log.*`, `shared\local_files.*`, `shared\unique_handle.h` and `shared\performance\` | If the mirror app or the tests use the file. The local files test for a change to `shared\local_files.*`, `shared\trace_writer.*`, the crash dump, the telemetry file that VR Mirror's Debug writes or the corner reference's file. The coach test for the corner analysis, the lap distance, the corner reference or the fake LMU |
+| `vr_mirror\obs_plugin\`, `overlays\` | Both plugins (`vr_mirror_obs_plugin`, `overlays_obs_plugin`), and `coach_e2e` for `overlays\coach\` | The local files test for the trace files and the telemetry file that VR Mirror's Debug writes, what a plugin logs with Debug on or off, the lines that log a source's settings and the game's eye, or the file beside a recording. The auto sync test for `vr_mirror\obs_plugin\auto_sync\`. The coach test for `overlays\coach\`. Otherwise no. Check in OBS (below) |
 | `vr_mirror\mirror_app\` | `mirror_app` | Yes, for a change in behaviour |
 | `vr_mirror\e2e\` | The e2e targets | The scenarios that changed |
+| `overlays\e2e\`, `shared\e2e\` | `coach_e2e`, and for `shared\e2e\` also the e2e targets | The tests that changed. For `shared\e2e\`, the local files test, the auto sync test and the coach test, and for `shared\e2e\child_processes.*` also the e2e suite |
 | `vr_mirror\frame_sources\pimax\pvr_interface.h` | As for `vr_mirror\frame_sources\pimax\`. A build of all parts also builds and runs `pvr_layout_check`, which checks the declarations against Pimax's headers. Without the SDK the configure step says so, and there is no such target | Yes |
 | `vr_mirror\frame_sources\openxr\` | `openxr_layer` and `openxr_check`, then run the check program, then sign the layer if it goes into the game | The local files test for the layer's log. Otherwise no |
 | `vr_mirror\recording_analysis\` | `patch_shift`, `grid_shift` | No |
@@ -117,10 +123,11 @@ install", and it has to run as administrator.
 
 ## Test
 
-SimOptix is tested by the end-to-end suite in `vr_mirror\e2e\` rather than by unit tests
-(`vr_mirror\e2e\README.md` says what each scenario checks). It runs the real mirror
-app against the fake runtime, which plays synthetic head motion or a replay. It captures the window the
-way OBS does and measures what a viewer would see.
+SimOptix is tested end to end, not by unit tests. Each plugin has its tests in its own `e2e\`
+folder: VR Mirror's in `vr_mirror\e2e\`, the Overlays plugin's in `overlays\e2e\`. The code that both
+use to run OBS is in `shared\e2e\`. The scenarios in `vr_mirror\e2e\` run the real mirror app against
+the fake runtime, which plays synthetic head motion or a replay. They capture the window the way OBS
+does and measure what a viewer would see. `vr_mirror\e2e\README.md` says what each scenario checks.
 
 1. Build the mirror app and the e2e targets (a build of all parts has them).
 2. Close LMU and the mirror app. For runs whose numbers are compared, close Pimax Play too, because its
@@ -134,17 +141,30 @@ way OBS does and measures what a viewer would see.
 A change only to comments or docs changes no program, so it needs no tests.
 
 The local files test (`vr_mirror\e2e\bin\local_files_e2e.exe`) checks the files the plugins and the
-OpenXR layer write under `%LOCALAPPDATA%\simoptix`: the traces and the telemetry file that VR Mirror's Debug writes, crash
-dumps and the layer's logs. It also checks the settings and the game's eye in OBS's log and the
-trace, the lines that OBS's log has with Debug on and with Debug off, and the file beside a
-recording. It runs the built plugins in a private copy of OBS, and the built layer in a fake game.
-Build all parts first, or only `local_files_e2e`, whose target builds both plugins, the layer and the
-fakes, with the fake LMU when LMU's headers are found. Close OBS and LMU. It takes about a minute, and its first run copies OBS (466 MB).
+OpenXR layer write under `%LOCALAPPDATA%\simoptix`: the traces and the telemetry file that VR
+Mirror's Debug writes, the corner references, crash dumps and the layer's logs. It also checks the
+settings and the game's eye in OBS's log and the trace, the lines that OBS's log has with Debug on
+and with Debug off, and the file beside a recording. It runs the built plugins in a private copy of
+OBS, and the built layer in a fake game. Build all parts first, or only the `local_files_e2e` target,
+which also builds both plugins, the layer and the fakes, and the fake LMU when LMU's headers are
+found.
+Without the fake LMU, the test skips the checks of the telemetry file and the corner references.
+Close OBS and LMU. It takes about two minutes, and its first run copies OBS (466 MB).
 
 The auto sync test (`vr_mirror\e2e\bin\auto_sync_e2e.exe`) checks auto sync in the built plugin, in a
 private copy of OBS, with a fake game that plays a cut of a real recording of LMU's menus. The cut
 stays in the data folder, so it runs only where it is. Run it after a change to `vr_mirror\obs_plugin\auto_sync\`.
 It takes about half a minute, and its sound is heard. Play no other sound meanwhile: it drowns the ticks.
+
+The coach test (`overlays\e2e\bin\coach_e2e.exe`) runs the built plugins in a private copy of OBS,
+with the fake LMU's made-up corners and laps. It checks what the Coach Overlay shows after each corner
+and each zone pass, what it speaks, and the corner reference's file. Run it after a change to the
+corner analysis, the lap distance, the corner reference, the Coach Overlay or the fake LMU. Build all
+parts first, or only the `coach_e2e` target, which also builds the Overlays plugin and, when LMU's
+headers are found, the fake LMU. Close OBS and LMU. It takes about four minutes, and the Coach
+Overlay speaks one line on Windows' default audio device. With `--scripts`, it runs without OBS and
+the fake LMU, in less than a second. It makes the same checks, except the checks of the reference
+file and the spoken line.
 
 The pipeline replay (`vr_mirror\e2e\bin\pipeline_replay.exe`) runs in about a second. Use it to find out why
 a scenario fails, to check that a refactor changes nothing, and to see what another setting would have
@@ -160,14 +180,16 @@ compiler can differ from the file in the last bits with nothing changed.
 - Never loosen a scenario's limits or remove a scenario to get a pass. Report failures with their
   numbers.
 
-**Checking by hand.** The tests cover VR Mirror's core, the mirror app, and the files the plugins and
-the layer write. Check the rest by hand: the OBS plugins, the G-meter, LMU's telemetry, the OpenXR layer
-and real hardware timing.
+**Checking by hand.** The tests cover VR Mirror's core, the mirror app, the files the plugins and the
+layer write, and what the Coach Overlay shows after each corner and zone pass, and what it speaks.
+Check the rest by hand: the OBS plugins, the G-meter, LMU's telemetry, the OpenXR layer and real
+hardware timing.
 - Install the plugins and read OBS's log (`%APPDATA%\obs-studio\logs`) for their lines. Crash dumps go
   to `%LOCALAPPDATA%\simoptix`, and the newest 10 are kept.
 - Without the game, `shared\telemetry\games\lmu\fake\lmu_fake.exe` publishes a made-up lap on LMU's
   telemetry interface for 60 s, while LMU is closed. `--race` adds a race start and finish, for race
-  auto-record.
+  auto-record. `lmu_fake.exe 220 --corners` plays made-up corners and laps, for the Coach Overlay.
+  They take about 205 s, so give the time.
 - For visual changes, measure positions in a screenshot of the OBS preview. Judge sharpness only at
   1:1 (OBS's Preview Scaling → Canvas).
 - For the OpenXR layer, build it and run its check program,

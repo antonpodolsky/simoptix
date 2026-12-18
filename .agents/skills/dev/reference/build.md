@@ -13,7 +13,7 @@ contains: `reference\release.md`. A short version of this file for human contrib
 - LMU's headers. `shared\telemetry\CMakeLists.txt` finds them in `Support\SharedMemoryInterface` in
   the game's folder, in any Steam library. `LMU_SDK` overrides this search. Without the headers, the
   configure step says that they are missing, and both plugins still build. The plugins then read no
-  game, but the G-meter's demo lap still plays.
+  game, but the demo lap of the G-meter and the Coach Overlay still plays.
 - The formatters, clang-format and ruff. The Format check on GitHub uses clang-format 23.1.5 and
   ruff 0.17.4.
 
@@ -33,10 +33,11 @@ The plugin builds make OBS's import library from `shared\obs_lib\obs.def`.
 | Changed | Build (targets) | Tests at the end |
 |---|---|---|
 | `vr_mirror\core\`, `vr_mirror\frame_sources\pimax\` | Both plugins (`SKILL.md`, step 4), `mirror_app` and the e2e targets: `e2e_runner`, `fake_pvr`, `fake_openxr`, `fake_layer_game`, `local_files_e2e`, `auto_sync_e2e` and `pipeline_replay` | Yes |
-| `shared\` | The same items. Also `lmu_fake` for a telemetry change, and `openxr_layer` for `shared\log.*`, `shared\local_files.*`, `shared\unique_handle.h` and `shared\performance\` | If the mirror app or e2e use the file. The local files test for a change to `shared\local_files.*`, `shared\trace_writer.*`, the crash dump or the full telemetry |
-| `vr_mirror\obs_plugin\`, `overlays\` | Both plugins (`SKILL.md`, step 4): `vr_mirror_obs_plugin` and `overlays_obs_plugin` | The local files test for the frame trace's files and the full telemetry, and for the lines that a plugin logs with Debug on or off. The same test for the lines that log a source's settings and the game's eye, and for the file adjacent to a recording. The auto sync test for `vr_mirror\obs_plugin\auto_sync\`. If not, no. Verify as `SKILL.md`, step 5, describes |
+| `shared\` | The same items. Also `lmu_fake` and `coach_e2e` for a telemetry change, and `openxr_layer` for `shared\log.*`, `shared\local_files.*`, `shared\unique_handle.h` and `shared\performance\` | If the mirror app or e2e use the file. The local files test for a change to `shared\local_files.*`, `shared\trace_writer.*`, the crash dump, the full telemetry or the corner reference's file. The coach test for the corner analysis, the lap distance, the corner reference and the fake LMU |
+| `vr_mirror\obs_plugin\`, `overlays\` | Both plugins (`SKILL.md`, step 4): `vr_mirror_obs_plugin` and `overlays_obs_plugin`. Also `coach_e2e` for `overlays\coach\` | The local files test for the frame trace's files and the full telemetry, and for the lines that a plugin logs with Debug on or off. The same test for the lines that log a source's settings and the game's eye, and for the file adjacent to a recording. The auto sync test for `vr_mirror\obs_plugin\auto_sync\`. The coach test for the Coach Overlay. If not, no. Verify as `SKILL.md`, step 5, describes |
 | `vr_mirror\mirror_app\` | `mirror_app`. If `simoptix_vr_mirror.exe` runs, build `mirror_app_dev` (`simoptix_vr_mirror_dev.exe`), which a build of all parts does not build | Yes, for changes of behaviour |
 | `vr_mirror\e2e\` | The e2e targets | The scenarios that changed |
+| `overlays\e2e\`, `shared\e2e\` | `coach_e2e`, and for `shared\e2e\` also the e2e targets | The tests that changed. For `shared\e2e\`, the local files test, the auto sync test and the coach test, and for `shared\e2e\child_processes.*` also the e2e suite |
 | `vr_mirror\frame_sources\pimax\pvr_interface.h` | As for `vr_mirror\frame_sources\pimax\`. A build of all parts also builds and runs `pvr_layout_check`: the layout check (below the table) | Yes |
 | `vr_mirror\frame_sources\openxr\` | `openxr_layer` and `openxr_check`, then run the check program. If the layer goes into the game, sign it (`reference\openxr.md`) | The local files test for the layer's log. If not, no |
 | `vr_mirror\recording_analysis\` | `patch_shift` and `grid_shift` | No |

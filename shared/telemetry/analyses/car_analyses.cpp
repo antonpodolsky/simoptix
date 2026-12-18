@@ -11,5 +11,16 @@ CarData CarAnalyses::Step(const CarSample& sample, TelemetryNeeds needs) {
         data.computed |= kTelemetryGForce;
     }
 
+    // The corner needs the lap distance.
+    if (needs & (kTelemetryLapDistance | kTelemetryCorner)) {
+        data.lapDistance = lapDistance_.Step(sample);
+        data.computed |= kTelemetryLapDistance;
+    }
+
+    if (needs & kTelemetryCorner) {
+        data.corner = corner_.Step(sample, data.lapDistance);
+        data.computed |= kTelemetryCorner;
+    }
+
     return data;
 }

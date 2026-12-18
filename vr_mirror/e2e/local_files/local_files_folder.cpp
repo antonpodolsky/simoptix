@@ -141,3 +141,10 @@ bool Exists(const fs::path& path) {
     std::error_code ec;
     return fs::exists(path, ec);
 }
+
+std::vector<std::wstring> FakePvrEnvironment(const fs::path& scenario) {
+    return {
+        L"SIMOPTIX_FAKE_PVR_SCENARIO=" + scenario.wstring(),
+        L"SIMOPTIX_VR_MIRROR_SERVER_EXE=obs64.exe",  // the fake runtime's frame signal is OBS's own
+    };
+}

@@ -1,9 +1,9 @@
 // Copyright (C) 2026 Anton Podolsky
 // SPDX-License-Identifier: GPL-2.0-or-later
 // local_files_e2e: the end-to-end test of the files SimOptix writes under %LOCALAPPDATA%\simoptix. It runs
-// the real, built OBS plugins in a private copy of OBS (local_files_obs.h) and the real OpenXR layer in a
-// fake game (fake_layer_game), each with %LOCALAPPDATA% pointed at a test folder that holds older files of
-// each kind. Then it checks what each kind left there:
+// the real, built OBS plugins in a private copy of OBS (shared\e2e\private_obs.h) and the real OpenXR layer
+// in a fake game (fake_layer_game), each with %LOCALAPPDATA% pointed at a test folder that holds older files
+// of each kind. Then it checks what each kind left there:
 //  - no_game: OBS shows the Pimax and OpenXR sources with Debug on, and no game runs (the fake runtime
 //    runs but sends no frame). No frame trace is written. OBS's log has each source's settings and no eye.
 //    Of 12 older crash dumps, the plugins leave the newest 8 when they load, which leaves room for the 2
@@ -23,6 +23,10 @@
 //    telemetry line except the plugins' versions. The fake LMU runs, and no full telemetry is written.
 //  - meter_debug: the same sources with the fake LMU, with Debug on in the G-meter only. The telemetry
 //    reader connects to the fake, and no full telemetry is written: only VR Mirror's Debug asks for it.
+//  - coach_reference: the Coach Overlay runs with the fake LMU's laps (lmu_fake.exe --corners, from just
+//    before its first lap). The reader logs a new corner reference for the fake's car and track, and at the
+//    start of lap 2 writes its file into references\, where an older reference of another car and track
+//    stays.
 //  - openxr_game, openxr_no_debug, openxr_overlay_debug and openxr_mirror_debug: the OpenXR source and a
 //    performance overlay run with fake_openxr.exe's game, which runs the layer's own log. The four cases
 //    have Debug on in both sources, in neither, only in the overlay and only in VR Mirror. The fake game's
@@ -43,9 +47,9 @@
 //    log's second with the number 2 (openxr_frame_source_<date>_<time>-2.log), and the older logs stay as
 //    they were.
 // The fake LMU (lmu_fake.exe) is built only with LMU's headers, like the plugins' reading of LMU. Without
-// it, the checks of the full telemetry are skipped, and the run says so.
-// Each run checks that names of any other form stay. OBS and LMU must be closed. Takes about a minute (the
-// first run longer: it copies OBS).
+// it, the checks of the full telemetry and the corner reference are skipped, and the run says so.
+// Each run checks that names of any other form stay. OBS and LMU must be closed. Takes about two minutes
+// (the first run longer: it copies OBS).
 //
 // Usage: local_files_e2e.exe, from anywhere. It works in vr_mirror\e2e\out\local_files\.
 #include <windows.h>
@@ -57,7 +61,7 @@
 #include <vector>
 
 #include "local_files_folder.h"
-#include "local_files_obs.h"
+#include "shared/e2e/private_obs.h"
 #include "shared/unique_handle.h"
 #include "tool_process.h"
 #include "vr_mirror/frame_sources/openxr/openxr_share.h"
@@ -70,6 +74,7 @@ namespace {
     constexpr int kSameSeconds = 8;  // same_second: the seconds of older logs from now, longer than a start
     constexpr const char* kTraceLogged = "frame trace: ";  // OBS's log, as a trace starts
     constexpr const char* kLmuConnected = "telemetry: connected to Le Mans Ultimate";
+    constexpr const char* kZonePass = "Coach Overlay: zone ";  // OBS's log, as the car leaves a zone
 
     int g_failures = 0;
 
@@ -131,17 +136,18 @@ namespace {
     }
 
     // The fake LMU (shared\telemetry\games\lmu\fake\lmu_fake.exe), publishing a race on LMU's interface
-    // from its construction until its destruction, which ends it. It doesn't run if it isn't built.
+    // (or what `options` asks for) from its construction until its destruction, which ends it. It doesn't
+    // run if it isn't built.
     class FakeLmu {
     public:
-        explicit FakeLmu(const fs::path& repo) {
+        explicit FakeLmu(const fs::path& repo, const wchar_t* options = L"300 --race") {
             const fs::path exe = repo / "shared" / "telemetry" / "games" / "lmu" / "fake" / "lmu_fake.exe";
 
             if (!Exists(exe)) {
                 return;
             }
 
-            std::wstring command = L"\"" + exe.wstring() + L"\" 300 --race";
+            std::wstring command = L"\"" + exe.wstring() + L"\" " + options;
             STARTUPINFOW startup = {sizeof(startup)};
             PROCESS_INFORMATION process = {};
 
@@ -599,7 +605,7 @@ namespace {
         ObsRun run;
         run.sources = {"simoptix_pimax_mirror", "simoptix_openxr_mirror"};
         run.localAppData = c.appData;
-        run.fakePvrScenario = FakePvrScenario(c, 1e6);
+        run.environment = FakePvrEnvironment(FakePvrScenario(c, 1e6));
         std::string log;
         RunObsCase(obs, c, run, &log);
 
@@ -631,7 +637,7 @@ namespace {
         ObsRun run;
         run.sources = {"simoptix_pimax_mirror", "simoptix_gmeter_overlay"};
         run.localAppData = c.appData;
-        run.fakePvrScenario = FakePvrScenario(c, 0);
+        run.environment = FakePvrEnvironment(FakePvrScenario(c, 0));
         run.holdUntilLogged = kTraceLogged;
         run.holdMs = 14000;  // long enough for the first 10 s of stats to be written
         run.recordTo = c.dir / "recordings";
@@ -674,7 +680,7 @@ namespace {
         run.debug = false;
         run.holdMs = 12000;  // long enough for the source to run for more than 10 s
         run.localAppData = c.appData;
-        run.fakePvrScenario = FakePvrScenario(c, 0);
+        run.environment = FakePvrEnvironment(FakePvrScenario(c, 0));
         run.recordTo = c.dir / "recordings";
         std::error_code ec;
         fs::remove_all(run.recordTo, ec);
@@ -724,7 +730,7 @@ namespace {
         run.sources = {"simoptix_pimax_mirror", "simoptix_gmeter_overlay"};
         run.debugOff = {"simoptix_pimax_mirror"};
         run.localAppData = c.appData;
-        run.fakePvrScenario = FakePvrScenario(c, 0);
+        run.environment = FakePvrEnvironment(FakePvrScenario(c, 0));
         run.holdUntilLogged = kLmuConnected;
         run.holdMs = 3000;
         std::string log;
@@ -735,6 +741,52 @@ namespace {
 
         Check(log.find(kLmuConnected) != std::string::npos, "the telemetry reader connected to the fake LMU");
         CheckNoFullTelemetry(c, "with only the G-meter's Debug on");
+    }
+
+    // Runs the Coach Overlay with the fake LMU's laps (its corner scripts from 14 s before lap 1), until the
+    // overlay has logged 3 zone passes: by then lap 2 has started, and the reader has saved the corner
+    // reference that lap 1 found. It checks that the reader logged a new reference for the fake's car and
+    // track, and that its file is written beside an older reference of another car and track, which stays.
+    void CoachReference(const ObsCopy& obs, const fs::path& repo, const fs::path& out) {
+        printf("coach_reference\n");
+        const Case c = MakeCase(out, "coach_reference");
+        const fs::path references = c.simoptix / "references";
+        std::error_code ec;
+        fs::create_directories(references, ec);
+        Touch(references / L"corner_reference_other car at other track.bin");
+        Touch(references / L"corner_reference_notes.txt");
+        const FakeLmu lmu(repo, L"90 --corners --start 113");
+
+        if (!lmu.Built()) {
+            Skip("the corner reference: lmu_fake.exe isn't built (no LMU headers)");
+            return;
+        }
+
+        ObsRun run;
+        run.sources = {"simoptix_coach_overlay"};
+        run.localAppData = c.appData;
+        run.holdUntilLogged = kZonePass;
+        run.holdUntilTimes = 3;
+        run.holdUntilMs = 75000;
+        run.holdMs = 2000;
+        std::string log;
+
+        if (!RunObsCase(obs, c, run, &log)) {
+            return;
+        }
+
+        Check(
+            log.find("telemetry: corner reference for lmu_fake car at lmu_fake: new") != std::string::npos,
+            "the reader logged a new corner reference for the fake's car and track"
+        );
+        Check(
+            fs::file_size(references / L"corner_reference_lmu_fake car at lmu_fake.bin", ec) > 0 && !ec,
+            "the corner reference of the fake's car and track is written"
+        );
+        CheckOthersStay(
+            references,
+            {L"corner_reference_other car at other track.bin", L"corner_reference_notes.txt"}
+        );
     }
 
     // Returns the lines of the newest layer log that the test didn't create beforehand.
@@ -779,7 +831,7 @@ namespace {
         }
 
         run.localAppData = c.appData;
-        run.fakePvrScenario = FakePvrScenario(c, 1e6);
+        run.environment = FakePvrEnvironment(FakePvrScenario(c, 1e6));
         const bool ran = RunObsCase(obs, c, run, log);
         StopFakeGame(game);
         return ran;
@@ -1111,7 +1163,9 @@ int wmain() {
     ObsCopy obs;
     std::string error;
 
-    if (!PrepareObs(repo, out, &obs, &error)) {
+    const fs::path fakeRuntime = repo / "vr_mirror" / "e2e" / "bin" / "libPVRClient64.dll";
+
+    if (!PrepareObs(repo, out, {fakeRuntime}, &obs, &error)) {
         printf("%s\n", error.c_str());
         return 2;
     }
@@ -1120,6 +1174,7 @@ int wmain() {
     PimaxGame(obs, repo, out);
     NoDebug(obs, repo, out);
     MeterDebug(obs, repo, out);
+    CoachReference(obs, repo, out);
     OpenXrCase(obs, repo, out, "openxr_game", 1, true, true);
     OpenXrCase(obs, repo, out, "openxr_no_debug", 0, false, false);
     OpenXrCase(obs, repo, out, "openxr_overlay_debug", 0, false, true);
