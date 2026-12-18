@@ -80,13 +80,9 @@ namespace {
 
 }
 
-bool FakeOpenXrLayer::StartLog(int burstLines) {
+void FakeOpenXrLayer::StartLog(int burstLines) {
     NoteDllLoaded();
-
-    if (!StartLayerLog()) {
-        return false;
-    }
-
+    StartLayerLog();
     g_burstLines = burstLines;
     FramesSetReaderCallback([](bool connected, bool debug) {
         SetLogReader(kFramesReader, connected, debug);
@@ -98,7 +94,6 @@ bool FakeOpenXrLayer::StartLog(int burstLines) {
     TimingSetReaderCallback([](bool connected, bool debug) {
         SetLogReader(kTimingReader, connected, debug);
     });
-    return true;
 }
 
 bool FakeOpenXrLayer::Start(

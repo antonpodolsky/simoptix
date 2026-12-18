@@ -36,13 +36,13 @@ list them with `--list`. A name that matches no scenario stops the run with exit
   this folder before the scenario runs. Windows cannot delete a shell's working directory, so the
   runner stops.
 - Run one test of the OpenXR layer at a time on the PC. The fake OpenXR games of two runs, from two
-  worktrees say, write the same shared memory, and each breaks the other's frames
-  (`reference\e2e_results.md`, run 7).
+  worktrees say, use the same shared memory. The game that starts last takes it over, and the other run
+  gets that game's frames.
 - The runner warns, at the start, about programs that disturb the OpenXR scenarios. Close them before
   you run these scenarios.
   - OBS or the mirror app: the OpenXR source of each would read the fake frames too and miss some
     (`reference\e2e_results.md`, run 10).
-  - A game in VR with the layer: it writes its frames into the same shared memory as the fake game.
+  - A game in VR with the layer: it uses the same shared memory as the fake game.
 
 | Option | What it does |
 |---|---|

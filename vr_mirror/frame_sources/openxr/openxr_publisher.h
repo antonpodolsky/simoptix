@@ -10,7 +10,8 @@
 // one left).
 //
 // Nothing here ever makes the game wait: no locks, no CPU waits on the GPU, no flushes, nothing
-// allocated per frame. An eye's image whose texture a reader still reads is simply not copied.
+// allocated per frame. An eye's image whose texture a reader still reads is simply not copied. Once another
+// game's session has taken the shared memory over, this one copies nothing more and writes nothing to it.
 //
 // Plain D3D11 and Windows calls only: it doesn't know OpenXR (the layer passes plain values) and is also
 // what the e2e tests' fake game publishes with, so the tests run the layer's own code.
@@ -82,7 +83,7 @@ public:
 
     // The display period from xrWaitFrame (ns). Any thread.
     void SetDisplayPeriod(int64_t ns) {
-        if (header_) {
+        if (header_ && OwnsMemory()) {
             header_->displayPeriod.store(ns, std::memory_order_relaxed);
         }
     }
@@ -131,7 +132,9 @@ private:
     void Run();
     void TendTextures(int eye, int64_t now, bool there);  // the publisher's thread
     bool OpenSharedMemory(bool* existed);
-    uint32_t ResetHeader();
+    void ResetHeader();
+    // Whether the memory still belongs to this session, not to a later one of another game. Any thread.
+    bool OwnsMemory() const { return header_->session.load() == session_; }
     void ResetCounters();
     int UpdateTextureState(int eye);
     void NoteSource(int eye, const OpenXrPublishedImage& image, bool reader);
@@ -154,6 +157,7 @@ private:
     ReaderCallback readerCallback_ = nullptr;
     UniqueHandle mapping_, event_, stop_, reader_;
     MappedView<openxr_share::Header> header_;
+    uint32_t session_ = 0;   // this session's number in the memory, set before the thread starts
     int64_t frequency_ = 1;  // performance-counter ticks per second
     std::thread thread_;
 

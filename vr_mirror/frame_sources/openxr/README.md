@@ -80,6 +80,10 @@ signed with your own certificate, with SHA-256 and a timestamp, and installed wi
   VR Mirror starts to read that eye. It releases them 10 s after VR Mirror's last read of that eye.
   When two sources show different eyes, the layer copies two images for each frame. When no source
   reads, the layer only writes each frame's record.
+- **With two games at the same time, the sources read the one whose session started last.** This also
+  happens while one game closes and the next one starts. The layer in the older game stops copying and
+  timing, and leaves the shared memory alone. OpenXR Mirror shows the older game again only after that
+  game makes a new session.
 - **It times the game's frames, only while the performance overlay reads them.** The SimOptix:
   Performance Overlay source in OBS (`overlays\README.md`) signs in a second piece of shared memory
   (`shared\performance\performance_share.h`). While it signs, the layer writes each frame's times
@@ -110,6 +114,8 @@ signed with your own certificate, with SHA-256 and a timestamp, and installed wi
   unless something fails.
 - **Failures are always written,** even with Debug off: a refused handshake, a session or swapchain
   the runtime didn't make, or shared memory the layer couldn't make.
+- **Two programs that start in the same second have separate logs.** The name of the second log also
+  has the program's process id.
 - **The newest 10 logs are kept.** When the layer creates a log, it deletes the oldest logs beyond 10,
   and writes in the new log how many it deleted.
 - **The log's first line says that Windows loaded the DLL into the program,** before any OpenXR step.

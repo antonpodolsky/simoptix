@@ -34,7 +34,7 @@ namespace {
 
     constexpr const char* kLayerName = "XR_APILAYER_SIMOPTIX_frame_source";  // as in the manifest
     // Set by the first xrNegotiateLoaderApiLayerInterface, which starts the log.
-    std::atomic<bool> g_logStartTried{false};
+    std::atomic<bool> g_logStarted{false};
     // Set when the program's instance is made: hand out the layer's own calls.
     std::atomic<bool> g_active{false};
     // The next layer's or the runtime's xrGetInstanceProcAddr, from the newest instance.
@@ -226,7 +226,9 @@ extern "C" XrResult XRAPI_CALL xrNegotiateLoaderApiLayerInterface(
 ) {
     // The log starts first, so a refused handshake is written down too.
     try {
-        if (!g_logStartTried.exchange(true) && StartLayerLog()) {
+        if (!g_logStarted.exchange(true)) {
+            StartLayerLog();
+
             // The layer writes its log while VR Mirror or the performance overlay reads the layer with Debug
             // on.
             FramesSetReaderCallback([](bool connected, bool debug) {

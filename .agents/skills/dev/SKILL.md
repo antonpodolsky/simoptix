@@ -181,7 +181,8 @@ run them.
     use OpenXR, and the mirror app. Nobody may use the PC during the runs, so ask the user before you
     start it.
   - Only one test of the OpenXR layer may run on the PC at a time, across all sessions and
-    worktrees, because two fake OpenXR games write to the same shared memory.
+    worktrees, because two fake OpenXR games use the same shared memory, and the one that starts last
+    takes it over.
   - For runs whose numbers you compare, also close Pimax Play. Its compositor changes the timing.
   - Compare the results with the numbers in `reference\e2e_results.md`. When the numbers change for
     a known cause, update them in that file.

@@ -14,10 +14,11 @@
 // session has drawn a scene in the game's immediate context (openxr_scene_check.h). The primitives that a
 // frame draws there are counted only until then.
 //
-// Only while a reader has signed within performance_share::kReaderTimeoutS: otherwise each call returns at
-// once and nothing goes into the game's context. The GPU timestamps go in only where the layer's copies go
-// (the thread that ends the frames), so xrBeginFrame gets one only when the game begins its frames on that
-// thread too, or its context is protected for several threads; otherwise the GPU time is unknown.
+// Only while a reader has signed within performance_share::kReaderTimeoutS, and no other game's session has
+// taken the memory over: otherwise each call returns at once and nothing goes into the game's context. The
+// GPU timestamps go in only where the layer's copies go (the thread that ends the frames), so xrBeginFrame
+// gets one only when the game begins its frames on that thread too, or its context is protected for several
+// threads; otherwise the GPU time is unknown.
 //
 // Nothing here makes the game wait: no locks, no flushes, no waits on the GPU, nothing allocated per
 // frame. Plain D3D11 and Windows calls: it doesn't know OpenXR (the layer passes plain values).
@@ -88,6 +89,8 @@ private:
     static constexpr int kSlots = 4;  // frames whose GPU time is awaited
     static constexpr int kWaits = 8;  // frames whose CPU time is kept
 
+    // Whether the memory still belongs to this game, not to one whose session started later.
+    bool OwnsMemory() const { return header_->processId.load() == GetCurrentProcessId(); }
     bool ReaderThere(int64_t now) const;
     void ResetHeader();
     void EndQueries(Slot& s);

@@ -1,7 +1,8 @@
 // Copyright (C) 2026 Anton Podolsky
 // SPDX-License-Identifier: GPL-2.0-or-later
 // The layer's log: %LOCALAPPDATA%\simoptix\openxr_frame_source_<date>_<time>.log, one per program start,
-// named by LocalFiles (shared\local_files.h), which keeps the newest. Like all of SimOptix's logs, it is
+// named by LocalFiles (shared\local_files.h), which keeps the newest. When two programs start in the same
+// second, the second log's name also has the program's process id. Like all of SimOptix's logs, it is
 // written only while Debug is on. Here that is the Debug setting of the sources that read the layer: VR
 // Mirror's OpenXR source, which reads the frames, and the performance overlay, which reads the frame times.
 //
@@ -26,9 +27,8 @@
 // no DLL.
 void NoteDllLoaded();
 
-// Routes CoreLog and CoreLogError to the log's buffer. The writer thread starts later. Returns false if the
-// log can't start, and CoreLog and CoreLogError then discard every line.
-bool StartLayerLog();
+// Routes CoreLog and CoreLogError to the log's buffer. The writer thread starts later.
+void StartLayerLog();
 
 // Starts the writer thread, once for the program. Nothing without StartLayerLog. Call it as the program makes
 // a session that sources can read, so that the thread that ends the frames doesn't have to start it when a

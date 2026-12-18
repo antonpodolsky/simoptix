@@ -259,9 +259,8 @@ namespace {
                 restart_.Reset(OpenEventA(SYNCHRONIZE, FALSE, config_.restartEvent.c_str()));
             }
 
-            if (config_.layerLog && !FakeOpenXrLayer::StartLog(config_.logBurst)) {
-                fprintf(stderr, "fake_openxr: the layer's log didn't start\n");
-                return false;
+            if (config_.layerLog) {
+                FakeOpenXrLayer::StartLog(config_.logBurst);
             }
 
             period_ = 1.0 / config_.refreshHz;

@@ -63,9 +63,12 @@ namespace {
     std::mutex g_pendingMutex;
     Lines g_pending;
     std::atomic<uint32_t> g_skipped{0};  // lines skipped because the lock was held or the buffer was full
-    HANDLE g_wake = nullptr;             // set when a line is ready, and the writer thread waits on it
-    bool g_started = false;              // StartLayerLog succeeded
+    // Set when a line is ready, and the writer thread waits on it. nullptr until StartLogWriter.
+    std::atomic<HANDLE> g_wake{nullptr};
+    bool g_started = false;                       // StartLayerLog ran
     std::atomic<bool> g_writerStartTried{false};  // StartLogWriter ran
+
+    constexpr const wchar_t* kExtension = L".log";
 
     // The path of this program start's log, set once by NoteDllLoaded or the writer thread.
     wchar_t g_path[MAX_PATH] = {};
@@ -81,7 +84,7 @@ namespace {
         }
 
         if (!NewLocalFilePath(LocalFileKind::kLayerLog, g_path, MAX_PATH)
-            || wcscat_s(g_path, MAX_PATH, L".log") != 0) {
+            || wcscat_s(g_path, MAX_PATH, kExtension) != 0) {
             g_path[0] = L'\0';
             return false;
         }
@@ -114,8 +117,11 @@ namespace {
         return false;
     }
 
+    // Nothing before the writer thread starts: it looks at the buffer as it starts.
     void WakeWriter() {
-        (void)SetEvent(g_wake);  // can't fail: the event stays open until the program exits
+        if (const HANDLE wake = g_wake.load()) {
+            (void)SetEvent(wake);  // can't fail: the event stays open until the program exits
+        }
     }
 
     // The caller holds g_pendingMutex.
@@ -204,6 +210,17 @@ namespace {
         }
 
         g_file = _wfsopen(g_path, L"a", _SH_DENYWR);
+
+        if (!g_file) {
+            // Another program that loaded the layer in the same second may have this log open.
+            wchar_t own[MAX_PATH];
+            const int stem = static_cast<int>(wcslen(g_path) - wcslen(kExtension));
+
+            if (swprintf_s(own, L"%.*ls_%lu%ls", stem, g_path, GetCurrentProcessId(), kExtension) > 0) {
+                g_file = _wfsopen(own, L"a", _SH_DENYWR);
+            }
+        }
+
         if (!g_file) {
             return false;
         }
@@ -217,7 +234,7 @@ namespace {
             uint32_t skippedReported = 0;
 
             for (;;) {
-                WaitForSingleObject(g_wake, INFINITE);
+                WaitForSingleObject(g_wake.load(), INFINITE);
                 {
                     std::lock_guard<std::mutex> lock(g_pendingMutex);
                     TakeLines(ModeNow());
@@ -287,24 +304,10 @@ void NoteDllLoaded() {
     }
 }
 
-bool StartLayerLog() {
-    if (g_started) {
-        return true;
-    }
-
-    SetCoreLog(Discard);  // never stdout: the program owns it
-    SetCoreLogError(Discard);
-
-    // An auto-reset event, never closed: the writer thread waits on it until the program exits.
-    g_wake = CreateEventW(nullptr, FALSE, FALSE, nullptr);
-    if (!g_wake) {
-        return false;
-    }
-
+void StartLayerLog() {
     g_started = true;
-    SetCoreLog(AddLine);
+    SetCoreLog(AddLine);  // never stdout: the program owns it
     SetCoreLogError(AddFailure);
-    return true;
 }
 
 // The writer runs until the program exits, so the DLL must stay loaded that long, even if the OpenXR loader
@@ -323,6 +326,12 @@ void StartLogWriter() {
     );
 
     if (pinned) {
+        // An auto-reset event, set from the start for the lines that wait already. Never closed: the writer
+        // thread waits on it until the program exits.
+        g_wake = CreateEventW(nullptr, FALSE, TRUE, nullptr);
+    }
+
+    if (g_wake.load()) {
         // The handle is closed at the end of this block, and the thread keeps running.
         const UniqueHandle thread(CreateThread(nullptr, 0, WriterThread, nullptr, 0, nullptr));
 

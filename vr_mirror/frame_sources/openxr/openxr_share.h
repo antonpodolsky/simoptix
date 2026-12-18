@@ -11,6 +11,10 @@
 // Only plain data and fixed sizes: no pointers, no OpenXR or D3D types, so both sides (64-bit) agree by
 // construction; kVersion changes with every change of layout or meaning.
 //
+// Two games can have a session at the same time, for example while one closes and the next one starts.
+// The memory then belongs to the session that started last (Header::session). The layer in the other game
+// writes nothing to it from then on, not even that its own session ended.
+//
 // Each eye has its own kTextures shared textures and its own readers (EyeCopies): a reader signs for the
 // eye it shows, and the layer copies the image of each eye that a reader signs for, so two OBS sources
 // can show the two eyes. With one eye read, the other is neither made nor copied.
@@ -136,7 +140,8 @@ namespace openxr_share {
         uint32_t version;               // kVersion
         uint32_t size;                  // sizeof(Header)
         uint32_t processId;             // the game's (for the log only)
-        std::atomic<uint32_t> session;  // changes with each session the layer starts (the frames count anew)
+        std::atomic<uint32_t> session;  // the session the memory belongs to; each new one counts up, and its
+                                        // frames count anew
         std::atomic<uint32_t> state;    // State
         uint32_t adapterLow;            // the game's graphics adapter (LUID), for the reader's device
         int32_t adapterHigh;

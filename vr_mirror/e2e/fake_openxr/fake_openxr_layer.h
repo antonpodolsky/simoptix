@@ -40,10 +40,9 @@ public:
     // (openxr_layer_entry.cpp). The layer writes its log while a reader of the frames or of the frame times
     // has Debug on (openxr_layer_log.h). If `burstLines` is above 0, kBurstThreads threads each log that
     // many lines at the same moment, the first time that VR Mirror connects with Debug on. The local files
-    // test checks that the layer writes every one of them. Call it once, before Start. Returns false if
-    // the log couldn't start.
+    // test checks that the layer writes every one of them. Call it once, before Start.
     static constexpr int kBurstThreads = 4;
-    static bool StartLog(int burstLines);
+    static void StartLog(int burstLines);
 
     // The game's session begins: the layer starts publishing. `clock` converts a performance-counter
     // value to XrTime, as the runtime's xrConvertWin32PerformanceCounterToTimeKHR does.

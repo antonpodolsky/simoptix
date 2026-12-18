@@ -98,6 +98,7 @@ bool OpenXrFrameTiming::Start(ID3D11Device* device) {
 
 void OpenXrFrameTiming::ResetHeader() {
     performance_share::Header& h = *header_;
+    h.processId.store(GetCurrentProcessId());  // from here, another game's layer stops writing to it
     h.written.store(0);
 
     for (performance_share::Record& r : h.records) {
@@ -107,7 +108,6 @@ void OpenXrFrameTiming::ResetHeader() {
     h.magic = performance_share::kMagic;
     h.version = performance_share::kVersion;
     h.size = sizeof(performance_share::Header);
-    h.processId = GetCurrentProcessId();
     h.counterFrequency = frequency_;
 
     active_ = false;
@@ -155,6 +155,10 @@ void OpenXrFrameTiming::Stop() {
 }
 
 bool OpenXrFrameTiming::ReaderThere(int64_t now) const {
+    if (!OwnsMemory()) {
+        return false;  // it reads the other game's times
+    }
+
     const int64_t signedAt = header_->readerSigned.load();
     return signedAt != 0
            && now - signedAt < static_cast<int64_t>(performance_share::kReaderTimeoutS * frequency_);
@@ -423,6 +427,11 @@ void OpenXrFrameTiming::FinishSlots() {
 
 void OpenXrFrameTiming::Write(Slot& s, int64_t cpuUs, int64_t gpuUs, bool pipelined) {
     s.ended = false;
+
+    if (!OwnsMemory()) {
+        return;
+    }
+
     performance_share::Record r;
     r.frame = s.frame;
     r.endCounter = s.endCounter;

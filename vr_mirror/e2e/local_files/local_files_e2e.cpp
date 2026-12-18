@@ -30,6 +30,8 @@
 //    Debug off. In openxr_game, the fake game draws a scene, and the layer's log says that the GPU times
 //    are known. In openxr_overlay_debug, it draws one triangle per frame, and the log says that they are
 //    unknown.
+//  - openxr_two_games: as openxr_game, but an older fake game runs when the game starts, and closes while
+//    the sources read. The sources read only the newer game, and go on when the older one closes.
 //  - layer: the layer's DLL is loaded into fake_layer_game.exe, once with the loader's handshake and
 //    once without. No VR Mirror source reads the layer's frames, so no reader has Debug on, and neither
 //    start leaves a log. Then the fake game makes a handshake for another layer, which the layer refuses.
@@ -45,6 +47,7 @@
 #include <cstdio>
 #include <cstring>
 #include <string>
+#include <thread>
 #include <vector>
 
 #include "local_files_folder.h"
@@ -59,6 +62,17 @@ namespace {
     constexpr int kOlder = 12;
     constexpr DWORD kNewSecondMs = 1100;                   // apart, so two runs' files never share a second
     constexpr const char* kTraceLogged = "frame trace: ";  // OBS's log, as a trace starts
+    // openxr_two_games: how long the older game runs beside the newer one, OBS's start included.
+    constexpr DWORD kOlderGameMs = 8000;
+
+    // What differs between the cases with the OpenXR source and the performance overlay.
+    struct OpenXrSetup {
+        const char* name;
+        int eye;  // that VR Mirror reads: 0 left, 1 right
+        bool mirrorDebug, overlayDebug;
+        bool scene;      // the game draws a scene in each frame
+        bool olderGame;  // another game runs when the game starts, and closes meanwhile
+    };
 
     int g_failures = 0;
 
@@ -492,31 +506,58 @@ namespace {
     }
 
     // Runs the fake OpenXR game, with the layer's own log in this case's %LOCALAPPDATA%, and OBS with `run`'s
-    // sources meanwhile. The fake game starts before OBS and runs until OBS has closed. Returns false if OBS
-    // didn't run, and records the reason as a failed check.
+    // sources meanwhile. The fake game starts before OBS and runs until OBS has closed. With `olderGame`,
+    // another fake game starts first, and closes after kOlderGameMs. Returns false if OBS didn't run, and
+    // records the reason as a failed check.
     bool RunOpenXrCase(
         const ObsCopy& obs,
         const fs::path& repo,
         const Case& c,
         ObsRun run,
-        bool scene,
+        const OpenXrSetup& setup,
         std::string* log
     ) {
+        const fs::path exe = repo / "vr_mirror" / "e2e" / "bin" / "fake_openxr.exe";
         const fs::path scenario = c.dir / "fake_openxr.cfg";
         const std::wstring stopEvent = L"Local\\SimOptix.LocalFilesE2E.Stop."
                                        + std::to_wstring(GetCurrentProcessId()) + L"."
                                        + c.dir.filename().wstring();
+        FakeGameProcess older;
+
+        if (setup.olderGame) {
+            const fs::path dir = c.dir / "older_game";
+            const std::wstring olderStop = stopEvent + L".older";
+            const std::string text = "log=" + (dir / "fake_openxr.log").string()
+                                     + "\nstop_event=" + Narrow(olderStop) + "\nwidth=1271\nheight=1042\n";
+            std::error_code ec;
+            fs::create_directories(dir, ec);
+            Touch(dir / "fake_openxr.cfg", text.c_str());
+
+            if (!LaunchFakeGame(dir, exe, dir / "fake_openxr.cfg", olderStop, &older)) {
+                Check(false, "the older fake game (fake_openxr.exe) started");
+                StopFakeGame(older);
+                return false;
+            }
+
+            for (int i = 0; i < 100 && !LayerMemoryExists(); i++) {
+                Sleep(50);
+            }
+
+            Check(LayerMemoryExists(), "the older game's layer made its memory");
+            Sleep(1000);  // the older game's session runs before the newer one starts
+        }
         // A quarter of the default image's sides: the test checks files, not speed, and on a machine
         // with no graphics card the full-size image left the layer's copies pending (at about 4 fps).
         const std::string text = "log=" + (c.dir / "fake_openxr.log").string() + "\nstop_event="
                                  + Narrow(stopEvent) + "\nwidth=1271\nheight=1042\nlayer_log=1\nlog_burst="
-                                 + std::to_string(kBurstLines) + "\nscene=" + (scene ? "1" : "0") + "\n";
+                                 + std::to_string(kBurstLines) + "\nscene=" + (setup.scene ? "1" : "0")
+                                 + "\n";
         Touch(scenario, text.c_str());
         FakeGameProcess game;
 
         if (!LaunchFakeGame(
                 c.dir,
-                repo / "vr_mirror" / "e2e" / "bin" / "fake_openxr.exe",
+                exe,
                 scenario,
                 stopEvent,
                 &game,
@@ -524,12 +565,27 @@ namespace {
             )) {
             Check(false, "the fake game (fake_openxr.exe) started");
             StopFakeGame(game);
+            StopFakeGame(older);
             return false;
         }
 
         run.localAppData = c.appData;
         run.fakePvrScenario = FakePvrScenario(c, 1e6);
+        std::thread closeOlder;
+
+        if (setup.olderGame) {
+            closeOlder = std::thread([&older] {
+                Sleep(kOlderGameMs);
+                StopFakeGame(older);
+            });
+        }
+
         const bool ran = RunObsCase(obs, c, run, log);
+
+        if (closeOlder.joinable()) {
+            closeOlder.join();
+        }
+
         StopFakeGame(game);
         return ran;
     }
@@ -635,23 +691,15 @@ namespace {
         );
     }
 
-    // Runs the OpenXR source on eye `eye` (0 left, 1 right) and a performance overlay with the fake OpenXR
-    // game, with VR Mirror's Debug set to `mirrorDebug` and the overlay's to `overlayDebug`. With `scene`,
-    // the game draws a scene in each frame. It checks that each plugin logs according to its own Debug
-    // setting, and that the layer writes its log while either source has Debug on. When VR Mirror has Debug
-    // on, the settings, the eye read and the eye's geometry are logged, the layer's log says that VR Mirror
-    // reads that eye, and one new trace (_ticks and _openxr) has rows, as in pimax_game. Of the new trace and
-    // 10 older traces, the newest 10 are left. When VR Mirror has Debug off, no trace is written.
-    void OpenXrCase(
-        const ObsCopy& obs,
-        const fs::path& repo,
-        const fs::path& out,
-        const char* name,
-        int eye,
-        bool mirrorDebug,
-        bool overlayDebug,
-        bool scene
-    ) {
+    // Runs the OpenXR source and a performance overlay with the fake OpenXR game, as `setup` says. It checks
+    // that each plugin logs according to its own Debug setting, and that the layer writes its log while
+    // either source has Debug on. When VR Mirror has Debug on, the settings, the eye read and the eye's
+    // geometry are logged, the layer's log says that VR Mirror reads that eye, and one new trace (_ticks and
+    // _openxr) has rows, as in pimax_game. Of the new trace and 10 older traces, the newest 10 are left. When
+    // VR Mirror has Debug off, no trace is written. With an older game, VR Mirror's session of the newer game
+    // doesn't end when the older one closes.
+    void OpenXrCase(const ObsCopy& obs, const fs::path& repo, const fs::path& out, const OpenXrSetup& setup) {
+        const auto [name, eye, mirrorDebug, overlayDebug, scene, olderGame] = setup;
         printf("%s\n", name);
         const Case c = MakeCase(out, name);
 
@@ -680,7 +728,7 @@ namespace {
 
         std::string log;
 
-        if (!RunOpenXrCase(obs, repo, c, run, scene, &log)) {
+        if (!RunOpenXrCase(obs, repo, c, run, setup, &log)) {
             return;
         }
 
@@ -693,6 +741,13 @@ namespace {
         } else {
             Check(TimedFiles(c.traces, L"trace", L".csv").empty(), "no frame trace, with Debug off");
             CheckOnlyVersionLogged(log, "[simoptix_vr_mirror] ", "VR Mirror");
+        }
+
+        if (olderGame) {
+            Check(
+                log.find("OpenXR: the game's session ended") == std::string::npos,
+                "VR Mirror goes on when the older game closes"
+            );
         }
 
         CheckPerformanceLogged(log, overlayDebug);
@@ -826,10 +881,11 @@ int wmain() {
     NoGame(obs, out);
     PimaxGame(obs, out);
     NoDebug(obs, out);
-    OpenXrCase(obs, repo, out, "openxr_game", 1, true, true, true);
-    OpenXrCase(obs, repo, out, "openxr_no_debug", 0, false, false, false);
-    OpenXrCase(obs, repo, out, "openxr_overlay_debug", 0, false, true, false);
-    OpenXrCase(obs, repo, out, "openxr_mirror_debug", 0, true, false, false);
+    OpenXrCase(obs, repo, out, {"openxr_game", 1, true, true, true, false});
+    OpenXrCase(obs, repo, out, {"openxr_no_debug", 0, false, false, false, false});
+    OpenXrCase(obs, repo, out, {"openxr_overlay_debug", 0, false, true, false, false});
+    OpenXrCase(obs, repo, out, {"openxr_mirror_debug", 0, true, false, false, false});
+    OpenXrCase(obs, repo, out, {"openxr_two_games", 1, true, true, true, true});
     Layer(repo, out);
 
     printf(
