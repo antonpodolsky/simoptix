@@ -1,14 +1,18 @@
 # Telemetry (shared by both plugins)
 
-This folder reads the game's telemetry: what the car is doing (G-forces, speed, pedals, ABS and TC)
-and where the session is (practice or race, the start lights, the finish). The G-meter (Overlays),
-race auto-record, auto sync and the lap recorder for VR Mirror's demo read it. Both plugins compile
-this folder in.
+This folder reads the game's telemetry: what the car is doing (acceleration, speed, pedals, ABS and TC)
+and where the session is (practice or race, the start lights, the finish). It also computes data from
+the car's samples, for example the smoothed G-force that the G-meter shows. These read the
+telemetry: the G-meter (Overlays), race auto-record, auto sync and the lap recorder for VR Mirror's
+demo. For debugging, it also writes every field that the game publishes for the player's car to a
+file (the full telemetry). Both plugins compile this folder in.
 
 ## Terms
 
 | Term | Meaning |
 |---|---|
+| computed data | Data that the telemetry reader computes from the car's samples, one time for all the users that read it, for example the G-force ("The data that each user reads", below) |
+| full telemetry | Every field that the game publishes for the player's car, written to a CSV file with one row for each update of the game, while a VR Mirror source is shown with Debug on |
 | auto sync | How a VR Mirror source puts the game's sound in step with its view by itself. It times the ticks of LMU's menus against the items that light up under the pointer |
 | output delay | How far VR Mirror's view runs behind the game: about 0.5 s with Look-ahead, none with Instant, and 0 while the source is hidden. The G-meter, race auto-record and OBS's audio follow it |
 | telemetry model | The one description of the car and the session that every game is turned into (`telemetry_model.h`) |
@@ -23,17 +27,21 @@ are.
   holds nothing up: not the game, not the reader, not OBS's drawing.
 - **When it runs.** The block also keeps a tally of what needs telemetry right now. Each G-meter on
   screen counts one, and race auto-record counts one while it is switched on. A VR Mirror source counts
-  one while it shows the game, for auto sync, and one while it records a lap. The first of these, in
+  one while it shows the game, for auto sync, and one while it records a lap. It also counts one while
+  it is shown with Debug on, for the full telemetry ("The full telemetry", below). The first of these, in
   either plugin, starts the reader in its own plugin. The reader keeps running while the tally is above
   zero and stops by itself when it reaches zero.
 - **When it logs.** The tally also counts which of those users have Debug on: a G-meter with its
-  Debug ticked, a VR Mirror source's auto sync or lap recording while that source has Debug on, and
-  race auto-record while a source that has it ticked has Debug on. Each user calls
+  Debug ticked, a VR Mirror source's auto sync or lap recording while that source has Debug on, a VR
+  Mirror source that is shown with Debug on, and race auto-record while a source that has it ticked has
+  Debug on. Each user calls
   `Telemetry::SetDebug` before `Telemetry::Acquire`, so that the reader knows on its first pass
   whether to log. The reader writes its lines to the OBS log only while at least one user has Debug on. A
   failure, such as "telemetry: the other plugin is a different build", is always written.
-- **When its plugin unloads first** (OBS closing), the reader stops. The other plugin starts it again
-  the next time it reads, if it still needs it.
+- **When the reader moves to the other plugin.** The reader stops when no user in the two plugins
+  reads the telemetry, or when its plugin unloads before the other plugin (OBS closing). Then the
+  next user that reads the telemetry starts the reader again, in that user's plugin. Thus the reader
+  can move from one plugin to the other while OBS runs.
 - **Driving sessions** are numbered by the reader, and the number is kept in the shared block. So a new
   session is never seen just because the reader moved from one plugin to the other.
 - **Different builds.** The block starts with a version number and its size. If the two plugins come
@@ -47,6 +55,42 @@ With Debug on, the OBS log says which plugin runs the reader: "telemetry: reader
 data" is not documented as waking more than one waiting reader per update, so two readers might each
 see only part of the updates. With one reader the question doesn't arise.
 
+## The data that each user reads
+
+Each user of the telemetry specifies the kinds of data that it reads when it holds the telemetry
+(`Telemetry::Acquire` and `Telemetry::Release`, with a set of bits from `telemetry_data.h`). The tally
+in the shared block counts the users of each kind.
+
+| Kind | Data | Users |
+|---|---|---|
+| `kTelemetrySession` | The session (`Telemetry::SessionAt`) | The G-meter, race auto-record, auto sync, the lap recorder |
+| `kTelemetryCar` | The car's samples, as the game publishes them (`CarData::sample`) | The G-meter: the pedals, ABS and TC |
+| `kTelemetryGForce` | The computed G-force (`CarData::gForce`) | The G-meter |
+| `kTelemetryFullFile` | The full telemetry, in its file ("The full telemetry", below) | A VR Mirror source that is shown with Debug on |
+
+- **Computed one time, only while a user reads it.** The reader computes each kind of computed data
+  only while at least one user reads that kind. It computes the data on its own thread, one time for
+  all the users of both plugins, at each sample of the car (`analyses\`). No user computes data from
+  the telemetry. A user only reads the data.
+- **Kept with its sample.** The shared block keeps the computed data of each sample with the sample
+  (`CarData`). Thus a user that reads as of the moment that the view shows ("Matched to the view",
+  below) gets the sample and its computed data of the same moment. `CarData::computed` specifies
+  which kinds the reader computed for a sample. A sample that the reader got before a user started to
+  read a kind has no data of that kind.
+- **The state of an analysis.** Each kind of computed data has its analysis, which keeps its state
+  from one sample to the next (for example, the highest values of the driving session). An analysis
+  keeps its state while no user reads its kind, and continues from it when a user reads the kind
+  again. The shared block keeps the analyses. Thus, when the reader moves to the other plugin, the
+  analyses continue from the same state. The move of the analyses' state to the other plugin was not
+  checked in OBS with LMU.
+- **The G-force** is the force that the driver feels, in G, opposite to the car's acceleration. It
+  points forward when the car brakes, and to the right when it turns left. It is smoothed with an
+  80 ms filter, because the raw acceleration is noisy over kerbs. The analysis also keeps the highest
+  value in each of the four directions, from the samples that it computed in the driving session.
+  These values start again at 0 in a new driving session (`analyses\g_force_analysis.*`).
+- **The G-meter's demo lap.** The G-meter computes the data of its demo lap itself
+  (`demo_telemetry.*`), with the same analyses, because the demo plays without the reader.
+
 ## Matched to the view
 
 VR Mirror's view runs behind the game by the output delay. The telemetry is handed out already matched
@@ -57,7 +101,7 @@ to it, so the G-meter and auto-record never deal with the delay.
   screen).
   - The match is only as good as that published delay, because nothing looks at the view's image.
   - The G-meter and auto-record ask for that moment once per frame or check (`Telemetry::Shown`).
-    They then read the car's readings up to it, and the session as it was then, from the last 10 s or
+    They then read the car's samples up to it, and the session as it was then, from the last 10 s or
     so of the game's updates that the reader keeps, each stamped with the time it arrived.
 - **Example.** With the view 1 s behind, the G-meter's dot shows the G-force from 1 s ago. Auto-record
   starts the recording at its first check after the moment the view shows reaches the start lights.
@@ -66,8 +110,8 @@ to it, so the G-meter and auto-record never deal with the delay.
 - **The moment only moves forward.** When the delay grows (the view starting, or switched to a smoother
   setting), the moment holds still until the clock catches up, so already shown data isn't shown again.
   When the delay shrinks (the view hidden), the moment jumps forward.
-- **The G-meter's demo lap** (`demo_lap.*`) isn't game data and has no view to follow. It plays in
-  real time.
+- **The G-meter's demo lap** (`demo_lap.*`, `demo_telemetry.*`) isn't game data and has no view to
+  follow. It plays in real time.
 
 ## The telemetry model
 
@@ -82,8 +126,9 @@ Every overlay reads the same description of the car and the session, whichever g
   the pits. VR Mirror's lap recorder finds the lap for its demo with it
 
 Each game's own reading code turns the game's units, axes and codes into these. For LMU that is
-`games\lmu\lmu_convert.h` (LMU's car axes are +x left, +y up, +z rear). The overlays are written in the model's terms. A
-field is added to the model only when an overlay uses it.
+`games\lmu\lmu_convert.h` (LMU's car axes are +x left, +y up, +z rear). The overlays and the analyses
+are written in the model's terms. A field is added to the model only when an overlay or an analysis
+uses it.
 
 ## Games
 
@@ -113,6 +158,59 @@ interface exists.
 
   `--session` picks LMU's session type (default 10, a race).
 
+## The full telemetry
+
+While a VR Mirror source is shown with Debug on, the reader writes the full telemetry to a file, for an
+analysis of the car's data. No overlay reads the file.
+
+- **The file.** `%LOCALAPPDATA%\simoptix\traces\full_telemetry_<time>_lmu.csv`, with the time when the
+  file starts. A file that starts in the same second as an earlier file has a number after the time,
+  starting at 2 (`full_telemetry_<time>-2_lmu.csv`), so it never replaces the earlier file.
+  - A file starts when the reader connects to the game while such a source is shown, and when such a
+    source is shown while the reader is connected. It stops when the game disconnects, or when no such
+    source is shown.
+  - The OBS log shows the file's path and how many older files were deleted ("full telemetry: ..."),
+    and at its end, its number of rows ("full telemetry closed: ... rows").
+  - The newest 10 files are kept. When a file starts, the oldest beyond 10 are deleted.
+- **Who asks for it.** The tally counts the VR Mirror sources that are shown with Debug on, as the
+  users of the kind `kTelemetryFullFile`. Each one is also a user of the telemetry with Debug on. The
+  reader writes the file while at least one of them is shown, so the plugin that runs the reader
+  writes it. Debug in a G-meter doesn't start the full telemetry.
+- **Rows.** One row for each update of LMU that has a new telemetry step for the player's car
+  (`mElapsedTime`), or a change in its scoring. So the rate of the rows is LMU's own rate. The fake LMU
+  publishes 100 updates a second.
+- **Columns.** The first line is the column header.
+  - `t` is the time when the reader read the update, in performance-counter seconds, the clock of all
+    the times in SimOptix's code.
+  - `telemetry.<field>` is each field of LMU's `TelemInfoV01` for the player's car, in the order of
+    LMU's header. Each wheel has its columns, `telemetry.mWheel[<i>].<field>`, in LMU's order of the
+    wheels: front left, front right, rear left, rear right.
+  - `scoring.<field>` is each field of the player's `VehicleScoringInfoV01`. These columns are empty
+    while the player isn't in LMU's scoring.
+  - A vector has three columns (`.x`, `.y`, `.z`), and an array has one column for each item (`[<i>]`).
+    Text is in double quotes. A number is written with all its digits, so a value read back from the
+    file is the same value. The values are in LMU's units and axes, not in those of the telemetry
+    model.
+  - LMU's reserved bytes (`mExpansion`, `mUnused`) aren't written. When the reader starts a file, it
+    examines LMU's structs for bytes that no column holds, for example the fields of a newer LMU. The
+    OBS log then says where they are: "full telemetry: LMU has fields that it doesn't write
+    (TelemInfoV01: 8 byte(s) at 524)".
+  - LMU's force feedback value and the scoring of the whole session (`ScoringInfoV01`) aren't in the
+    file, because they aren't values of the car.
+- **The driver.** The file contains the driver's name and Steam ID, from LMU's scoring. It stays on the
+  PC.
+- **Cost.**
+  - The reader copies the update under LMU's lock, and formats the row after it lets go of the lock,
+    in a buffer that it makes once.
+  - The file has two threads of its own. One makes the file, deletes the oldest files and closes the
+    file. The other writes the rows to disk (`shared\trace_writer.*`). So the reader doesn't wait for
+    the disk while it reads the game. When the game disconnects, or the reader stops, the reader waits
+    until the file's last rows are written. If the disk falls behind by 4 MB, rows are dropped, and the
+    OBS log says how many when the file closes.
+  - A row is 0.8 to 2.5 KB. At 100 updates a second, the file is 0.3 to 0.9 GB per hour. These sizes
+    come from the fake LMU's rows and from rows in which each value has all its digits. They aren't
+    measured with LMU.
+
 ## Files
 
 | File | What |
@@ -120,13 +218,16 @@ interface exists.
 | `telemetry.*` | What the overlays and auto-record call: hold telemetry while needed, and read it as of the view's moment |
 | `shown_moment.h` | The moment the view shows |
 | `telemetry_model.h` | The description of the car and the session that every game is turned into |
+| `telemetry_data.h` | The kinds of data that the users read, and the car's data with its computed data |
+| `analyses\` | The computed data: `car_analyses.*` runs the analysis of each kind that a user reads, and `g_force_analysis.*` computes the G-force |
 | `telemetry_area.*` | The block of memory both plugins share |
 | `telemetry_ring.*` | The recent updates in that block, read without waiting |
 | `telemetry_reader.*` | The one reading thread |
 | `session_count.h` | Numbers the driving sessions |
 | `game_adapter.h`, `game_registry.*` | What each game's reading code does, and the list of games |
-| `games\lmu\` | Le Mans Ultimate: reads its shared memory (`lmu_telemetry.*`), converts its terms (`lmu_convert.h`) and finds its headers (`find_lmu_sdk.ps1`) |
+| `games\lmu\` | Le Mans Ultimate: reads its shared memory (`lmu_telemetry.*`), converts its terms (`lmu_convert.h`), writes the full telemetry (`lmu_full_telemetry.*`, with its columns in `lmu_full_telemetry_columns.*`) and finds its headers (`find_lmu_sdk.ps1`) |
 | `games\lmu\fake\` | The fake LMU (`lmu_fake.cpp`, `CMakeLists.txt`) |
 | `demo_lap.*` | The G-meter's made-up 12 s lap |
+| `demo_telemetry.*` | The demo lap with its computed data, for the G-meter's demo |
 | `qpc_clock.h` | The clock every time is on |
 | `CMakeLists.txt` | The source list both plugin builds use, and LMU's headers |

@@ -33,12 +33,21 @@ target_sources(
         "${CMAKE_CURRENT_SOURCE_DIR}/telemetry_area.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/telemetry_reader.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/game_registry.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/analyses/car_analyses.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/analyses/g_force_analysis.cpp"
 )
 
 if(EXISTS "${LMU_SDK}/SharedMemoryInterface.hpp")
     file(TO_NATIVE_PATH "${LMU_SDK}" lmu_sdk_shown)
     message(STATUS "LMU's telemetry headers: ${lmu_sdk_shown}")
-    target_sources(telemetry INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}/games/lmu/lmu_telemetry.cpp")
+    target_sources(
+        telemetry
+        INTERFACE
+            "${CMAKE_CURRENT_SOURCE_DIR}/games/lmu/lmu_telemetry.cpp"
+            "${CMAKE_CURRENT_SOURCE_DIR}/games/lmu/lmu_full_telemetry.cpp"
+            "${CMAKE_CURRENT_SOURCE_DIR}/games/lmu/lmu_full_telemetry_columns.cpp"
+    )
+
     target_compile_definitions(telemetry INTERFACE HAVE_LMU)
     target_include_directories(telemetry INTERFACE "${LMU_SDK}")
 else()

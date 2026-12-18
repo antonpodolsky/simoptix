@@ -184,7 +184,8 @@ run them.
 - **The local files test** (`vr_mirror\e2e\bin\local_files_e2e.exe`) checks the files that the
   plugins and the OpenXR layer write in `%LOCALAPPDATA%\simoptix`, and the lines that they log.
   - Run it at the end of a change to one of these items:
-    - `shared\local_files.*`, the crash dump, the frame trace's files or the layer's log
+    - `shared\local_files.*`, the crash dump, the frame trace's files, the full telemetry's file or
+      the layer's log
     - the lines that a plugin logs with Debug on or off
     - the lines that log a source's settings and the game's eye
     - the file adjacent to a recording
@@ -425,6 +426,24 @@ Build the layer, run its check program, sign it, install it and test it with Eas
 each change, before it goes into the game. Install it with `install.ps1`, because `install.bat`
 first builds the layer, and a layer that the build links again is unsigned. Record what each start
 of the game showed in `findings\openxr.md`.
+
+## 5e. Add a kind of computed data
+
+1. Add a bit for the kind in `shared\telemetry\telemetry_data.h`, and increase `kTelemetryDataKinds`.
+   Add the bit to `kTelemetryComputed`, and add a field for its values to `CarData`.
+2. If the analysis reads a field that the telemetry model does not have, add the field to the model
+   (`shared\telemetry\README.md`, "The telemetry model").
+3. Add its analysis in `shared\telemetry\analyses\`, as logic. It is a class that gets the car's
+   samples one at a time, in sequence, and returns the values. Add its `.cpp` file to
+   `shared\telemetry\CMakeLists.txt`.
+4. In `CarAnalyses` (`car_analyses.*`), add a member for the analysis. In `Step`, run it when
+   `needs` contains the kind, and add the bit to `data.computed`.
+5. Increase `TelemetryArea::kVersion` (`telemetry_area.h`), because the shared block changes.
+6. In each user of the telemetry that reads the kind, add the bit to the kinds that it passes to
+   `Telemetry::Acquire` and `Telemetry::Release`. Read the values from `CarData` only when
+   `CarData::computed` contains the bit.
+7. Add a row for the kind to the table in `shared\telemetry\README.md`, "The data that each user
+   reads".
 
 ## 6. Commit
 

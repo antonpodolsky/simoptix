@@ -10,6 +10,7 @@
 
 #include "shared/telemetry/game_adapter.h"
 #include "shared/telemetry/games/lmu/lmu_convert.h"
+#include "shared/telemetry/games/lmu/lmu_full_telemetry.h"
 #include "shared/telemetry/qpc_clock.h"
 #include "shared/unique_handle.h"
 #include "SharedMemoryInterface.hpp"  // LMU's Support\SharedMemoryInterface (shared\telemetry\CMakeLists.txt)
@@ -31,6 +32,21 @@ namespace {
         return h;
     }
 
+    // The player's entry in LMU's scoring, or null if the player isn't in it.
+    const VehicleScoringInfoV01* PlayerScoring(const SharedMemoryLayout* layout) {
+        const ScoringInfoV01& scoring = layout->data.scoring.scoringInfo;
+
+        for (long i = 0; i < scoring.mNumVehicles && i < 104; i++) {
+            const VehicleScoringInfoV01& vehicle = layout->data.scoring.vehScoringInfo[i];
+
+            if (vehicle.mIsPlayer) {
+                return &vehicle;
+            }
+        }
+
+        return nullptr;
+    }
+
     // Copies the session state under LMU's lock (all but connected, t and session), read at `now`
     // (performance-counter seconds).
     void CopySession(const SharedMemoryLayout* layout, double now, SessionState* r) {
@@ -42,14 +58,9 @@ namespace {
         int finishStatus = -1;
         r->inPits = false;
 
-        for (long i = 0; i < scoring.mNumVehicles && i < 104; i++) {
-            const VehicleScoringInfoV01& vehicle = layout->data.scoring.vehScoringInfo[i];
-
-            if (vehicle.mIsPlayer) {
-                finishStatus = vehicle.mFinishStatus;
-                r->inPits = vehicle.mInPits || vehicle.mInGarageStall;
-                break;
-            }
+        if (const VehicleScoringInfoV01* player = PlayerScoring(layout)) {
+            finishStatus = player->mFinishStatus;
+            r->inPits = player->mInPits || player->mInGarageStall;
         }
 
         r->result = PlayerResultFromLmu(finishStatus);
@@ -76,11 +87,15 @@ namespace {
         const char* Name() const override { return "Le Mans Ultimate"; }
         bool Open() override;
         GameRead Read(int timeoutMs, GameUpdate* out) override;
+        void SetFullTelemetry(bool on) override;
         void Close() override;
 
     private:
         // Copies the player car's sample under LMU's lock. Returns false for no car.
         bool Copy(CarSample* s, double* elapsed, long* sessionType, char* track);
+        // Copies all of the player car's telemetry and scoring for the full telemetry, under LMU's lock,
+        // after Copy found the car.
+        void CopyFull();
 
         // Reader thread only (game_adapter.h). While connected: LMU's mapping, update signal and lock.
         UniqueHandle map_;
@@ -89,6 +104,12 @@ namespace {
         std::optional<SharedMemoryLock> lock_;
         double lastElapsed_ = -1;  // the last physics step handed over (LMU's session seconds)
         int quiet_ = 0;            // waits in a row with no update
+        // The full telemetry, while a user wants it (SetFullTelemetry), and the copy that each update
+        // makes for it.
+        LmuFullTelemetry full_;
+        TelemInfoV01 fullCar_ = {};
+        VehicleScoringInfoV01 fullScoring_ = {};
+        bool fullHasScoring_ = false;
     };
 
     bool Lmu::Open() {
@@ -118,7 +139,14 @@ namespace {
         return true;
     }
 
+    void Lmu::SetFullTelemetry(bool on) {
+        full_.Want(on);
+    }
+
+    // Waits for the full telemetry's last rows, if a file is open: the game has gone, or nothing reads the
+    // telemetry, so no update waits behind it.
     void Lmu::Close() {
+        full_.Stop();
         lock_.reset();
         waiter_.reset();
         layout_.Reset();
@@ -146,6 +174,18 @@ namespace {
         return true;
     }
 
+    void Lmu::CopyFull() {
+        const SharedMemoryTelemetryData& tel = layout_->data.telemetry;
+        fullCar_ = tel.telemInfo[tel.playerVehicleIdx];
+
+        const VehicleScoringInfoV01* player = PlayerScoring(layout_.Get());
+        fullHasScoring_ = player != nullptr;
+
+        if (player) {
+            fullScoring_ = *player;
+        }
+    }
+
     GameRead Lmu::Read(int timeoutMs, GameUpdate* out) {
         if (!waiter_->WaitForNextFrame(timeoutMs)) {
             return ++quiet_ <= kQuitAfterQuietWaits ? GameRead::Nothing : GameRead::Gone;
@@ -163,8 +203,18 @@ namespace {
         long sessionType = 0;
         char track[64];
         const bool has = Copy(&out->car, &elapsed, &sessionType, track);
+        const bool full = has && full_.IsOpen();
+
+        if (full) {
+            CopyFull();
+        }
+
         CopySession(layout_.Get(), now, &out->session);
         lock_->Unlock();
+
+        if (full) {
+            full_.Add(now, fullCar_, fullHasScoring_ ? &fullScoring_ : nullptr);
+        }
 
         out->hasCar = has && elapsed != lastElapsed_;  // a car, and a new physics step
         if (out->hasCar) {

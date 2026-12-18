@@ -103,6 +103,8 @@ namespace {
         GameUpdate u = {};
         while (Wanted(a)) {
             FollowDebug(a);
+            const TelemetryNeeds needs = NeededData(a);
+            game->SetFullTelemetry((needs & kTelemetryFullFile) != 0);
             const GameRead read = game->Read(kReadWaitMs, &u);
             if (read == GameRead::Gone) {
                 break;
@@ -117,7 +119,14 @@ namespace {
                 u.car.session = CountSession(&a->sessions, u.sessionKey, u.sessionClock);
             }
             u.session.session = a->sessions.session;
-            RingWrite(&a->ring, u.session, u.hasCar ? &u.car : nullptr);
+
+            if (!u.hasCar) {
+                RingWrite(&a->ring, u.session, nullptr);
+                continue;
+            }
+
+            const CarData car = a->analyses.Step(u.car, needs);
+            RingWrite(&a->ring, u.session, &car);
         }
 
         game->Close();

@@ -200,7 +200,8 @@ target_link_libraries(pipeline_replay PRIVATE pipeline ole32.lib windowscodecs.l
 set_target_properties(pipeline_replay PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${bin}")
 
 # Each test builds the programs that it runs: its fakes, and the mirror app, the plugins or the layer
-# that it tests. A build of only one test (build.ps1 -Target local_files_e2e) is then complete.
+# that it tests, and for the local files test the fake LMU when LMU's headers are found. A build of only
+# one test (build.ps1 -Target local_files_e2e) is then complete.
 add_dependencies(e2e_runner mirror_app fake_pvr fake_openxr)
 add_dependencies(
     local_files_e2e
@@ -211,4 +212,9 @@ add_dependencies(
     vr_mirror_obs_plugin
     overlays_obs_plugin
 )
+
+if(TARGET lmu_fake)
+    add_dependencies(local_files_e2e lmu_fake)
+endif()
+
 add_dependencies(auto_sync_e2e fake_pvr fake_openxr vr_mirror_obs_plugin overlays_obs_plugin)

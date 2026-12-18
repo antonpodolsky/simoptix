@@ -15,10 +15,14 @@
 //    (_ticks, and _pimax or _openxr) are deleted together. Beside the recording, a notes file has the
 //    version, the settings, the eye and the frame trace. The run lasts more than 10 s, so the 10 s stats
 //    are written into the trace and not into OBS's log. OBS's log has the G-meter's lines, and the
-//    telemetry reader's lines from its first pass.
+//    telemetry reader's lines from its first pass. The fake LMU runs a race meanwhile: one new full
+//    telemetry file is written, with its path in OBS's log, the column header and a row for each of the
+//    fake's updates, the player's scoring in them. Of it and 12 older files, the newest 10 are left.
 //  - no_debug: the same sources as in pimax_game run with Debug off, and OBS records. No notes file is
 //    written beside the recording and no frame trace is written. OBS's log has no VR Mirror, Overlays or
-//    telemetry line except the plugins' versions.
+//    telemetry line except the plugins' versions. The fake LMU runs, and no full telemetry is written.
+//  - meter_debug: the same sources with the fake LMU, with Debug on in the G-meter only. The telemetry
+//    reader connects to the fake, and no full telemetry is written: only VR Mirror's Debug asks for it.
 //  - openxr_game, openxr_no_debug, openxr_overlay_debug and openxr_mirror_debug: the OpenXR source and a
 //    performance overlay run with fake_openxr.exe's game, which runs the layer's own log. The four cases
 //    have Debug on in both sources, in neither, only in the overlay and only in VR Mirror. The fake game's
@@ -34,6 +38,12 @@
 //    The layer writes a failure even when no reader has Debug on, so the failure goes into a new log,
 //    without the buffered lines. Of the new log and 12 older logs, the newest 10 are left. The files that
 //    the layer wrote before under fixed names stay.
+//  - same_second: older layer logs have the names of this second and the next 7 seconds. The fake game
+//    that loads the layer makes the same failure as in layer. The layer's new log has the name of an older
+//    log's second with the number 2 (openxr_frame_source_<date>_<time>-2.log), and the older logs stay as
+//    they were.
+// The fake LMU (lmu_fake.exe) is built only with LMU's headers, like the plugins' reading of LMU. Without
+// it, the checks of the full telemetry are skipped, and the run says so.
 // Each run checks that names of any other form stay. OBS and LMU must be closed. Takes about a minute (the
 // first run longer: it copies OBS).
 //
@@ -56,8 +66,10 @@ namespace {
 
     constexpr int kKept = 10;  // of each kind, as shared\local_files.cpp keeps
     constexpr int kOlder = 12;
-    constexpr DWORD kNewSecondMs = 1100;                   // apart, so two runs' files never share a second
+    constexpr DWORD kNewSecondMs = 1100;  // apart, so two runs' files never share a second
+    constexpr int kSameSeconds = 8;  // same_second: the seconds of older logs from now, longer than a start
     constexpr const char* kTraceLogged = "frame trace: ";  // OBS's log, as a trace starts
+    constexpr const char* kLmuConnected = "telemetry: connected to Le Mans Ultimate";
 
     int g_failures = 0;
 
@@ -113,6 +125,68 @@ namespace {
 
         return false;
     }
+
+    void Skip(const std::string& what) {
+        printf("  skip  %s\n", what.c_str());
+    }
+
+    // The fake LMU (shared\telemetry\games\lmu\fake\lmu_fake.exe), publishing a race on LMU's interface
+    // from its construction until its destruction, which ends it. It doesn't run if it isn't built.
+    class FakeLmu {
+    public:
+        explicit FakeLmu(const fs::path& repo) {
+            const fs::path exe = repo / "shared" / "telemetry" / "games" / "lmu" / "fake" / "lmu_fake.exe";
+
+            if (!Exists(exe)) {
+                return;
+            }
+
+            std::wstring command = L"\"" + exe.wstring() + L"\" 300 --race";
+            STARTUPINFOW startup = {sizeof(startup)};
+            PROCESS_INFORMATION process = {};
+
+            const BOOL started = CreateProcessW(
+                exe.c_str(),
+                command.data(),
+                nullptr,
+                nullptr,
+                FALSE,
+                CREATE_NO_WINDOW,
+                nullptr,
+                exe.parent_path().c_str(),
+                &startup,
+                &process
+            );
+
+            if (!started) {
+                Check(false, "the fake LMU (lmu_fake.exe) started");
+                return;
+            }
+
+            process_.Reset(process.hProcess);
+            CloseHandle(process.hThread);
+
+            // It ends at once when LMU's interface is already there.
+            Check(WaitForSingleObject(process_.Get(), 500) == WAIT_TIMEOUT, "the fake LMU runs");
+        }
+
+        FakeLmu(const FakeLmu&) = delete;
+        FakeLmu& operator=(const FakeLmu&) = delete;
+
+        ~FakeLmu() {
+            if (!process_) {
+                return;
+            }
+
+            TerminateProcess(process_.Get(), 0);
+            WaitForSingleObject(process_.Get(), 5000);
+        }
+
+        bool Built() const { return static_cast<bool>(process_); }
+
+    private:
+        UniqueHandle process_;
+    };
 
     struct Case {
         fs::path dir;
@@ -334,7 +408,7 @@ namespace {
         }
 
         const std::vector<std::wstring> logged = TracesLogged(log);
-        Check(logged.size() == 1 && logged[0] == made[0], "OBS's log names it");
+        Check(logged.size() == 1 && logged[0] == made[0], "OBS's log shows its path");
 
         const size_t ticks = Lines(c.traces / (made[0] + L"_ticks.csv")).size();
         Check(ticks > 50, "its _ticks file has rows (" + std::to_string(ticks) + " lines)");
@@ -375,6 +449,128 @@ namespace {
         Check(oldestGone, "the oldest traces are gone, their _pimax and _openxr files with them");
         Check(newestStay, "the newer older traces stay, with their _pimax and _openxr files");
         CheckOthersStay(c.traces, {L"trace_notes.txt", L"mine.csv"});
+    }
+
+    // Older full telemetry files 0 to count-1, and files of other names beside them.
+    void SeedFullTelemetry(const Case& c, int count) {
+        for (int i = 0; i < count; i++) {
+            Touch(c.traces / (SeedStem(L"full_telemetry", i) + L"_lmu.csv"));
+        }
+
+        Touch(c.traces / L"full_telemetry_notes.txt");
+        Touch(c.traces / L"full_telemetry.csv");
+    }
+
+    // The values of one CSV line of the full telemetry. Its texts hold no comma here: the fake LMU writes
+    // none.
+    std::vector<std::string> Values(const std::string& line) {
+        std::vector<std::string> values;
+        size_t start = 0;
+
+        for (size_t comma = line.find(','); comma != std::string::npos; comma = line.find(',', start)) {
+            values.push_back(line.substr(start, comma - start));
+            start = comma + 1;
+        }
+
+        values.push_back(line.substr(start));
+        return values;
+    }
+
+    size_t ColumnOf(const std::vector<std::string>& header, const char* name) {
+        for (size_t i = 0; i < header.size(); i++) {
+            if (header[i] == name) {
+                return i;
+            }
+        }
+
+        return header.size();
+    }
+
+    // Checks the new full telemetry file's lines: the column header first, then rows of as many columns,
+    // whose telemetry steps go forward, with the player's scoring.
+    void CheckFullTelemetryLines(const std::vector<std::string>& lines) {
+        const std::vector<std::string> header = lines.empty() ? std::vector<std::string>() : Values(lines[0]);
+        Check(
+            header.size() > 300 && header[0] == "t" && header[1] == "telemetry.mID",
+            "its first line is the column header (" + std::to_string(header.size()) + " columns)"
+        );
+        Check(lines.size() > 50, "it has rows (" + std::to_string(lines.size()) + " lines)");
+
+        const size_t elapsed = ColumnOf(header, "telemetry.mElapsedTime");
+        const size_t player = ColumnOf(header, "scoring.mIsPlayer");
+        bool sameColumns = true, forward = true, scoring = true;
+        double last = -1;
+
+        for (size_t i = 1; i < lines.size(); i++) {
+            const std::vector<std::string> values = Values(lines[i]);
+
+            if (values.size() != header.size() || elapsed >= header.size() || player >= header.size()) {
+                sameColumns = false;
+                continue;
+            }
+
+            const double step = atof(values[elapsed].c_str());
+            forward = forward && step >= last;
+            last = step;
+            scoring = scoring && values[player] == "1";
+        }
+
+        Check(sameColumns, "...each row with a value for each column");
+        Check(forward, "...the telemetry steps going forward");
+        Check(scoring, "...and the player's scoring in each row");
+    }
+
+    // Checks the full telemetry that VR Mirror's Debug wrote while the fake LMU ran: one new file, with its
+    // path in OBS's log and its lines as CheckFullTelemetryLines says. Of it and `seeded` older files, the
+    // newest 10 are left.
+    void CheckFullTelemetry(const Case& c, const std::string& log, int seeded) {
+        const std::vector<std::wstring> files = TimedFiles(c.traces, L"full_telemetry", L".csv");
+        std::vector<std::wstring> made;
+
+        for (const std::wstring& file : files) {
+            if (file.compare(0, 23, L"full_telemetry_20260101") != 0) {
+                made.push_back(file);
+            }
+        }
+
+        Check(made.size() == 1, "one new full telemetry file (" + std::to_string(made.size()) + ")");
+
+        if (made.size() != 1) {
+            return;
+        }
+
+        Check(
+            log.find("full telemetry: ") != std::string::npos
+                && log.find(Narrow(made[0])) != std::string::npos,
+            "OBS's log shows its path"
+        );
+        Check(log.find("full telemetry closed: ") != std::string::npos, "...and its end");
+        Check(
+            log.find("fields that it doesn't write") == std::string::npos,
+            "...and no field of LMU's left out"
+        );
+        CheckFullTelemetryLines(Lines(c.traces / made[0]));
+
+        Check(
+            files.size() == kKept,
+            std::to_string(kKept) + " full telemetry files left (" + std::to_string(files.size()) + ")"
+        );
+
+        const int firstKept = seeded + 1 - kKept;
+        bool oldestGone = true, newestStay = true;
+
+        for (int i = 0; i < seeded; i++) {
+            const bool exists = Exists(c.traces / (SeedStem(L"full_telemetry", i) + L"_lmu.csv"));
+            oldestGone = oldestGone && (i >= firstKept || !exists);
+            newestStay = newestStay && (i < firstKept || exists);
+        }
+
+        Check(oldestGone && newestStay, "the oldest are the ones gone");
+        CheckOthersStay(c.traces, {L"full_telemetry_notes.txt", L"full_telemetry.csv"});
+    }
+
+    void CheckNoFullTelemetry(const Case& c, const std::string& why) {
+        Check(TimedFiles(c.traces, L"full_telemetry", L".csv").empty(), "no full telemetry, " + why);
     }
 
     bool RunObsCase(const ObsCopy& obs, const Case& c, const ObsRun& run, std::string* log) {
@@ -425,10 +621,12 @@ namespace {
         CheckOthersStay(c.simoptix, {L"obs_crash.dmp"});
     }
 
-    void PimaxGame(const ObsCopy& obs, const fs::path& out) {
+    void PimaxGame(const ObsCopy& obs, const fs::path& repo, const fs::path& out) {
         printf("pimax_game\n");
         const Case c = MakeCase(out, "pimax_game");
         SeedTraces(c, kOlder);
+        SeedFullTelemetry(c, kOlder);
+        const FakeLmu lmu(repo);
 
         ObsRun run;
         run.sources = {"simoptix_pimax_mirror", "simoptix_gmeter_overlay"};
@@ -452,15 +650,24 @@ namespace {
         CheckTracesKept(c, kOlder);
         CheckRecordingNotes(run.recordTo, "Pimax session");
         CheckMeterLogged(log);
+
+        if (!lmu.Built()) {
+            Skip("the full telemetry: lmu_fake.exe isn't built (no LMU headers)");
+            return;
+        }
+
+        CheckFullTelemetry(c, log, kOlder);
     }
 
-    // Runs the Pimax source and a G-meter with the fake runtime's game and Debug off while OBS records. It
-    // checks that the recording gets no notes file and that no frame trace is written. It also checks that
-    // OBS's log has no settings, no eye and no line of either plugin or the telemetry except the versions,
-    // because the plugins write those lines only with Debug on.
-    void NoDebug(const ObsCopy& obs, const fs::path& out) {
+    // Runs the Pimax source and a G-meter with the fake runtime's game and Debug off while OBS records, and
+    // the fake LMU. It checks that the recording gets no notes file and that no frame trace and no full
+    // telemetry are written. It also checks that OBS's log has no settings, no eye and no line of either
+    // plugin or the telemetry except the versions, because the plugins write those lines only with Debug
+    // on.
+    void NoDebug(const ObsCopy& obs, const fs::path& repo, const fs::path& out) {
         printf("no_debug\n");
         const Case c = MakeCase(out, "no_debug");
+        const FakeLmu lmu(repo);
 
         ObsRun run;
         run.sources = {"simoptix_pimax_mirror", "simoptix_gmeter_overlay"};
@@ -494,6 +701,40 @@ namespace {
         CheckOnlyVersionLogged(log, "[simoptix_vr_mirror] ", "VR Mirror");
         CheckOnlyVersionLogged(log, "[simoptix_overlays] ", "Overlays");
         Check(log.find("telemetry: ") == std::string::npos, "no telemetry line, with Debug off");
+
+        if (lmu.Built()) {
+            CheckNoFullTelemetry(c, "with Debug off");
+        }
+    }
+
+    // Runs the Pimax source with Debug off and a G-meter with Debug on, with the fake runtime's game and the
+    // fake LMU. It checks that the telemetry reader connects to the fake LMU, and that no full telemetry is
+    // written, because only a VR Mirror source with Debug on asks for it.
+    void MeterDebug(const ObsCopy& obs, const fs::path& repo, const fs::path& out) {
+        printf("meter_debug\n");
+        const Case c = MakeCase(out, "meter_debug");
+        const FakeLmu lmu(repo);
+
+        if (!lmu.Built()) {
+            Skip("the full telemetry: lmu_fake.exe isn't built (no LMU headers)");
+            return;
+        }
+
+        ObsRun run;
+        run.sources = {"simoptix_pimax_mirror", "simoptix_gmeter_overlay"};
+        run.debugOff = {"simoptix_pimax_mirror"};
+        run.localAppData = c.appData;
+        run.fakePvrScenario = FakePvrScenario(c, 0);
+        run.holdUntilLogged = kLmuConnected;
+        run.holdMs = 3000;
+        std::string log;
+
+        if (!RunObsCase(obs, c, run, &log)) {
+            return;
+        }
+
+        Check(log.find(kLmuConnected) != std::string::npos, "the telemetry reader connected to the fake LMU");
+        CheckNoFullTelemetry(c, "with only the G-meter's Debug on");
     }
 
     // Returns the lines of the newest layer log that the test didn't create beforehand.
@@ -793,6 +1034,59 @@ namespace {
         CheckOthersStay(c.simoptix, fixedNames);
     }
 
+    // Older logs of this second and the next ones: the layer's new log takes a name of its own beside them.
+    void SameSecond(const fs::path& repo, const fs::path& out) {
+        printf("same_second\n");
+        const Case c = MakeCase(out, "same_second");
+        std::vector<std::wstring> seeded;
+
+        for (int i = 0; i < kSameSeconds; i++) {
+            seeded.push_back(StemFromNow(L"openxr_frame_source", i) + L".log");
+            Touch(c.simoptix / seeded.back());
+        }
+
+        Check(
+            RunLayerGame(repo, c.appData, L"--wrong-name"),
+            "the layer refused a handshake for another layer"
+        );
+
+        bool older = true;
+
+        for (const std::wstring& file : seeded) {
+            const std::vector<std::string> lines = Lines(c.simoptix / file);
+            older = older && lines.size() == 1 && lines[0] == "older";
+        }
+
+        Check(older, "the older logs of the same seconds are as they were");
+
+        std::vector<std::wstring> made;
+
+        for (const std::wstring& file : TimedFiles(c.simoptix, L"openxr_frame_source", L".log")) {
+            if (!Contains(seeded, file)) {
+                made.push_back(file);
+            }
+        }
+
+        Check(made.size() == 1, "one new log (" + std::to_string(made.size()) + ")");
+
+        if (made.size() != 1) {
+            return;
+        }
+
+        const std::wstring second = made[0].substr(0, wcslen(L"openxr_frame_source_20260101_000000"));
+        Check(
+            Contains(seeded, second + L".log") && made[0] == second + L"-2.log",
+            "...named after an older log's second, with the number 2 (" + Narrow(made[0]) + ")"
+        );
+
+        const std::vector<std::string> lines = Lines(c.simoptix / made[0]);
+        Check(
+            !lines.empty()
+                && lines[0].find("handshake refused: the layer name doesn't match") != std::string::npos,
+            "...starting with the refusal"
+        );
+    }
+
 }
 
 int wmain() {
@@ -823,13 +1117,15 @@ int wmain() {
     }
 
     NoGame(obs, out);
-    PimaxGame(obs, out);
-    NoDebug(obs, out);
+    PimaxGame(obs, repo, out);
+    NoDebug(obs, repo, out);
+    MeterDebug(obs, repo, out);
     OpenXrCase(obs, repo, out, "openxr_game", 1, true, true);
     OpenXrCase(obs, repo, out, "openxr_no_debug", 0, false, false);
     OpenXrCase(obs, repo, out, "openxr_overlay_debug", 0, false, true);
     OpenXrCase(obs, repo, out, "openxr_mirror_debug", 0, true, false);
     Layer(repo, out);
+    SameSecond(repo, out);
 
     printf(
         "%s (%d failed). The runs' files: %ls\n",

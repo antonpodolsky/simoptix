@@ -448,7 +448,8 @@ namespace {
         obs_property_set_long_description(
             debug,
             "Stamps the current frame number in the top-left corner.\n"
-            "Saves each frame's head position and timing to a file (100-300 MB per hour)"
+            "Saves each frame's head position and timing to a file (100-300 MB per hour).\n"
+            "While LMU runs, saves all of its telemetry for your car to a file (up to 0.9 GB per hour)."
         );
 
         if (s) {

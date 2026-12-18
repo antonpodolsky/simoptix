@@ -11,8 +11,10 @@
 # Properties preview (properties_preview.cpp).
 # Telemetry is shared\telemetry (the model, the one reader both plugins share and the games it reads),
 # which also finds LMU's headers (without them the plugin builds without LMU and reads no game). The
-# G-meter's demo lap is shared\telemetry\demo_lap.cpp. Plus the rest of shared\ (logging, the view's
-# delay the plugins share, the crash dump, the files kept in %LOCALAPPDATA%\simoptix).
+# G-meter's demo lap is shared\telemetry\demo_lap.cpp, and demo_telemetry.cpp beside it adds the computed
+# data to the lap's samples. Plus the rest of shared\ (logging, the view's delay the plugins share, the
+# crash dump, the files kept in %LOCALAPPDATA%\simoptix, and the writer of the debug trace files, for
+# example for LMU's full telemetry).
 # Its version goes into the DLL's version resource (version.rc), and into bin\manifest.json from
 # manifest.json, for OBS 32 and later.
 # It links against OBS through the import library made from shared\obs_lib\obs.def (the functions
@@ -28,6 +30,7 @@ add_library(
     overlays_obs_plugin SHARED
     plugin.cpp
     "${SIMOPTIX_ROOT}/shared/telemetry/demo_lap.cpp"
+    "${SIMOPTIX_ROOT}/shared/telemetry/demo_telemetry.cpp"
     "${gmeter}/gmeter_source.cpp"
     "${gmeter}/meter_chrono.cpp"
     "${gmeter}/meter_oled.cpp"
@@ -48,6 +51,7 @@ add_library(
     "${SIMOPTIX_ROOT}/shared/program_delay.cpp"
     "${SIMOPTIX_ROOT}/shared/crash_dump.cpp"
     "${SIMOPTIX_ROOT}/shared/local_files.cpp"
+    "${SIMOPTIX_ROOT}/shared/trace_writer.cpp"
 )
 
 target_compile_options(overlays_obs_plugin PRIVATE /std:c++17 /EHsc /O2 /W3)

@@ -15,6 +15,7 @@ foreach(target mirror_app mirror_app_dev)
         ${sources}
         "${SIMOPTIX_ROOT}/shared/local_files.cpp"
         "${SIMOPTIX_ROOT}/shared/text_raster.cpp"
+        "${SIMOPTIX_ROOT}/shared/trace_writer.cpp"
     )
 
     target_compile_options(${target} PRIVATE /std:c++17 /EHsc /O2 /W3)

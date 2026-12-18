@@ -19,7 +19,8 @@ game. The examples are from this repo.
   install and run alone.
   - Neither plugin includes the other's code. Neither loads or calls the other at run time.
   - The code that both need is in `shared\`, and each plugin compiles it in. This code includes the
-    logging, the CPU counters, the crash dump, the list of libobs functions and the game's
+    logging, the CPU counters, the crash dump, the thread that writes the frame trace and the full
+    telemetry to disk (`shared\trace_writer.*`), the list of libobs functions and the game's
     telemetry.
   - At run time, the plugins share data only through two named memory blocks in the OBS process.
     The plugin that loads first creates each block, and the other plugin opens it. One block
@@ -45,11 +46,19 @@ game. The examples are from this repo.
     `vr_mirror\core\`, and core includes no host. A host includes no other host, and no includes are
     cyclic.
   - Telemetry (`shared\telemetry\`): game adapters (`shared\telemetry\games\`) send data to one
-    reader in each OBS process. The reader sends data to:
+    reader in each OBS process. The reader computes data from the car's samples
+    (`shared\telemetry\analyses\`). It sends the game's data and the computed data to:
     - the overlays (`overlays\gmeter\`, with `overlays\obs_plugin\` as their OBS module)
     - race auto-record (`vr_mirror\obs_plugin\race_auto_record\`)
     - auto sync (`vr_mirror\obs_plugin\auto_sync\`)
     - the lap recorder for the demo (`vr_mirror\obs_plugin\lap_recorder\`)
+    - a VR Mirror source that is shown with Debug on. For it, the reader writes the full telemetry
+      to a file
+
+    Each of these users of the telemetry specifies the kinds of data that it reads. None of them
+    computes data from the telemetry. A value that is computed from the car's samples goes in an
+    analysis in `shared\telemetry\analyses\`, as computed data (dev skill, step 5e). Thus all users
+    read the same values, and the reader computes them one time.
   - These are standalone programs: `vr_mirror\e2e\`, `vr_mirror\recording_analysis\`, the fake LMU,
     the OpenXR layer's check program, the test game (`game\`) and SimOptix Setup (`setup\`). The
     test game includes only the layer's OpenXR declarations for Direct3D 11 (`openxr_d3d11.h`).
@@ -85,8 +94,9 @@ game. The examples are from this repo.
     the tools in `vr_mirror\e2e\`, mainly `pipeline_replay`, can drive it directly.
   - Adapters are thin and make no decisions. Examples are the PVR session, the reader of LMU's
     shared memory, OBS callbacks, D3D drawing and GDI+ text.
-  - For example, the G-meter's smoothing, its highest values and its session detection are logic.
-    The reader thread and the OBS source are adapters.
+  - For example, the telemetry's G-force analysis is logic: it smooths the force, and keeps the
+    highest values until a new driving session starts. The reader thread and the G-meter's OBS
+    source are adapters.
 - **One responsibility per file.**
   - A header's first comment describes what the file is, and what it does not know about, by design
     (code-style skill, "Comments").

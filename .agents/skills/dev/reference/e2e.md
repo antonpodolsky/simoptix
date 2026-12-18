@@ -64,8 +64,9 @@ earlier slot ..., Y frames judged by image".
 What it runs and checks: `vr_mirror\e2e\README.md`, "The local files test".
 
 1. Build all parts (`shared\build\build.ps1`), or only `local_files_e2e`. Its target also builds
-   the programs that the test runs: both plugins, the OpenXR layer and the e2e fakes. The test runs
-   the DLLs that the build wrote into their `bin\` folders.
+   the programs that the test runs: both plugins, the OpenXR layer, the e2e fakes and, when LMU's
+   headers are found, the fake LMU. The test runs the DLLs that the build wrote into their `bin\`
+   folders.
 2. Close OBS and LMU. The test refuses to start while either runs, because its OBS would share the
    plugins' memory with the other.
 3. Run `vr_mirror\e2e\bin\local_files_e2e.exe`. The first run copies the installed OBS into

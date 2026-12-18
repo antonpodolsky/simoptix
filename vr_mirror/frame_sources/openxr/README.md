@@ -99,7 +99,9 @@ signed with your own certificate, with SHA-256 and a timestamp, and installed wi
 - **Failures are always written,** even with Debug off: a refused handshake, a session or swapchain
   the runtime didn't make, or shared memory the layer couldn't make.
 - **The newest 10 logs are kept.** When the layer creates a log, it deletes the oldest logs beyond 10,
-  and writes in the new log how many it deleted.
+  and writes in the new log how many it deleted. A log's time is when the game loaded the layer. When
+  an earlier log already has that second, the new log has a number after the time, starting at 2
+  (`openxr_frame_source_<date>_<time>-2.log`).
 - **The log's first line says that Windows loaded the DLL into LMU,** before any OpenXR step. With Easy
   Anti-Cheat, the signed layer loaded and worked but wrote no log, and the reason is not known. In that
   case, VR Mirror's OBS log, with Debug on, shows that the layer runs in the game.

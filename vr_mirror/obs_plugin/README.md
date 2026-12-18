@@ -35,6 +35,7 @@ The two sources show the same view. They differ in where the game's image comes 
 | observer | The debugging code in VR Mirror that numbers the stamp and writes the frame trace |
 | stamp | The frame number drawn as 15 small squares in the top-left corner of the view, when Debug is on |
 | frame trace | The CSV file Debug writes, with one row per drawn frame: its poses and timing |
+| full telemetry | Every field that the game publishes for the player's car, in a CSV file that Debug writes, with one row for each update of the game |
 | recorded lap | One full lap of the game that a VR Mirror source recorded for its demo. It contains the raw image of the source's eye in each frame, and the head pose that the game drew it with. The demo plays it in place of the game |
 | frame ring | The store that keeps a copy of each game frame until OBS shows it. The OBS log uses this name for it |
 
@@ -77,8 +78,9 @@ own, so OBS's output never stops for them. The OBS log says "Pimax session ready
 
 Crash dumps of either plugin go to `%LOCALAPPDATA%\simoptix`, at most two per OBS session. The newest
 10 crash dumps are kept. When OBS starts, the plugins delete the oldest beyond 8, so that session's two
-still fit. The OBS log says how many they deleted. The OBS log marks this plugin's lines
-`[simoptix_vr_mirror]`.
+still fit. The OBS log says how many they deleted. A dump made in the same second as an earlier dump has
+a number after the time, starting at 2, so it never replaces the earlier dump. The OBS log marks this
+plugin's lines `[simoptix_vr_mirror]`.
 
 The plugin writes its version to the OBS log when OBS loads it
 (`[simoptix_vr_mirror] loaded, version 0.1.0`). Windows shows the same version in the DLL's
@@ -114,7 +116,7 @@ setting, which is first in its properties. This table lists the six settings:
 | **Stabilization Strength** | A slider from 0 to 10, 3 by default: how strongly Instant and Look-ahead smooth. At 5 each method has its own tuning. Hidden while Stabilization Method is Off. Higher is calmer, and the view follows the head less closely. Lower follows the head more closely. At 0 nothing is smoothed, and the horizon is still kept level ("Stabilization Strength", below) |
 | **Zoom** | A slider from 1 to 3, 1.3 by default. The source shows the middle 1/zoom of the eye image, and the image around it is the room the stabilization uses (below). The same zoom shows the same view in both sources |
 | **Record races automatically** | OBS records each race by itself, from the start lights to 5 s after the car stops past the finish ("Recording races automatically", below). Off by default |
-| **Debug** | Stamps frame numbers on the view and writes a frame trace, for checking a recording frame by frame ("Debug: stamp and frame trace", below) |
+| **Debug** | Stamps frame numbers on the view and writes a frame trace, for checking a recording frame by frame ("Debug: stamp and frame trace", below). Also writes the game's full telemetry ("Debug: the full telemetry", below) |
 
 When the Headset Eye setting changes, the source stops the game's frames and starts them again with
 the new eye. When two sources show different eyes, the layer copies the image of each eye in each
@@ -493,7 +495,8 @@ the trace and not to the OBS log:
   - The plugin that runs the telemetry reader logs the reader's footprint to the OBS log every 10 s,
     with that plugin's tag ("footprint: telemetry thread (Le Mans Ultimate) ..."). It logs the
     footprint while the reader is connected to a game and a user of the telemetry has Debug on. Such a
-    user is a G-meter, or a VR Mirror source that records races, measures auto sync or records a lap
+    user is a G-meter, or a VR Mirror source that records races, measures auto sync or records a lap.
+    A VR Mirror source that is shown with Debug on is also such a user, for the full telemetry
     (`shared\telemetry\README.md`).
 - for the OpenXR source, the frames read and the frames that were gone before they were copied
   ("OpenXR frames: ..."). While the source has Debug on, the layer logs its own numbers for the same
@@ -662,4 +665,25 @@ measured). It is written to disk on its own thread, so a slow disk never holds u
 signal. If the disk falls a minute behind, rows are dropped, and the OBS log says how many.
 
 The newest 10 traces are kept. When a trace starts, VR Mirror deletes the oldest beyond 10, each with
-all its files. The OBS log says how many it deleted, in the "frame trace:" line.
+all its files. The OBS log says how many it deleted, in the "frame trace:" line. A trace that starts in
+the same second as an earlier trace has a number after the time, starting at 2
+(`trace_<time>-2_ticks.csv`), so it never replaces the earlier trace.
+
+### Debug: the full telemetry
+
+While a source is shown with **Debug** on and LMU runs, the full telemetry is written to
+`%LOCALAPPDATA%\simoptix\traces\full_telemetry_<time>_lmu.csv`. Each row is one update of LMU. It
+has all the fields that LMU publishes for the player's car: its telemetry, its four wheels and its
+scoring. The first column, `t`, is the time when the update was read.
+
+- A new file starts each time LMU connects, and when the first such source is shown. One file serves
+  all the sources, in both plugins. The plugin that reads the telemetry writes it, and the OBS log
+  shows its path ("full telemetry: ...").
+- The file contains the driver's name and Steam ID, from LMU. It stays on the PC.
+- The newest 10 files are kept. At 100 updates a second, a file takes 0.3 to 0.9 GB per hour
+  (estimated, not measured with LMU).
+- A file that starts in the same second as an earlier file has a number after the time, starting at 2
+  (`full_telemetry_<time>-2_lmu.csv`), so it never replaces the earlier file.
+
+`shared\telemetry\README.md`, "The full telemetry", lists the columns and describes how the reader
+writes the file.

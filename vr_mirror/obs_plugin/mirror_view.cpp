@@ -23,6 +23,9 @@
 
 namespace {
 
+    // The telemetry that the lap recorder reads: the session, for the player's lap.
+    constexpr TelemetryNeeds kLapNeeds = kTelemetrySession;
+
     double Seconds(uint64_t ns) {
         return double(ns) * 1e-9;
     }
@@ -96,8 +99,14 @@ MirrorView::~MirrorView() {
 
     if (telemetryHeld_.exchange(false)) {
         FollowTelemetryDebug();
-        Telemetry::Release();
+        Telemetry::Release(kLapNeeds);
     }
+
+    if (fullTelemetryHeld_.exchange(false)) {
+        Telemetry::SetDebug(false);
+        Telemetry::Release(kTelemetryFullFile);
+    }
+
     obs_enter_graphics();
     if (effect_) {
         gs_effect_destroy(effect_);
@@ -202,7 +211,7 @@ void MirrorView::SetRecordLap(bool on) {
     // Released on the graphics thread once the recorder has stopped (FollowLap).
     if (on && !telemetryHeld_.exchange(true)) {
         FollowTelemetryDebug();
-        Telemetry::Acquire();
+        Telemetry::Acquire(kLapNeeds);
     }
 }
 
@@ -491,7 +500,7 @@ void MirrorView::FollowLap() {
 
     if (!lapWanted_ && !lapStarted_ && telemetryHeld_.exchange(false)) {
         FollowTelemetryDebug();
-        Telemetry::Release();
+        Telemetry::Release(kLapNeeds);
     }
 }
 
@@ -504,6 +513,30 @@ void MirrorView::FollowTelemetryDebug() {
     if (telemetryDebug_.exchange(hold) != hold) {
         Telemetry::SetDebug(hold);
     }
+}
+
+// Holds the telemetry while the source is shown with Debug on, as a user of the game's full telemetry in a
+// file (kTelemetryFullFile). It holds it also while the frame source starts again, or can't start, so one
+// file runs on. The reader writes the file while it is connected to the game, in whichever plugin it runs.
+// A holder with Debug on also counts as a telemetry user with Debug on, so the reader logs. Graphics
+// thread, every tick.
+void MirrorView::FollowFullTelemetry() {
+    const bool want = shown_ && debug_;
+
+    if (want == fullTelemetryHeld_) {
+        return;
+    }
+
+    fullTelemetryHeld_ = want;
+
+    if (want) {
+        Telemetry::SetDebug(true);
+        Telemetry::Acquire(kTelemetryFullFile);
+        return;
+    }
+
+    Telemetry::SetDebug(false);
+    Telemetry::Release(kTelemetryFullFile);
 }
 
 // What the game source's runtime reported as it started, until the game is measured: the empty state has
@@ -598,6 +631,7 @@ void MirrorView::Tick() {
     FollowVideoSettings();  // also while hidden: OBS lays the source out by its size
     StartStop();
     FollowLap();
+    FollowFullTelemetry();
     if (!started_) {
         return;
     }
