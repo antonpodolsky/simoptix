@@ -74,6 +74,7 @@ add_executable(
     openxr_check
     check/openxr_check.cpp
     check/openxr_check_copies.cpp
+    check/openxr_check_log.cpp
     "${SIMOPTIX_ROOT}/shared/local_files.cpp"
     "${SIMOPTIX_ROOT}/shared/log.cpp"
     "${SIMOPTIX_ROOT}/shared/performance/performance_reader.cpp"

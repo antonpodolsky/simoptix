@@ -143,6 +143,7 @@ simoptix_gtest(
 add_executable(
     local_files_e2e
     local_files/local_files_e2e.cpp
+    local_files/local_files_checks.cpp
     local_files/local_files_obs.cpp
     local_files/local_files_folder.cpp
     runner/tool_process.cpp
