@@ -8,8 +8,8 @@
 // 2 minutes for its trace. Only holds telemetry while the source is shown.
 //
 // Its properties hold the theme, Chrono or OLED (coach_theme.h), the demo lap's button, Voice and Debug.
-// With Voice on, it speaks a line for each zone pass (coach_voice.h) through Windows' speech
-// (sapi_speaker.h). With Debug on, it writes each corner to OBS's log once its verdict is final: its times
+// With a voice chosen, it speaks a line for each zone pass (coach_voice.h) through the speech program
+// (speech_client.h). With Debug on, it writes each corner to OBS's log once its verdict is final: its times
 // and its verdict, and each line that it speaks. Always
 // drawn at the size it is shown on the canvas (overlay_box.h). In OBS it is 208 x 133, its size on a
 // 1080-pixel canvas: two thirds of the design's 312 x 200 box, which it scales into that size. A new one
@@ -21,7 +21,9 @@
 
 #include <atomic>
 #include <cstring>
+#include <filesystem>
 #include <memory>
+#include <string>
 #include <vector>
 
 #include "coach_theme.h"
@@ -29,7 +31,6 @@
 #include "coach_voice.h"
 #include "meter_draw.h"
 #include "overlay_box.h"
-#include "sapi_speaker.h"
 #include "shared/guarded.h"
 #include "shared/log.h"
 #include "shared/source_icon.h"
@@ -37,6 +38,7 @@
 #include "shared/telemetry/qpc_clock.h"
 #include "shared/telemetry/telemetry.h"
 #include "shared/telemetry/telemetry_data.h"
+#include "speech_client.h"
 
 namespace {
 
@@ -54,6 +56,25 @@ namespace {
     constexpr float kBezelRight = 272 * kSize, kBezelTop = 40 * kSize;
     constexpr float kRimFromRight = 47, kTopFromTop = 42 + 68 * kSize + 10;
 
+    // The Voice setting's values: no voice, or one of the speech program's (overlays\speech\kokoro_voices.h).
+    // "" is an older scene's Voice, which was a checkbox.
+    constexpr const char* kVoiceOff = "off";
+
+    struct OfferedVoice {
+        const char* name;
+        const char* label;
+    };
+
+    constexpr OfferedVoice kOfferedVoices[] = {
+        {"af_heart", "Heart (American, female)"},
+        {"af_bella", "Bella (American, female)"},
+        {"am_michael", "Michael (American, male)"},
+        {"am_fenrir", "Fenrir (American, male)"},
+        {"bf_emma", "Emma (British, female)"},
+        {"bm_george", "George (British, male)"},
+        {"bm_fable", "Fable (British, male)"},
+    };
+
     struct CoachOverlay {
         obs_source_t* source = nullptr;
         std::atomic<bool> wanted{false};
@@ -64,10 +85,10 @@ namespace {
         // gate flag (ScopedLogGate, shared\log.h). While the overlay uses the telemetry, the telemetry
         // reader logs too if this is true.
         std::atomic<bool> debug{false};
-        // The Voice setting, which the UI thread sets. With it on, the speaker runs, and the overlay speaks a
-        // line for each zone pass (coach_voice.h).
+        // Whether the Voice setting has a voice, which the UI thread sets. With one, the speech program runs,
+        // and the overlay speaks a line for each zone pass (coach_voice.h).
         std::atomic<bool> voice{false};
-        SapiSpeaker speaker;  // started and stopped by the UI thread, given lines by the graphics thread
+        SpeechClient speech;  // started and stopped by the UI thread, given lines by the graphics thread
         OverlayBox box{kLayoutWidth, kLayoutHeight, "Coach Overlay"};
 
         // Graphics thread.
@@ -109,16 +130,16 @@ namespace {
         return drawHeight * kSize / kLayoutHeight;
     }
 
-    // With Voice on, speaks the line for a zone pass that has just ended (coach_voice.h), and writes it to
+    // With a voice, speaks the line for a zone pass that has just ended (coach_voice.h), and writes it to
     // the log. `corner`: the corner data with the pass's ended corner, or null.
     void SpeakPass(CoachOverlay* o, const ZonePass& pass, const CornerData* corner) {
-        char line[192];
+        char line[kVoiceLineSize];
 
         if (!o->voice || !VoiceLine(pass, corner, line, sizeof(line))) {
             return;
         }
 
-        const bool said = o->speaker.Say(line);
+        const bool said = o->speech.Say(line);
         CoreLog("Coach Overlay: voice: %s%s", line, said ? "" : " (not spoken)");
     }
 
@@ -249,7 +270,10 @@ namespace {
     }
 
     void GetDefaults(obs_data_t* s) {
-        Guarded("defaults", [&] { obs_data_set_default_string(s, "theme", "chrono"); });
+        Guarded("defaults", [&] {
+            obs_data_set_default_string(s, "theme", "chrono");
+            obs_data_set_default_string(s, "voice", kVoiceOff);
+        });
     }
 
     // UI thread: starts or stops the demo lap, and sets the button's text to what it does next.
@@ -283,21 +307,58 @@ namespace {
                 ToggleDemo,
                 data
             );
-            obs_properties_add_bool(p, "voice", "Voice");
+            obs_property_t* voice = obs_properties_add_list(
+                p,
+                "voice",
+                "Voice",
+                OBS_COMBO_TYPE_LIST,
+                OBS_COMBO_FORMAT_STRING
+            );
+
+            obs_property_list_add_string(voice, "Off", kVoiceOff);
+
+            for (const OfferedVoice& offered : kOfferedVoices) {
+                obs_property_list_add_string(voice, offered.label, offered.name);
+            }
+
+            obs_property_set_long_description(
+                voice,
+                "Speaks after each corner. The first use of a voice downloads the voice model (366 MB)."
+            );
             obs_properties_add_bool(p, "debug", "Debug");
             return p;
         });
     }
 
-    // UI thread: reads the Voice setting, and starts or stops the speaker with it.
-    void SetVoice(CoachOverlay* o, obs_data_t* settings) {
-        const bool voice = obs_data_get_bool(settings, "voice");
-        o->voice = voice;
+    // The speech program in the plugin's data folder, or an empty path, with a line in the log.
+    std::wstring SpeechProgram() {
+        char* found = obs_module_file("speech/simoptix_speech.exe");
 
-        if (voice) {
-            o->speaker.Start(&o->debug);
+        if (!found) {
+            CoreLogError(
+                "Coach Overlay: speech failed: no speech\\simoptix_speech.exe in the plugin's data folder"
+            );
+            return {};
+        }
+
+        // OBS's paths are UTF-8, and relative in a portable OBS.
+        std::error_code ec;
+        const std::wstring path = std::filesystem::absolute(std::filesystem::u8path(found), ec).wstring();
+        bfree(found);
+        return path;
+    }
+
+    // UI thread: reads the Voice setting, and starts or stops the speech program with it.
+    void SetVoice(CoachOverlay* o, obs_data_t* settings) {
+        const std::string voice = obs_data_get_string(settings, "voice");
+        const bool on = !voice.empty() && voice != kVoiceOff;
+        const std::wstring program = on ? SpeechProgram() : std::wstring();
+        o->voice = on;
+
+        if (program.empty()) {
+            o->speech.Stop();
         } else {
-            o->speaker.Stop();
+            o->speech.Start(program, voice, &o->debug);
         }
     }
 
@@ -328,7 +389,7 @@ namespace {
             // the one place that frees a CoachOverlay
             std::unique_ptr<CoachOverlay> o(static_cast<CoachOverlay*>(data));
             const ScopedLogGate gate(&o->debug);  // destroyed before `o` frees the overlay
-            o->speaker.Stop();                    // its thread reads `o->debug` as its log gate flag
+            o->speech.Stop();                     // its threads read `o->debug` as their log gate flag
             ReleaseTelemetry(o.get());
             obs_enter_graphics();
             o->theme.Destroy();

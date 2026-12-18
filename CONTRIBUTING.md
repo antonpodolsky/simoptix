@@ -62,10 +62,11 @@ command that breaks one of the dev skill's rules for the shell, and explains to 
   - no work while hidden or idle
   - never making the game, Pimax or OBS's render thread wait
 - **Third-party code.** Open an issue before adding any. It must be compatible with GPL-2.0, and it is
-  listed in `THIRD_PARTY_NOTICES.md` with its licence text. Never copy LMU's or Pimax's SDK headers into
-  the repo. The builds find LMU's in the game's folder. The part of Pimax's interface that VR Mirror
-  uses is declared in the project's own `vr_mirror\frame_sources\pimax\pvr_interface.h`, written from
-  scratch.
+  listed in `THIRD_PARTY_NOTICES.md` with its licence text. Code that is compatible only with version 3
+  of the GPL goes only into a separate program, which the plugins do not link, as sherpa-onnx does.
+  Never copy LMU's or Pimax's SDK headers into the repo. The builds find LMU's in the game's folder. The
+  part of Pimax's interface that VR Mirror uses is declared in the project's own
+  `vr_mirror\frame_sources\pimax\pvr_interface.h`, written from scratch.
 
 ## What you need
 
@@ -73,6 +74,7 @@ command that breaks one of the dev skill's rules for the shell, and explains to 
 |---|---|
 | Every build | 64-bit Windows. Visual Studio 2019 or later, or its Build Tools, with "Desktop development with C++". The build finds it with `shared\build\vs_env.bat`. Only 2019 has been tried |
 | Every build, also | Python 3, then CMake 3.21 or later and Ninja: `python -m pip install --user cmake==4.5.1 ninja==1.13.2`, with pip's `Scripts` folder on PATH. Visual Studio 2019's own CMake is too old |
+| The first build in each working copy | An internet connection. The configure step downloads sherpa-onnx into `build\` and checks its SHA-256 (`overlays\speech\CMakeLists.txt`). `simoptix_speech.exe`, the program that speaks the Coach Overlay's lines, uses it |
 | Reading LMU's telemetry | LMU installed through Steam, or `LMU_SDK` set to the game's `Support\SharedMemoryInterface` folder. The build finds that folder in any Steam library. Without it, both plugins build, the build says so, and they read no game. The fake LMU isn't built |
 | Trying the plugins | OBS Studio 32.2.2. For VR Mirror's Pimax source, a Pimax headset with Pimax Play running. For its OpenXR source, a headset whose VR software is the active OpenXR runtime, and the API layer installed |
 | The layout check of `pvr_interface.h` | Pimax's public PC SDK 1.26.1 (`pvr_windows_sdk_setup.exe` from developer.pimax.com) in `C:\Program Files\Pimax\Sdk`, or `PVR_SDK` set to its `Include` folder. Nothing else needs it |
@@ -102,24 +104,25 @@ the linker or the resource compiler stops the build.
 |---|---|---|
 | `vr_mirror\core\`, `vr_mirror\frame_sources\pimax\` | Both plugins, `mirror_app` and the e2e targets (`e2e_runner`, `fake_pvr`, `fake_openxr`, `fake_layer_game`, `local_files_e2e`, `auto_sync_e2e`, `pipeline_replay`) | Yes |
 | `shared\` | The same, and `lmu_fake` and `coach_e2e` for a telemetry change, and `openxr_layer` for `shared\log.*`, `shared\local_files.*`, `shared\unique_handle.h` and `shared\performance\` | If the mirror app or the tests use the file. The local files test for a change to `shared\local_files.*`, `shared\trace_writer.*`, the crash dump, the telemetry file that VR Mirror's Debug writes or the corner reference's file. The coach test for the corner analysis, the lap distance, the corner reference or the fake LMU |
-| `vr_mirror\obs_plugin\`, `overlays\` | Both plugins (`vr_mirror_obs_plugin`, `overlays_obs_plugin`), and `coach_e2e` for `overlays\coach\` | The local files test for the trace files and the telemetry file that VR Mirror's Debug writes, what a plugin logs with Debug on or off, the lines that log a source's settings and the game's eye, or the file beside a recording. The auto sync test for `vr_mirror\obs_plugin\auto_sync\`. The coach test for `overlays\coach\`. Otherwise no. Check in OBS (below) |
+| `vr_mirror\obs_plugin\`, `overlays\` | Both plugins (`vr_mirror_obs_plugin`, `overlays_obs_plugin`), `coach_e2e` for `overlays\coach\`, and `speech_e2e` for `overlays\speech\` and `overlays\coach\speech_client.*` | The local files test for the trace files and the telemetry file that VR Mirror's Debug writes, what a plugin logs with Debug on or off, the lines that log a source's settings and the game's eye, or the file beside a recording. The auto sync test for `vr_mirror\obs_plugin\auto_sync\`. The coach test for `overlays\coach\`. The speech test for `overlays\speech\` and `overlays\coach\speech_client.*`. Otherwise no. Check in OBS (below) |
 | `vr_mirror\mirror_app\` | `mirror_app` | Yes, for a change in behaviour |
 | `vr_mirror\e2e\` | The e2e targets | The scenarios that changed |
-| `overlays\e2e\`, `shared\e2e\` | `coach_e2e`, and for `shared\e2e\` also the e2e targets | The tests that changed. For `shared\e2e\`, the local files test, the auto sync test and the coach test, and for `shared\e2e\child_processes.*` also the e2e suite |
+| `overlays\e2e\`, `shared\e2e\` | `coach_e2e` and `speech_e2e`, and for `shared\e2e\` also the e2e targets | The tests that changed. For `shared\e2e\`, the local files test, the auto sync test and the coach test, and for `shared\e2e\child_processes.*` also the e2e suite and the speech test |
 | `vr_mirror\frame_sources\pimax\pvr_interface.h` | As for `vr_mirror\frame_sources\pimax\`. A build of all parts also builds and runs `pvr_layout_check`, which checks the declarations against Pimax's headers. Without the SDK the configure step says so, and there is no such target | Yes |
 | `vr_mirror\frame_sources\openxr\` | `openxr_layer` and `openxr_check`, then run the check program, then sign the layer if it goes into the game | The local files test for the layer's log. Otherwise no |
 | `vr_mirror\recording_analysis\` | `patch_shift`, `grid_shift` | No |
 | `game\`, `vr_mirror\frame_sources\openxr\openxr_d3d11.h` | `game` (`simoptix_game.exe`) | No. Run it with the headset on, and look at the grid in each eye |
-| `setup\` | `setup`, after `openxr_layer` (and signing). It builds both plugins too. Change no file between signing and this build: a new commit or a first uncommitted change makes a new version, which links the layer again without its signature. The build then ends with a warning. Sign the layer and build `setup` again | No. Check its window and what it installs |
+| `setup\` | `setup`, after `openxr_layer` (and signing). It builds both plugins and `simoptix_speech.exe` too. Change no file between signing and this build: a new commit or a first uncommitted change makes a new version, which links the layer again without its signature. The build then ends with a warning. Sign the layer and build `setup` again | No. Check its window and what it installs |
 
 To install the plugins, build them, then run `cmake --install build`. It copies each plugin's DLL to
 `C:\ProgramData\obs-studio\plugins\<its name>\bin\64bit`. It copies the plugin's `manifest.json`, from
 which OBS 32 reads the plugin's name and version, to `data` beside `bin`. It also copies the sources'
-icons from the plugin's `data\icons` folder to `data\icons` there. `--component simoptix_vr_mirror` or
-`--component simoptix_overlays` installs only that plugin. OBS must be closed, because it holds the
-DLLs. Install both from the same build, because the telemetry they share checks that they match. Plugins
-that SimOptix Setup installed belong to the administrators: the install then stops with "cannot
-install", and it has to run as administrator.
+icons from the plugin's `data\icons` folder to `data\icons` there, and `simoptix_speech.exe`, with the
+files that it needs, to the `speech` folder in the Overlays plugin's `data`.
+`--component simoptix_vr_mirror` or `--component simoptix_overlays` installs only that plugin. OBS must
+be closed, because it holds the DLLs. Install both from the same build, because the telemetry they share
+checks that they match. Plugins that SimOptix Setup installed belong to the administrators: the install
+then stops with "cannot install", and it has to run as administrator.
 
 ## Test
 
@@ -164,7 +167,15 @@ parts first, or only the `coach_e2e` target, which also builds the Overlays plug
 headers are found, the fake LMU. Close OBS and LMU. It takes about four minutes, and the Coach
 Overlay speaks one line on Windows' default audio device. With `--scripts`, it runs without OBS and
 the fake LMU, in less than a second. It makes the same checks, except the checks of the reference
-file and the spoken line.
+file and of `simoptix_speech.exe`. It also checks that the voice model knows each word that the Coach
+Overlay can speak. With or without `--scripts`, it needs the voice model, so run the speech test (below)
+one time first.
+
+The speech test (`overlays\e2e\bin\speech_e2e.exe`) runs `simoptix_speech.exe` without OBS. It checks
+the download of the voice model, the time from a line to its first sound, that a new line cuts off the
+line before it, that the program ends when its input closes, and the plugin's client. Run it after a
+change to `overlays\speech\` or `overlays\coach\speech_client.*`. Close OBS. It takes about a minute and
+plays lines on Windows' default audio device. Its first run downloads the voice model (366 MB).
 
 The pipeline replay (`vr_mirror\e2e\bin\pipeline_replay.exe`) runs in about a second. Use it to find out why
 a scenario fails, to check that a refactor changes nothing, and to see what another setting would have
@@ -181,9 +192,9 @@ compiler can differ from the file in the last bits with nothing changed.
   numbers.
 
 **Checking by hand.** The tests cover VR Mirror's core, the mirror app, the files the plugins and the
-layer write, and what the Coach Overlay shows after each corner and zone pass, and what it speaks.
-Check the rest by hand: the OBS plugins, the G-meter, LMU's telemetry, the OpenXR layer and real
-hardware timing.
+layer write, what the Coach Overlay shows after each corner and zone pass, what it speaks, and
+`simoptix_speech.exe`. Check the rest by hand: the OBS plugins, the G-meter, LMU's telemetry, the OpenXR
+layer and real hardware timing.
 - Install the plugins and read OBS's log (`%APPDATA%\obs-studio\logs`) for their lines. Crash dumps go
   to `%LOCALAPPDATA%\simoptix`, and the newest 10 are kept.
 - Without the game, `shared\telemetry\games\lmu\fake\lmu_fake.exe` publishes a made-up lap on LMU's
@@ -226,8 +237,9 @@ and `.agents\skills\code-style\SKILL.md` (how it reads). The rules for the whole
   - File names and the names programs see are snake_case with `simoptix_`, and never have hyphens.
     The files that the plugins and the OpenXR layer write under `%LOCALAPPDATA%\simoptix` have no
     `simoptix_` (`trace_<date>_<time>_ticks.csv`, or `trace_<date>_<time>-2_ticks.csv` for a second
-    trace in the same second). The notes file beside a recording has the recording's name. The files
-    on a GitHub Release have hyphens (`SimOptixSetup-<version>.exe`).
+    trace in the same second). The voice model's files, in the `speech\` folder, keep the model's own
+    names (`model.onnx`). The notes file beside a recording has the recording's name. The files on a
+    GitHub Release of SimOptix have hyphens (`SimOptixSetup-<version>.exe`).
   - "PVR" is the name for the code that wraps Pimax's client interface. "Pimax" is the name for the
     rest: the frame source, the headset and Pimax's software.
   - What OBS shows is "SimOptix: <what>", matching the id.
@@ -272,8 +284,8 @@ and `.agents\skills\code-style\SKILL.md` (how it reads). The rules for the whole
   checks the description's public text. Both run each time the title, the description or the label
   changes (`.github\workflows\pull_request.yml`). The Changelog section ends the description, so
   nothing goes after it. GitHub's runners have no LMU, no Pimax SDK, no headset and no graphics card,
-  so the e2e suite, the local files test and the auto sync test run only by hand (Test, above). Say in
-  the pull request what you checked by hand.
+  so the e2e suite, the local files test, the auto sync test, the coach test and the speech test run only
+  by hand (Test, above). Say in the pull request what you checked by hand.
 - Give the pull request one label, which decides whether it has lines in `CHANGELOG.md` and the
   types its title may start with. Issues take the same labels.
   - If users notice the change, label it `feature`, `change`, `bug`, `deprecation` or `security`.
@@ -305,7 +317,8 @@ build carries it, and a build that isn't a release adds the commits since the la
 2. After it merges, tag the merge commit on `main` as `v<version>`, annotated.
 3. Build the OpenXR layer from the tag, and sign it, because the version in it makes every build a new
    DLL.
-4. Build SimOptix Setup, which builds both plugins and carries them and the signed layer. Sign it too.
+4. Build SimOptix Setup, which builds both plugins and `simoptix_speech.exe`, and carries them and
+   the signed layer. Sign it too.
 5. Create the GitHub Release with that section of `CHANGELOG.md` as its notes, and the built files:
    SimOptix Setup, and zips of the plugins and of the layer.
 

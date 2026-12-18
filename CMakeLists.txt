@@ -1,8 +1,8 @@
 # Copyright (C) 2026 Anton Podolsky
 # SPDX-License-Identifier: GPL-2.0-or-later
-# Builds every part of SimOptix: both OBS plugins, the mirror app, the e2e tests and their fakes, the
-# fake LMU, the OpenXR layer and its check program, SimOptix Setup, the recording analysis's programs,
-# the demo game and the PVR layout check. Each part's CMakeLists.txt builds its own files with the
+# Builds every part of SimOptix: both OBS plugins, the Coach Overlay's speech program, the mirror app,
+# the e2e tests and their fakes, the fake LMU, the OpenXR layer and its check program, SimOptix Setup,
+# the recording analysis's programs, the demo game and the PVR layout check. Each part's CMakeLists.txt builds its own files with the
 # same cl and link options for each target. Visual Studio 2019 or later, 64-bit, with the Ninja
 # generator (CMakePresets.json). shared\build\build.ps1 sets up the compiler and runs the build.
 # What each part builds stays in its own folder, where the tests, setup and the install steps read
@@ -66,6 +66,7 @@ add_subdirectory(vr_mirror/frame_sources/openxr)
 add_subdirectory(vr_mirror/frame_sources/demo)
 add_subdirectory(shared/telemetry)
 add_subdirectory(vr_mirror/obs_plugin)
+add_subdirectory(overlays/speech)
 add_subdirectory(overlays/obs_plugin)
 add_subdirectory(vr_mirror/mirror_app)
 add_subdirectory(vr_mirror/e2e)

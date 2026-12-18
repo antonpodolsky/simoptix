@@ -21,6 +21,11 @@ std::wstring PluginDataFilePath(const Part& part, const DataFile& file) {
     return PluginFolder(part) + L"\\data\\" + file.path;
 }
 
+std::wstring VoiceModelFolder() {
+    const std::wstring localAppData = LocalAppDataFolder();
+    return localAppData.empty() ? L"" : localAppData + L"\\simoptix\\speech";
+}
+
 std::wstring SimOptixFolder() {
     return ProgramFilesFolder() + L"\\simoptix";
 }

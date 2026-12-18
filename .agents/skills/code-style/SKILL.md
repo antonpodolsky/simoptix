@@ -242,9 +242,13 @@ that breaks it (dev skill, "Consistency comes first").
     has the car and the track in place of the date and the time, and all the corner references stay
     (`shared\telemetry\README.md`, "The data that each user reads", "The corner reference"). To add a
     new kind of file, add it to `shared\local_files.*`.
+  - The voice model's files are also an exception. The speech program downloads them into
+    `%LOCALAPPDATA%\simoptix\speech\kokoro_v1_0\`, and they keep the model's own names (`model.onnx`,
+    `voices.bin`), also on their GitHub release. The folder has the model's name and version, so that a
+    new model goes into a new folder.
   - The notes file beside a recording is also an exception: its name is the recording's name with
     `.simoptix.txt` in place of the extension.
-  - The files on a GitHub Release are also an exception: `SimOptixSetup-<version>.exe`,
+  - The files on a GitHub Release of SimOptix are also an exception: `SimOptixSetup-<version>.exe`,
     `SimOptixOBSPlugins-<version>.zip` and `SimOptixOpenXRLayer-<version>.zip`. Their names have the
     usual form of the downloads of Windows programs (`OculusSetup.exe`, `SimHubSetup_<version>.exe`),
     so people who download them know what each file is. The files in them keep their names

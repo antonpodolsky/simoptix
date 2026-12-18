@@ -31,6 +31,10 @@ std::wstring PluginManifestPath(const Part& part);
 // <plugin folder>\data\<the file's path>: a source's icon in data\icons, where the plugin hands it to OBS.
 std::wstring PluginDataFilePath(const Part& part, const DataFile& file);
 
+// %LOCALAPPDATA%\simoptix\speech, where the speech program puts the voice model that it downloads. Empty if
+// Windows has no such folder.
+std::wstring VoiceModelFolder();
+
 // C:\Program Files\simoptix
 std::wstring SimOptixFolder();
 

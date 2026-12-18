@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!--
+  Copyright (C) 2026 Anton Podolsky
+  SPDX-License-Identifier: GPL-2.0-or-later
+  simoptix_speech's manifest: it uses UTF-8 for narrow text, because sherpa-onnx opens the model's files by
+  narrow paths, and the user's folder can have any letters.
+-->
+<assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
+  <application xmlns="urn:schemas-microsoft-com:asm.v3">
+    <windowsSettings>
+      <activeCodePage xmlns="http://schemas.microsoft.com/SMI/2019/WindowsSettings">UTF-8</activeCodePage>
+    </windowsSettings>
+  </application>
+</assembly>

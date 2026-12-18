@@ -99,8 +99,9 @@ namespace {
             const std::string eye = source == "simoptix_openxr_mirror"
                                         ? ",\"eye\":" + std::to_string(run.openXrEye)
                                         : "";
-            const std::string voice = source == "simoptix_coach_overlay" && run.coachVoice ? ",\"voice\":true"
-                                                                                           : "";
+            const std::string voice = source == "simoptix_coach_overlay"
+                                          ? ",\"voice\":\"" + run.coachVoice + "\""
+                                          : "";
             const SceneSource mirror = {
                 DisplayName(source),
                 source,
@@ -320,7 +321,8 @@ bool PrepareObs(
 
     fs::create_directories(obs->plugins, ec);
 
-    // Copies each plugin's data folder, which holds its sources' icons, as an install has it.
+    // Copies each plugin's data folder, which holds its sources' icons, and the speech program into the one
+    // of Overlays, as an install has them.
     for (const char* plugin : {"simoptix_vr_mirror", "simoptix_overlays"}) {
         const fs::path from = repo / (plugin == std::string("simoptix_vr_mirror") ? "vr_mirror" : "overlays")
                               / "obs_plugin" / "data";
@@ -332,6 +334,14 @@ bool PrepareObs(
             *error = "could not copy " + from.string() + ": " + ec.message();
             return false;
         }
+    }
+
+    const fs::path speech = repo / "overlays" / "speech" / "bin";
+    fs::copy(speech, obs->pluginData / "simoptix_overlays" / "speech", fs::copy_options::recursive, ec);
+
+    if (ec) {
+        *error = "could not copy " + speech.string() + ": " + ec.message() + " (build it first)";
+        return false;
     }
 
     for (const fs::path& file : besideObs) {

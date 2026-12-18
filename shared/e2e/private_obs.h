@@ -20,7 +20,7 @@ namespace fs = std::filesystem;
 struct ObsCopy {
     fs::path dir;         // the portable OBS: bin\64bit\obs64.exe and its config folder
     fs::path plugins;     // the plugins of this build, copied for the run
-    fs::path pluginData;  // the plugins' data folders, with the sources' icons, as an install has them
+    fs::path pluginData;  // the plugins' data folders, as an install has them
 };
 
 // Copies the installed OBS (OBS_DIR, else C:\Program Files\obs-studio) into `repo`'s
@@ -39,7 +39,7 @@ struct ObsRun {
     bool debug = true;                  // whether the sources have Debug on, apart from those in debugOff
     std::vector<std::string> debugOff;  // the source ids that have Debug off even when `debug` is true
     int openXrEye = 0;                  // the OpenXR Mirror source's Headset Eye setting: 0 left, 1 right
-    bool coachVoice = false;            // the Coach Overlay's Voice setting
+    std::string coachVoice = "off";     // the Coach Overlay's Voice setting
     // Also a Desktop Audio source (the default output device's sound), which logs no start.
     bool desktopAudio = false;
     int64_t desktopAudioSyncNs = 0;

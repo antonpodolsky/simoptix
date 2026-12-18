@@ -60,11 +60,15 @@ game. The examples are from this repo.
     computes data from the telemetry. A value that is computed from the car's samples goes in an
     analysis in `shared\telemetry\analyses\`, as computed data (dev skill, step 5e). Thus all users
     read the same values, and the reader computes them one time.
-  - These are standalone programs: `vr_mirror\e2e\`, `overlays\e2e\`,
-    `vr_mirror\recording_analysis\`, the fake LMU, the OpenXR layer's check program, the test game
-    (`game\`) and SimOptix Setup (`setup\`). The test game includes only the layer's OpenXR
-    declarations for Direct3D 11 (`openxr_d3d11.h`). Setup contains the plugins' and the layer's
-    built DLLs, and includes none of their code.
+  - These are standalone programs: `vr_mirror\e2e\`, `overlays\e2e\`, `vr_mirror\recording_analysis\`,
+    the fake LMU, the OpenXR layer's check program, the test game (`game\`), SimOptix Setup (`setup\`)
+    and the speech program (`overlays\speech\`). The test game includes only the layer's OpenXR
+    declarations for Direct3D 11 (`openxr_d3d11.h`). Setup contains the plugins' and the layer's built
+    DLLs and the built speech program, and includes none of their code.
+  - The Coach Overlay starts the speech program and talks to it only through the program's standard
+    input and output (`overlays\coach\speech_client.*`). The plugins never link sherpa-onnx or ONNX
+    Runtime: OBS can have a different ONNX Runtime loaded, and sherpa-onnx's licence is compatible with
+    version 3 of the GPL, not with version 2 (`THIRD_PARTY_NOTICES.md`).
   - In core and its hosts, includes are relative to core's root. `shared\` and the frame sources are
     included from the repo root (code-style skill, "Other rules for C++").
 - **The pipeline's folders** (`vr_mirror\core\pipeline\`):

@@ -111,6 +111,7 @@ jobs:
           path: |
             vr_mirror/obs_plugin/bin/
             overlays/obs_plugin/bin/
+            overlays/speech/bin/
             vr_mirror/frame_sources/openxr/bin/
             vr_mirror/e2e/bin/
             setup/bin/

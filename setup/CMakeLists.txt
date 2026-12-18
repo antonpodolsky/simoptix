@@ -1,9 +1,9 @@
 # Copyright (C) 2026 Anton Podolsky
 # SPDX-License-Identifier: GPL-2.0-or-later
 # SimOptix Setup, bin\simoptix_setup.exe (setup): one file that carries VR Mirror, Overlays and the
-# OpenXR layer inside it, each with its manifest and the plugins with their sources' icons (setup.rc),
-# and installs them. setup_main.cpp starts it, setup_window.cpp is its window and setup_look.cpp draws
-# it, setup_status.cpp decides from what setup_probe.cpp reads, and setup_install.cpp and
+# OpenXR layer inside it, each with its manifest, the plugins with their sources' icons, and Overlays
+# with the speech program and the files beside it (setup.rc), and installs them. setup_main.cpp starts
+# it, setup_window.cpp is its window and setup_look.cpp draws it, setup_status.cpp decides from what setup_probe.cpp reads, and setup_install.cpp and
 # setup_uninstall.cpp make the changes, through setup_payload.cpp, setup_signature.cpp,
 # setup_registry.cpp and setup_system.cpp. setup_places.cpp says where each part goes.
 # It depends on both plugins, because they check that they come from one build, and on the layer. It
@@ -18,6 +18,7 @@
 set(bin "${CMAKE_CURRENT_SOURCE_DIR}/bin")
 set(vr_mirror "${SIMOPTIX_ROOT}/vr_mirror/obs_plugin")
 set(overlays "${SIMOPTIX_ROOT}/overlays/obs_plugin")
+set(speech "${SIMOPTIX_ROOT}/overlays/speech/bin")
 set(layer "${SIMOPTIX_ROOT}/vr_mirror/frame_sources/openxr/bin/XR_APILAYER_SIMOPTIX_frame_source")
 
 add_executable(
@@ -77,7 +78,7 @@ set_target_properties(
         LINK_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/setup.manifest"
 )
 
-add_dependencies(setup version vr_mirror_obs_plugin overlays_obs_plugin openxr_layer)
+add_dependencies(setup version vr_mirror_obs_plugin overlays_obs_plugin speech openxr_layer)
 
 set(icon "${CMAKE_CURRENT_BINARY_DIR}/setup.ico")
 
@@ -107,6 +108,15 @@ simoptix_resource(
         "$<TARGET_FILE:overlays_obs_plugin>"
         "${overlays}/bin/manifest.json"
         ${overlays_icons}
+        "$<TARGET_FILE:speech>"
+        "${speech}/sherpa-onnx-c-api.dll"
+        "${speech}/onnxruntime.dll"
+        "${speech}/onnxruntime_providers_shared.dll"
+        "${speech}/coach_lexicon_us.txt"
+        "${speech}/coach_lexicon_gb.txt"
+        "${speech}/LICENSE.txt"
+        "${speech}/THIRD_PARTY_LICENSES.txt"
+        "${speech}/ONNXRUNTIME_NOTICES.txt"
         "${layer}.dll"
         "${layer}.json"
 )

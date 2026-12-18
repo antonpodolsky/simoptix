@@ -2,8 +2,11 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "coach_voice.h"
 
+#include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <cstdio>
+#include <string>
 
 #include "coach_view.h"
 
@@ -13,46 +16,79 @@ namespace {
     constexpr int kMinBrakeM = 5, kMinThrottleM = 5;
     constexpr int kMinSlowerKmh = 3;
 
-    // The time in words: "1 tenth", "3 tenths", "1 second", "1.4 seconds".
-    void TimeText(int tenths, char* out, size_t size) {
+    constexpr const char* kSmallNumbers[] = {
+        "zero",     "one",     "two",     "three",     "four",     "five",     "six",
+        "seven",    "eight",   "nine",    "ten",       "eleven",   "twelve",   "thirteen",
+        "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen",
+    };
+    constexpr const char* kTens[] = {
+        "",
+        "",
+        "twenty",
+        "thirty",
+        "forty",
+        "fifty",
+        "sixty",
+        "seventy",
+        "eighty",
+        "ninety",
+    };
+    constexpr int kMaxNumber = 999;
+
+    // 0 to 999 in words: "twelve", "forty five", "one hundred and five". A larger number is spoken as 999.
+    std::string NumberText(int number) {
+        number = std::min(number, kMaxNumber);
+
+        if (number >= 100) {
+            const std::string hundreds = std::string(kSmallNumbers[number / 100]) + " hundred";
+            return number % 100 == 0 ? hundreds : hundreds + " and " + NumberText(number % 100);
+        }
+
+        if (number >= 20) {
+            const std::string tens = kTens[number / 10];
+            return number % 10 == 0 ? tens : tens + " " + kSmallNumbers[number % 10];
+        }
+
+        return kSmallNumbers[number];
+    }
+
+    // The time in words, as the start of a sentence: "One tenth", "Three tenths", "One second",
+    // "One point four seconds".
+    std::string TimeText(int tenths) {
+        std::string text;
+
         if (tenths < 10) {
-            snprintf(out, size, "%d %s", tenths, tenths == 1 ? "tenth" : "tenths");
-            return;
+            text = NumberText(tenths) + (tenths == 1 ? " tenth" : " tenths");
+        } else if (tenths % 10 == 0) {
+            text = NumberText(tenths / 10) + (tenths == 10 ? " second" : " seconds");
+        } else {
+            text = NumberText(tenths / 10) + " point " + NumberText(tenths % 10) + " seconds";
         }
 
-        if (tenths % 10 == 0) {
-            snprintf(out, size, "%d %s", tenths / 10, tenths == 10 ? "second" : "seconds");
-            return;
-        }
-
-        snprintf(out, size, "%d.%d seconds", tenths / 10, tenths % 10);
+        text[0] = static_cast<char>(std::toupper(static_cast<unsigned char>(text[0])));
+        return text;
     }
 
     // The main reason on the entry side or the exit side, as a sentence, or "" for none. On entry the brakes
     // come first, on exit full throttle, and on both the slowest speed after them.
-    void ReasonText(const ZonePass& pass, bool entry, char* out, size_t size) {
+    std::string ReasonText(const ZonePass& pass, bool entry) {
         const int brakeM = static_cast<int>(std::lround(pass.brakeEarlier));
         const int throttleM = static_cast<int>(std::lround(pass.throttleLater));
         const int slowerKmh = static_cast<int>(std::lround(pass.slowerApex * 3.6f));
 
         if (entry && brakeM >= kMinBrakeM) {
-            snprintf(out, size, "Braked %d metres early.", brakeM);
-            return;
+            return "Braked " + NumberText(brakeM) + " metres early.";
         }
 
         if (!entry && throttleM >= kMinThrottleM) {
-            snprintf(out, size, "Full throttle %d metres later.", throttleM);
-            return;
+            return "Full throttle " + NumberText(throttleM) + " metres later.";
         }
 
         if (slowerKmh >= kMinSlowerKmh) {
-            snprintf(out, size, "Slowest speed %d kilometres an hour lower.", slowerKmh);
-            return;
+            return "Slowest speed " + NumberText(slowerKmh) + " kilometres an hour lower.";
         }
 
-        if (size > 0) {
-            *out = 0;
-        }
+        return {};
     }
 
 }
@@ -65,23 +101,18 @@ bool VoiceLine(const ZonePass& pass, const CornerData* corner, char* out, size_t
     }
 
     const bool entry = pass.lostEntry >= pass.lostExit;
-    char time[32], reason[64];
-    TimeText(tenths, time, sizeof(time));
-    ReasonText(pass, entry, reason, sizeof(reason));
-    const char* action = corner ? ActionText(corner->action) : "";
+    const std::string reason = ReasonText(pass, entry);
+    const std::string action = corner ? ActionText(corner->action) : "";
+    std::string line = TimeText(tenths) + (entry ? " on entry." : " on exit.");
 
-    snprintf(
-        out,
-        size,
-        "%s on %s.%s%s%s%s%s",
-        time,
-        entry ? "entry" : "exit",
-        *reason ? " " : "",
-        reason,
-        *action ? " " : "",
-        action,
-        *action ? "." : ""
-    );
+    if (!reason.empty()) {
+        line += " " + reason;
+    }
 
+    if (!action.empty()) {
+        line += " " + action + ".";
+    }
+
+    snprintf(out, size, "%s", line.c_str());
     return true;
 }

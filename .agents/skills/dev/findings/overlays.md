@@ -138,6 +138,54 @@ the plugin's glass.
   1:1 on a 4K canvas (scale 2, scale filtering off). The performance overlay looked softer than the
   G-meter there. Its text sits on fractions of a pixel (1.333 screen px per design px), which may be why.
 
+## The Coach Overlay's voice
+
+Kokoro v1.0 speaks the voice lines. sherpa-onnx 2.0.4 runs it on the CPU, with ONNX Runtime 1.28.2.
+The measurements are from the pull request that added the speech program, on a 16-core desktop CPU
+(32 threads), without the game running. The times with LMU running are not measured.
+
+- **The models and the number of threads.** `model.onnx` is the full model, and `model.int8.onnx` is the
+  smaller int8 model. The table is from 10 voice lines with the voice `af_heart`, with the model kept
+  loaded. "First audio" is the time from the line to the first sentence's samples, without playing them.
+  "Share" is the time to make a line divided by the length of its sound:
+
+  | Threads | `model.onnx`: first audio | Share | `model.int8.onnx`: first audio | Share |
+  |---|---|---|---|---|
+  | 1 | 0.42 s | 0.34 | 0.86 s | 0.71 |
+  | 2 | 0.24 s | 0.20 | 0.73 s | 0.60 |
+  | 4 | 0.16 s | 0.13 | 0.67 s | 0.55 |
+  | 8 | 0.12 s | 0.09 | 0.67 s | 0.56 |
+
+  The int8 model is slower at each number of threads. The default is the full model with 4 threads. With
+  8 threads, the first audio comes only 0.04 s sooner, and the program takes twice as many cores from the
+  game.
+- **The speech program from the line to the sound device:** 0.19 s on average over the 10 lines of the
+  speech test with 4 threads, without OBS, and 0.23 s at most. In OBS, the one line of the coach test
+  took 0.28 s and 0.32 s in two runs. A wait before the line is not the cause: without OBS, the first
+  sound came 0.17 s after the line, also after 20 s without a line. The device opens while the model
+  makes the first sentence, so opening it adds little time.
+- **The model stays loaded.** It loads in about 0.9 s. When a new program started for each line, each
+  line took 1.4 s to 3.3 s. The first line after loading is as fast as the next ones (first audio 0.16 s
+  with 4 threads, and 0.16 s with two lines made before it), so the program makes no line in advance.
+- **While it waits, the program uses no CPU:** 0.00 % of a core over 3 s. It keeps about 510 MB of memory.
+- **The start of the sound.** Kokoro's lines start with only about 0.06 s of silence, so the program
+  keeps it.
+- **The words.** The model speaks only the words in its lexicons, and skips the others. The American
+  lexicon has no "kilometres", and the British one has no "kilometres" and no "seconds". Neither has
+  digits. So the voice lines have their numbers in words, and the Coach Overlay has a short lexicon of
+  its own for each accent.
+
+### Tried and dropped: other ways to speak
+
+- **SAPI, Windows' text-to-speech for desktop programs.** It offers only Windows' older voices, which
+  sound artificial. It does not have Windows' natural voices, which Narrator uses. An unofficial adapter
+  adds them, but a Windows update can break the adapter.
+- **The model inside the plugin.** OBS can have another ONNX Runtime loaded, and two versions in one
+  process clash. Windows has one of its own in its system folder. A test program that loaded it
+  (1.17.1) in place of sherpa-onnx's 1.28.2 got "The requested API version [28] is not available", and
+  crashed. The model also takes about 500 MB of memory, and a crash in it would end OBS.
+- **The int8 model,** because it is slower (above).
+
 ## Tried and removed: tyre grip learning and ideal pedals
 
 The G-meter once learned how close each tyre is to its limit, and worked out the ideal brake and
