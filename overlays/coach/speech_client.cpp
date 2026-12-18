@@ -274,7 +274,7 @@ void SpeechClient::Run(const std::wstring& path, const std::string& voice, const
     program.job.Reset();  // ends a program that still runs, for example one that waits for a download
     reader.join();        // the program's end closed its output
 
-    // A crash reports nothing.
+    // A crash reports nothing. A program that can't speak reports why as the last thing.
     if (!stopped && !failed_) {
         CoreLogError(
             "Coach Overlay: speech failed: the speech program ended by itself (exit code 0x%lX)",
@@ -337,8 +337,9 @@ void SpeechClient::Report(const std::string& report) {
         ready_ = !stop_;
     }
 
-    if (report.rfind(kError, 0) == 0) {
-        failed_ = true;
+    failed_ = report.rfind(kError, 0) == 0;
+
+    if (failed_) {
         CoreLogError("Coach Overlay: speech failed: %s", report.c_str() + strlen(kError));
     } else {
         CoreLog("Coach Overlay: speech: %s", report.c_str());

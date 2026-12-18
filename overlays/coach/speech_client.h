@@ -63,7 +63,7 @@ private:
     bool ready_ = false;  // the program has its voice
     bool hasLine_ = false;
     std::string line_;
-    bool failed_ = false;  // the program reported an error: its report thread, then Run after the join
+    bool failed_ = false;  // the last report was an error: the report thread, then Run after the join
     std::string voice_;    // Start and Stop, which the caller calls on one thread
     std::thread thread_;   // as voice_
 };
