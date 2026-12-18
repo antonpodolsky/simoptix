@@ -1,8 +1,9 @@
 // Copyright (C) 2026 Anton Podolsky
 // SPDX-License-Identifier: GPL-2.0-or-later
 // What SimOptix Setup found on the PC: each part's installed copy against the one inside setup, the
-// OpenXR layer's registration, the signature of the layer inside setup, and OBS and LMU. Plain data,
-// filled by setup_probe.cpp and read by setup_status.cpp. Knows nothing about how the facts are read.
+// OpenXR layer's registration, the signature of the layer inside setup, OBS, and whether a program holds
+// the installed layer. Plain data, filled by setup_probe.cpp and read by setup_status.cpp. Knows nothing
+// about how the facts are read.
 #pragma once
 
 #include <array>
@@ -36,7 +37,7 @@ struct SystemFacts {
     bool obsFound = false;
     PluginLayout obsLayout = PluginLayout::kBin64bit;
     bool obsRunning = false;
-    bool lmuRunning = false;
+    bool layerInUse = false;  // a program that uses OpenXR has the installed layer's DLL loaded
     SignatureKind setupLayerSignature = SignatureKind::kNone;  // the layer inside setup
 };
 

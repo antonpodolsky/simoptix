@@ -134,9 +134,10 @@ int RunUninstall(DWORD waitFor) {
 
     const Facts facts = ReadFacts(SignatureKind::kNone);
 
-    if (facts.system.obsRunning || facts.system.lmuRunning) {
-        const wchar_t* message = L"Close OBS Studio and Le Mans Ultimate, then uninstall SimOptix again. "
-                                 L"They hold its files.";
+    if (facts.system.obsRunning || facts.system.layerInUse) {
+        const wchar_t*
+            message = L"Close OBS Studio and the VR games and apps that use OpenXR, then uninstall "
+                      L"SimOptix again. They hold its files.";
         ShowMessage(message, MB_ICONWARNING);
         return 1;
     }

@@ -13,11 +13,12 @@ beside it.
   everything of the part, from every place below. **Uninstall all** asks first.
 - Windows asks for administrator rights when setup starts, because the layer goes into
   `C:\Program Files` and the registry for every user.
-- Close OBS to change the plugins, and LMU to change the layer.
+- Close OBS to change the plugins. To change the layer, close the VR games and apps that use OpenXR:
+  setup checks whether a program has the installed layer loaded.
 - Before it installs a layer that isn't signed with a certificate Windows trusts, setup asks first.
   Easy Anti-Cheat refuses such a layer: while it is installed, LMU started the usual way shows Easy
-  Anti-Cheat's "Untrusted system file" warning, and online play is disabled. The layer then works only
-  in LMU started without Easy Anti-Cheat. Its default answer is **Don't install**.
+  Anti-Cheat's "Untrusted system file" warning, and online play is disabled. In LMU, the layer then works
+  only when the game is started without Easy Anti-Cheat. Its default answer is **Don't install**.
 - **While a change runs,** the band shows the name of the part being changed and fills a bar, one step
   per part. Each row in the change says "Waiting", then turns a spinner with "Installing…" (or
   "Updating…", "Repairing…", "Uninstalling…"), then shows a tick with "Installed" (and so on), or
@@ -67,7 +68,7 @@ running program can't delete its own file. Windows deletes that temporary copy a
 | `setup_draw.cpp` | Smooth shapes and icons, with GDI+: the parts' glyphs, the marks, the spinner |
 | `setup_gdi.h` | Owners of what GDI hands out, and the canvas that drawing goes on |
 | `setup_status.cpp` | Which buttons each row shows, and whether a part can be changed now |
-| `setup_probe.cpp` | Reads what is installed, the layer's registrations, OBS and LMU |
+| `setup_probe.cpp` | Reads what is installed, the layer's registrations, OBS, and whether a program has the installed layer loaded |
 | `setup_install.cpp` | Installs and removes each part, and keeps the entry in Windows' installed apps |
 | `setup_uninstall.cpp` | The removal of everything that Windows' installed apps start |
 | `setup_places.cpp` | Where each part goes, and the registry keys |
