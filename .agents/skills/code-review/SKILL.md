@@ -1,21 +1,22 @@
 ---
 name: code-review
-description: How two separate AI agents review SimOptix's code, before each push of a change to code and in an audit that the user asks for. The rules agent checks the code against the repo's rules. It also reports the problems that no rule covers, the rules that can be read in two ways, and the rules whose violations a script could find. The bugs agent searches for bugs: errors in what the code does. The user accepts or rejects each change to the rules that the review proposes. The prompts, how the findings are ranked, how to answer them, and how to change the rules. Use this skill before you push changes to code, and when the user asks for an audit of the code.
+description: How two separate AI agents review SimOptix's code, before each push of a change to code and in an audit that the user asks for. The rules agent checks the code against the repo's rules. It also reports the problems that no rule covers, the rules that can be read in two ways, and the rules whose violations a script could find. The correctness agent verifies that the code does what it must do. The user accepts or rejects each change to the rules that the review proposes. The prompts, how the findings are ranked, how to answer them, and how to change the rules. Use this skill before you push changes to code, and when the user asks for an audit of the code.
 ---
 
 # Reviewing the code
 
 Two separate AI agents review the code:
 - The rules agent checks how the code is built and how it looks, against the repo's rules.
-- The bugs agent searches for bugs: errors in what the code does.
+- The correctness agent verifies that the code does what it must do. It reports defects: code that
+  does something incorrect.
 
 An audit of the whole repo starts these two agents for each area of the repo ("The procedure for an
 audit").
 
 The agents get only the code, the repo and the docs that their prompts list, never the task or the
 conversation, so they catch the problems that the writer of the code no longer sees. Each agent does
-only one kind of review, because the results are different: a bug is usually an error in one place,
-but a finding of the rules agent can change the rules for all the code.
+only one kind of review, because the results are different: a defect is corrected in the code, but a
+finding from the rules agent can change the rules for all the code.
 
 The rules for the code are in three skills, which the writer of the code reads before the work
 (`AGENTS.md`):
@@ -75,10 +76,10 @@ are docs, so the docs review of the same push then covers them (docs-review skil
 
    - `<base>`: the branch's last commit on GitHub, or GitHub's `main` before the first push.
    - `<files>`: the code files that the changes since `<base>` add or change.
-2. Start two new AI agents at the same time: the rules agent with the rules prompt, and the bugs
-   agent with the bugs prompt. Do not use a fork, and do not give the agents the conversation. In
-   each prompt, replace only the placeholders, and add nothing. Do not describe the task, the work,
-   the user's requests or the parts to look at.
+2. Start two new AI agents at the same time: the rules agent with the rules prompt, and the
+   correctness agent with the correctness prompt. Do not use a fork, and do not give the agents the
+   conversation. In each prompt, replace only the placeholders, and add nothing. Do not describe the
+   task, the work, the user's requests or the parts to look at.
 3. Put the two agents' findings into one list, in order of rank ("How the findings are ranked").
    Answer each finding in that order ("How to answer the findings").
 4. Before the push, show the user the findings and your answers, in order of rank. The user accepts
@@ -100,9 +101,9 @@ If one of the two agents cannot start, tell the user which review did not run.
    changes, so report no finding as outside the branch's changes.
    ```
 
-2. Start the rules agent and the bugs agent as in step 2 of "The procedure for a push". For one
-   file or one folder, start the two agents once. For the whole repo, start the two agents for each
-   of these areas, all at the same time:
+2. Start the rules agent and the correctness agent as in step 2 of "The procedure for a push". For
+   one file or one folder, start the two agents once. For the whole repo, start the two agents for
+   each of these areas, all at the same time:
    - each subfolder of `vr_mirror\`. `vr_mirror\` has more code than all the other folders together,
      so its subfolders divide it between more agents.
    - each other top-level folder that contains code.
@@ -112,22 +113,23 @@ If one of the two agents cannot start, tell the user which review did not run.
    its findings to the session that started it.
 3. In that session, put the findings into one list, in order of rank.
 4. Show the user the list. The user accepts or rejects each proposed change to the rules, and
-   decides what happens to each bug and each violation.
+   decides what happens to each defect and each violation.
 5. Write the accepted changes to the rules ("Changing the rules").
 
 ## How the findings are ranked
 
 | Rank | Finding | Agent | Answer |
 |---|---|---|---|
-| 1 | Bug in the branch's changes: code that the branch changes does something incorrect, or makes other code do so | Bugs | Correct the code. In an audit, the user decides |
+| 1 | Defect in the branch's changes: code that the branch changes does something incorrect, or makes other code do so | Correctness | Correct the code. In an audit, the user decides |
 | 2 | Violation in the branch's changes: code that the branch changes breaks a rule | Rules | Correct the code. In an audit, the user decides |
 | 3 | Problem that no rule covers, and that a general rule would prevent in all the code | Rules | Show the user the proposed rule |
 | 4 | Unclear rule: a rule that can be read in two ways. The code follows one reading and breaks the other | Rules | Show the user the proposed text |
 | 5 | Script check: a script could find the violations of a rule, so that no review has to find them again | Rules | Show the user the proposed check |
-| 6 | Bug or violation outside the branch's changes: code in the changed files that the branch did not change has a bug or breaks a rule | Both | Draft an issue |
+| 6 | Defect or violation outside the branch's changes: in a changed file, code that the branch did not change does something incorrect or breaks a rule | Both | Draft an issue |
 
-The prompts number their groups of findings from 1, and these numbers are not the ranks. Groups 1 to
-5 of the rules prompt are ranks 2 to 6. Groups 1 and 2 of the bugs prompt are ranks 1 and 6.
+The prompts number their groups of findings from 1, and these numbers are not the ranks. Groups 1
+to 5 of the rules prompt are ranks 2 to 6. Groups 1 and 2 of the correctness prompt are ranks 1
+and 6.
 
 A script check is about a rule, not about one place in the code. The rules agent also reports each
 violation of that rule, as rank 2 or rank 6.
@@ -140,9 +142,9 @@ of rank 2, not rank 6.
 ## How to answer the findings
 
 - **Rank 1:** open the code yourself, and follow the case that the finding describes. If the finding
-  is not correct, write down why. If the bug is real and is in the pipeline, first add a scenario that
-  reproduces it (dev skill, "What gets a scenario"). Then correct the bug, and all other places in the
-  branch's changes with the same cause (thorough-work skill).
+  is not correct, write down why. If it is, correct the defect, and all other places in the branch's
+  changes with the same cause (thorough-work skill). For a defect in the pipeline, add a scenario that
+  reproduces it before you correct it (dev skill, "What gets a scenario").
 - **Rank 2:** open the code and the rule yourself, and compare. If the finding is not correct, write
   down why. If it is, correct the code, and all other places in the branch's changes with the same
   cause.
@@ -150,9 +152,9 @@ of rank 2, not rank 6.
   not contradict a rule that exists, and must agree with "Consistency comes first". Show the user the
   finding, the code that it is about, and the proposal.
 - **Rank 6:** first compare the finding with the code, as for ranks 1 and 2. Then search the open
-  issues for one about the same bug or the same rule. If there is one, draft a comment on it. If
-  there is none, draft one issue for each bug, and one issue for all the violations of a rule (issues
-  skill). Post the issue or the comment only when the user accepts it.
+  issues for one about the same defect or the same rule. If there is one, draft a comment on it. If
+  there is none, draft one issue for each defect, and one issue for all the violations of a rule
+  (issues skill). Post the issue or the comment only when the user accepts it.
 
 ## Changing the rules
 
@@ -184,7 +186,7 @@ of rank 2, not rank 6.
 ### The rules prompt
 
 ```
-Review SimOptix's code against the repo's rules.
+As a senior software developer, review the code below against the repo's rules.
 
 <code>
 
@@ -196,9 +198,9 @@ The rules:
 - The terms: .agents/skills/dev/reference/terms.md
 
 Read the rules in full before you read the code. Report only problems in how the code is built and
-how it looks. Another agent searches for errors in what the code does. clang-format and ruff set the
-layout of C++, HLSL and Python, so do not report it. Report the layout that the code-style skill says
-to set by hand, and the layout of CMake, batch and PowerShell files.
+how it looks. Another agent verifies the code for correctness. clang-format and ruff set the layout
+of C++, HLSL and Python, so do not report it. Report the layout that the code-style skill says to set
+by hand, and the layout of CMake, batch and PowerShell files.
 
 Report these findings, in this order:
 1. Violations in the branch's changes: code that the branch changes, and that breaks a rule. Some
@@ -220,39 +222,35 @@ Report these findings, in this order:
    change, and that breaks a rule. For each, report the file, the lines, the code and the rule.
 ```
 
-### The bugs prompt
+### The correctness prompt
 
 ```
-Search SimOptix's code for bugs: errors in what the code does.
+As a senior software developer, verify the code below for correctness.
 
 <code>
 
-Before you read the code, read these docs:
-- The terms: .agents/skills/dev/reference/terms.md
-- The README of each part that the code belongs to, and the part's findings file in
-  .agents/skills/dev/findings/, if it has one. The findings contain the measurements, and the
-  methods that were tried and dropped.
+Read the code, the code that calls it, and the code that it calls. SimOptix's OBS plugins run beside
+a game, and its OpenXR layer runs inside the game. While they run, the game or OBS can close, the
+headset can disconnect, and the plugins' settings can change.
 
-Then read the code, the code that calls it, and the code that it calls. Look for these errors, and
-for any other error that makes the code do something incorrect:
-- incorrect logic: a wrong condition, sign, unit, index, order or default
-- cases that the code does not handle: an empty input, the first or the last item, a failed call, a
-  device or a game that goes away, a setting that changes while the code runs
-- races between threads, and the use of an item after its release
-- code that no longer agrees with its callers, its tests, its settings or the data that it reads
-  or writes
+Before you report a defect, search the docs for the behaviour that you think is incorrect. Search the
+README of the part that contains the code, if it has one, and all the files in
+.agents/skills/dev/findings/. These docs can show that the behaviour is intended, or that your
+correction was already tried and dropped. The findings can use older names, so search also for the
+names in .agents/skills/dev/reference/terms.md, "Older names". Do not read the READMEs and the
+findings in full.
 
 Do not change a file, and do not start the programs or the tests. Another agent checks the code
-against the repo's rules, so do not report names, layout, comments or structure. Report a bug only
-when you can describe the case that shows it. If you cannot confirm a part of the case by reading,
-state which part.
+against the repo's rules, so do not report names, layout, comments or structure. Report a defect
+only when you can describe the case that shows it. If you cannot confirm a part of the case by
+reading, state which part.
 
 Report the findings in this order, with the most harmful first in each group:
-1. Bugs in the branch's changes: code that the branch changes does something incorrect, or makes
+1. Defects in the branch's changes: code that the branch changes does something incorrect, or makes
    other code do something incorrect.
-2. Bugs outside the branch's changes: code in the changed files that the branch did not change
-   does something incorrect.
+2. Defects outside the branch's changes: in a changed file, code that the branch did not change does
+   something incorrect.
 
-For each bug, report the file, the lines, the code, the case (the input or the state, then the
+For each defect, report the file, the lines, the code, the case (the input or the state, then the
 incorrect result and the correct result), and a correction.
 ```
