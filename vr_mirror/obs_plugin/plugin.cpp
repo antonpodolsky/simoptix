@@ -144,6 +144,22 @@ namespace {
         return {L"Turn the headset on and start its VR software", L"Put the headset on"};
     }
 
+    // What the empty state asks for to start the game, for the source on frame source `Frames`
+    // (MirrorView's `gameStep`).
+    template <class Frames>
+    std::wstring GameStep();
+
+    template <>
+    std::wstring GameStep<PimaxSource>() {
+        return L"Start LMU in VR";
+    }
+
+    // The OpenXR layer works in every OpenXR game.
+    template <>
+    std::wstring GameStep<OpenXrSource>() {
+        return L"Start a game in VR";
+    }
+
     void GetDefaults(obs_data_t* s) {
         Guarded("defaults", [&] { SetDefaults(s); });
     }
@@ -491,7 +507,13 @@ namespace {
                 s->openxr = frames.get();
             }
 
-            s->view = std::make_unique<MirrorView>(std::move(frames), HeadsetSteps<Frames>(), st, debug);
+            s->view = std::make_unique<MirrorView>(
+                std::move(frames),
+                HeadsetSteps<Frames>(),
+                GameStep<Frames>(),
+                st,
+                debug
+            );
             const ScopedLogGate gate(s->view->DebugFlag());
             FollowAutoRecord(s.get(), obs_data_get_bool(settings, "auto_record"));
             return s.release();  // OBS keeps the pointer as a void* until it passes it to Destroy

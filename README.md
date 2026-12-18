@@ -29,7 +29,7 @@
 ## Installation
 
 1. Download the [latest release](https://github.com/antonpodolsky/simoptix/releases/latest) (this includes the signed OpenXR layer).
-2. Close OBS and LMU, and run the installer.
+2. Close OBS and the VR games and apps that use OpenXR, and run the installer.
 3. Click **Install all** or install individual parts. Note that the OpenXR layer is required for 
    OpenXR Mirror to work.
 
@@ -41,7 +41,7 @@ To uninstall SimOptix, run the installer and click **Uninstall all**.
 | Game | VR Mirror | Overlays and race auto-record |
 |---|---|---|
 | Le Mans Ultimate | Supported, with both sources | Supported |
-| Other games | Pimax Mirror should work, not tested. OpenXR Mirror's API layer currently loads only in LMU by design. | Not supported |
+| Other games | Pimax Mirror should work, not tested. OpenXR Mirror should work in OpenXR games that draw with Direct3D 11 (DX11), not with DX12 or Vulkan. Not tested. | The Performance Overlay should work in the same games as OpenXR Mirror, not tested. The G-Meter Overlay and race auto-record are not supported. |
 
 ### Headsets
 | Headset | Sources | Status |
@@ -73,7 +73,7 @@ native resolution") has more canvases and zooms.
 - **Pimax Mirror, the overlays and race auto-record** run in OBS, outside the game, and are unaffected by EAC.
   Pimax Mirror asks Pimax Play for its copy of the game's left eye, a signal for each new frame, and the head
   poses. The overlays and race auto-record read the telemetry that LMU publishes for outside tools.
-- **OpenXR Mirror** needs an API layer that OpenXR loads into LMU when the game starts. The layer
+- **OpenXR Mirror** needs an API layer that OpenXR loads into each OpenXR game as it starts. The layer
   copies the image of the eye that each OpenXR Mirror source shows. The source's Headset Eye setting
   selects the left eye or the right eye. The layer makes the copy after each frame goes to the
   headset, and only while OBS shows the source. While a Performance Overlay source is shown, it also

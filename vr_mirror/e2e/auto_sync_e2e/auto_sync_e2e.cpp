@@ -17,8 +17,8 @@
 //
 // The cut shows LMU's menus, with cars and tracks, so it stays in the data folder: in the folder
 // AUTO_SYNC_MENU_CUT specifies, else SIMOPTIX_DATA\auto_sync_menu_cut. Needs OBS installed and a sound
-// output device, OBS and LMU closed, and no other sound playing. The menus' sound is heard. Takes about
-// half a minute.
+// output device. OBS, LMU, and the other VR games and apps that use OpenXR must be closed, and no other
+// sound may play. The menus' sound is heard. Takes about half a minute.
 //
 // Usage: auto_sync_e2e.exe, from anywhere. It works in vr_mirror\e2e\out\auto_sync\.
 #include <windows.h>
@@ -451,8 +451,8 @@ int wmain() {
         return 2;
     }
 
-    if (IsRunning(L"obs64.exe") || IsRunning(L"Le Mans Ultimate.exe")) {
-        printf("close OBS and LMU first\n");
+    if (IsRunning(L"obs64.exe") || IsRunning(L"Le Mans Ultimate.exe") || LayerMemoryExists()) {
+        printf("close OBS, LMU, and the VR games and apps that use OpenXR first\n");
         return 2;
     }
 

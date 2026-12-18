@@ -48,8 +48,8 @@ command that breaks one of the dev skill's rules for the shell, and explains to 
   - OpenXR's own mechanism for API layers, for the one layer in `vr_mirror\frame_sources\openxr\`
 
   Every build of that layer that goes into the game is signed with a code signing certificate Windows
-  trusts, because Easy Anti-Cheat keeps an unsigned one out. Unsigned, the layer runs only in LMU
-  started without Easy Anti-Cheat.
+  trusts, because Easy Anti-Cheat keeps an unsigned one out. Unsigned, the layer runs in LMU only
+  when the game is started without Easy Anti-Cheat.
 - **The game and Pimax's compositor come first.** Code that runs beside them keeps a minimal footprint:
   - no busy loops
   - no allocations per frame
@@ -123,7 +123,8 @@ app against the fake runtime, which plays synthetic head motion or a replay. It 
 way OBS does and measures what a viewer would see.
 
 1. Build the mirror app and the e2e targets (a build of all parts has them).
-2. Close LMU and the mirror app. For runs whose numbers are compared, close Pimax Play too, because its
+2. Close LMU, the other VR games and apps that use OpenXR, and the mirror app. For runs whose numbers
+   are compared, close Pimax Play too, because its
    compositor disturbs the timing.
 3. Run `vr_mirror\e2e\bin\e2e_runner.exe`. To run some scenarios only, pass their names
    (`e2e_runner.exe head_still`). `--list` lists them. The 40 runs take about 10 minutes, each in a
@@ -139,7 +140,8 @@ layer's logs. It also checks the settings and the game's eye in OBS's log and th
 OBS's log has with Debug on and with Debug off, and the file beside a recording. It runs the built
 plugins in a private copy of OBS, and the built layer in a fake game.
 Build all parts first, or only `local_files_e2e`, whose target builds both plugins, the layer and the
-fakes. Close OBS and LMU. It takes about a minute, and its first run copies OBS (466 MB).
+fakes. Close OBS, LMU, and the other VR games and apps that use OpenXR. It takes about a minute, and
+its first run copies OBS (466 MB).
 
 The auto sync test (`vr_mirror\e2e\bin\auto_sync_e2e.exe`) checks auto sync in the built plugin, in a
 private copy of OBS, with a fake game that plays a cut of a real recording of LMU's menus. The cut
@@ -171,7 +173,7 @@ and real hardware timing.
 - For visual changes, measure positions in a screenshot of the OBS preview. Judge sharpness only at
   1:1 (OBS's Preview Scaling → Canvas).
 - For the OpenXR layer, build it and run its check program,
-  `"vr_mirror\frame_sources\openxr\bin\check\Le Mans Ultimate.exe"`, with the headset on
+  `vr_mirror\frame_sources\openxr\bin\check\openxr_check.exe`, with the headset on
   (`.agents\skills\dev\reference\openxr.md`).
 
 Say in the pull request what you checked, with numbers, and what you couldn't check.

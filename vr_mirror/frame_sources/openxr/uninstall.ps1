@@ -1,7 +1,7 @@
 # Copyright (C) 2026 Anton Podolsky
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Removes the OpenXR layer: its registration with the OpenXR loader and its folder under
-# C:\Program Files\simoptix\. Run as administrator, with the game closed.
+# C:\Program Files\simoptix\. Run as administrator, with the VR games and apps that use OpenXR closed.
 # Its logs in %LOCALAPPDATA%\simoptix stay.
 $ErrorActionPreference = 'Stop'
 $name = 'XR_APILAYER_SIMOPTIX_frame_source'
@@ -11,8 +11,11 @@ $key = 'HKLM:\SOFTWARE\Khronos\OpenXR\1\ApiLayers\Implicit'
 $admin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole(
     [Security.Principal.WindowsBuiltInRole]::Administrator)
 if (-not $admin) { Write-Host 'Run this as administrator (it writes to Program Files and HKLM).'; exit 1 }
-if (Get-Process -Name 'Le Mans Ultimate' -ErrorAction SilentlyContinue) {
-    Write-Host 'Le Mans Ultimate is running: close it first.'; exit 1
+# A program that has the layer loaded holds the installed DLL, and Windows refuses to delete it.
+$installed = Join-Path $target "$name.dll"
+if (Test-Path $installed) {
+    try { [IO.File]::Open($installed, 'Open', 'ReadWrite', 'None').Close() }
+    catch { Write-Host 'A program has the layer loaded: close the VR games and apps that use OpenXR first.'; exit 1 }
 }
 
 $manifest = Join-Path $target "$name.json"

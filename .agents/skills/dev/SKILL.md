@@ -69,8 +69,8 @@ hooks in `hooks\` adjacent to this file. The hooks block the commands that break
   - the OpenVR mirror
   - Windows capture
   - the OpenXR mechanism for API layers, for one layer only: `vr_mirror\frame_sources\openxr\`
-    - The layer is registered with the OpenXR loader, and it starts only in LMU. It is not in the
-      game folder.
+    - The layer is registered with the OpenXR loader, which puts it into every OpenXR program. It is
+      not in the game folder.
     - It passes each call on with no change, with one exception. The layer needs the time conversion
       extension (`XR_KHR_win32_convert_performance_counter_time`). When the game creates its OpenXR
       instance without this extension, the layer adds it, if the runtime supports it.
@@ -174,8 +174,9 @@ run them.
   game with the OpenXR layer in it, and covers the `vr_mirror\core\` pipeline.
 - **The e2e suite** (`vr_mirror\e2e\bin\e2e_runner.exe`):
   - Run it one time, at the end of a change to `vr_mirror\core\` or `vr_mirror\mirror_app\`.
-  - Its 40 runs take about 10 minutes. LMU and the mirror app must be closed, and nobody may use the
-    PC during the runs, so ask the user before you start it.
+  - Its 40 runs take about 10 minutes. LMU, the other VR games and apps that use OpenXR, and the
+    mirror app must be closed, and nobody may use the PC during the runs, so ask the user before you
+    start it.
   - Only one test of the OpenXR layer may run on the PC at a time, across all sessions and
     worktrees, because two fake OpenXR games write to the same shared memory.
   - For runs whose numbers you compare, also close Pimax Play. Its compositor changes the timing.

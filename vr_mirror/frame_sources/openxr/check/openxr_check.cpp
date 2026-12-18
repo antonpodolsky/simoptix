@@ -1,26 +1,25 @@
 // Copyright (C) 2026 Anton Podolsky
 // SPDX-License-Identifier: GPL-2.0-or-later
-// layer_check: runs the OpenXR layer the way the game will, before it goes anywhere near the game.
+// openxr_check: runs the OpenXR layer the way a game will, before it goes anywhere near a game.
 // It loads a real OpenXR loader (SteamVR's, or the one given), turns the freshly built layer on for
-// itself only (environment variables, no registry), and acts like Le Mans Ultimate: the same application
-// name and extensions, a D3D11 session, one swapchain per eye in the game's format and usage, and five
-// seconds of frames, each eye cleared to a colour that encodes the frame's number and the eye. Meanwhile
+// itself only (environment variables, no registry), and acts like Le Mans Ultimate: the same extensions,
+// a D3D11 session, one swapchain per eye in the game's format and usage, and five seconds of frames, each
+// eye cleared to a colour that encodes the frame's number and the eye. Meanwhile
 // it reads what the layer publishes, as two VR Mirror sources showing the two eyes do, on a device of its
 // own (openxr_check_copies.h): every frame's record must hold what was submitted, nearly every frame's
 // image of each eye must be copied, and every copy read back must show its own frame and eye; the layer's
 // clock reading must match the runtime's conversion. It also reads the frame times the layer writes for
 // the performance overlay, as the overlay does (shared\performance\performance_reader.h): after the first
-// seconds of frames, the frame rate, the target and both the CPU and the GPU time must be known. The layer
-// only wakes up in a program called "Le Mans Ultimate.exe", which is why the build gives this program that
-// name. It is not the game and touches no game file. Then read the layer's log whose path it prints at the
-// end, the newest %LOCALAPPDATA%\simoptix\openxr_frame_source_<time>.log: it should hold the runtime, the
-// session, both swapchains, the frame layout, the frame source's lines and no errors. If the headset isn't
-// ready (asleep, Pimax Play closed), the session never starts its frames; the check says so and still makes
-// and destroys everything else.
+// seconds of frames, the frame rate, the target and both the CPU and the GPU time must be known. It touches
+// no game file. Then read the layer's log whose path it prints at the end, the newest
+// %LOCALAPPDATA%\simoptix\openxr_frame_source_<time>.log: it should hold the runtime, the session, both
+// swapchains, the frame layout, the frame source's lines and no errors. If the headset isn't ready
+// (asleep, Pimax Play closed), the session never starts its frames; the check says so and still makes and
+// destroys everything else.
 //
-// Usage: "Le Mans Ultimate.exe" [--loader <path to openxr_loader.dll>] [--frames <count>] [--installed]
+// Usage: openxr_check.exe [--loader <path to openxr_loader.dll>] [--frames <count>] [--installed]
 // (--frames 1100 runs past the layer's first 10 s frame-rate and frame source lines. --installed checks
-// the installed copy instead, found through the registry as the game finds it: install.bat first.)
+// the installed copy instead, found through the registry as a game finds it: install.bat first.)
 #include <windows.h>
 #include <d3d11.h>
 #include <dxgi.h>
@@ -188,7 +187,7 @@ namespace {
     bool CreateGameInstance(PFN_xrCreateInstance createInstance, XrInstance* instance) {
         const char* extensions[] = {"XR_KHR_D3D11_enable"};
         XrInstanceCreateInfo ci = {XR_TYPE_INSTANCE_CREATE_INFO};
-        strcpy_s(ci.applicationInfo.applicationName, "LeMansUltimate");
+        strcpy_s(ci.applicationInfo.applicationName, "simoptix_openxr_check");
         ci.applicationInfo.apiVersion = XR_MAKE_VERSION(1, 0, 0);
         ci.enabledExtensionCount = 1;
         ci.enabledExtensionNames = extensions;

@@ -28,13 +28,14 @@
 //    older traces, the newest 10 are left. When VR Mirror has Debug off, no trace is written. The layer
 //    writes one log, which has the line of each reader with Debug on, and no log when both readers have
 //    Debug off.
-//  - layer: the layer's DLL is loaded into "Le Mans Ultimate.exe", once with the loader's handshake and
+//  - layer: the layer's DLL is loaded into fake_layer_game.exe, once with the loader's handshake and
 //    once without. No VR Mirror source reads the layer's frames, so no reader has Debug on, and neither
 //    start leaves a log. Then the fake game makes a handshake for another layer, which the layer refuses.
 //    The layer writes a failure even when no reader has Debug on, so the failure goes into a new log,
 //    without the buffered lines. Of the new log and 12 older logs, the newest 10 are left. The files that
 //    the layer wrote before under fixed names stay.
-// Each run checks that names of any other form stay. OBS and LMU must be closed. Takes about a minute (the
+// Each run checks that names of any other form stay. OBS, LMU, and the other VR games and apps that use
+// OpenXR must be closed. Takes about a minute (the
 // first run longer: it copies OBS).
 //
 // Usage: local_files_e2e.exe, from anywhere. It works in vr_mirror\e2e\out\local_files\.
@@ -701,7 +702,7 @@ namespace {
     // Runs the fake game with the layer in it, with `appData` as its %LOCALAPPDATA% and the game's `option`
     // (L"--handshake", L"--wrong-name" or L"" for none).
     bool RunLayerGame(const fs::path& repo, const fs::path& appData, const wchar_t* option) {
-        const fs::path exe = repo / "vr_mirror" / "e2e" / "bin" / "fake_layer_game" / "Le Mans Ultimate.exe";
+        const fs::path exe = repo / "vr_mirror" / "e2e" / "bin" / "fake_layer_game.exe";
         const fs::path layer = repo / "vr_mirror" / "frame_sources" / "openxr" / "bin"
                                / "XR_APILAYER_SIMOPTIX_frame_source.dll";
         std::wstring environment = EnvironmentWith({L"LOCALAPPDATA=" + appData.wstring()});
@@ -805,8 +806,8 @@ int wmain() {
     const fs::path repo = fs::path(self).parent_path().parent_path().parent_path().parent_path();
     const fs::path out = repo / "vr_mirror" / "e2e" / "out" / "local_files";
 
-    if (IsRunning(L"obs64.exe") || IsRunning(L"Le Mans Ultimate.exe")) {
-        printf("close OBS and LMU first\n");
+    if (IsRunning(L"obs64.exe") || IsRunning(L"Le Mans Ultimate.exe") || LayerMemoryExists()) {
+        printf("close OBS, LMU, and the VR games and apps that use OpenXR first\n");
         return 2;
     }
 

@@ -65,7 +65,8 @@ as they were then: the load log was `openxr_layer_loads.log`, and the DLL
   - OpenXR Toolkit sat before it in the chain and added four extensions to the instance.
   - Switched on for one program, the layer counts as "explicit". In the game both layers are
     "implicit", and their order there may differ.
-  - Under another program name, the layer passed everything through and wrote nothing.
+  - Under another program name, a build that started only in LMU passed everything through and
+    wrote nothing.
   - Sessions and frames couldn't be checked: the runtime reported no headset (error −35).
 - **With the headset.** The check passed with the layer in the chain: a D3D11 session on
   the Pimax Dream Air, two 5084×4168 buffers in format 29, 1,100 frames, and a clean shutdown.
@@ -235,3 +236,18 @@ Override at 1.5, OpenXR Mirror on Look-ahead and a 4K canvas at 90 fps. The laye
     it. A second the layer didn't time in full now reads as unknown.
 - **Not checked:** in LMU, and with the check program on a headset. The check program reached
   `xrGetSystem` (−35) with no headset, so its frames and their times didn't run.
+
+## The installed DLL in use
+
+- **A DLL that a program has loaded can't be opened for writing with no sharing.** A copy of the
+  layer's DLL, built from the pull request "feat(openxr): run the layer in every OpenXR game", was
+  loaded with `LoadLibraryW` by another process. While it was loaded, `CreateFileW` with
+  `GENERIC_WRITE` and no sharing failed with error 32 (`ERROR_SHARING_VIOLATION`), and .NET's
+  `File.Open` with `ReadWrite` and `FileShare.None` failed too. Before the load and after that process
+  exited, both opened the file. Setup, `install.ps1` and `uninstall.ps1` run as administrator and use
+  this check to find a program that holds the installed layer.
+- **Without administrator rights, the check can't see it.** On the installed DLL in
+  `C:\Program Files\simoptix\openxr_frame_source\`, the same `CreateFileW` failed with error 5
+  (`ERROR_ACCESS_DENIED`) whether the DLL was loaded or not. An open with only `FILE_READ_ATTRIBUTES`
+  and no sharing succeeded while another process had the DLL loaded. So the e2e tests, which run
+  without administrator rights, check whether the layer's shared memory exists instead.

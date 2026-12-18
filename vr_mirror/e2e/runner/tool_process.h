@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Starting a private copy of simoptix_vr_mirror.exe against the fake runtime, finding its window, and
 // closing it; and the fake game with the OpenXR layer's frames (fake_openxr.exe), which runs beside it.
-// Also ending every process a test starts when the test ends, however it ends.
+// Also ending every process a test starts when the test ends, however it ends, and whether another program
+// already publishes the OpenXR layer's frames.
 #pragma once
 
 #include "common.h"
@@ -41,3 +42,8 @@ bool LaunchFakeGame(
 );
 
 void StopFakeGame(FakeGameProcess& p);
+
+// Whether the OpenXR layer's shared memory (openxr_share::kMappingName) exists: a game in VR with the
+// installed layer publishes its frames there, and the fake game with the layer's frames writes the same
+// memory. Call it before the test starts a fake game.
+bool LayerMemoryExists();

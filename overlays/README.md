@@ -195,10 +195,10 @@ segmented bars). Three cells sit side by side:
 - **A red reading** turns its number red too, because green and red differ mostly in hue.
 - **The readings change once a second.** Each is the average of the last whole second.
 - **A reading that isn't known is left out:** its cell shows only its label. This happens without the
-  game, without the API layer, in the first second after the source is shown, and for the CPU when the
-  game starts its next frame before it has ended this one, which cuts its CPU time short. The GPU reading is
-  unknown when the game begins its frames on one thread and ends them on another without protecting
-  its graphics device for that.
+  game, without the API layer, in a game that doesn't draw with Direct3D 11, in the first second after
+  the source is shown, and for the CPU when the game starts its next frame before it has ended this
+  one, which cuts its CPU time short. The GPU reading is unknown when the game begins its frames on one
+  thread and ends them on another without protecting its graphics device for that.
 
 ### Where the numbers come from
 

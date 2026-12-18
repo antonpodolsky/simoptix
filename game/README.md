@@ -6,7 +6,8 @@ with Direct3D 11 into one swapchain per eye, in an sRGB format, as LMU does. Eac
 its own size.
 
 It is a tool for contributors. Build it from source as the `game` target (`CONTRIBUTING.md`, "Build").
-The API layer wakes up only in LMU, so VR Mirror's OpenXR Mirror source shows nothing of the test game.
+The API layer runs in the test game too, as in every OpenXR game, so VR Mirror's OpenXR Mirror source
+can show the test game. Not checked with the headset.
 
 ## Terms
 
