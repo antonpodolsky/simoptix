@@ -64,8 +64,12 @@ namespace {
     std::atomic<uint32_t> g_skipped{0};  // lines skipped because the lock was held or the buffer was full
     HANDLE g_wake = nullptr;             // set when a line is ready, and the writer thread waits on it
     bool g_started = false;              // StartLayerLog succeeded
+    std::atomic<bool> g_writerStarted{false};  // StartWriter ran, whether or not the thread started
 
-    // The path of this game start's log, set once by NoteDllLoaded or the writer thread.
+    // Starts the writer thread if it hasn't started, and wakes it. Defined after the thread's function.
+    void WakeWriter();
+
+    // The path of this program start's log, set once by NoteDllLoaded or the writer thread.
     wchar_t g_path[MAX_PATH] = {};
 
     // The writer thread's own.
@@ -148,7 +152,7 @@ namespace {
         lock.unlock();
 
         if (failure || mode == kWrite) {
-            SetEvent(g_wake);
+            WakeWriter();
         }
     }
 
@@ -244,6 +248,36 @@ namespace {
         return 0;
     }
 
+    // Starts the writer thread once, when the first line is to be written. Until then nothing holds the
+    // DLL, so a program that only makes an OpenXR instance, or a game start that no source reads and that
+    // has no failure, lets the OpenXR loader unload it. The writer then runs until the program exits, so
+    // the DLL must stay loaded that long, even if the loader lets go of it when the program destroys its
+    // instance. On a game's thread, it runs at most once, for the first failure.
+    void StartWriter() {
+        if (g_writerStarted.exchange(true)) {
+            return;
+        }
+
+        HMODULE self = nullptr;
+        const BOOL pinned = GetModuleHandleExW(
+            GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_PIN,
+            reinterpret_cast<LPCWSTR>(&StartWriter),
+            &self
+        );
+
+        if (!pinned) {
+            return;
+        }
+
+        // The handle is closed when this function returns, and the thread keeps running.
+        const UniqueHandle thread(CreateThread(nullptr, 0, WriterThread, nullptr, 0, nullptr));
+    }
+
+    void WakeWriter() {
+        StartWriter();
+        SetEvent(g_wake);
+    }
+
 }
 
 void NoteDllLoaded() {
@@ -281,29 +315,12 @@ bool StartLayerLog() {
     if (g_started) {
         return true;
     }
-    SetCoreLog(Discard);  // never stdout: the game owns it
+    SetCoreLog(Discard);  // never stdout: the program owns it
     SetCoreLogError(Discard);
 
-    // The writer runs until the game exits, so the DLL must stay loaded that long, even if the OpenXR
-    // loader lets go of it when the game destroys its instance.
-    HMODULE self = nullptr;
-    if (!GetModuleHandleExW(
-            GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_PIN,
-            reinterpret_cast<LPCWSTR>(&StartLayerLog),
-            &self
-        )) {
-        return false;
-    }
-
-    // An auto-reset event, never closed: the writer thread waits on it until the game exits.
+    // An auto-reset event, never closed: the writer thread waits on it until the program exits.
     g_wake = CreateEventW(nullptr, FALSE, FALSE, nullptr);
     if (!g_wake) {
-        return false;
-    }
-
-    // The handle is closed when this function returns, and the thread keeps running.
-    const UniqueHandle thread(CreateThread(nullptr, 0, WriterThread, nullptr, 0, nullptr));
-    if (!thread) {
         return false;
     }
 
@@ -336,6 +353,6 @@ void SetLogReader(LayerLogReader reader, bool connected, bool debug) {
     } while (!g_state.compare_exchange_weak(state, next));
 
     if (ModeOf(next) != ModeOf(state)) {
-        SetEvent(g_wake);  // the writer thread now writes or discards the buffered lines
+        WakeWriter();  // the writer thread now writes or discards the buffered lines
     }
 }

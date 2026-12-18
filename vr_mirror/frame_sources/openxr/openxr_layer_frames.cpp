@@ -134,8 +134,10 @@ void FramesSessionCreated(
         }
     }
 
+    // A program that draws with another API is no failure of the layer, so the line is written only for a
+    // reader with Debug on.
     if (!device) {
-        CoreLogError("frame source: not a D3D11 session: no frames for VR Mirror");
+        CoreLog("frame source: not a D3D11 session: no frames for VR Mirror");
         return;
     }
 

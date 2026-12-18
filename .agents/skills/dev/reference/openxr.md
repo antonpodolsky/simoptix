@@ -10,14 +10,14 @@ powershell -NoProfile -ExecutionPolicy Bypass -File shared\build\build.ps1 -Targ
 ```
 
 ```
-"vr_mirror\frame_sources\openxr\bin\check\Le Mans Ultimate.exe"
+vr_mirror\frame_sources\openxr\bin\check\openxr_check.exe
 ```
 
 The check program runs the freshly built layer the way the game will, before the layer goes anywhere
 near the game.
 - It loads a real OpenXR loader (SteamVR's, or the one that `--loader` specifies), and switches the
   layer on for itself only.
-- It behaves like LMU: the same name and extensions, a D3D11 session, one image buffer per eye in the
+- It behaves like LMU: the same extensions, a D3D11 session, one image buffer per eye in the
   game's format and usage, and five seconds of frames. It fills each eye with a colour that encodes
   the frame's number and the eye.
 - At the same time, it reads the two eyes from the layer on a device of its own. It reads them in the
@@ -30,8 +30,7 @@ near the game.
   - the layer's clock reading matches the runtime's own conversion
   - after three seconds of frames, the frame times read as the performance overlay reads them hold the
     frame rate, the target rate, and the CPU and GPU time
-- It carries the game's file name only because the layer wakes up for no other name. It touches no game
-  file.
+- It touches no game file.
 - It needs the headset on, with its VR software running as the active OpenXR runtime.
   - Measured with Pimax's runtime and no headset: it stopped at `xrGetSystem` (−35,
     `XR_ERROR_FORM_FACTOR_UNAVAILABLE`) and said so (`findings\openxr.md`, "The check program"). When
@@ -47,8 +46,8 @@ conversion asked for, the session, both buffers, the frame layout, the frame sou
 errors. The copy time it logs is not the game's: an image cleared to one colour is stored
 compressed, and copies much faster than a drawn one.
 
-An installed copy of the layer wakes up in the check program too, because the program is called
-`Le Mans Ultimate.exe`. So the check switches off an installed copy of the same name for itself
+The OpenXR loader also puts an installed copy of the layer into the check program, as into every
+OpenXR program. So the check switches off an installed copy of the same name for itself
 (`DISABLE_XR_APILAYER_SIMOPTIX_frame_source`).
 
 ## Signing
@@ -65,8 +64,9 @@ skill whose description says it signs the OpenXR layer.
 1. **Look for such a user skill** among the skills your agent offers. If there is one, follow it. It
    says how to reach the certificate, how to sign and how to install.
 2. **If there is none,** tell the user that the layer is unsigned. Started the usual way, LMU's Easy
-   Anti-Cheat refuses it and disables online play. An unsigned layer works only in LMU started
-   without Easy Anti-Cheat ("Starting LMU without Easy Anti-Cheat", below), which is offline. So
+   Anti-Cheat refuses it and disables online play. In LMU, an unsigned layer works only when the game
+   is started without Easy Anti-Cheat ("Starting LMU without Easy Anti-Cheat", below), which is
+   offline. So
    install it only if the user starts LMU that way, or ask them how they sign.
 
 A signature that gets past Easy Anti-Cheat, whatever skill makes it:

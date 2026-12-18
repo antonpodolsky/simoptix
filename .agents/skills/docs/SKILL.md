@@ -231,8 +231,8 @@ The measurements for these tables, and all the other numbers of one headset or o
 findings files (`findings\<part>.md`). The findings files state the conditions of each number.
 
 Some items are only in one game, and the docs mention them with the name of that game. These items
-are the telemetry of LMU, race auto-record, Easy Anti-Cheat, and the API layer. The API layer
-loads only in LMU. The items that a test simulates also have the name of their headset and game.
+are the telemetry of LMU, race auto-record and Easy Anti-Cheat. The items that a test simulates also
+have the name of their headset and game.
 The e2e fakes are copies of a measured headset and game.
 
 When SimOptix gets a new headset or a new game, add its rows to these tables.

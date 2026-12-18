@@ -48,8 +48,8 @@ command that breaks one of the dev skill's rules for the shell, and explains to 
   - OpenXR's own mechanism for API layers, for the one layer in `vr_mirror\frame_sources\openxr\`
 
   Every build of that layer that goes into the game is signed with a code signing certificate Windows
-  trusts, because Easy Anti-Cheat keeps an unsigned one out. Unsigned, the layer runs only in LMU
-  started without Easy Anti-Cheat.
+  trusts, because Easy Anti-Cheat keeps an unsigned one out. Unsigned, the layer runs in LMU only
+  when the game is started without Easy Anti-Cheat.
 - **The game and Pimax's compositor come first.** Code that runs beside them keeps a minimal footprint:
   - no busy loops
   - no allocations per frame
@@ -171,7 +171,7 @@ and real hardware timing.
 - For visual changes, measure positions in a screenshot of the OBS preview. Judge sharpness only at
   1:1 (OBS's Preview Scaling → Canvas).
 - For the OpenXR layer, build it and run its check program,
-  `"vr_mirror\frame_sources\openxr\bin\check\Le Mans Ultimate.exe"`, with the headset on
+  `vr_mirror\frame_sources\openxr\bin\check\openxr_check.exe`, with the headset on
   (`.agents\skills\dev\reference\openxr.md`).
 
 Say in the pull request what you checked, with numbers, and what you couldn't check.

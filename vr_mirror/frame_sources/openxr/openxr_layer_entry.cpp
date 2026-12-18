@@ -1,17 +1,16 @@
 // Copyright (C) 2026 Anton Podolsky
 // SPDX-License-Identifier: GPL-2.0-or-later
 // The layer's entry: what the OpenXR loader calls. The loader loads every registered layer into every
-// OpenXR program (the game, Pimax Play's home, SteamVR tools). This file negotiates with the loader,
+// OpenXR program (the games, Pimax Play's home, SteamVR tools). This file negotiates with the loader,
 // joins the chain of layers when a program makes its OpenXR instance, and answers which function to call
 // for each OpenXR call.
 //
-// Only in Le Mans Ultimate (the program "Le Mans Ultimate.exe", whose OpenXR application name is
-// "LeMansUltimate") does it hand out the calls openxr_layer_calls.cpp looks at, and write a log. Everywhere
-// else it hands out the next layer's or the runtime's own functions, so after the instance is made the
-// layer is out of the way: nothing of it runs.
-// In the game, the one thing it changes in a call: the game's instance also gets the runtime's time
-// conversion extension, if the game didn't ask for it and the runtime offers it (the frame source needs
-// it to put the frames' times on the clock VR Mirror uses).
+// In every program, it hands out the calls openxr_layer_calls.cpp looks at, and keeps a log. If it can't
+// start those calls, it hands out the next layer's or the runtime's own functions, so after the instance
+// is made the layer is out of the way: nothing of it runs.
+// The one thing it changes in a call: the program's instance also gets the runtime's time conversion
+// extension, if the program didn't ask for it and the runtime offers it (the frame source needs it to
+// put the frames' times on the clock VR Mirror uses).
 // It doesn't know what the calls it hands out do.
 #include <windows.h>
 
@@ -33,25 +32,25 @@
 namespace {
 
     constexpr const char* kLayerName = "XR_APILAYER_SIMOPTIX_frame_source";  // as in the manifest
-    constexpr const wchar_t* kGameExe = L"Le Mans Ultimate.exe";
-    constexpr const char* kGameApplicationName = "LeMansUltimate";  // the name LMU passes to OpenXR
-
-    // Set once in xrNegotiateLoaderApiLayerInterface: this process is the game's.
-    std::atomic<bool> g_inGame{false};
-    // Set when the game's instance is made: hand out the layer's own calls.
+    // Set by the first xrNegotiateLoaderApiLayerInterface, which starts the log.
+    std::atomic<bool> g_logStarted{false};
+    // Set when the program's instance is made: hand out the layer's own calls.
     std::atomic<bool> g_active{false};
     // The next layer's or the runtime's xrGetInstanceProcAddr, from the newest instance.
     std::atomic<PFN_xrGetInstanceProcAddr> g_nextGetInstanceProcAddr{nullptr};
 
-    bool ProcessIsGame() {
+    // The program's file name, without its folder, into `name`. An empty string if Windows can't say.
+    void ProgramName(wchar_t* name, size_t size) {
         wchar_t path[MAX_PATH];
-        DWORD n = GetModuleFileNameW(nullptr, path, MAX_PATH);
+        const DWORD n = GetModuleFileNameW(nullptr, path, MAX_PATH);
+        name[0] = L'\0';
+
         if (n == 0 || n >= MAX_PATH) {
-            return false;
+            return;
         }
-        const wchar_t* name = wcsrchr(path, L'\\');
-        name = name ? name + 1 : path;
-        return _wcsicmp(name, kGameExe) == 0;
+
+        const wchar_t* slash = wcsrchr(path, L'\\');
+        wcsncpy_s(name, size, slash ? slash + 1 : path, _TRUNCATE);
     }
 
     XrResult XRAPI_CALL
@@ -124,8 +123,7 @@ namespace {
     ) {
         const char* asked = "";
         try {
-            if (g_inGame && strcmp(info->applicationInfo.applicationName, kGameApplicationName) == 0
-                && !Asks(*info, kXrTimeConversionExtension)) {
+            if (!Asks(*info, kXrTimeConversionExtension)) {
                 if (RuntimeOffers(mine->nextGetInstanceProcAddr, kXrTimeConversionExtension)) {
                     extensions->assign(
                         info->enabledExtensionNames,
@@ -148,7 +146,7 @@ namespace {
         return asked;
     }
 
-    void StartInGame(
+    void StartLayer(
         const XrInstanceCreateInfo* info,
         const XrApiLayerNextInfo* mine,
         const char* asked,
@@ -156,18 +154,17 @@ namespace {
         const XrInstanceCreateInfo& passed
     ) {
         try {
-            const char* app = info->applicationInfo.applicationName;
-            CoreLog("instance made by \"%s\" (engine \"%s\")", app, info->applicationInfo.engineName);
+            CoreLog(
+                "instance made by \"%s\" (engine \"%s\")",
+                info->applicationInfo.applicationName,
+                info->applicationInfo.engineName
+            );
+
             if (*asked) {
                 CoreLog("%s: %s", kXrTimeConversionExtension, asked);
             }
             for (const XrApiLayerNextInfo* n = mine->next; n; n = n->next) {
                 CoreLog("next layer: %s", n->layerName);
-            }
-
-            if (strcmp(app, kGameApplicationName) != 0) {
-                CoreLog("not \"%s\": passing every call through", kGameApplicationName);
-                return;
             }
 
             StartCalls(instance, mine->nextGetInstanceProcAddr, passed);
@@ -187,9 +184,7 @@ namespace {
         }
         const XrApiLayerNextInfo* mine = layerInfo->nextInfo;
         if (strcmp(mine->layerName, kLayerName) != 0) {
-            if (g_inGame) {
-                CoreLogError("the loader passed layer %s's place in the chain, not ours", mine->layerName);
-            }
+            CoreLogError("the loader passed layer %s's place in the chain, not ours", mine->layerName);
             return XR_ERROR_INITIALIZATION_FAILED;
         }
 
@@ -197,21 +192,19 @@ namespace {
         XrApiLayerCreateInfo rest = *layerInfo;
         rest.nextInfo = mine->next;
 
-        // The game's instance, with the time conversion extension added if it lacks it and the runtime has
-        // it.
+        // The program's instance, with the time conversion extension added if it lacks it and the runtime
+        // has it.
         XrInstanceCreateInfo passed = *info;
         std::vector<const char*> extensions;
         const char* asked = AddTimeConversion(info, mine, &passed, &extensions);
 
         XrResult r = mine->nextCreateApiLayerInstance(&passed, &rest, instance);
         if (XR_FAILED(r) && passed.enabledExtensionNames != info->enabledExtensionNames) {
-            if (g_inGame) {
-                CoreLogError(
-                    "instance with %s not created (%d): trying the game's own",
-                    kXrTimeConversionExtension,
-                    static_cast<int>(r)
-                );
-            }
+            CoreLogError(
+                "instance with %s not created (%d): trying the program's own",
+                kXrTimeConversionExtension,
+                static_cast<int>(r)
+            );
 
             passed = *info;
             asked = "";
@@ -219,18 +212,12 @@ namespace {
         }
 
         if (XR_FAILED(r)) {
-            if (g_inGame) {
-                CoreLogError("instance not created: %d", static_cast<int>(r));
-            }
+            CoreLogError("instance not created: %d", static_cast<int>(r));
             return r;
         }
 
         g_nextGetInstanceProcAddr = mine->nextGetInstanceProcAddr;
-        if (!g_inGame) {
-            return r;  // any other program: pass everything through
-        }
-
-        StartInGame(info, mine, asked, *instance, passed);
+        StartLayer(info, mine, asked, *instance, passed);
         return r;
     }
 
@@ -238,7 +225,7 @@ namespace {
 
 // Windows calls this when it loads the DLL, before the OpenXR loader calls anything in it.
 BOOL WINAPI DllMain(HINSTANCE, DWORD reason, LPVOID) {
-    if (reason == DLL_PROCESS_ATTACH && ProcessIsGame()) {
+    if (reason == DLL_PROCESS_ATTACH) {
         NoteDllLoaded();
     }
     return TRUE;
@@ -249,32 +236,32 @@ extern "C" XrResult XRAPI_CALL xrNegotiateLoaderApiLayerInterface(
     const char* layerName,
     XrNegotiateApiLayerRequest* request
 ) {
-    // In the game the log starts first, so a refused handshake is written down too.
+    // The log starts first, so a refused handshake is written down too.
     try {
-        if (!g_inGame && ProcessIsGame()) {
-            g_inGame = true;
-            if (StartLayerLog()) {
-                // The layer writes its log while VR Mirror or the performance overlay reads the layer with
-                // Debug on.
-                FramesSetReaderCallback([](bool connected, bool debug) {
-                    SetLogReader(kFramesReader, connected, debug);
-                });
-                TimingSetReaderCallback([](bool connected, bool debug) {
-                    SetLogReader(kTimingReader, connected, debug);
-                });
-                CoreLog(
-                    "%s %s loaded into %ls, process %lu (layer built %s %s)",
-                    kLayerName,
-                    SIMOPTIX_VERSION,
-                    kGameExe,
-                    GetCurrentProcessId(),
-                    __DATE__,
-                    __TIME__
-                );
-            }
+        if (!g_logStarted.exchange(true) && StartLayerLog()) {
+            // The layer writes its log while VR Mirror or the performance overlay reads the layer with Debug
+            // on.
+            FramesSetReaderCallback([](bool connected, bool debug) {
+                SetLogReader(kFramesReader, connected, debug);
+            });
+            TimingSetReaderCallback([](bool connected, bool debug) {
+                SetLogReader(kTimingReader, connected, debug);
+            });
+
+            wchar_t program[MAX_PATH];
+            ProgramName(program, MAX_PATH);
+            CoreLog(
+                "%s %s loaded into %ls, process %lu (layer built %s %s)",
+                kLayerName,
+                SIMOPTIX_VERSION,
+                program,
+                GetCurrentProcessId(),
+                __DATE__,
+                __TIME__
+            );
         }
 
-        if (g_inGame && loaderInfo) {
+        if (loaderInfo) {
             CoreLog(
                 "loader offers layer interface %u-%u, OpenXR %u.%u.%u-%u.%u.%u; asks for \"%s\"",
                 loaderInfo->minInterfaceVersion,
@@ -316,9 +303,7 @@ extern "C" XrResult XRAPI_CALL xrNegotiateLoaderApiLayerInterface(
     }
 
     if (refused) {
-        if (g_inGame) {
-            CoreLogError("handshake refused: %s doesn't match", refused);
-        }
+        CoreLogError("handshake refused: %s doesn't match", refused);
         return XR_ERROR_INITIALIZATION_FAILED;
     }
 

@@ -69,8 +69,8 @@ hooks in `hooks\` adjacent to this file. The hooks block the commands that break
   - the OpenVR mirror
   - Windows capture
   - the OpenXR mechanism for API layers, for one layer only: `vr_mirror\frame_sources\openxr\`
-    - The layer is registered with the OpenXR loader, and it starts only in LMU. It is not in the
-      game folder.
+    - The layer is registered with the OpenXR loader, which puts it into every OpenXR program. It is
+      not in the game folder.
     - It passes each call on with no change, with one exception. The layer needs the time conversion
       extension (`XR_KHR_win32_convert_performance_counter_time`). When the game creates its OpenXR
       instance without this extension, the layer adds it, if the runtime supports it.
