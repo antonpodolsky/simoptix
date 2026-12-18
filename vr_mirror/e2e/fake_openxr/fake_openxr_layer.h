@@ -36,7 +36,7 @@ public:
 
     ~FakeOpenXrLayer() { Stop(); }
 
-    // Starts the layer's own log in %LOCALAPPDATA%\simoptix, as the layer starts it in LMU
+    // Starts the layer's own log in %LOCALAPPDATA%\simoptix, as the layer starts it in a game
     // (openxr_layer_entry.cpp). The layer writes its log while a reader of the frames or of the frame times
     // has Debug on (openxr_layer_log.h). If `burstLines` is above 0, kBurstThreads threads each log that
     // many lines at the same moment, the first time that VR Mirror connects with Debug on. The local files

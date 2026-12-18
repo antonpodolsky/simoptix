@@ -13,8 +13,8 @@
 #include "empty_state.h"
 #include "setup_facts.h"
 
-// What the text is made from: the source's steps for an unread headset, the demo's and the lap recorder's
-// states, and the setup's facts.
+// What the text is made from: the source's steps for an unread headset and for starting the game, the demo's
+// and the lap recorder's states, and the setup's facts.
 struct EmptyStateTextInput {
     // The steps that get the headset read, before "Close this window and open it again": the source's
     // own, since what to start differs (Pimax Play for Pimax Mirror, any VR software for OpenXR Mirror).

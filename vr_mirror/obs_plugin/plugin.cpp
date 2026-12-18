@@ -514,6 +514,7 @@ namespace {
                 st,
                 debug
             );
+
             const ScopedLogGate gate(s->view->DebugFlag());
             FollowAutoRecord(s.get(), obs_data_get_bool(settings, "auto_record"));
             return s.release();  // OBS keeps the pointer as a void* until it passes it to Destroy
