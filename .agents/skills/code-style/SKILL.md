@@ -228,11 +228,20 @@ that breaks it (dev skill, "Consistency comes first").
 - **Names that programs and files use start with `simoptix_` and are in snake_case, with no
   hyphens.** This applies to DLLs (`simoptix_vr_mirror.dll`), folders, the exe, log tags
   (`[simoptix_vr_mirror]`), and shared memory and event names. Environment variables are the same in
-  capitals (`SIMOPTIX_VR_MIRROR_TRACE`). Each file that a plugin or the layer writes goes into
-  `%LOCALAPPDATA%\simoptix\` (traces go into its `traces\`). `shared\local_files.*` sets each such
-  file's name to `<kind>_<date>_<time>...`, and keeps the newest files of each kind: 10, or one
-  recorded lap. When a file starts in the same second as an earlier file of its kind, its name has
-  `-<number>` after the time, starting at 2. Add a new kind of file in `shared\local_files.*`.
+  capitals (`SIMOPTIX_VR_MIRROR_TRACE`).
+  - The names of the files and folders that the plugins and the layer write under
+    `%LOCALAPPDATA%\simoptix\` are an exception: they have no `simoptix_`, and a hyphen can come
+    before a number. `shared\local_files.*` sets the name of each file that is kept to
+    `<kind>_<date>_<time>`, then the writer's own ending (`trace_<date>_<time>_ticks.csv`). A trace or
+    a recorded lap is several files with one such name, and they count as one. When an earlier name of
+    the same kind has the same date and time, to the second, the new name has `-<number>` after the
+    time: `-2` for the second such name, `-3` for the third, and so on. The crash dumps and the
+    layer's logs go into `%LOCALAPPDATA%\simoptix\` itself, the traces and the full telemetry into its
+    `traces\` folder, and the recorded laps into `%LOCALAPPDATA%\simoptix\recorded_laps\`.
+    `shared\local_files.*` deletes the oldest of each kind and keeps the newest 10, or only the newest
+    recorded lap. To add a new kind of file, add it to `shared\local_files.*`.
+  - The notes file beside a recording is also an exception: its name is the recording's name with
+    `.simoptix.txt` in place of the extension.
   - The files on a GitHub Release are also an exception: `SimOptixSetup-<version>.exe`,
     `SimOptixOBSPlugins-<version>.zip` and `SimOptixOpenXRLayer-<version>.zip`. Their names have the
     usual form of the downloads of Windows programs (`OculusSetup.exe`, `SimHubSetup_<version>.exe`),
