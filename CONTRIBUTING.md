@@ -139,8 +139,8 @@ To run the e2e suite:
    test, which runs it at both smoothings. To run some scenarios only, use `-R` with a part of
    their names in place of `-L e2e`. The 40 runs take about 10 minutes, each in a small window on
    top of everything. Don't use the PC meanwhile. Only one OpenXR test (a test that runs a fake
-   OpenXR game or the layer's check program) runs on the PC at a time: a second one, from another
-   working copy, stops at once and fails.
+   OpenXR game, the layer's check program, or an OpenXR Mirror source in OBS) runs on the PC at a
+   time: a second one, from another working copy, stops at once and fails.
 4. Compare the results with `.agents\skills\dev\reference\e2e_results.md`, and update the numbers there
    when they change for a reason. Each run's files are in `vr_mirror\e2e\out\<scenario>\`, and each
    test's measures in `build\test_results\e2e\`.

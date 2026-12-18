@@ -74,13 +74,15 @@ endfunction()
 # when the build links it (gtest_discover_tests, which runs it with --gtest_list_tests). LABEL is the
 # tests' CTest label (ctest -L <label>), TIMEOUT the seconds each may take, and PROPERTIES more CTest
 # properties of each test (RUN_SERIAL TRUE, RESOURCE_LOCK <name>), with one value each. Each test writes
-# its JUnit XML into the build folder's test_results\<label>\.
+# its JUnit XML into the build folder's test_results\<label>\. A CTest test whose GoogleTest test no longer
+# exists fails, where GoogleTest by default runs no test and passes.
 function(simoptix_gtest target)
     cmake_parse_arguments(PARSE_ARGV 1 arg "" "LABEL;TIMEOUT" "PROPERTIES")
     target_link_libraries(${target} PRIVATE googletest)
 
     gtest_discover_tests(
         ${target}
+        EXTRA_ARGS --gtest_fail_if_no_test_selected
         XML_OUTPUT_DIR "${CMAKE_BINARY_DIR}/test_results/${arg_LABEL}"
         DISCOVERY_TIMEOUT 30
         PROPERTIES LABELS ${arg_LABEL} TIMEOUT ${arg_TIMEOUT} ${arg_PROPERTIES}

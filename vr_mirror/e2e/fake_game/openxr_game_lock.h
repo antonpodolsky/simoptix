@@ -1,11 +1,11 @@
 // Copyright (C) 2026 Anton Podolsky
 // SPDX-License-Identifier: GPL-2.0-or-later
-// The lock of the OpenXR tests: the tests that run a fake OpenXR game (fake_openxr.exe or fake_layer_game)
-// and the OpenXR check program. The OpenXR layer shares its frames and frame times by fixed names
-// (openxr_share.h), so two such tests at once, from two worktrees say, would read each other's frames.
-// CTest runs one at a time (the simoptix_fake_openxr_game resource lock), but only in one build; the lock,
-// a named mutex, holds across builds. A second test stops before it starts a program, with a message, and
-// fails.
+// The lock of the OpenXR tests: the tests that run a fake OpenXR game (fake_openxr.exe or fake_layer_game),
+// the OpenXR check program, or an OpenXR Mirror source in OBS. The OpenXR layer shares its frames and frame
+// times by fixed names (openxr_share.h), so two such tests at once, from two worktrees say, would read each
+// other's frames. CTest runs one at a time (the simoptix_fake_openxr_game resource lock), but only in one
+// build; the lock, a named mutex, holds across builds. A second test stops before it starts a program, with a
+// message, and fails.
 //
 // A test program takes the lock before it starts the mirror app, OBS or a fake game
 // (LockOpenXrGameForTest), and the fake games that it starts run under its lock. A fake game started by

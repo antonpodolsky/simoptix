@@ -22,6 +22,8 @@
 #include <gtest/gtest.h>
 #include <tlhelp32.h>
 
+#include <cctype>
+
 #include "analysis.h"
 #include "capture.h"
 #include "common.h"
@@ -393,11 +395,25 @@ namespace {
         GradeComparison(comparison);
     }
 
+    // The scenario's name, where GoogleTest permits only letters, digits and underscores: a replay's file
+    // name can have others, which become underscores.
+    std::string TestName(const testing::TestParamInfo<ScenarioSmoothings>& info) {
+        std::string name = info.param.name;
+
+        for (char& letter : name) {
+            if (!std::isalnum(static_cast<unsigned char>(letter))) {
+                letter = '_';
+            }
+        }
+
+        return name;
+    }
+
     INSTANTIATE_TEST_SUITE_P(
         E2e,
         ScenarioTest,
         testing::ValuesIn(AllScenarios(Root() / "e2e" / "replay")),
-        [](const testing::TestParamInfo<ScenarioSmoothings>& info) { return info.param.name; }
+        TestName
     );
 
     // Reads the runner's own options, which InitGoogleTest left, into the g_ settings. False, with the

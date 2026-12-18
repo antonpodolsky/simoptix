@@ -123,10 +123,13 @@ target_link_libraries(e2e_runner PRIVATE d3d11.lib dxgi.lib dwmapi.lib windowsap
 set_target_properties(e2e_runner PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${bin}")
 
 # Each replay is a scenario, which the runner finds when it starts, so the list of its tests changes with
-# the replays: a new replay configures the build again and links the runner again, which lists its tests
-# again (simoptix_gtest).
+# the replays. replays.txt holds the replays' paths, and CMake writes it only when they change: a replay
+# that is added, renamed or removed then links the runner again, which lists its tests again
+# (simoptix_gtest).
 file(GLOB replays CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/replay/*.csv")
-set_property(TARGET e2e_runner APPEND PROPERTY LINK_DEPENDS ${replays})
+set(replay_list "${CMAKE_CURRENT_BINARY_DIR}/replays.txt")
+file(CONFIGURE OUTPUT "${replay_list}" CONTENT "${replays}" @ONLY)
+set_property(TARGET e2e_runner APPEND PROPERTY LINK_DEPENDS "${replay_list}")
 
 # One scenario at a time, alone on the PC: a test beside it would change its timing. Its OpenXR
 # scenarios run the fake OpenXR game (simoptix_fake_openxr_game).

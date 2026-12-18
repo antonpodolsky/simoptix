@@ -50,16 +50,16 @@ ctest --test-dir build -L local_files --output-on-failure
   runs no other test, because these tests measure timing, play sound or use the headset.
 - Of the OpenXR tests, CTest starts only one at a time (below).
 
-**One OpenXR test at a time on the PC.** An OpenXR test is a test that runs a fake OpenXR game or
-the OpenXR check program. These programs use the same shared memory, so the OpenXR tests of two
-worktrees would break each other's frames (`reference\e2e_results.md`, run 7). CTest knows only the
-tests of its own build. So each OpenXR test first takes a lock, a named Windows mutex
-(`vr_mirror\e2e\fake_game\openxr_game_lock.h`). It takes the lock before it starts a program (the
-mirror app, OBS or a fake game) and before its first OpenXR call. A fake game that the test starts
-does not take the lock again: it finds that its test holds the lock. The lock is in the Windows
-session's `Local` namespace, so all of the user's worktrees in that session share it. When a second
-OpenXR test starts while another test holds the lock, the second test starts no program, writes this
-line and fails:
+**One OpenXR test at a time on the PC.** An OpenXR test is a test that runs a fake OpenXR game, the
+OpenXR check program, or an OpenXR Mirror source in OBS. These programs use the same shared memory,
+so the OpenXR tests of two worktrees would break each other's frames (`reference\e2e_results.md`,
+run 7). CTest knows only the tests of its own build. So each OpenXR test first takes a lock, a named
+Windows mutex (`vr_mirror\e2e\fake_game\openxr_game_lock.h`). It takes the lock before it starts a
+program (the mirror app, OBS or a fake game) and before its first OpenXR call. A fake game that the
+test starts does not take the lock again: it finds that its test holds the lock. The lock is in the
+Windows session's `Local` namespace, so all of the user's worktrees in that session share it. When a
+second OpenXR test starts while another test holds the lock, the second test starts no program,
+writes this line and fails:
 
 ```
 another OpenXR test (with a fake OpenXR game or the OpenXR check program) runs on this PC: only one at a time

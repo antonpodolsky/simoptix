@@ -44,7 +44,8 @@ def detail(text):
 
 
 def cell(text):
-    """Text for a table cell: one line, with its | escaped."""
+    """Text for a table cell: one line, with its | escaped, and with no HTML for GitHub to render."""
+    text = text.replace("&", "&amp;").replace("<", "&lt;")
     return text.replace("\n", " ").replace("|", "\\|")
 
 

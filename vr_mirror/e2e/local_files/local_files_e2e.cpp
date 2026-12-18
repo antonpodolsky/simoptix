@@ -378,6 +378,9 @@ namespace {
     }
 
     void NoGame(const ObsCopy& obs, const fs::path& out) {
+        // No fake OpenXR game runs here, but the OpenXR source would read the frames of another test's
+        // game.
+        ASSERT_TRUE(LockOpenXrGameForTest()) << "the OpenXR tests' lock (openxr_game_lock.h)";
         const Case c = MakeCase(out, "no_game");
 
         for (int i = 0; i < kOlder; i++) {
