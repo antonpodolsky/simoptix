@@ -37,7 +37,7 @@ this out from the delay alone, not by looking at the view. Without VR Mirror the
 
 | Folder | What |
 |---|---|
-| `obs_plugin\` | The OBS module (`plugin.cpp` registers the sources), the DLL's version resource (`version.rc`), `build.bat`, and the icons OBS shows beside the sources (`data\icons\`, one SVG for OBS's dark themes and one for its light themes) |
+| `obs_plugin\` | The OBS module (`plugin.cpp` registers the sources), the DLL's version resource (`version.rc`), `CMakeLists.txt`, and the icons OBS shows beside the sources (`data\icons\`, one SVG for OBS's dark themes and one for its light themes) |
 | `gmeter\` | The G-meter: the source (`gmeter_source.cpp`), its two themes (`meter_theme.h`: Chrono in `meter_chrono.*`, OLED in `meter_oled.*`), the dot both draw (`meter_dot.*`), the values it draws (`meter_view.h`), and its image layers, embedded by `gmeter.rc` from `design\` |
 | `performance\` | The performance overlay: the source (`performance_source.cpp`), its Chrono and OLED themes (`performance_theme.*`), what each cell shows (`performance_view.*`), and its image layers, embedded by `performance.rc` from `design\`. The frame times it reads are in `shared\performance\` |
 | `coach\` | The Coach Overlay: the source (`coach_source.cpp`), its Chrono and OLED themes (`coach_theme.*`), what it shows of the corner and the verdict's words (`coach_view.*`), its voice line (`coach_voice.*`), the adapter to Windows' text-to-speech (`sapi_speaker.*`), and its image layers, embedded by `coach.rc` from `design\`. The corner analysis that it reads is in `shared\telemetry\analyses\` |
@@ -49,12 +49,17 @@ The demo lap that the G-meter and the Coach Overlay can play without the game is
 
 ## Install
 
-1. With OBS closed, run `build.bat install` in `obs_plugin\`. The root `README.md` lists what the build
-   needs. The script builds the plugin and copies it to
-   `C:\ProgramData\obs-studio\plugins\simoptix_overlays\bin\64bit`. It also copies the plugin's
-   `manifest.json` to `data` beside `bin`. OBS 32 reads the plugin's name and version from it. It
-   copies the sources' icons to `data\icons`, and OBS 32.2 and later show them beside the sources. If
-   you use the VR Mirror plugin, install it from the same build.
+1. Build SimOptix with `shared\build\build.ps1`. `CONTRIBUTING.md`, "Build", has the steps and what
+   the build needs. Then close OBS, and run this from the repo's root:
+
+   ```
+   cmake --install build --component simoptix_overlays
+   ```
+
+   It copies the plugin to `C:\ProgramData\obs-studio\plugins\simoptix_overlays\bin\64bit`. It also
+   copies the plugin's `manifest.json` to `data` beside `bin`. OBS 32 reads the plugin's name and version
+   from it. It copies the sources' icons to `data\icons`, and OBS 32.2 and later show them beside the
+   sources. If you use the VR Mirror plugin, install it from the same build.
 2. In OBS, add a **SimOptix: G-Meter Overlay**, a **SimOptix: Performance Overlay** or a **SimOptix:
    Coach Overlay** source.
 

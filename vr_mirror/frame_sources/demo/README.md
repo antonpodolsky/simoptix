@@ -62,4 +62,4 @@ one name in `%LOCALAPPDATA%\simoptix\recorded_laps`, `recorded_lap_<date>_<time>
 | `demo_source.h/.cpp` | `DemoSource`: the frame source, its thread and the hosts' side |
 | `demo_video.h/.cpp` | `DemoVideo`: the lap's video, decoded on the host's device |
 | `recorded_lap.h/.cpp` | `RecordedLap`: the lap's `.csv`, and where the newest lap is |
-| `demo.rsp` | The source files, for the OBS plugin's build |
+| `CMakeLists.txt` | Its `.cpp` files, for the hosts' builds |

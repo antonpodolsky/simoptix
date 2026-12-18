@@ -346,8 +346,8 @@ analysis of the car's data. No overlay reads the file.
 | `session_count.h` | Numbers the driving sessions |
 | `game_adapter.h`, `game_registry.*` | What each game's reading code does, and the list of games |
 | `games\lmu\` | Le Mans Ultimate: reads its shared memory (`lmu_telemetry.*`), converts its terms (`lmu_convert.h`), writes the full telemetry (`lmu_full_telemetry.*`, with its columns in `lmu_full_telemetry_columns.*`) and finds its headers (`find_lmu_sdk.ps1`) |
-| `games\lmu\fake\` | The fake LMU (`lmu_fake.cpp`, `build.bat`), and its corner scripts (`corner_scripts.*`) |
+| `games\lmu\fake\` | The fake LMU (`lmu_fake.cpp`, `CMakeLists.txt`), and its corner scripts (`corner_scripts.*`) |
 | `demo_lap.*` | The made-up 12 s lap of the demos of the G-meter and the Coach Overlay. Its speed comes from its longitudinal G, and its steering and the tyres' slip angles from its lateral G |
 | `demo_telemetry.*` | The demo lap with its computed data, for the demos of the G-meter and the Coach Overlay |
 | `qpc_clock.h` | The clock every time is on |
-| `sources.bat` | The source list both plugin builds use, and LMU's headers |
+| `CMakeLists.txt` | The source list both plugin builds use, and LMU's headers |

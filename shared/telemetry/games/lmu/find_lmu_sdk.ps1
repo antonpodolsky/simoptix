@@ -1,7 +1,7 @@
 # Copyright (C) 2026 Anton Podolsky
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Prints the folder of Le Mans Ultimate's telemetry headers (Support\SharedMemoryInterface in the game's
-# folder), for the builds that read LMU (shared\telemetry\sources.bat runs it when LMU_SDK isn't set).
+# folder), for the builds that read LMU (shared\telemetry\CMakeLists.txt runs it when LMU_SDK isn't set).
 # It looks in every Steam library: Steam's own folder (from the registry), then the libraries listed in
 # its steamapps\libraryfolders.vdf. Prints nothing if the game isn't found.
 $ErrorActionPreference = 'SilentlyContinue'

@@ -1,8 +1,8 @@
 @echo off
 rem Copyright (C) 2026 Anton Podolsky
 rem SPDX-License-Identifier: GPL-2.0-or-later
-rem Sets up the 64-bit MSVC compiler (cl, lib, rc) for the build script that calls it, in that
-rem script's own environment. Every build.bat in the repo calls it first.
+rem Sets up the 64-bit MSVC compiler (cl, link, lib, rc) for the script that calls it, in that
+rem script's own environment. build.ps1 runs it before CMake, which needs the compiler on PATH.
 rem Finds the newest Visual Studio 2019 or later (version 16.0 and up, any edition, the Build Tools
 rem included) that has the C++ x64 tools, by asking vswhere.exe, which the Visual Studio Installer
 rem always puts in the same place. Exits with 1 and says what it looked for when there is none.

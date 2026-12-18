@@ -112,7 +112,7 @@ reference file), OBS's log and the fake LMU's output.
 
 | Folder or file | What |
 |---|---|
-| `build.bat` | Builds the coach test into `bin\` |
+| `CMakeLists.txt` | Builds the coach test into `bin\` (the `coach_e2e` target) |
 | `coach_e2e\` | `coach_e2e.exe`: the coach test. It has the table of the lines that the overlay must log (`kExpected`), the run in OBS, and the run of the scripts through the corner analysis (`--scripts`) |
 
 The code that makes and runs the private copy of OBS is in `shared\e2e\` (`private_obs.*`), because

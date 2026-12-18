@@ -39,8 +39,8 @@ game. The examples are from this repo.
   - The frame sources (`vr_mirror\frame_sources\`) supply the game's frames and head poses. They are
     thin input and output glue, as core's adapters are. They can include core, and core never
     includes them. Each frame source is included from the repo root, and lists its own `.cpp` files
-    (`pimax\pimax.rsp`). The OpenXR layer is a separate DLL in the game, and it includes no code of
-    core.
+    (`pimax\CMakeLists.txt`). The OpenXR layer is a separate DLL in the game, and it includes no
+    code of core.
   - The hosts (`vr_mirror\obs_plugin\`, `vr_mirror\mirror_app\`) are thin glue. They supply the D3D
     device, the render target, the settings storage, the UI, and the time to draw. The hosts include
     `vr_mirror\core\`, and core includes no host. A host includes no other host, and no includes are
@@ -83,13 +83,12 @@ game. The examples are from this repo.
     stages are permitted (the smoothings call `image_room\image_room.h`). Only the glue
     (`pipeline.*`) and the builder (`pipeline_builder.*`) know about more than one stage. Only the
     builder knows about the implementations.
-- **The build lists.** Each `.cpp` file's name must be unique across core, the frame sources and
-  each host, because each build writes its object files into one flat `obj\` folder (`/Fo:obj\`).
-  The three build scripts (`vr_mirror\obs_plugin\build.bat`, `vr_mirror\mirror_app\build.bat`,
-  `vr_mirror\e2e\build.bat`) each run in a folder adjacent to core, so the response files' paths
-  (`..\core\...` and `..\..\shared\log.cpp`) are correct for all three. Add a new `.cpp` file to the
-  applicable `vr_mirror\core\build\*.rsp`. `pipeline.rsp` contains only pure logic, so
-  `pipeline_replay` can link it without the PVR or D3D libraries.
+- **The build lists.** `vr_mirror\core\CMakeLists.txt` lists core's `.cpp` files. Add a new `.cpp`
+  file to the applicable list there. The `pipeline_sources` list makes the static library
+  `pipeline`. It also makes `pipeline_md` for the OBS plugin, which links the C runtime as a DLL
+  (`/MD`). `core_common` and `core_adapters` are source lists that each host compiles with its own
+  flags. The pipeline contains only pure logic, so `pipeline_replay` can link it without the PVR or
+  D3D libraries.
 - **Logic apart from I/O.**
   - Logic is maths, filters, state machines, layout, formatting and decisions. It makes no D3D, OBS,
     PVR, Win32 or shared-memory calls. Time and inputs come in as parameters (no

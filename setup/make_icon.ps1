@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Writes SimOptix Setup's icon, the design's placeholder logo: a rounded square in the band's teal
 # (#3CC4CC), its corners 23% of its size, at 16, 24, 32, 48 and 256 px. Each size is a PNG inside the
-# .ico, which Windows Vista and later read. build.bat runs it into obj\, so the icon is never committed.
+# .ico, which Windows Vista and later read. The build runs it into the build folder (CMakeLists.txt),
+# so the icon is never committed.
 # Usage: powershell -NoProfile -ExecutionPolicy Bypass -File make_icon.ps1 <output .ico>
 param([string]$OutputPath)
 $ErrorActionPreference = 'Stop'

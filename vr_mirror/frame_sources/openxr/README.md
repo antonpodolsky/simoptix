@@ -41,8 +41,8 @@ In LMU started the usual way, Easy Anti-Cheat decides by the DLL's signature:
   frame the game draws, and online play stays enabled. It also works in online sessions, and
   recordings made there were successful. In these starts the layer wrote no log of its own.
 
-`build.bat` builds the layer unsigned. A signed layer is the DLL in `bin\` signed with your own
-certificate, with SHA-256 and a timestamp, and installed with `install.ps1`.
+The build (the `openxr_layer` target) makes the layer unsigned. A signed layer is the DLL in `bin\`
+signed with your own certificate, with SHA-256 and a timestamp, and installed with `install.ps1`.
 
 ## What the layer does
 
@@ -196,16 +196,15 @@ certificate, with SHA-256 and a timestamp, and installed with `install.ps1`.
 | `openxr_d3d11.h` | The few Windows-specific OpenXR declarations that the layer and its check program use |
 | `openxr_frame_layout.*` | The summary of each frame's layout and the log lines (plain logic, no OpenXR calls) |
 | `openxr_layer_log.*` | The log file. `shared\local_files.*` names it and keeps the newest |
-| `XR_APILAYER_SIMOPTIX_frame_source.json` | The manifest: how OpenXR finds the DLL. `build.bat` writes it into `bin\` with `implementation_version` filled in: the version as one number, 1000 for 0.1.0 (major × 1000000 + minor × 1000 + patch), because the OpenXR loader reads one decimal number there |
+| `XR_APILAYER_SIMOPTIX_frame_source.json` | The manifest: how OpenXR finds the DLL. The build writes it into `bin\` with `implementation_version` filled in: the version as one number, 1000 for 0.1.0 (major × 1000000 + minor × 1000 + patch), because the OpenXR loader reads one decimal number there |
 | `frame_source.def` | The DLL's one exported function |
 | `openxr_layer_version.rc` | The DLL's version resource, which Windows shows in its Properties, under Details |
-| `build.bat` | Builds the DLL, unsigned, and the check program into `bin\` |
+| `CMakeLists.txt` | Builds the DLL, unsigned, and the check program into `bin\`, and lists the reader's `.cpp` files for the hosts |
 | `install.bat`, `uninstall.bat` | Double-click to install or remove the layer. They ask for administrator rights and run the scripts below |
 | `install.ps1`, `uninstall.ps1` | Install or remove the layer for every user (as administrator). `install.ps1` shows the installed DLL's signature |
 | `openxr_source.*` | `OpenXrSource`: the reader, a frame source for the hosts (`vr_mirror\core\adapters\d3d\frame_source.h`) |
 | `openxr_images.*` | `OpenXrImages`: the layer's textures opened on a host's device, and the copy of an eye image into the host's store at the size it needs |
 | `openxr_headset_test.*` | The headset test: with no game in VR, the source is an OpenXR app for about a second, showing "Collecting headset info" on black. For the source's eye, it reads the image size, the field of view and the eye's turn. It also reads the refresh rate that a game gets. The runtime is loaded directly, without the OpenXR loader or any layer. Only the OBS plugin runs it, each time a source's properties window opens with no game in VR |
-| `openxr.rsp` | The reader's `.cpp` files, as a `cl` response file that the hosts' build scripts list |
 | `check\` | The check program. It runs the built layer the way the game will, before the layer goes anywhere near the game: with LMU's name, a D3D11 session, one image buffer per eye in the game's format, and five seconds of frames, through a real OpenXR loader. It reads the two eyes from the layer in the same way as two VR Mirror sources, one for each eye. It reads the frame times as the performance overlay would |
 
 Installed, the DLL and its manifest are in `C:\Program Files\simoptix\openxr_frame_source\`. They are

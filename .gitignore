@@ -1,15 +1,8 @@
-# Build output (each build.bat writes obj\ beside it, and what it builds to bin\ or beside it)
-obj/
+# Build output: the CMake build folder (objects, generated files), and what each part builds, in its
+# bin\ or beside its sources
+/build/
 bin/
-*.obj
 *.exe
-*.dll
-*.lib
-*.ilk
-*.pdb
-*.map
-*.exp
-__pycache__/
 
 # Test runs
 vr_mirror/e2e/out/
@@ -21,3 +14,4 @@ vr_mirror/mirror_app/simoptix_vr_mirror.ini
 
 # Git worktrees of parallel work sessions (each has its own build output)
 .claude/worktrees/
+__pycache__/
