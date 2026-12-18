@@ -7,7 +7,8 @@
 #                                      and <name>\data\manifest.json, with the sources' icons in
 #                                      <name>\data\icons
 #   SimOptixOpenXRLayer-<version>.zip  the layer and its manifest in bin\, beside install.ps1,
-#                                      uninstall.ps1 and uninstall.bat, which install it from there
+#                                      uninstall.ps1, uninstall.bat and installed_layer.ps1,
+#                                      which install it from there
 # Refuses when a file's version isn't exactly the one in version.txt (a build off the release tag, or with
 # changes), or when the layer's or setup's signature isn't valid.
 # Usage: powershell -NoProfile -ExecutionPolicy Bypass -File release_files.ps1 <output folder>
@@ -68,7 +69,7 @@ New-Item -ItemType Directory -Force (Join-Path $layerFolder 'bin') | Out-Null
 foreach ($file in "$layerName.dll", "$layerName.json") {
     Copy-Item (Join-Path $layerBin $file) (Join-Path $layerFolder 'bin')
 }
-foreach ($script in 'install.ps1', 'uninstall.ps1', 'uninstall.bat') {
+foreach ($script in 'install.ps1', 'uninstall.ps1', 'uninstall.bat', 'installed_layer.ps1') {
     Copy-Item (Join-Path $root "vr_mirror\frame_sources\openxr\$script") $layerFolder
 }
 

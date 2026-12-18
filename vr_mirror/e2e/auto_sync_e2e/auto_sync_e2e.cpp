@@ -22,7 +22,6 @@
 //
 // Usage: auto_sync_e2e.exe, from anywhere. It works in vr_mirror\e2e\out\auto_sync\.
 #include <windows.h>
-#include <tlhelp32.h>
 
 #include <algorithm>
 #include <cmath>
@@ -66,23 +65,6 @@ namespace {
     void Check(bool ok, const std::string& what) {
         printf("  %s  %s\n", ok ? "ok  " : "FAIL", what.c_str());
         g_failures += ok ? 0 : 1;
-    }
-
-    bool IsRunning(const wchar_t* exe) {
-        const UniqueHandle snapshot(CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0));
-        PROCESSENTRY32W entry = {sizeof(entry)};
-
-        if (!snapshot || !Process32FirstW(snapshot.Get(), &entry)) {
-            return false;
-        }
-
-        do {
-            if (_wcsicmp(entry.szExeFile, exe) == 0) {
-                return true;
-            }
-        } while (Process32NextW(snapshot.Get(), &entry));
-
-        return false;
     }
 
     std::vector<std::string> Split(const std::string& line) {
@@ -451,8 +433,7 @@ int wmain() {
         return 2;
     }
 
-    if (IsRunning(L"obs64.exe") || IsRunning(L"Le Mans Ultimate.exe") || LayerMemoryExists()) {
-        printf("close OBS, LMU, and the VR games and apps that use OpenXR first\n");
+    if (!ProgramsClosedForTest()) {
         return 2;
     }
 

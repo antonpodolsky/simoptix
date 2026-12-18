@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "tool_process.h"
 
+#include <tlhelp32.h>
+
 #include "vr_mirror/frame_sources/openxr/openxr_share.h"
 
 namespace {
@@ -206,4 +208,30 @@ bool EndChildrenWithThisProcess() {
 bool LayerMemoryExists() {
     const UniqueHandle mapping(OpenFileMappingW(FILE_MAP_READ, FALSE, openxr_share::kMappingName));
     return static_cast<bool>(mapping);
+}
+
+bool IsRunning(const wchar_t* exe) {
+    const UniqueHandle snapshot(CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0));
+    PROCESSENTRY32W entry = {sizeof(entry)};
+
+    if (!snapshot || !Process32FirstW(snapshot.Get(), &entry)) {
+        return false;
+    }
+
+    do {
+        if (_wcsicmp(entry.szExeFile, exe) == 0) {
+            return true;
+        }
+    } while (Process32NextW(snapshot.Get(), &entry));
+
+    return false;
+}
+
+bool ProgramsClosedForTest() {
+    if (IsRunning(L"obs64.exe") || IsRunning(L"Le Mans Ultimate.exe") || LayerMemoryExists()) {
+        printf("close OBS, LMU, and the VR games and apps that use OpenXR first\n");
+        return false;
+    }
+
+    return true;
 }

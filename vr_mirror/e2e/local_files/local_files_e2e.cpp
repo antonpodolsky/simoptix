@@ -41,7 +41,6 @@
 //
 // Usage: local_files_e2e.exe, from anywhere. It works in vr_mirror\e2e\out\local_files\.
 #include <windows.h>
-#include <tlhelp32.h>
 
 #include <cstdio>
 #include <cstring>
@@ -66,23 +65,6 @@ namespace {
     void Check(bool ok, const std::string& what) {
         printf("  %s  %s\n", ok ? "ok  " : "FAIL", what.c_str());
         g_failures += ok ? 0 : 1;
-    }
-
-    bool IsRunning(const wchar_t* exe) {
-        const UniqueHandle snapshot(CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0));
-        PROCESSENTRY32W entry = {sizeof(entry)};
-
-        if (!snapshot || !Process32FirstW(snapshot.Get(), &entry)) {
-            return false;
-        }
-
-        do {
-            if (_wcsicmp(entry.szExeFile, exe) == 0) {
-                return true;
-            }
-        } while (Process32NextW(snapshot.Get(), &entry));
-
-        return false;
     }
 
     std::string Narrow(const std::wstring& text) {
@@ -825,8 +807,7 @@ int wmain() {
     const fs::path repo = fs::path(self).parent_path().parent_path().parent_path().parent_path();
     const fs::path out = repo / "vr_mirror" / "e2e" / "out" / "local_files";
 
-    if (IsRunning(L"obs64.exe") || IsRunning(L"Le Mans Ultimate.exe") || LayerMemoryExists()) {
-        printf("close OBS, LMU, and the VR games and apps that use OpenXR first\n");
+    if (!ProgramsClosedForTest()) {
         return 2;
     }
 

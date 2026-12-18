@@ -212,6 +212,7 @@ signed with your own certificate, with SHA-256 and a timestamp, and installed wi
 | `CMakeLists.txt` | Builds the DLL, unsigned, and the check program into `bin\`, and lists the reader's `.cpp` files for the hosts |
 | `install.bat`, `uninstall.bat` | Double-click to install or remove the layer. They ask for administrator rights and run the scripts below |
 | `install.ps1`, `uninstall.ps1` | Install or remove the layer for every user (as administrator). `install.ps1` shows the installed DLL's signature |
+| `installed_layer.ps1` | What the two scripts share: where the installed layer is, and the checks for administrator rights and for a program that has the layer loaded |
 | `openxr_source.*` | `OpenXrSource`: the reader, a frame source for the hosts (`vr_mirror\core\adapters\d3d\frame_source.h`) |
 | `openxr_images.*` | `OpenXrImages`: the layer's textures opened on a host's device, and the copy of an eye image into the host's store at the size it needs |
 | `openxr_headset_test.*` | The headset test: with no game in VR, the source is an OpenXR app for about a second, showing "Collecting headset info" on black. For the source's eye, it reads the image size, the field of view and the eye's turn. It also reads the refresh rate that a game gets. The runtime is loaded directly, without the OpenXR loader or any layer. Only the OBS plugin runs it, each time a source's properties window opens with no game in VR |
