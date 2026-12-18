@@ -34,7 +34,8 @@
 //    The layer writes a failure even when no reader has Debug on, so the failure goes into a new log,
 //    without the buffered lines. Of the new log and 12 older logs, the newest 10 are left. The files that
 //    the layer wrote before under fixed names stay.
-// Each run checks that names of any other form stay. OBS and LMU must be closed. Takes about a minute (the
+// Each run checks that names of any other form stay. OBS, LMU, and the other VR games and apps that use
+// OpenXR must be closed. Takes about a minute (the
 // first run longer: it copies OBS).
 //
 // Usage: local_files_e2e.exe, from anywhere. It works in vr_mirror\e2e\out\local_files\.
@@ -805,8 +806,8 @@ int wmain() {
     const fs::path repo = fs::path(self).parent_path().parent_path().parent_path().parent_path();
     const fs::path out = repo / "vr_mirror" / "e2e" / "out" / "local_files";
 
-    if (IsRunning(L"obs64.exe") || IsRunning(L"Le Mans Ultimate.exe")) {
-        printf("close OBS and LMU first\n");
+    if (IsRunning(L"obs64.exe") || IsRunning(L"Le Mans Ultimate.exe") || LayerMemoryExists()) {
+        printf("close OBS, LMU, and the VR games and apps that use OpenXR first\n");
         return 2;
     }
 

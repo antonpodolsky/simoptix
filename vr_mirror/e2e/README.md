@@ -287,8 +287,9 @@ sound is checked by how much it moves between the runs.
 
 The cut shows LMU's menus, with cars and tracks, so it stays in the data folder: in the folder set in
 `AUTO_SYNC_MENU_CUT`, else `auto_sync_menu_cut` in `SIMOPTIX_DATA`. Without it, the test says so and
-stops. It needs OBS installed and a sound output device, OBS and LMU closed, and no other sound playing:
-Desktop Audio captures all of it, and other sound drowns the ticks. The menus' sound is heard. Each run
+stops. It needs OBS installed and a sound output device. OBS, LMU, and the other VR games and apps
+that use OpenXR must be closed, and no other sound may play: Desktop Audio captures all of it, and
+other sound drowns the ticks. The menus' sound is heard. Each run
 takes about 10 s, and the test about half a minute with OBS's starts.
 Each run's files, OBS's log among them, are in `out\auto_sync\<run>\`.
 
@@ -322,7 +323,8 @@ that already holds older files of each kind.
 | `openxr_mirror_debug` | The same with the left eye, with only VR Mirror's Debug on | VR Mirror logs and writes its trace as in `openxr_game`, but the OBS log and the layer log say that it reads the left eye. The OBS log has no Overlays line except its version. One layer log is written, with VR Mirror's line and the 48 lines of the fake game's four threads |
 | `layer` | The fake game three times: with the first OpenXR call, without it, and with a call for another layer, which the layer refuses | The first two starts leave no log. The refusal is a failure, so the third start writes a log that starts with the failure, without the lines that the layer buffers while no reader has Debug on. Of 12 older logs and the new one, the newest 10 are left. The layer's logs with older names stay |
 
-Each case also checks that files of other names stay. OBS and LMU must be closed. A run takes about a
+Each case also checks that files of other names stay. OBS, LMU, and the other VR games and apps that
+use OpenXR must be closed. A run takes about a
 minute, and the first run takes longer while it copies OBS. Each case's files, OBS's log among them, are
 in `out\local_files\<case>\`.
 

@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "tool_process.h"
 
+#include "vr_mirror/frame_sources/openxr/openxr_share.h"
+
 namespace {
 
     HWND FindToolWindow(DWORD pid) {
@@ -199,4 +201,9 @@ bool EndChildrenWithThisProcess() {
     }
 
     return true;
+}
+
+bool LayerMemoryExists() {
+    const UniqueHandle mapping(OpenFileMappingW(FILE_MAP_READ, FALSE, openxr_share::kMappingName));
+    return static_cast<bool>(mapping);
 }

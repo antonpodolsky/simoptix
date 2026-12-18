@@ -66,8 +66,9 @@ What it runs and checks: `vr_mirror\e2e\README.md`, "The local files test".
 1. Build all parts (`shared\build\build.ps1`), or only `local_files_e2e`. Its target also builds
    the programs that the test runs: both plugins, the OpenXR layer and the e2e fakes. The test runs
    the DLLs that the build wrote into their `bin\` folders.
-2. Close OBS and LMU. The test refuses to start while either runs, because its OBS would share the
-   plugins' memory with the other.
+2. Close OBS, LMU, and the other VR games and apps that use OpenXR. The test refuses to start while
+   OBS or LMU runs, or while a game in VR publishes the layer's frames. Its OBS would share the
+   plugins' memory with OBS and LMU, and its fake game would share the layer's memory with the game.
 3. Run `vr_mirror\e2e\bin\local_files_e2e.exe`. The first run copies the installed OBS into
    `vr_mirror\e2e\out\obs_portable\` (466 MB). To copy another OBS folder, set `OBS_DIR` to it.
 4. Each case's files are in `vr_mirror\e2e\out\local_files\<case>\`: the test `%LOCALAPPDATA%` (the
