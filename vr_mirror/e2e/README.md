@@ -14,8 +14,8 @@ OBS, and the real OpenXR layer in a fake game. It checks the files they write un
 game that plays a real recording of LMU's menus, and checks how the plugin puts the game's sound in step
 with the view by itself (below).
 
-Each test is a GoogleTest test, and CTest starts them, each with the label of its program: `e2e`,
-`local_files` and `auto_sync`. `.agents\skills\dev\reference\e2e.md` describes how to run and
+Each test is a GoogleTest test. CTest runs them, and selects them by their program's label: `e2e`,
+`local_files`, `auto_sync` and `pipeline_output`. `.agents\skills\dev\reference\e2e.md` describes how to run and
 write them.
 
 ## Terms
@@ -64,9 +64,9 @@ footage** (five of them). A replay holds the real head poses and frame timing of
 game's real thumbnails as the slot check saw them. Each test has been shown to fail when what it checks
 is broken, except the stall measure.
 
-**Every test runs at both smoothings.** Each is one GoogleTest test,
-`E2e/ScenarioTest.InstantAndLookahead/<name>`. Its Instant run is `<name>`, and its Look-ahead run
-`<name>_lookahead`. Each run is graded on its own limits. Then the test sets
+**Every test runs at both smoothings.** Each test is one GoogleTest test,
+`E2e/ScenarioTest.InstantAndLookahead/<name>`, with two runs: `<name>` at Instant and
+`<name>_lookahead` at Look-ahead. Each run is graded on its own limits. Then the test sets
 Look-ahead beside Instant and fails what the look-ahead made worse ("Smoothing compared with
 Instant"). The test's JUnit XML holds each measure of both runs.
 
@@ -293,8 +293,8 @@ sound is checked by how much it moves between the runs.
 
 The cut shows LMU's menus, with cars and tracks, so it stays in the data folder: in the folder set in
 `AUTO_SYNC_MENU_CUT`, else `auto_sync_menu_cut` in `SIMOPTIX_DATA`. Without it, the test shows as not
-run, and its output says why. It needs OBS installed and a sound output device, OBS and LMU closed, and no other sound playing:
-Desktop Audio captures all of it, and other sound drowns the ticks. The menus' sound is heard. Each run
+run, and its output says why. It needs OBS installed and a sound output device, OBS and LMU closed,
+and no other sound playing: Desktop Audio captures all of it, and other sound drowns the ticks. The menus' sound is heard. Each run
 takes about 10 s, and the test about half a minute with OBS's starts.
 Each run's files, OBS's log among them, are in `out\auto_sync\<run>\`.
 
@@ -328,22 +328,22 @@ that already holds older files of each kind.
 | `openxr_mirror_debug` | The same with the left eye, with only VR Mirror's Debug on | VR Mirror logs and writes its trace as in `openxr_game`, but the OBS log and the layer log say that it reads the left eye. The OBS log has no Overlays line except its version. One layer log is written, with VR Mirror's line and the 48 lines of the fake game's four threads |
 | `layer` | The fake game three times: with the first OpenXR call, without it, and with a call for another layer, which the layer refuses | The first two starts leave no log. The refusal is a failure, so the third start writes a log that starts with the failure, without the lines that the layer buffers while no reader has Debug on. Of 12 older logs and the new one, the newest 10 are left. The layer's logs with older names stay |
 
-Each case is a test of its own, and also checks that files of other names stay. OBS and LMU must be
-closed. A run takes about a
-minute, and the first run takes longer while it copies OBS. Each case's files, OBS's log among them, are
+Each case is a test of its own. Each case also checks that files of other names stay. OBS and LMU
+must be closed. All the cases together take about a minute, and the first case takes longer while
+it copies OBS. Each case's files, OBS's log among them, are
 in `out\local_files\<case>\`.
 
 ## Files
 
 | Folder or file | What |
 |---|---|
-| `CMakeLists.txt` | Builds the fake runtime, the fake OpenXR game, the runner, the local files test with its fake game, the auto sync test, `pipeline_replay` and the Pipeline output test into `bin\`, and gives CTest each test with its label |
-| `fake_game\` | What `fake_pvr\` and `fake_openxr\` share: the head motion (`fake_game_motion.h`) and the game's image (`fake_game_image.*`: the direction codes or the cockpit, stored as the faked source stores it). `openxr_game_lock.h` lets one OpenXR test run on the PC at a time |
+| `CMakeLists.txt` | Builds the fake runtime, the fake OpenXR game, the runner, the local files test with its fake game, the auto sync test, `pipeline_replay` and the Pipeline output test into `bin\`, and adds each test to CTest, with its label |
+| `fake_game\` | What `fake_pvr\` and `fake_openxr\` share: the head motion (`fake_game_motion.h`) and the game's image (`fake_game_image.*`: the direction codes or the cockpit, stored as the faked source stores it). `openxr_game_lock.h`, which the fake OpenXR games and the OpenXR check program take, makes sure that only one OpenXR test runs on the PC at a time |
 | `fake_layer_game\` | `Le Mans Ultimate.exe`: the fake game that loads the real OpenXR layer's DLL, for the local files test |
 | `fake_openxr\` | `fake_openxr.exe`: the fake game with the OpenXR layer's frames, through the layer's own frame code (`fake_openxr_layer.*` makes the game's calls into it). Without its render thread, the layer also times its frames for the performance overlay while the overlay reads. For the local files test, it starts the layer's own log, and four of its threads log 12 lines each at the same moment when VR Mirror connects with Debug on (`log_burst`). For the auto sync test, it plays a cut of a real recording (`fake_openxr_recording.*`) and its sound (`fake_openxr_sound.*`) |
 | `local_files\` | `local_files_e2e.exe`: the local files test. Its cases (`local_files_e2e.cpp`), its copy of OBS (`local_files_obs.*`), and the older files it makes and the files it reads (`local_files_folder.*`) |
 | `fake_pvr\` | `libPVRClient64.dll`: the fake PVR runtime and game, with replays of real sessions (`fake_pvr_replay.h`) and their real thumbnails (`fake_pvr_thumbs.h`) |
-| `runner\` | `e2e_runner.exe`: the scenarios (`scenarios.*`), running the mirror app (`tool_process.*`), capturing its window (`capture.h`, `patches.h`), what a run left (`measures.*`), the measures (`analysis.*`), and the comparison with Instant (`compare.*`). `runner.cpp` holds the tests |
+| `runner\` | `e2e_runner.exe`: the scenarios (`scenarios.*`), running the mirror app (`tool_process.*`), capturing its window (`capture.h`, `patches.h`), the measures of a run, from the files that it left (`measures.*`), the functions that measure (`analysis.*`), and the comparison with Instant (`compare.*`). `runner.cpp` holds the tests |
 | `auto_sync_e2e\` | `auto_sync_e2e.exe`: the auto sync test. It writes the fake game's plan from the cut, runs OBS with the fake game, and grades what auto sync settled at |
 | `pipeline_replay\` | `pipeline_replay.exe`: one run per stage (`runs_*.cpp`), the whole pipeline (`runs_pipeline.cpp`), its scores (`scores.*`), the golden file (`golden.*`), `golden_compare.py`, which compares two golden files run by run, and `golden_expected.txt`, the SHA-256 of each run of the expected golden file. `pipeline_output.exe` (`pipeline_output.cpp`) is the Pipeline output test, which compares the golden file with `golden_expected.txt` |
 | `replay\` | The replays of real sessions (`<name>.csv`, each a scenario `replay_<name>`) and their real thumbnails (`<name>.thumbs.png`) |

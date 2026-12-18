@@ -33,7 +33,7 @@ details. The paths below are relative to this skill's folder, `.agents\skills\de
 |---|---|
 | `reference\terms.md` | The terms of this repo, general and coined, and the names that older builds used, which their findings, traces, logs and e2e results keep |
 | `reference\build.md` | What you need to build, what to build and test for each changed folder, and how to run the builds |
-| `reference\e2e.md` | How to run the e2e suite and `pipeline_replay`, their options, how to add a replay of a real session, how to tune the fake, how to measure angles |
+| `reference\e2e.md` | The tests in CTest and how to write a test, how to run the e2e suite and `pipeline_replay`, their options, how to add a replay of a real session, how to tune the fake, how to measure angles |
 | `reference\e2e_results.md` | The numbers to compare an e2e run with |
 | `reference\recording_analysis.md` | How to analyse a recording frame by frame, how to measure by hand, and how to read the traces of older builds |
 | `reference\pipeline.md` | How to add an implementation of a pipeline stage |
@@ -168,23 +168,23 @@ write, change or review code. The code is C++17 on MSVC 2019 or newer, with no w
 The tests and what each checks are in `vr_mirror\e2e\README.md`. `reference\e2e.md` describes how to
 run and write them.
 
-- **End-to-end tests, not unit tests.** The automated tests are the end-to-end suite in
-  `vr_mirror\e2e\`. New tests are scenarios in this suite, not a unit-test layer. The suite runs the
-  real `simoptix_vr_mirror.exe`, with no changes, against the fake PVR runtime, or against a fake
-  game with the OpenXR layer in it, and covers the `vr_mirror\core\` pipeline.
-- **GoogleTest and CTest.** Each C++ test is a GoogleTest test, and CTest starts them all, each
-  test with the label of its program, for example `ctest --test-dir build -L local_files`. A test
-  checks with GoogleTest's assertions, and skips with the reason when the PC does not have what
-  it needs. No test has its own check function, failure counter, PASS or FAIL lines or exit
-  code (`reference\e2e.md`, "The tests in CTest"). The tests of the hooks are pytest tests
-  (`reference\hooks.md`).
+- **End-to-end tests, not unit tests.** The automated tests of the pipeline are the end-to-end
+  suite in `vr_mirror\e2e\`. New tests are scenarios in this suite, not a unit-test layer. The suite
+  runs the real `simoptix_vr_mirror.exe`, with no changes, against the fake PVR runtime, or against
+  a fake game with the OpenXR layer in it, and covers the `vr_mirror\core\` pipeline.
+- **GoogleTest and CTest.** Each C++ test is a GoogleTest test. CTest runs the tests, and selects
+  them by their program's label, for example `ctest --test-dir build -L local_files`. A test
+  checks with GoogleTest's assertions. A test that needs a device, a file or an SDK that a
+  contributor's PC may not have skips with the reason when it is missing. No test has its own
+  check function, failure counter, PASS or FAIL lines or exit code (`reference\e2e.md`, "The tests
+  in CTest"). The hooks' tests are pytest tests (`reference\hooks.md`).
 - **The e2e suite** (label `e2e`, `vr_mirror\e2e\bin\e2e_runner.exe`):
   - Run it one time, at the end of a change to `vr_mirror\core\` or `vr_mirror\mirror_app\`.
   - Its 40 runs take about 10 minutes. LMU and the mirror app must be closed, and nobody may use the
     PC during the runs, so ask the user before you start it.
-  - Only one test of the OpenXR layer may run on the PC at a time, across all sessions and
-    worktrees, because two fake OpenXR games write to the same shared memory. A second one stops
-    at once, and its test fails.
+  - Only one OpenXR test may run on the PC at a time, across all sessions and worktrees, because
+    two fake OpenXR games write to the same shared memory. When a second one starts, its program
+    stops at once, and that test fails.
   - For runs whose numbers you compare, also close Pimax Play. Its compositor changes the timing.
   - Compare the results with the numbers in `reference\e2e_results.md`. When the numbers change for
     a known cause, update them in that file.
@@ -229,10 +229,10 @@ run and write them.
     with the build before it, as the refactor guard does, not with this file (`reference\e2e.md`,
     "Every output: `--golden` and the refactor guard").
   - When the output is meant to change, take the `golden_expected.txt` that the failed Pipeline
-    output run uploads. Commit it in the same pull request. The commit message and the pull request
+    output check uploads. Commit it in the same pull request. The commit message and the pull request
     list the runs that changed, and state the reason.
-  - When GitHub's compiler changes, Pipeline output fails with no change in the code. Commit the new
-    file in a separate commit, and state the reason in its message.
+  - When GitHub's compiler changes, the Pipeline output check fails with no change in the code.
+    Commit the new file in a separate commit, and state the reason in its message.
   - When the output is not meant to change, do not change the file.
 
 ## Correct, never easiest

@@ -77,11 +77,11 @@ checks pass. A check that fails makes the pull request fail.
 | Description | `check_public_text.py` on the description |
 
 `.github\workflows\checks.yml` contains the first seven checks. They also run on each push to
-`main`. Build builds one time, and uploads what it built, with CTest's files of the tests. Pipeline
-output waits for Build, and runs the files that Build uploaded, so it tests what Build built.
-Pipeline output is skipped when Build fails or is skipped. When Pipeline output fails, its run
-uploads the new golden file and its `golden_expected.txt`. Hooks and Pipeline output write the
-result of each test into the job's summary (`.agents\skills\dev\junit_summary.py`). The pull
+`main`. Build builds one time, and uploads what it built, with the files in which CTest lists the
+tests. Pipeline output waits for Build, and runs the files that Build uploaded, so it tests what
+Build built. Pipeline output is skipped when Build fails or is skipped. When Pipeline output
+fails, its run uploads the new golden file and its `golden_expected.txt`. Hooks and Pipeline
+output write each test's result into the job's summary (`.agents\skills\dev\junit_summary.py`). The pull
 request's Checks tab shows these summaries. Docs and Public text fail only on the errors of their
 scripts. The lines that the scripts list for review show in the run, and do not make the check fail.
 
@@ -95,11 +95,12 @@ Markdown files. GitHub counts a skipped check as passed.
 that the description or the label changes.
 
 GitHub's runners have no LMU, no Pimax SDK, no headset and no graphics card, and the checks never
-sign. So on GitHub the plugins build without LMU, the fake LMU does not build, and the PVR layout
-check builds without its check. The layer and setup are unsigned. The e2e suite is not one of the checks, because on the
-runners the mirror app draws at frame rates that are much lower than its scenarios' frame rates
-(`findings\e2e.md`, "The tests on GitHub's runners"). The local files test is also not one of the
-checks, because its OpenXR case gets almost no game frames there (#41).
+sign. So on GitHub the plugins build without LMU, the fake LMU does not build, and
+`pvr_layout_check` builds without the comparison with Pimax's headers. The layer and setup are
+unsigned. The e2e suite is not one of the checks, because on the runners the mirror app draws at
+frame rates that are much lower than its scenarios' frame rates (`findings\e2e.md`, "The tests on
+GitHub's runners"). The local files test is also not one of the checks, because its OpenXR case
+gets almost no game frames there (#41).
 
 ## After the merge
 

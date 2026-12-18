@@ -48,8 +48,8 @@ the command alone, such as a command that writes a file with `Set-Content`. A ru
    runs `git`, so the pattern for `Set-Content` matches it only at the start of a statement or a
    pipeline stage.
 4. Add cases to `CASES` in `hooks\test_hooks.py`: commands the rule blocks, and commands close to
-   them that it lets run. pytest runs each case as a test (`reference\build.md`, "What you
-   need"). Run the tests from the repo's root:
+   them that it lets run. pytest runs each case as a test. `reference\build.md`, "What you
+   need", says how to install pytest. Run the tests from the repo's root:
 
    ```
    python -m pytest .agents\skills\dev\hooks -p no:cacheprovider
@@ -67,5 +67,5 @@ the command alone, such as a command that writes a file with `Set-Content`. A ru
 6. A hook for another tool or another moment is a script of its own in `hooks\`, with its own entry
    in `.claude\settings.json` and its cases in `test_hooks.py`. Add its row to the table above.
 
-The Hooks check on GitHub runs these tests on each pull request, and shows the result of each (`reference\github.md`, "The
-checks on GitHub").
+The Hooks check on GitHub runs the tests of `test_hooks.py` on each pull request, and shows each
+test's result (`reference\github.md`, "The checks on GitHub").

@@ -75,7 +75,7 @@ command that breaks one of the dev skill's rules for the shell, and explains to 
 | The e2e tests | A Windows SDK with the C++/WinRT headers (the Visual Studio C++ workload has one), Windows 10 1903 or later, and a D3D11 graphics card |
 | The recording analysis | Python 3 with numpy. ffmpeg and ffprobe, on PATH or found through `FFMPEG`, set to the full path of `ffmpeg.exe` |
 | Formatting the code | Python 3, then `python -m pip install --user clang-format ruff`. pip installs both for your user only, and adds nothing to the repo. Versions 23.1.5 and 0.17.4 were tried |
-| The tests of the hooks | Python 3, then `python -m pip install --user pytest==9.2.0` |
+| The hooks' tests | Python 3, then `python -m pip install --user pytest==9.2.0` |
 
 ## Build
 
@@ -96,12 +96,12 @@ the linker or the resource compiler stops the build.
 
 | Changed | Build (targets) | e2e tests at the end |
 |---|---|---|
-| `vr_mirror\core\`, `vr_mirror\frame_sources\pimax\` | Both plugins, `mirror_app` and the e2e targets (`e2e_runner`, `fake_pvr`, `fake_openxr`, `fake_layer_game`, `local_files_e2e`, `auto_sync_e2e`, `pipeline_replay`) | Yes |
+| `vr_mirror\core\`, `vr_mirror\frame_sources\pimax\` | Both plugins, `mirror_app` and the e2e targets (`e2e_runner`, `fake_pvr`, `fake_openxr`, `fake_layer_game`, `local_files_e2e`, `auto_sync_e2e`, `pipeline_replay`, `pipeline_output`) | Yes |
 | `shared\` | The same, and `lmu_fake` for a telemetry change, and `openxr_layer` for `shared\log.*`, `shared\local_files.*`, `shared\unique_handle.h` and `shared\performance\` | If the mirror app or the tests use the file. The local files test for `shared\local_files.*` and the crash dump |
 | `vr_mirror\obs_plugin\`, `overlays\` | Both plugins (`vr_mirror_obs_plugin`, `overlays_obs_plugin`) | The local files test for the trace files that Debug writes, what a plugin logs with Debug on or off, the lines that log a source's settings and the game's eye, or the file beside a recording. The auto sync test for `vr_mirror\obs_plugin\auto_sync\`. Otherwise no. Check in OBS (below) |
 | `vr_mirror\mirror_app\` | `mirror_app` | Yes, for a change in behaviour |
 | `vr_mirror\e2e\` | The e2e targets | The scenarios that changed |
-| `vr_mirror\frame_sources\pimax\pvr_interface.h` | As for `vr_mirror\frame_sources\pimax\`. A build of all parts also builds `pvr_layout_check`, whose compile checks the declarations against Pimax's headers. Without the SDK the configure step says so, and its test shows as not run | Yes |
+| `vr_mirror\frame_sources\pimax\pvr_interface.h` | As for `vr_mirror\frame_sources\pimax\`. A build of all parts also builds `pvr_layout_check`, whose build checks the declarations against Pimax's headers. Without the SDK the configure step says so, and its test shows as not run | Yes, and `ctest --test-dir build -L layout_check` |
 | `vr_mirror\frame_sources\openxr\` | `openxr_layer` and `openxr_check`, then run the check program, then sign the layer if it goes into the game | The local files test for the layer's log. Otherwise no |
 | `vr_mirror\recording_analysis\` | `patch_shift`, `grid_shift` | No |
 | `game\`, `vr_mirror\frame_sources\openxr\openxr_d3d11.h` | `game` (`simoptix_game.exe`) | No. Run it with the headset on, and look at the grid in each eye |
@@ -123,20 +123,24 @@ SimOptix is tested by the end-to-end suite in `vr_mirror\e2e\` rather than by un
 app against the fake runtime, which plays synthetic head motion or a replay. It captures the window the
 way OBS does and measures what a viewer would see.
 
-Each test is a GoogleTest test (`third_party\googletest\`), and CTest starts the tests by the label of
-their program: `e2e`, `local_files`, `auto_sync`, `openxr_check`, `pipeline_output` and
-`layout_check`. `ctest --test-dir build -N -L <label>` lists a label's tests. A test that doesn't
-find what it needs (a headset, a file or an SDK) shows as not run. How to write a test:
+Each C++ test is a GoogleTest test (`third_party\googletest\`). CTest runs the tests, and selects them
+by their program's label: `e2e`, `local_files`, `auto_sync`, `openxr_check`, `pipeline_output` and
+`layout_check`. `ctest --test-dir build -N -L <label>` lists a label's tests. The OpenXR layer's
+check program without a headset, the auto sync test without its recording and the layout check
+without Pimax's SDK show as not run. How to write a test:
 `.agents\skills\dev\reference\e2e.md`, "The tests in CTest".
+
+To run the e2e suite:
 
 1. Build the mirror app and the e2e targets (a build of all parts has them).
 2. Close LMU and the mirror app. For runs whose numbers are compared, close Pimax Play too, because its
    compositor disturbs the timing.
-3. From the repo's root, run `ctest --test-dir build -L e2e --output-on-failure`. Each scenario is a
-   test, at both smoothings. To run some scenarios only, use `-R` with a part of their names in
-   place of `-L e2e`. The 40 runs take about 10 minutes, each in a small window on top of
-   everything. Don't use the PC meanwhile. Only one test with the OpenXR layer runs on the PC at
-   a time: a second one, from another working copy, stops at once and fails.
+3. From the repo's root, run `ctest --test-dir build -L e2e --output-on-failure`. Each scenario is one
+   test, which runs it at both smoothings. To run some scenarios only, use `-R` with a part of
+   their names in place of `-L e2e`. The 40 runs take about 10 minutes, each in a small window on
+   top of everything. Don't use the PC meanwhile. Only one OpenXR test (a test that runs a fake
+   OpenXR game or the layer's check program) runs on the PC at a time: a second one, from another
+   working copy, stops at once and fails.
 4. Compare the results with `.agents\skills\dev\reference\e2e_results.md`, and update the numbers there
    when they change for a reason. Each run's files are in `vr_mirror\e2e\out\<scenario>\`, and each
    test's measures in `build\test_results\e2e\`.
@@ -150,20 +154,20 @@ OBS's log has with Debug on and with Debug off, and the file beside a recording.
 plugins in a private copy of OBS, and the built layer in a fake game.
 Build all parts first, or only `local_files_e2e`, whose target builds both plugins, the layer and the
 fakes. Close OBS and LMU, and run `ctest --test-dir build -L local_files --output-on-failure`. Each
-case is a test. All take about a minute, and the first run copies OBS (466 MB).
+case is a test. Together the cases take about a minute, and the first case copies OBS (466 MB).
 
 The auto sync test (`vr_mirror\e2e\bin\auto_sync_e2e.exe`) checks auto sync in the built plugin, in a
 private copy of OBS, with a fake game that plays a cut of a real recording of LMU's menus. The cut
-stays in the data folder, so it runs only where it is. Run it after a change to `vr_mirror\obs_plugin\auto_sync\`,
-with `ctest --test-dir build -L auto_sync --output-on-failure`.
+stays in the data folder, so it runs only where it is. After a change to
+`vr_mirror\obs_plugin\auto_sync\`, run it with `ctest --test-dir build -L auto_sync --output-on-failure`.
 It takes about half a minute, and its sound is heard. Play no other sound meanwhile: it drowns the ticks.
 
 The pipeline replay (`vr_mirror\e2e\bin\pipeline_replay.exe`) runs in about a second. Use it to find out why
 a scenario fails, to check that a refactor changes nothing, and to see what another setting would have
 shown in a stretch of a real recording (`.agents\skills\dev\reference\e2e.md`).
 `vr_mirror\e2e\pipeline_replay\golden_expected.txt` holds its expected output, as GitHub builds it. The
-Pipeline output test (`ctest --test-dir build -L pipeline_output`) fails on any change to it, and
-the Pipeline output check on GitHub runs this test. When your change is meant to change the output, the
+Pipeline output test (`ctest --test-dir build -L pipeline_output`) fails when the pipeline replay's
+output differs from this file, and the Pipeline output check on GitHub runs this test. When your change is meant to change the output, the
 failed check uploads the new `golden_expected.txt`. Commit it with your change. A build with another
 compiler can differ from the file in the last bits with nothing changed.
 
@@ -173,9 +177,10 @@ compiler can differ from the file in the last bits with nothing changed.
 - Never loosen a scenario's limits or remove a scenario to get a pass. Report failures with their
   numbers.
 
-**Checking by hand.** The tests cover VR Mirror's core, the mirror app, and the files the plugins and
-the layer write. Check the rest by hand: the OBS plugins, the G-meter, LMU's telemetry, the OpenXR layer
-and real hardware timing.
+**Checking by hand.** The tests cover VR Mirror's core, the mirror app, the files the plugins and the
+layer write, auto sync, and, with the headset on, the OpenXR layer's check program. Check the rest by
+hand: the OBS plugins, the G-meter, LMU's telemetry, the OpenXR layer in the game and real hardware
+timing.
 - Install the plugins and read OBS's log (`%APPDATA%\obs-studio\logs`) for their lines. Crash dumps go
   to `%LOCALAPPDATA%\simoptix`, and the newest 10 are kept.
 - Without the game, `shared\telemetry\games\lmu\fake\lmu_fake.exe` publishes a made-up lap on LMU's
