@@ -11,7 +11,7 @@
 // clock reading must match the runtime's conversion. It also reads the frame times the layer writes for
 // the performance overlay, as the overlay does (shared\performance\performance_reader.h): after the first
 // seconds of frames, the frame rate, the target and both the CPU and the GPU time must be known. The layer
-// only wakes up in a program called "Le Mans Ultimate.exe", which is why build.bat gives this program that
+// only wakes up in a program called "Le Mans Ultimate.exe", which is why the build gives this program that
 // name. It is not the game and touches no game file. Then read the layer's log whose path it prints at the
 // end, the newest %LOCALAPPDATA%\simoptix\openxr_frame_source_<time>.log: it should hold the runtime, the
 // session, both swapchains, the frame layout, the frame source's lines and no errors. If the headset isn't

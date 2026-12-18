@@ -339,9 +339,9 @@ changed folder, and how to run the builds.
 - After each change, build each target that the change affects, by the table in
   `reference\build.md`.
 - A build must end with no new warnings.
-- `shared\build\build_all.ps1` builds all parts, and fails on each warning of the compiler, the
-  linker or the resource compiler. It builds the layer and
-  setup without a signature, so run it before you sign, never after.
+- `shared\build\build.ps1` builds all parts with CMake and Ninja, or only the targets that you give
+  it. The build stops on each warning of the compiler, the linker or the resource compiler. It
+  builds the layer and setup without a signature, so sign after the build, never before.
 - Before you commit code, run the formatters on the files that the change affects, as the
   code-style skill describes ("The formatters").
 - `version.txt` in the repo's root contains SimOptix's version, one number for all parts. The
@@ -349,12 +349,13 @@ changed folder, and how to run the builds.
 
 ## 4. Install the OBS plugins
 
-Install both plugins from one build with `build.bat install`. The two plugins share one telemetry
-reader only when both have the same version of its shared block. Otherwise each plugin reads the
-game on its own (`shared\telemetry\telemetry_area.h`). Build both first, and touch OBS only when
-both builds pass. If OBS runs, close it as its close button does, never by force, and do not ask the
-user to close it. Start it again afterwards, and read its new log for the plugins' errors.
-`reference\install.md` has the steps, and what to do when SimOptix Setup installed the plugins.
+Install both plugins from one build with `cmake --install build`. The two plugins share one
+telemetry reader only when both have the same version of its shared block. Otherwise each plugin
+reads the game on its own (`shared\telemetry\telemetry_area.h`). Build both first, and touch OBS
+only when both builds pass. If OBS runs, close it as its close button does, never by force, and do
+not ask the user to close it. Start it again afterwards, and read its new log for the plugins'
+errors. `reference\install.md` has the steps, and what to do when SimOptix Setup installed the
+plugins.
 
 ## 4a. Take a design into the plugin
 
@@ -414,16 +415,17 @@ while LMU is closed. Thus, the plugins read it exactly as they read LMU (through
 
 Add a folder in `shared\telemetry\games\` with code that implements `GameAdapter`
 (`game_adapter.h`). Add one entry in `game_registry.cpp` (and its include), and add its source file
-to `shared\telemetry\sources.bat`. Nothing else changes. When the game's SDK cannot be shipped, the
-build compiles the game's code only when it finds the SDK, and then defines `HAVE_<GAME>`. Before its
-support ships, read the game's terms about external tools (Rules, "Other games").
+to `shared\telemetry\CMakeLists.txt`. Nothing else changes. When the game's SDK cannot be shipped,
+the build compiles the game's code only when it finds the SDK, and then defines `HAVE_<GAME>`.
+Before its support ships, read the game's terms about external tools (Rules, "Other games").
 
 ## 5d. The OpenXR layer
 
 Build the layer, run its check program, sign it, install it and test it with Easy Anti-Cheat, as
 `reference\openxr.md` describes. A new build of the DLL is unsigned, so sign the layer again after
-each change, before it goes into the game. Install it with `install.ps1`, because `install.bat` first
-builds an unsigned layer. Record what each start of the game showed in `findings\openxr.md`.
+each change, before it goes into the game. Install it with `install.ps1`, because `install.bat`
+first builds the layer, and a layer that the build links again is unsigned. Record what each start
+of the game showed in `findings\openxr.md`.
 
 ## 5e. Add a kind of computed data
 
@@ -433,7 +435,7 @@ builds an unsigned layer. Record what each start of the game showed in `findings
    (`shared\telemetry\README.md`, "The telemetry model").
 3. Add its analysis in `shared\telemetry\analyses\`, as logic. It is a class that gets the car's
    samples one at a time, in sequence, and returns the values. Add its `.cpp` file to
-   `shared\telemetry\sources.bat`.
+   `shared\telemetry\CMakeLists.txt`.
 4. In `CarAnalyses` (`car_analyses.*`), add a member for the analysis. In `Step`, run it when
    `needs` contains the kind, and add the bit to `data.computed`.
 5. Increase `TelemetryArea::kVersion` (`telemetry_area.h`), because the shared block changes.

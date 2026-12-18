@@ -80,4 +80,5 @@ running program can't delete its own file. Windows deletes that temporary copy a
 | `setup.rc` | Puts the two plugins and the layer, with their manifests, into the exe, and adds the exe's icon and version resource |
 | `make_icon.ps1` | Writes setup's icon, a placeholder logo, for each build |
 | `setup.manifest` | Administrator rights, sharp text at any display scale, and Windows' current controls |
-| `build.bat` | Builds both plugins and setup |
+| `CMakeLists.txt` | Builds setup, after both plugins and the layer |
+| `check_layer.ps1` | After the build, warns when the layer in setup has no valid signature or a different version |

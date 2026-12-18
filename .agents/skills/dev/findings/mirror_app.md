@@ -65,6 +65,8 @@ run as `sim_lookahead.exe [--predicted] [--diag] [--csv out.csv] trace_pimax.csv
 zoom (`ZOOM`), it ran core's pipeline instead (`vr_mirror\core\pipeline`, built by `pipeline_builder`,
 through a `PoseSource` of the recorded poses): "Core's pipeline on the same poses", below. Its
 outputs, the extracted traces' paths and the helper scripts are in the data folder's `lookahead_sim\`.
+`pipeline.rsp` listed the pipeline's `.cpp` files. The `pipeline_sources` list in
+`vr_mirror\core\CMakeLists.txt` contains the same files.
 
 **Head poses.** The `P` rows (the measured head pose, about 730 Hz) of the four OBS plugin frame
 traces in the data folder's late frames after drops (its trace folder), slerped onto the 90 Hz display

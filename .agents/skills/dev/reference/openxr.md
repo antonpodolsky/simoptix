@@ -6,7 +6,7 @@ What each start of the game showed: `findings\openxr.md`.
 ## Build and check
 
 ```
-vr_mirror\frame_sources\openxr\build.bat
+powershell -NoProfile -ExecutionPolicy Bypass -File shared\build\build.ps1 -Target openxr_layer,openxr_check
 ```
 
 ```
@@ -70,7 +70,7 @@ skill whose description says it signs the OpenXR layer.
    install it only if the user starts LMU that way, or ask them how they sign.
 
 A signature that gets past Easy Anti-Cheat, whatever skill makes it:
-- covers `bin\XR_APILAYER_SIMOPTIX_frame_source.dll`, after `build.bat` and before `install.ps1`
+- covers `bin\XR_APILAYER_SIMOPTIX_frame_source.dll`, after the build and before `install.ps1`
 - is a code signing certificate's, with a chain that ends at a root Windows trusts
 - uses SHA-256 and a timestamp (RFC 3161). The timestamp keeps the signature valid after the
   certificate expires. OpenXR Toolkit's DLL, signed without one, is reported as not valid since its

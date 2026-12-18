@@ -8,7 +8,7 @@
 #include <cstdio>
 #include <type_traits>
 
-#include "InternalsPlugin.hpp"  // from LMU's Support\SharedMemoryInterface (see sources.bat)
+#include "InternalsPlugin.hpp"  // in LMU's Support\SharedMemoryInterface, which shared\telemetry\CMakeLists.txt finds
 
 namespace {
 

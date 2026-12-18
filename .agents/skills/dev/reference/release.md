@@ -7,11 +7,11 @@ it, how a pull request feeds the changelog, and the steps of a release.
 ## What carries the version
 
 `version.txt` at the repo's root holds the version as major.minor.patch (SemVer), starting at 0.1.0.
-`shared\build\version.bat` reads it for every build that makes a shipped file: both plugins, the
-OpenXR layer and SimOptix Setup. It adds the commits since the release tag, from
-`git describe --tags`, and writes the version into `simoptix_version.h` in the build's `obj\`, which
-is never committed. Each DLL's own `.rc` holds the
-file name and includes `shared\build\version_info.rc`.
+`shared\build\version.cmake` reads it for every build. It adds the commits since the release tag,
+from `git describe --tags`, and writes the version into `simoptix_version.h` in
+`build\generated\`, only when the version changed. Both plugins, the OpenXR layer and SimOptix Setup
+include this header, which is never committed. Each DLL's own `.rc` holds the file name and includes
+`shared\build\version_info.rc`.
 
 | Build | Version |
 |---|---|
@@ -27,7 +27,7 @@ commit whose `version.txt` says 0.2.0.
 | Where | What it shows |
 |---|---|
 | Each DLL's version resource (`shared\build\version_info.rc`) | The file version `major.minor.patch.<commits since the tag>` and the full string as the product version, in the file's Properties, under Details |
-| Each plugin's `manifest.json` (`build.bat` writes it into `bin\`, `build.bat install` copies it to the plugin's `data` folder) | The full string as `version`. OBS 32.2.2 keeps it and shows it nowhere (`findings\obs_plugin.md`, "OBS's plugin manifest") |
+| Each plugin's `manifest.json` (the build writes it into `bin\`, `cmake --install build` copies it to the plugin's `data` folder) | The full string as `version`. OBS 32.2.2 keeps it and shows it nowhere (`findings\obs_plugin.md`, "OBS's plugin manifest") |
 | The layer's manifest in `bin\` | `implementation_version`, one decimal number: major × 1000000 + minor × 1000 + patch, so 0.2.0 is 2000. The OpenXR loader skips a layer whose number isn't a whole number |
 | The OBS log | `[simoptix_vr_mirror] loaded, version 0.2.0`, and the same for `[simoptix_overlays]` |
 | The layer's log, written while an OpenXR Mirror source has Debug on | `XR_APILAYER_SIMOPTIX_frame_source 0.2.0 loaded into Le Mans Ultimate.exe, ...` |
@@ -43,7 +43,7 @@ Bump the version only in a release's pull request, by what changed for users sin
 
 | Bump | When | Example |
 |---|---|---|
-| Patch, 0.2.0 to 0.2.1 | Fixes only. Nothing a user has to do or set differently | `build.bat install` makes the plugin's folders on a PC that has none |
+| Patch, 0.2.0 to 0.2.1 | Fixes only. Nothing a user has to do or set differently | `cmake --install build` makes the plugin's folders on a PC that has none |
 | Minor, 0.2.0 to 0.3.0 | Something added or changed. While the major is 0, also anything that breaks | A new setting. A setting removed or with a new meaning. A plugin and the layer that must be updated together, because their shared memory's layout changed. A new OBS version needed |
 | Major, 0.x to 1.0.0 | When the maintainer calls SimOptix stable. After that, any change that breaks | |
 
@@ -161,15 +161,16 @@ Work in a worktree from `main` (`SKILL.md`, step 0), named `release_v<version>`.
    Check first that the newest commit of `main` on GitHub is the release's, with the new `version.txt`.
 5. Build the layer from the tag in a new worktree, so the version is exactly the release's
    (`git worktree add .claude/worktrees/build_v<version> v<version>`, then
-   `vr_mirror\frame_sources\openxr\build.bat`). Each build prints `SimOptix <version>`, with no `+`.
+   `shared\build\build.ps1 -Target openxr_layer`). Each build prints `SimOptix <version>`, with no
+   `+`.
 6. Sign the layer with the user's own signing skill (`reference\openxr.md`, "Signing"). The version
    resource changed the DLL, so the release's layer is signed even if an earlier build was. Run its
    check program before the layer goes into the game.
-7. Build SimOptix Setup, `setup\build.bat`. It builds both plugins too, and carries them and the
-   signed layer. It ends with "The OpenXR layer in setup is signed (Valid)." and no warning. The PC
-   needs LMU's headers, or the plugins read no game. Then sign `setup\bin\simoptix_setup.exe` the same
-   way as the layer, with the same certificate, because Windows warns about a downloaded program
-   that isn't signed.
+7. Build SimOptix Setup in the same worktree, `shared\build\build.ps1 -Target setup`. It builds both
+   plugins too. SimOptix Setup carries them and the signed layer. The build ends with "The OpenXR
+   layer in setup is signed (Valid)." and no warning. The PC needs LMU's headers, or the plugins
+   read no game. Then sign `setup\bin\simoptix_setup.exe` the same way as the layer, with the same
+   certificate, because Windows warns about a downloaded program that is unsigned.
 8. Pack the built files, write the notes, and create the GitHub Release, all in a folder outside the
    repo:
 

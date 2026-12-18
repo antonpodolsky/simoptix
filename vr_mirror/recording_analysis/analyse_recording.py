@@ -44,6 +44,7 @@ from trace_common import CACHE, FFMPEG, HERE, DecodeStamp, VideoTime
 
 DATA = os.environ.get("SIMOPTIX_DATA")  # where analyses go by default (else beside the recording)
 GRID_SHIFT = os.path.join(HERE, "grid_shift.exe")
+BUILD = os.path.join(HERE, "..", "..", "shared", "build", "build.ps1")  # the repo's build
 W, H = 960, 540  # the grid's frame size (shake.py's grid)
 STAMP_W, STAMP_H = 256, 16  # the stamp strip, top-left of the full-size image
 
@@ -61,7 +62,19 @@ def Report(path, fn, *args, **kw):
 def Decode(video, grid, stamps_path):
     """One decoding pass: the patch shifts (grid_shift.exe) and the stamp of every frame."""
     if not os.path.exists(GRID_SHIFT):
-        subprocess.run(["cmd", "/c", os.path.join(HERE, "build.bat")], check=True)
+        subprocess.run(
+            [
+                "powershell",
+                "-NoProfile",
+                "-ExecutionPolicy",
+                "Bypass",
+                "-File",
+                BUILD,
+                "-Target",
+                "grid_shift",
+            ],
+            check=True,
+        )
 
     os.makedirs(CACHE, exist_ok=True)
     strip = os.path.join(

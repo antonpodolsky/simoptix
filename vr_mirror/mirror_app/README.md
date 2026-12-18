@@ -75,7 +75,7 @@ Two environment variables:
 | `mirror_app_settings.*` | `simoptix_vr_mirror.ini` |
 | `frame_hold.*` | The held frames for Look-ahead |
 | `precise_wait.*` | The timer waits |
-| `build.bat` | Builds `simoptix_vr_mirror.exe` with the frame source, the core and `shared\` |
+| `CMakeLists.txt` | Builds `simoptix_vr_mirror.exe` with the frame source, the core and `shared\` |
 
 ## Known limits
 

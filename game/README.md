@@ -5,8 +5,8 @@ sharpness. It lets ways of drawing each eye be tried and compared in the headset
 with Direct3D 11 into one swapchain per eye, in an sRGB format, as LMU does. Each eye can be drawn at
 its own size.
 
-It is a tool for contributors, built from source with `build.bat`. The API layer wakes up only in LMU,
-so VR Mirror's OpenXR Mirror source shows nothing of the test game.
+It is a tool for contributors. Build it from source as the `game` target (`CONTRIBUTING.md`, "Build").
+The API layer wakes up only in LMU, so VR Mirror's OpenXR Mirror source shows nothing of the test game.
 
 ## Terms
 
@@ -76,7 +76,7 @@ game\bin\simoptix_game.exe --right-scale 0.5
 | `game_openxr.*` | `GameOpenXr`: the OpenXR loader, the instance, the D3D11 session, the swapchains and the frame loop |
 | `game_view.*` | Where the chart sits, and how one eye sees it, as the grid's shader takes it (plain logic) |
 | `game_grid.*` | `GameGrid`: the shader that draws the chart into an eye's image |
-| `build.bat` | Builds `bin\simoptix_game.exe` |
+| `CMakeLists.txt` | Builds `bin\simoptix_game.exe` |
 
 The Direct3D 11 declarations of OpenXR come from the API layer's
 `vr_mirror\frame_sources\openxr\openxr_d3d11.h`.
