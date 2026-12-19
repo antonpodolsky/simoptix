@@ -64,10 +64,13 @@ The first paragraph of the root README states these facts, and no other facts:
 - The type of software that SimOptix is
 - The users that SimOptix is for
 - The OBS Studio plugins that contain SimOptix
-- The item that each plugin adds
-- The games and the headsets that the plugins operate with.
+- The item that each plugin adds.
 
-Information about how a part operates goes in the section "What you get" of the root README, or
+In the section "What's included" of the root README, the list item of each OBS source states the
+games that the source works with, and the headsets if the source depends on them. The list item of
+race auto-record states its games.
+
+Information about how a part operates goes in the section "What's included" of the root README, or
 in the README of that part. Examples are the level horizon, and the G-meter that stays
 synchronized with the video.
 
@@ -215,8 +218,8 @@ Two sections of the root README contain these facts in short tables:
 - "Recording in OBS": for each measured headset, the dimensions of its eye image and its recommended
   canvases.
 
-Each headset and each game is a row in these tables, not a section. The tables contain only the
-measured facts.
+Each headset and each type of game, for example "Any DX11 OpenXR game", is a row in these tables, not a
+section. The text of the section states what is not tested.
 
 The other docs state only the facts of the sources that are correct for all headsets and games.
 These docs are the other READMEs, `CONTRIBUTING.md` and the `SKILL.md` of the dev skill. Examples
@@ -234,7 +237,8 @@ Some items are only in one game, and the docs mention them with the name of that
 are LMU's telemetry, race auto-record, auto sync and Easy Anti-Cheat. The items that a test simulates
 also have the name of their headset and game. The e2e fakes are copies of a measured headset and game.
 
-When SimOptix gets a new headset or a new game, add its rows to these tables.
+When SimOptix gets a new headset or a new game, add its rows to these tables, and correct the
+list items in "What's included".
 
 ## Facts for more than one variation
 
