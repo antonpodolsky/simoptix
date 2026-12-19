@@ -41,6 +41,10 @@ std::vector<std::string> ReplayNames() {
         }
     }
 
+    if (ec) {  // to stderr: CTest reads the list of the tests from stdout
+        fprintf(stderr, "the replays were not read: %s\n", ec.message().c_str());
+    }
+
     return names;
 }
 

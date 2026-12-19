@@ -94,6 +94,7 @@ namespace {
         return stems;
     }
 
+    // The files in `folder`. An error isn't reported: the checks then find no recording, and fail.
     std::vector<fs::path> FilesIn(const fs::path& folder) {
         std::vector<fs::path> files;
         std::error_code ec;

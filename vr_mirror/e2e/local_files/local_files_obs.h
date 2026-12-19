@@ -62,6 +62,12 @@ struct ObsRun {
     fs::path recordTo;
 };
 
+constexpr double kNever = 1e6;  // s: a start of the fake PVR runtime's game later than any run lasts
+
+// Writes the fake PVR runtime's settings into `file`: its log beside the file, and its game starting after
+// `gameStartS`.
+bool WriteFakePvrScenario(const fs::path& file, double gameStartS);
+
 // Runs OBS once with fresh settings and a scene that shows `run.sources`, then closes it as its close
 // button does. `log` gets OBS's log. False, with the reason, if OBS didn't start, the sources didn't start
 // within 30 s, or OBS didn't close within 30 s, in which case the test ends OBS. With Debug off, the sources

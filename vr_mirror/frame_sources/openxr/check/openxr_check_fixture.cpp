@@ -9,9 +9,9 @@
 #include "openxr_check_game.h"
 #include "openxr_check_log.h"
 #include "openxr_check_options.h"
-#include "openxr_d3d11.h"
 #include "shared/performance/performance_reader.h"
 #include "vr_mirror/e2e/fake_game/openxr_test_lock.h"
+#include "vr_mirror/frame_sources/openxr/openxr_d3d11.h"
 
 namespace {
 
@@ -58,23 +58,24 @@ namespace {
         const ULONGLONG end = GetTickCount64() + static_cast<ULONGLONG>(seconds * 1000);
 
         while (GetTickCount64() < end) {
-            XrEventDataBuffer e = {XR_TYPE_EVENT_DATA_BUFFER};
+            XrEventDataBuffer event = {XR_TYPE_EVENT_DATA_BUFFER};
 
-            while (poll(instance, &e) == XR_SUCCESS) {
-                if (e.type == XR_TYPE_EVENT_DATA_SESSION_STATE_CHANGED) {
-                    const auto* s = reinterpret_cast<const XrEventDataSessionStateChanged*>(&e);
-                    printf("  session state %d\n", static_cast<int>(s->state));
+            while (poll(instance, &event) == XR_SUCCESS) {
+                if (event.type == XR_TYPE_EVENT_DATA_SESSION_STATE_CHANGED) {
+                    const auto* changed = reinterpret_cast<const XrEventDataSessionStateChanged*>(&event);
+                    printf("  session state %d\n", static_cast<int>(changed->state));
 
-                    if (s->state == want) {
+                    if (changed->state == want) {
                         return true;
                     }
 
-                    if (s->state == XR_SESSION_STATE_LOSS_PENDING || s->state == XR_SESSION_STATE_EXITING) {
+                    if (changed->state == XR_SESSION_STATE_LOSS_PENDING
+                        || changed->state == XR_SESSION_STATE_EXITING) {
                         return false;
                     }
                 }
 
-                e = {XR_TYPE_EVENT_DATA_BUFFER};
+                event = {XR_TYPE_EVENT_DATA_BUFFER};
             }
 
             Sleep(10);
@@ -86,60 +87,72 @@ namespace {
     // Sets the loader's variables for the layer to check: the installed copy, or the freshly built one.
     // False when Windows refused one of them.
     bool ChooseLayer(bool installed) {
-        bool set = SetEnvironmentVariableW(L"XR_LOADER_DEBUG", L"warn");
+        if (!SetEnvironmentVariableW(L"XR_LOADER_DEBUG", L"warn")) {
+            return false;
+        }
 
         if (installed) {
             printf("layer from: the registry (the installed copy)\n");
-        } else {
-            // The freshly built layer, for this program only. An installed copy is kept out, so this checks
-            // the build next to it.
-            const std::wstring layerDir = ExeDir() + L"\\..";
-
-            set = set && SetEnvironmentVariableW(L"XR_API_LAYER_PATH", layerDir.c_str())
-                  && SetEnvironmentVariableW(L"XR_ENABLE_API_LAYERS", L"XR_APILAYER_SIMOPTIX_frame_source")
-                  && SetEnvironmentVariableW(L"DISABLE_XR_APILAYER_SIMOPTIX_frame_source", L"1");
-
-            printf("layer from: %ls\n", layerDir.c_str());
+            return true;
         }
 
-        return set;
+        // The freshly built layer, for this program only. An installed copy is kept out, so this checks
+        // the build next to it.
+        const std::wstring layerDir = ExeDir() + L"\\..";
+        printf("layer from: %ls\n", layerDir.c_str());
+
+        if (!SetEnvironmentVariableW(L"XR_API_LAYER_PATH", layerDir.c_str())) {
+            return false;
+        }
+
+        if (!SetEnvironmentVariableW(L"XR_ENABLE_API_LAYERS", L"XR_APILAYER_SIMOPTIX_frame_source")) {
+            return false;
+        }
+
+        return SetEnvironmentVariableW(L"DISABLE_XR_APILAYER_SIMOPTIX_frame_source", L"1") != FALSE;
     }
 
-    void LocateViews(const GameRun& run, const XrFrameState& fs, XrView located[2]) {
-        XrViewLocateInfo li = {XR_TYPE_VIEW_LOCATE_INFO};
-        li.viewConfigurationType = XR_VIEW_CONFIGURATION_TYPE_PRIMARY_STEREO;
-        li.displayTime = fs.predictedDisplayTime;
-        li.space = run.space;
+    void LocateViews(const GameRun& run, const XrFrameState& frameState, XrView located[2]) {
+        XrViewLocateInfo locateInfo = {XR_TYPE_VIEW_LOCATE_INFO};
+        locateInfo.viewConfigurationType = XR_VIEW_CONFIGURATION_TYPE_PRIMARY_STEREO;
+        locateInfo.displayTime = frameState.predictedDisplayTime;
+        locateInfo.space = run.space;
 
-        XrViewState vs = {XR_TYPE_VIEW_STATE};
-        uint32_t n = 0;
-        const XrResult locateResult = run.locateViews(run.session, &li, &vs, 2, &n, located);
+        XrViewState viewState = {XR_TYPE_VIEW_STATE};
+        uint32_t viewCount = 0;
+        const XrResult
+            locateResult = run.locateViews(run.session, &locateInfo, &viewState, 2, &viewCount, located);
 
         // Without tracking (headset on the desk) the poses are all zeros, which xrEndFrame refuses
         // (XR_ERROR_POSE_INVALID): send a neutral pose instead.
         const XrViewStateFlags valid = XR_VIEW_STATE_ORIENTATION_VALID_BIT | XR_VIEW_STATE_POSITION_VALID_BIT;
 
-        if (XR_FAILED(locateResult) || (vs.viewStateFlags & valid) != valid) {
+        if (XR_FAILED(locateResult) || (viewState.viewStateFlags & valid) != valid) {
             for (int k = 0; k < 2; k++) {
-                XrView& v = located[k];
-                v.pose = {{0, 0, 0, 1}, {0, 0, 0}};
+                XrView& view = located[k];
+                view.pose = {{0, 0, 0, 1}, {0, 0, 0}};
 
-                if (v.fov.angleRight <= v.fov.angleLeft) {
-                    v.fov = {-0.8f, 0.8f, 0.8f, -0.8f};
+                if (view.fov.angleRight <= view.fov.angleLeft) {
+                    view.fov = {-0.8f, 0.8f, 0.8f, -0.8f};
                 }
             }
         }
     }
 
-    void
-    DrawEyes(const GameRun& run, int i, const XrView located[2], XrCompositionLayerProjectionView pv[2]) {
+    void DrawEyes(
+        const GameRun& run,
+        int i,
+        const XrView located[2],
+        XrCompositionLayerProjectionView projectionViews[2]
+    ) {
         for (uint32_t eye = 0; eye < 2; eye++) {
             uint32_t index = 0;
+
             // The swapchain calls aren't checked: an image that isn't drawn fails the comparison.
             (void)run.acquire(run.chains[eye], nullptr, &index);
-            XrSwapchainImageWaitInfo wi = {XR_TYPE_SWAPCHAIN_IMAGE_WAIT_INFO};
-            wi.timeout = XR_INFINITE_DURATION;
-            (void)run.waitImage(run.chains[eye], &wi);
+            XrSwapchainImageWaitInfo waitInfo = {XR_TYPE_SWAPCHAIN_IMAGE_WAIT_INFO};
+            waitInfo.timeout = XR_INFINITE_DURATION;
+            (void)run.waitImage(run.chains[eye], &waitInfo);
 
             if (index < run.targets[eye].size() && run.targets[eye][index]) {
                 float colour[4];
@@ -148,78 +161,78 @@ namespace {
             }
 
             (void)run.release(run.chains[eye], nullptr);
-            pv[eye].pose = located[eye].pose;
-            pv[eye].fov = located[eye].fov;
-            pv[eye].subImage.swapchain = run.chains[eye];
+            projectionViews[eye].pose = located[eye].pose;
+            projectionViews[eye].fov = located[eye].fov;
+            projectionViews[eye].subImage.swapchain = run.chains[eye];
 
-            pv[eye].subImage.imageRect.extent.width = static_cast<int32_t>(
+            projectionViews[eye].subImage.imageRect.extent.width = static_cast<int32_t>(
                 run.views[eye].recommendedImageRectWidth
             );
 
-            pv[eye].subImage.imageRect.extent.height = static_cast<int32_t>(
+            projectionViews[eye].subImage.imageRect.extent.height = static_cast<int32_t>(
                 run.views[eye].recommendedImageRectHeight
             );
         }
     }
 
     bool RunFrame(const GameRun& run, int i, OpenXrCheckCopies& copies) {
-        XrFrameState fs = {XR_TYPE_FRAME_STATE};
+        XrFrameState frameState = {XR_TYPE_FRAME_STATE};
 
-        if (XR_FAILED(run.waitFrame(run.session, nullptr, &fs))) {
+        if (!run.CheckCall(run.waitFrame(run.session, nullptr, &frameState), "xrWaitFrame")) {
             return false;
         }
 
-        if (XR_FAILED(run.beginFrame(run.session, nullptr))) {
+        if (!run.CheckCall(run.beginFrame(run.session, nullptr), "xrBeginFrame")) {
             return false;
         }
 
         XrView located[2] = {{XR_TYPE_VIEW}, {XR_TYPE_VIEW}};
-        LocateViews(run, fs, located);
+        LocateViews(run, frameState, located);
 
-        XrCompositionLayerProjectionView pv[2] = {
+        XrCompositionLayerProjectionView projectionViews[2] = {
             {XR_TYPE_COMPOSITION_LAYER_PROJECTION_VIEW},
             {XR_TYPE_COMPOSITION_LAYER_PROJECTION_VIEW}
         };
 
-        DrawEyes(run, i, located, pv);
+        DrawEyes(run, i, located, projectionViews);
 
         XrCompositionLayerProjection layer = {XR_TYPE_COMPOSITION_LAYER_PROJECTION};
         layer.space = run.space;
         layer.viewCount = 2;
-        layer.views = pv;
+        layer.views = projectionViews;
 
-        const XrCompositionLayerBaseHeader* layers[] = {
+        const XrCompositionLayerBaseHeader* const layers[] = {
             reinterpret_cast<const XrCompositionLayerBaseHeader*>(&layer)
         };
 
-        XrFrameEndInfo ei = {XR_TYPE_FRAME_END_INFO};
-        ei.displayTime = fs.predictedDisplayTime;
-        ei.environmentBlendMode = XR_ENVIRONMENT_BLEND_MODE_OPAQUE;
-        ei.layerCount = fs.shouldRender ? 1 : 0;
-        ei.layers = layers;
+        XrFrameEndInfo endInfo = {XR_TYPE_FRAME_END_INFO};
+        endInfo.displayTime = frameState.predictedDisplayTime;
+        endInfo.environmentBlendMode = XR_ENVIRONMENT_BLEND_MODE_OPAQUE;
+        endInfo.layerCount = frameState.shouldRender ? 1 : 0;
+        endInfo.layers = layers;
 
-        if (fs.shouldRender) {
-            const XrPosef poses[2] = {pv[0].pose, pv[1].pose};
-            const XrFovf fovs[2] = {pv[0].fov, pv[1].fov};
-            copies.Submitted(i, fs.predictedDisplayTime, poses, fovs);
+        if (frameState.shouldRender) {
+            const XrPosef poses[2] = {projectionViews[0].pose, projectionViews[1].pose};
+            const XrFovf fovs[2] = {projectionViews[0].fov, projectionViews[1].fov};
+            copies.Submitted(i, frameState.predictedDisplayTime, poses, fovs);
         }
 
-        return run.CheckCall(run.endFrame(run.session, &ei), "xrEndFrame");
+        return run.CheckCall(run.endFrame(run.session, &endInfo), "xrEndFrame");
     }
 
-    void PrintPerformance(const PerformanceReading& r) {
+    void PrintPerformance(const PerformanceReading& reading) {
         printf(
             "  performance: %s, %d fps of %.1f, CPU %s %.2f ms (headroom %d%%), GPU %s %.2f ms (headroom "
             "%d%%)\n",
-            r.known ? "read" : "no reading",
-            r.fps,
-            r.targetFps,
-            r.cpuKnown ? "known" : "unknown",
-            r.cpuMs,
-            r.cpuHeadroom,
-            r.gpuKnown ? "known" : "unknown",
-            r.gpuMs,
-            r.gpuHeadroom
+            reading.known ? "read" : "no reading",
+            reading.fps,
+            reading.targetFps,
+            reading.cpuKnown ? "known" : "unknown",
+            reading.cpuMs,
+            reading.cpuHeadroom,
+            reading.gpuKnown ? "known" : "unknown",
+            reading.gpuMs,
+            reading.gpuHeadroom
         );
     }
 
@@ -230,10 +243,10 @@ namespace {
             return RunOutcome::kNotReady;
         }
 
-        XrSessionBeginInfo bi = {XR_TYPE_SESSION_BEGIN_INFO};
-        bi.primaryViewConfigurationType = XR_VIEW_CONFIGURATION_TYPE_PRIMARY_STEREO;
+        XrSessionBeginInfo beginInfo = {XR_TYPE_SESSION_BEGIN_INFO};
+        beginInfo.primaryViewConfigurationType = XR_VIEW_CONFIGURATION_TYPE_PRIMARY_STEREO;
 
-        if (!run.CheckCall(run.beginSession(run.session, &bi), "xrBeginSession")) {
+        if (!run.CheckCall(run.beginSession(run.session, &beginInfo), "xrBeginSession")) {
             return RunOutcome::kFailed;
         }
 
@@ -258,6 +271,7 @@ namespace {
 
         result->copies = copies.Results();
         PrintResults(result->copies);
+
         // Neither is checked: xrEndSession fails when the session didn't stop.
         (void)run.requestExit(run.session);
         (void)WaitForState(run.instance, run.pollEvent, XR_SESSION_STATE_STOPPING, 3.0);
@@ -272,7 +286,7 @@ namespace {
         const bool srgb = run.format == DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;
         const bool rgba = srgb || run.format == DXGI_FORMAT_R8G8B8A8_UNORM;
 
-        if (!copies.Start(run.reqs.adapterLuid, rgba, srgb)) {
+        if (!copies.Start(run.requirements.adapterLuid, rgba, srgb)) {
             run.errors->push_back("the reader's device was not made");
         }
 
@@ -329,7 +343,7 @@ void OpenXrCheckTest::SetUp() {
     ASSERT_TRUE(getProc_) << "the loader has no xrGetInstanceProcAddr";
 }
 
-GameResult OpenXrCheckTest::PlayFrames(int frameCount) {
+GameResult OpenXrCheckTest::PlayFrames(int frameCount) const {
     GameResult result;
     const std::wstring logBefore = NewestLayerLog();
 

@@ -144,8 +144,8 @@ namespace {
     }
 
     // The scenario at smoothing `smoothing`, with its limits.
-    Scenario AtSmoothing(const Scenario& instant, int smoothing, const Limits& limits) {
-        Scenario sc = instant;
+    Scenario AtSmoothing(const Scenario& scenario, int smoothing, const Limits& limits) {
+        Scenario sc = scenario;
         sc.smoothing = smoothing;
         sc.limits = limits;
         // The setting's values are 1 Instant and 2 Look-ahead (settings.h).

@@ -266,6 +266,7 @@ add_executable(
     pipeline_replay/golden.cpp
     pipeline_replay/runs_pipeline.cpp
     pipeline_replay/scores.cpp
+    "${googletest_root}/googletest/src/gtest_main.cc"
 )
 
 target_compile_options(pipeline_output PRIVATE /std:c++17 /EHsc /O2 /W3)

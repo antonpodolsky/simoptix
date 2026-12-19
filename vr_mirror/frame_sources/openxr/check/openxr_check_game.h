@@ -13,7 +13,7 @@
 #include <string>
 #include <vector>
 
-#include "openxr_d3d11.h"
+#include "vr_mirror/frame_sources/openxr/openxr_d3d11.h"
 
 // The OpenXR game that the check program is: its calls, and what it made. Destroying it destroys each
 // thing that was made, in the order a game does.
@@ -31,18 +31,18 @@ struct GameRun {
     PFN_xrGetInstanceProcAddr getProc = nullptr;  // the loader's; the caller sets it
     PFN_xrDestroyInstance destroyInstance = nullptr;
     PFN_xrGetSystem getSystem = nullptr;
-    PFN_xrEnumerateViewConfigurationViews enumViews = nullptr;
-    PFN_XrGetD3d11Requirements getReqs = nullptr;
+    PFN_xrEnumerateViewConfigurationViews enumerateViews = nullptr;
+    PFN_XrGetD3d11Requirements getRequirements = nullptr;
     PFN_xrCreateSession createSession = nullptr;
     PFN_xrDestroySession destroySession = nullptr;
     PFN_xrBeginSession beginSession = nullptr;
     PFN_xrEndSession endSession = nullptr;
     PFN_xrRequestExitSession requestExit = nullptr;
     PFN_xrPollEvent pollEvent = nullptr;
-    PFN_xrEnumerateSwapchainFormats enumFormats = nullptr;
+    PFN_xrEnumerateSwapchainFormats enumerateFormats = nullptr;
     PFN_xrCreateSwapchain createSwapchain = nullptr;
     PFN_xrDestroySwapchain destroySwapchain = nullptr;
-    PFN_xrEnumerateSwapchainImages enumImages = nullptr;
+    PFN_xrEnumerateSwapchainImages enumerateImages = nullptr;
     PFN_xrAcquireSwapchainImage acquire = nullptr;
     PFN_xrWaitSwapchainImage waitImage = nullptr;
     PFN_xrReleaseSwapchainImage release = nullptr;
@@ -59,7 +59,7 @@ struct GameRun {
     XrViewConfigurationView views[2] = {{XR_TYPE_VIEW_CONFIGURATION_VIEW}, {XR_TYPE_VIEW_CONFIGURATION_VIEW}};
 
     uint32_t viewCount = 0;
-    XrD3d11Requirements reqs = {XR_TYPE_GRAPHICS_REQUIREMENTS_D3D11_KHR};
+    XrD3d11Requirements requirements = {XR_TYPE_GRAPHICS_REQUIREMENTS_D3D11_KHR};
     Microsoft::WRL::ComPtr<ID3D11Device> device;
     Microsoft::WRL::ComPtr<ID3D11DeviceContext> context;
     XrSession session = XR_NULL_HANDLE;
@@ -77,5 +77,6 @@ enum class RunOutcome { kNotReady, kFailed, kRan };
 // The reason for kNotReady goes into `skipReason`.
 RunOutcome StartGame(GameRun& run, std::string* skipReason);
 
-// Creates the session, the eyes' swapchains and the space of the poses. False when there is no session.
+// Creates the session, the eyes' swapchains and the space of the poses. False when there is no session or no
+// space.
 bool CreateGameSession(GameRun& run);

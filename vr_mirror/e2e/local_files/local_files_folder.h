@@ -18,10 +18,6 @@ std::wstring SeedStem(const wchar_t* name, int i);
 // Makes `path` with `text`.
 bool Touch(const fs::path& path, const char* text = "older\n");
 
-// Writes the fake PVR runtime's settings into `file`: its log beside the file, and its game starting after
-// `gameStartS`.
-bool WriteFakePvrScenario(const fs::path& file, double gameStartS);
-
 // The file names in `dir` that start with `name`, a '_', a time and then '_' or '.', and end with
 // `extension`, sorted. Empty if `dir` is missing.
 std::vector<std::wstring> TimedFiles(const fs::path& dir, const wchar_t* name, const wchar_t* extension);

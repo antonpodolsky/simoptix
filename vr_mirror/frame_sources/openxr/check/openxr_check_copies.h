@@ -19,9 +19,9 @@
 #include <cstdint>
 #include <vector>
 
-#include "openxr_d3d11.h"
-#include "openxr_share.h"
 #include "shared/unique_handle.h"
+#include "vr_mirror/frame_sources/openxr/openxr_d3d11.h"
+#include "vr_mirror/frame_sources/openxr/openxr_share.h"
 
 // The linear colour the check program clears eye `eye` (0 left, 1 right) to in frame `index`: 4 bits in
 // each of red, green and blue (16 levels, so the sRGB encoding of the swapchain can't blur them), for the

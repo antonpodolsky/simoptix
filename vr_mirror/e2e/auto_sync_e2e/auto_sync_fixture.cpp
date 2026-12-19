@@ -20,8 +20,6 @@ namespace {
     // At most this long from the sources' start to auto sync measuring.
     constexpr double kMeasuringMostS = 15;
 
-    constexpr double kNever = 1e6;  // s: later than any run lasts
-
     fs::path OutFolder() {
         return RepoFolder() / "vr_mirror" / "e2e" / "out" / "auto_sync";
     }
@@ -138,7 +136,7 @@ void AutoSyncTest::SetUp() {
     ASSERT_TRUE(PrepareObs(RepoFolder(), OutFolder(), &obs_, &error)) << error;
 }
 
-MenuRunResult AutoSyncTest::PlayMenus(const MenuRun& run) {
+MenuRunResult AutoSyncTest::PlayMenus(const MenuRun& run) const {
     MenuRunResult result;
     result.run = run;
     const fs::path dir = OutFolder() / run.folder;
@@ -159,8 +157,10 @@ MenuRunResult AutoSyncTest::PlayMenus(const MenuRun& run) {
     const ObsRun setup = ObsWithDesktopAudio(dir, run, menuS, events);
 
     // The fake runtime, which only the Pimax source loads, has no game.
-    if (!WriteFakeOpenXrScenario(scenario, run, cut_, menuS, events)
-        || !WriteFakePvrScenario(setup.fakePvrScenario, kNever)) {
+    const bool written = WriteFakeOpenXrScenario(scenario, run, cut_, menuS, events)
+                         && WriteFakePvrScenario(setup.fakePvrScenario, kNever);
+
+    if (!written) {
         result.error = "the fakes' settings were not written into " + dir.string();
         return result;
     }
@@ -179,6 +179,7 @@ MenuRunResult AutoSyncTest::PlayMenus(const MenuRun& run) {
 
     if (!ran) {
         result.error = "OBS did not run: " + result.error;
+        return result;
     }
 
     result.first = ReadSettled(result.log);

@@ -67,6 +67,7 @@ include(GoogleTest)
 
 # GoogleTest and its matchers (third_party\googletest), as a source list for the tests. Each test
 # compiles them with its own options, so the e2e runner gets them as C++20 where it is built as C++20.
+# A test program with no options of its own also compiles GoogleTest's main function (gtest_main.cc).
 set(googletest_root "${SIMOPTIX_ROOT}/third_party/googletest")
 add_library(googletest INTERFACE)
 

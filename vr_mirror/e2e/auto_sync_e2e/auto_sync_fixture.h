@@ -40,7 +40,7 @@ class AutoSyncTest : public testing::Test {
 protected:
     void SetUp() override;
 
-    MenuRunResult PlayMenus(const MenuRun& run);
+    MenuRunResult PlayMenus(const MenuRun& run) const;
 
 private:
     MenuCut cut_;

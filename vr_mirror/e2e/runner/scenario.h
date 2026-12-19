@@ -9,7 +9,8 @@
 #include "common.h"
 #include "patches.h"
 
-// The limits a run's measures are graded against. A measure whose limit has no value is only reported.
+// The limits a run's measures are graded against. A measure whose limit has no value is only reported,
+// or graded only in the comparison with Instant (compare.h).
 struct Limits {
     std::optional<double> maxSmoothedRatio;      // jitter of the tool's intended view relative to the head's
     std::optional<double> maxSmoothedJitterDeg;  // ...or absolute (when the head itself barely jitters)
@@ -24,10 +25,11 @@ struct Limits {
         maxMismatchDeg;  // on screen vs the tool's intended view (rms): catches gross breakage
     // ...in the worst captured frame (replays: the game's real poses are known)
     std::optional<double> maxWorstMismatchDeg;
-    // replays only: frames re-projected from another pose than they were rendered with
+    // This one and the next three: replays, and scenarios with posesExact.
+    // frames re-projected from another pose than they were rendered with
     std::optional<double> maxWrongPosePct;
-    std::optional<double> maxPoseErrorRmsDeg;  // replays only: rms angle between those poses over all frames
-    // replays only: frames whose pose error changed visibly from the frame before
+    std::optional<double> maxPoseErrorRmsDeg;  // rms angle between those poses over all frames
+    // frames whose pose error changed visibly from the frame before
     std::optional<double> maxPoseJumpPct;
     std::optional<double> maxPoseDriftDeg;  // the pose error's mean over the run: no drift
     // the view's width on screen against the one its zoom asks for (degrees between the quarter patches)
@@ -75,8 +77,9 @@ struct Scenario {
     // in replays with real thumbnails, which cover the middle of the image.
     bool viewOnScreen = true;
     // The poses each game frame was drawn with are what the tool can look up, so its pose measures
-    // (frames from the wrong pose, visible pose jumps) are exact: replays, and the synthetic
-    // scenarios whose game falls behind (queue_lag), since the fake predicts each slot once.
+    // (frames from the wrong pose, visible pose jumps) are exact: the synthetic scenarios whose game falls
+    // behind (queue_lag), since the fake predicts each slot once, and all OpenXR scenarios. A replay's poses
+    // are always exact, and it does not set this.
     bool posesExact = false;
     // Compare the view and smoothing measures of its Look-ahead run with Instant
     // (compare.h); off where the view isn't what the scenario is about (only its frame measures).

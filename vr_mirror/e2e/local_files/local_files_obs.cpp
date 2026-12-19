@@ -272,6 +272,13 @@ std::wstring EnvironmentWith(const std::vector<std::wstring>& set) {
     return environment + L'\0';
 }
 
+bool WriteFakePvrScenario(const fs::path& file, double gameStartS) {
+    const std::string text = "log=" + (file.parent_path() / "fake_pvr.log").string()
+                             + "\ngame_start_s=" + std::to_string(gameStartS) + "\n";
+
+    return Touch(file, text.c_str());
+}
+
 fs::path RepoFolder() {
     wchar_t self[MAX_PATH];
     const DWORD length = GetModuleFileNameW(nullptr, self, MAX_PATH);

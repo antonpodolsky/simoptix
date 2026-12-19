@@ -40,13 +40,13 @@ protected:
     fs::path RecordingsFolder() const { return files_.recordings; }
 
     // The fake PVR runtime runs, but its game sends no frame.
-    RunFiles RunObsWithoutGame(const ObsRun& setup);
-    RunFiles RunObsWithPimaxGame(const ObsRun& setup);
+    RunFiles RunObsWithoutGame(const ObsRun& setup) const;
+    RunFiles RunObsWithPimaxGame(const ObsRun& setup) const;
     // The fake OpenXR game starts before OBS, and runs until OBS has closed. It writes the layer's log.
-    RunFiles RunObsWithOpenXrGame(const ObsRun& setup);
+    RunFiles RunObsWithOpenXrGame(const ObsRun& setup) const;
 
 private:
-    RunFiles Run(ObsRun setup, double gameStartS);
+    RunFiles Run(ObsRun setup, double gameStartS) const;
 
     ObsCopy obs_;
 };
@@ -61,5 +61,5 @@ protected:
     // Makes `count` older logs, and the logs with fixed names that older builds wrote, which must stay.
     void SeedOlderLayerLogs(int count);
 
-    RunFiles RunGameWithLayer(Handshake handshake);
+    RunFiles RunGameWithLayer(Handshake handshake) const;
 };

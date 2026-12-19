@@ -13,7 +13,15 @@
 
 namespace {
 
-    class ReplayTest : public ScenarioTest, public testing::WithParamInterface<std::string> {};
+    class ReplayTest : public ScenarioTest, public testing::WithParamInterface<std::string> {
+    protected:
+        void SetUp() override {
+            ASSERT_NO_FATAL_FAILURE(ScenarioTest::SetUp());
+
+            ASSERT_TRUE(fs::exists(ReplayScenario(GetParam()).fake.at("thumbs")))
+                << "no real thumbnails (vr_mirror\\recording_analysis\\export_thumbs.py)";
+        }
+    };
 
     // The share of frames from the wrong pose that a replay may have at each smoothing (percent).
     struct WrongPoseLimits {
@@ -47,9 +55,6 @@ namespace {
 
     TEST_P(ReplayTest, FramesKeepThePosesTheyWereDrawnWith) {
         const Scenario scenario = ReplayScenario(GetParam());
-
-        ASSERT_TRUE(fs::exists(scenario.fake.at("thumbs")))
-            << "no real thumbnails (vr_mirror\\recording_analysis\\export_thumbs.py)";
 
         Limits instant;
         instant.minToolFps = 85;

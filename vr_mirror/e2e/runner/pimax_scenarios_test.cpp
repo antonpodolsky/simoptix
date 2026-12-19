@@ -24,7 +24,7 @@ namespace {
         instant.maxViewWidthErrorDeg = 0.2;
         instant.maxBlackEdgePct = 0;
         instant.maxStalls = 0;
-        // The shake while glancing: ~0.4 at Instant (pinned to the head: 0.65)
+        // The shake while glancing: ~0.4 at Instant (pinned to the head: 0.65).
         instant.maxSmoothedRatio = 0.5;
 
         Limits lookahead = instant;
@@ -80,7 +80,7 @@ namespace {
         limits.maxBlackEdgePct = 0;
         limits.maxStalls = 0;
         limits.maxRollDeg = 0.2;
-        // What's left of the pulse and tremor: under a tenth of a pixel
+        // What's left of the pulse and tremor: under a tenth of a pixel.
         limits.maxSmoothedJitterDeg = 0.005;
 
         const ScenarioRuns runs = RunAtBothSmoothings(scenario, limits, limits);

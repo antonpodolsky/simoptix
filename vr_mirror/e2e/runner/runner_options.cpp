@@ -37,6 +37,10 @@ bool ParseArguments(int argc, wchar_t** argv) {
     for (int i = 1; i < argc; i++) {
         const std::wstring option = argv[i];
 
+        if (option == L"--help") {
+            continue;  // RUN_ALL_TESTS answers it
+        }
+
         if (option == L"--background") {
             g_options.foreground = false;
             continue;

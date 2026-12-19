@@ -16,44 +16,47 @@ namespace {
     // The OpenXR call `name` of the run's instance, or null. A call that isn't found is an error of the run.
     template <typename Fn>
     Fn Get(const GameRun& run, const char* name) {
-        PFN_xrVoidFunction f = nullptr;
-        const XrResult r = run.getProc(run.instance, name, &f);
+        PFN_xrVoidFunction function = nullptr;
+        const XrResult r = run.getProc(run.instance, name, &function);
 
-        if (XR_FAILED(r) || !f) {
+        if (XR_FAILED(r) || !function) {
             run.errors->push_back(
                 std::string(name) + ": not found (" + std::to_string(static_cast<int>(r)) + ")"
             );
         }
 
-        return reinterpret_cast<Fn>(f);
+        return reinterpret_cast<Fn>(function);
     }
 
     XrResult CreateGameInstance(PFN_xrCreateInstance createInstance, XrInstance* instance) {
-        const char* extensions[] = {"XR_KHR_D3D11_enable"};
-        XrInstanceCreateInfo ci = {XR_TYPE_INSTANCE_CREATE_INFO};
-        strcpy_s(ci.applicationInfo.applicationName, "LeMansUltimate");
-        ci.applicationInfo.apiVersion = XR_MAKE_VERSION(1, 0, 0);
-        ci.enabledExtensionCount = 1;
-        ci.enabledExtensionNames = extensions;
+        const char* const extensions[] = {"XR_KHR_D3D11_enable"};
+        XrInstanceCreateInfo createInfo = {XR_TYPE_INSTANCE_CREATE_INFO};
+        strcpy_s(createInfo.applicationInfo.applicationName, "LeMansUltimate");
+        createInfo.applicationInfo.apiVersion = XR_MAKE_VERSION(1, 0, 0);
+        createInfo.enabledExtensionCount = 1;
+        createInfo.enabledExtensionNames = extensions;
 
-        return createInstance(&ci, instance);
+        return createInstance(&createInfo, instance);
     }
 
     void LoadCalls(GameRun& run) {
         run.destroyInstance = Get<PFN_xrDestroyInstance>(run, "xrDestroyInstance");
         run.getSystem = Get<PFN_xrGetSystem>(run, "xrGetSystem");
-        run.enumViews = Get<PFN_xrEnumerateViewConfigurationViews>(run, "xrEnumerateViewConfigurationViews");
-        run.getReqs = Get<PFN_XrGetD3d11Requirements>(run, "xrGetD3D11GraphicsRequirementsKHR");
+        run.enumerateViews = Get<PFN_xrEnumerateViewConfigurationViews>(
+            run,
+            "xrEnumerateViewConfigurationViews"
+        );
+        run.getRequirements = Get<PFN_XrGetD3d11Requirements>(run, "xrGetD3D11GraphicsRequirementsKHR");
         run.createSession = Get<PFN_xrCreateSession>(run, "xrCreateSession");
         run.destroySession = Get<PFN_xrDestroySession>(run, "xrDestroySession");
         run.beginSession = Get<PFN_xrBeginSession>(run, "xrBeginSession");
         run.endSession = Get<PFN_xrEndSession>(run, "xrEndSession");
         run.requestExit = Get<PFN_xrRequestExitSession>(run, "xrRequestExitSession");
         run.pollEvent = Get<PFN_xrPollEvent>(run, "xrPollEvent");
-        run.enumFormats = Get<PFN_xrEnumerateSwapchainFormats>(run, "xrEnumerateSwapchainFormats");
+        run.enumerateFormats = Get<PFN_xrEnumerateSwapchainFormats>(run, "xrEnumerateSwapchainFormats");
         run.createSwapchain = Get<PFN_xrCreateSwapchain>(run, "xrCreateSwapchain");
         run.destroySwapchain = Get<PFN_xrDestroySwapchain>(run, "xrDestroySwapchain");
-        run.enumImages = Get<PFN_xrEnumerateSwapchainImages>(run, "xrEnumerateSwapchainImages");
+        run.enumerateImages = Get<PFN_xrEnumerateSwapchainImages>(run, "xrEnumerateSwapchainImages");
         run.acquire = Get<PFN_xrAcquireSwapchainImage>(run, "xrAcquireSwapchainImage");
         run.waitImage = Get<PFN_xrWaitSwapchainImage>(run, "xrWaitSwapchainImage");
         run.release = Get<PFN_xrReleaseSwapchainImage>(run, "xrReleaseSwapchainImage");
@@ -88,7 +91,7 @@ namespace {
     }
 
     bool CreateDevice(GameRun& run) {
-        const ComPtr<IDXGIAdapter1> adapter = FindAdapter(run.reqs.adapterLuid);
+        const ComPtr<IDXGIAdapter1> adapter = FindAdapter(run.requirements.adapterLuid);
 
         const HRESULT hr = D3D11CreateDevice(
             adapter.Get(),
@@ -116,58 +119,68 @@ namespace {
 
     void ChooseFormat(GameRun& run) {
         uint32_t formatCount = 0;
-        // Neither call is checked: without a list, the game's own format is tried.
-        (void)run.enumFormats(run.session, 0, &formatCount, nullptr);
+
+        // Not checked: the count then stays 0, and the second call returns no list.
+        (void)run.enumerateFormats(run.session, 0, &formatCount, nullptr);
         std::vector<int64_t> formats(formatCount);
-        (void)run.enumFormats(run.session, formatCount, &formatCount, formats.data());
+
+        const XrResult listed = run.enumerateFormats(run.session, formatCount, &formatCount, formats.data());
+
+        if (XR_FAILED(listed)) {
+            formats.clear();  // without a list, the game's own format is tried
+        }
+
         run.format = formats.empty() ? kGameFormat : formats[0];
 
-        for (int64_t f : formats) {
-            if (f == kGameFormat) {
-                run.format = f;
+        for (int64_t format : formats) {
+            if (format == kGameFormat) {
+                run.format = format;
             }
         }
     }
 
     void CreateSwapchains(GameRun& run) {
         for (uint32_t eye = 0; eye < 2 && eye < run.viewCount; eye++) {
-            XrSwapchainCreateInfo sc = {XR_TYPE_SWAPCHAIN_CREATE_INFO};
+            XrSwapchainCreateInfo swapchainInfo = {XR_TYPE_SWAPCHAIN_CREATE_INFO};
 
             // LMU's: drawn into and copied into, not sampled (0x11).
-            sc.usageFlags = XR_SWAPCHAIN_USAGE_COLOR_ATTACHMENT_BIT | XR_SWAPCHAIN_USAGE_TRANSFER_DST_BIT;
-            sc.format = run.format;
-            sc.sampleCount = 1;
-            sc.width = run.views[eye].recommendedImageRectWidth;
-            sc.height = run.views[eye].recommendedImageRectHeight;
-            sc.faceCount = 1;
-            sc.arraySize = 1;
-            sc.mipCount = 1;
+            swapchainInfo.usageFlags = XR_SWAPCHAIN_USAGE_COLOR_ATTACHMENT_BIT
+                                       | XR_SWAPCHAIN_USAGE_TRANSFER_DST_BIT;
+            swapchainInfo.format = run.format;
+            swapchainInfo.sampleCount = 1;
+            swapchainInfo.width = run.views[eye].recommendedImageRectWidth;
+            swapchainInfo.height = run.views[eye].recommendedImageRectHeight;
+            swapchainInfo.faceCount = 1;
+            swapchainInfo.arraySize = 1;
+            swapchainInfo.mipCount = 1;
 
-            const XrResult created = run.createSwapchain(run.session, &sc, &run.chains[eye]);
+            const XrResult created = run.createSwapchain(run.session, &swapchainInfo, &run.chains[eye]);
 
             if (!run.CheckCall(created, "xrCreateSwapchain")) {
                 continue;
             }
 
-            uint32_t n = 0;
-            // Neither call is checked: an eye without images fails the comparison.
-            (void)run.enumImages(run.chains[eye], 0, &n, nullptr);
-            std::vector<XrD3d11SwapchainImage> images(n, {XR_TYPE_SWAPCHAIN_IMAGE_D3D11_KHR});
+            uint32_t imageCount = 0;
 
-            (void)run.enumImages(
+            // Neither call is checked: an eye without images fails the comparison.
+            (void)run.enumerateImages(run.chains[eye], 0, &imageCount, nullptr);
+            std::vector<XrD3d11SwapchainImage> images(imageCount, {XR_TYPE_SWAPCHAIN_IMAGE_D3D11_KHR});
+
+            (void)run.enumerateImages(
                 run.chains[eye],
-                n,
-                &n,
+                imageCount,
+                &imageCount,
                 reinterpret_cast<XrSwapchainImageBaseHeader*>(images.data())
             );
 
-            for (const XrD3d11SwapchainImage& img : images) {
-                D3D11_RENDER_TARGET_VIEW_DESC rd = {};
-                rd.Format = static_cast<DXGI_FORMAT>(run.format);
-                rd.ViewDimension = D3D11_RTV_DIMENSION_TEXTURE2D;
+            for (const XrD3d11SwapchainImage& image : images) {
+                D3D11_RENDER_TARGET_VIEW_DESC targetInfo = {};
+                targetInfo.Format = static_cast<DXGI_FORMAT>(run.format);
+                targetInfo.ViewDimension = D3D11_RTV_DIMENSION_TEXTURE2D;
                 ComPtr<ID3D11RenderTargetView> target;
+
                 // Null when it fails: that image is then left as it is.
-                (void)run.device->CreateRenderTargetView(img.texture, &rd, &target);
+                (void)run.device->CreateRenderTargetView(image.texture, &targetInfo, &target);
                 run.targets[eye].push_back(target);
             }
         }
@@ -244,26 +257,30 @@ RunOutcome StartGame(GameRun& run, std::string* skipReason) {
         return RunOutcome::kFailed;
     }
 
-    (void)run.CheckCall(
-        run.enumViews(
-            run.instance,
-            run.system,
-            XR_VIEW_CONFIGURATION_TYPE_PRIMARY_STEREO,
-            2,
-            &run.viewCount,
-            run.views
-        ),
-        "xrEnumerateViewConfigurationViews"
+    const XrResult viewsResult = run.enumerateViews(
+        run.instance,
+        run.system,
+        XR_VIEW_CONFIGURATION_TYPE_PRIMARY_STEREO,
+        2,
+        &run.viewCount,
+        run.views
     );
 
-    (void)
-        run.CheckCall(run.getReqs(run.instance, run.system, &run.reqs), "xrGetD3D11GraphicsRequirementsKHR");
+    if (!run.CheckCall(viewsResult, "xrEnumerateViewConfigurationViews")) {
+        return RunOutcome::kFailed;
+    }
+
+    const XrResult requirementsResult = run.getRequirements(run.instance, run.system, &run.requirements);
+
+    if (!run.CheckCall(requirementsResult, "xrGetD3D11GraphicsRequirementsKHR")) {
+        return RunOutcome::kFailed;
+    }
 
     return CreateDevice(run) ? RunOutcome::kRan : RunOutcome::kFailed;
 }
 
 bool CreateGameSession(GameRun& run) {
-    XrD3d11Binding binding = {XR_TYPE_GRAPHICS_BINDING_D3D11_KHR, nullptr, run.device.Get()};
+    const XrD3d11Binding binding = {XR_TYPE_GRAPHICS_BINDING_D3D11_KHR, nullptr, run.device.Get()};
     XrSessionCreateInfo sessionInfo = {XR_TYPE_SESSION_CREATE_INFO};
     sessionInfo.next = &binding;
     sessionInfo.systemId = run.system;
@@ -278,7 +295,6 @@ bool CreateGameSession(GameRun& run) {
     XrReferenceSpaceCreateInfo spaceInfo = {XR_TYPE_REFERENCE_SPACE_CREATE_INFO};
     spaceInfo.referenceSpaceType = XR_REFERENCE_SPACE_TYPE_LOCAL;
     spaceInfo.poseInReferenceSpace.orientation.w = 1;
-    (void)run.CheckCall(run.createSpace(run.session, &spaceInfo, &run.space), "xrCreateReferenceSpace");
 
-    return true;
+    return run.CheckCall(run.createSpace(run.session, &spaceInfo, &run.space), "xrCreateReferenceSpace");
 }

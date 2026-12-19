@@ -23,7 +23,7 @@ bool ParseCheckArguments(int argc, wchar_t** argv) {
             g_options.frames = _wtoi(argv[++i]);
         } else if (wcscmp(argv[i], L"--installed") == 0) {
             g_options.installed = true;
-        } else {
+        } else if (wcscmp(argv[i], L"--help") != 0) {  // RUN_ALL_TESTS answers --help
             printf("unknown option: %ls\n", argv[i]);
             return false;
         }

@@ -25,7 +25,7 @@ protected:
     // After a failure it writes the golden_expected.txt of this output beside the golden file.
     void TearDown() override;
 
-    PipelineOutput ReadExpectedOutput();
+    static PipelineOutput ReadExpectedOutput();
     PipelineOutput RunPipeline();
 
 private:

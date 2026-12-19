@@ -2,8 +2,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "auto_sync_expect.h"
 
-#include <cmath>
-
 namespace {
 
     // The two runs' lags against the lags put in, and the second measuring's against the first: only auto

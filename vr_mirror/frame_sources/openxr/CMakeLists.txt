@@ -92,7 +92,7 @@ target_compile_definitions(openxr_check PRIVATE UNICODE _UNICODE NOMINMAX _CRT_S
 
 target_include_directories(
     openxr_check
-    PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}" "${SIMOPTIX_ROOT}" "${SIMOPTIX_ROOT}/third_party/openxr"
+    PRIVATE "${SIMOPTIX_ROOT}" "${SIMOPTIX_ROOT}/third_party/openxr"
 )
 
 target_link_options(openxr_check PRIVATE /MANIFEST:NO)

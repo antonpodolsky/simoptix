@@ -15,8 +15,8 @@
 #include <vector>
 
 #include "openxr_check_copies.h"
-#include "openxr_d3d11.h"
 #include "shared/performance/performance_reading.h"
+#include "vr_mirror/frame_sources/openxr/openxr_d3d11.h"
 
 // What a run of the game left.
 struct GameResult {
@@ -33,7 +33,7 @@ class OpenXrCheckTest : public testing::Test {
 protected:
     void SetUp() override;
 
-    GameResult PlayFrames(int frameCount);
+    GameResult PlayFrames(int frameCount) const;
 
 private:
     PFN_xrGetInstanceProcAddr getProc_ = nullptr;

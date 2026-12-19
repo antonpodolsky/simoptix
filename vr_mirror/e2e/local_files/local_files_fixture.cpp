@@ -11,8 +11,6 @@
 
 namespace {
 
-    constexpr double kNever = 1e6;  // s: later than any run lasts
-
     fs::path OutFolder() {
         return RepoFolder() / "vr_mirror" / "e2e" / "out" / "local_files";
     }
@@ -113,15 +111,15 @@ void LocalFilesTest::SeedOlderCrashDumps(int count) {
     MakeOtherFiles(files_.simoptix, kOtherCrashDumps);
 }
 
-RunFiles LocalFilesTest::RunObsWithoutGame(const ObsRun& setup) {
+RunFiles LocalFilesTest::RunObsWithoutGame(const ObsRun& setup) const {
     return Run(setup, kNever);
 }
 
-RunFiles LocalFilesTest::RunObsWithPimaxGame(const ObsRun& setup) {
+RunFiles LocalFilesTest::RunObsWithPimaxGame(const ObsRun& setup) const {
     return Run(setup, 0);
 }
 
-RunFiles LocalFilesTest::RunObsWithOpenXrGame(const ObsRun& setup) {
+RunFiles LocalFilesTest::RunObsWithOpenXrGame(const ObsRun& setup) const {
     RunFiles files = files_;
 
     if (!files.error.empty() || !TakeOpenXrTestLock(&files.error)) {
@@ -153,7 +151,7 @@ RunFiles LocalFilesTest::RunObsWithOpenXrGame(const ObsRun& setup) {
     return files;
 }
 
-RunFiles LocalFilesTest::Run(ObsRun setup, double gameStartS) {
+RunFiles LocalFilesTest::Run(ObsRun setup, double gameStartS) const {
     RunFiles files = files_;
 
     if (!files.error.empty()) {
@@ -198,7 +196,7 @@ void LayerLogTest::SeedOlderLayerLogs(int count) {
     MakeOtherFiles(files_.simoptix, kOtherLayerLogs);
 }
 
-RunFiles LayerLogTest::RunGameWithLayer(Handshake handshake) {
+RunFiles LayerLogTest::RunGameWithLayer(Handshake handshake) const {
     RunFiles files = files_;
 
     if (!files.error.empty() || !TakeOpenXrTestLock(&files.error)) {
@@ -241,9 +239,10 @@ RunFiles LayerLogTest::RunGameWithLayer(Handshake handshake) {
     const UniqueHandle threadHandle(process.hThread);
 
     if (WaitForSingleObject(processHandle.Get(), 10000) != WAIT_OBJECT_0) {
-        // Without the wait, the next test could still find the game, and fail.
-        TerminateProcess(processHandle.Get(), 1);
-        WaitForSingleObject(processHandle.Get(), 5000);
+        // Without the wait, the next test could still find the game, and fail. Neither call is checked: this
+        // test fails in any case.
+        (void)TerminateProcess(processHandle.Get(), 1);
+        (void)WaitForSingleObject(processHandle.Get(), 5000);
         files.error = "the fake game that loads the layer didn't end within 10 s";
         return files;
     }
