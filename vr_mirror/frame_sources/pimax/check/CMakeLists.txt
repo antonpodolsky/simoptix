@@ -15,7 +15,7 @@ if(NOT PVR_SDK)
     set(PVR_SDK "C:/Program Files/Pimax/Sdk/Include")
 endif()
 
-add_executable(pvr_layout_check pvr_layout_check.cpp)
+add_executable(pvr_layout_check pvr_layout_test.cpp)
 target_compile_options(pvr_layout_check PRIVATE /std:c++17 /EHsc /W3)
 target_compile_definitions(pvr_layout_check PRIVATE NOMINMAX)
 target_include_directories(pvr_layout_check PRIVATE "${SIMOPTIX_ROOT}")

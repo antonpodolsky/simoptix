@@ -3,8 +3,8 @@
 #include "openxr_check_game.h"
 
 #include <dxgi.h>
-#include <gtest/gtest.h>
 
+#include <cstdio>
 #include <cstring>
 
 namespace {
@@ -13,12 +13,17 @@ namespace {
 
     constexpr int64_t kGameFormat = 29;  // DXGI_FORMAT_R8G8B8A8_UNORM_SRGB, what LMU asks for
 
-    // The OpenXR call `name` of the run's instance, or null. A call that isn't found fails the test.
+    // The OpenXR call `name` of the run's instance, or null. A call that isn't found is an error of the run.
     template <typename Fn>
     Fn Get(const GameRun& run, const char* name) {
         PFN_xrVoidFunction f = nullptr;
         const XrResult r = run.getProc(run.instance, name, &f);
-        EXPECT_TRUE(XR_SUCCEEDED(r) && f) << name << ": not found (" << static_cast<int>(r) << ")";
+
+        if (XR_FAILED(r) || !f) {
+            run.errors->push_back(
+                std::string(name) + ": not found (" + std::to_string(static_cast<int>(r)) + ")"
+            );
+        }
 
         return reinterpret_cast<Fn>(f);
     }
@@ -99,7 +104,10 @@ namespace {
         );
 
         if (FAILED(hr)) {
-            ADD_FAILURE() << "D3D11CreateDevice failed (" << std::hex << std::showbase << hr << ")";
+            char code[16];
+            snprintf(code, sizeof(code), "0x%08lx", hr);
+            run.errors->push_back(std::string("D3D11CreateDevice failed (") + code + ")");
+
             return false;
         }
 
@@ -134,7 +142,10 @@ namespace {
             sc.arraySize = 1;
             sc.mipCount = 1;
 
-            if (!Succeeded(run.createSwapchain(run.session, &sc, &run.chains[eye]), "xrCreateSwapchain")) {
+            if (!run.Succeeded(
+                    run.createSwapchain(run.session, &sc, &run.chains[eye]),
+                    "xrCreateSwapchain"
+                )) {
                 continue;
             }
 
@@ -185,10 +196,14 @@ GameRun::~GameRun() {
     }
 }
 
-bool Succeeded(XrResult r, const char* call) {
-    EXPECT_TRUE(XR_SUCCEEDED(r)) << call << " failed (" << static_cast<int>(r) << ")";
+bool GameRun::Succeeded(XrResult r, const char* call) const {
+    if (XR_SUCCEEDED(r)) {
+        return true;
+    }
 
-    return XR_SUCCEEDED(r);
+    errors->push_back(std::string(call) + " failed (" + std::to_string(static_cast<int>(r)) + ")");
+
+    return false;
 }
 
 RunOutcome StartGame(GameRun& run, std::string* skipReason) {
@@ -205,13 +220,13 @@ RunOutcome StartGame(GameRun& run, std::string* skipReason) {
         return RunOutcome::kNotReady;
     }
 
-    if (!Succeeded(instanceResult, "xrCreateInstance")) {
+    if (!run.Succeeded(instanceResult, "xrCreateInstance")) {
         return RunOutcome::kFailed;
     }
 
     LoadCalls(run);
 
-    if (testing::Test::HasFailure()) {
+    if (!run.errors->empty()) {
         return RunOutcome::kFailed;
     }
 
@@ -224,11 +239,11 @@ RunOutcome StartGame(GameRun& run, std::string* skipReason) {
         return RunOutcome::kNotReady;
     }
 
-    if (!Succeeded(systemResult, "xrGetSystem")) {
+    if (!run.Succeeded(systemResult, "xrGetSystem")) {
         return RunOutcome::kFailed;
     }
 
-    Succeeded(
+    run.Succeeded(
         run.enumViews(
             run.instance,
             run.system,
@@ -240,7 +255,7 @@ RunOutcome StartGame(GameRun& run, std::string* skipReason) {
         "xrEnumerateViewConfigurationViews"
     );
 
-    Succeeded(run.getReqs(run.instance, run.system, &run.reqs), "xrGetD3D11GraphicsRequirementsKHR");
+    run.Succeeded(run.getReqs(run.instance, run.system, &run.reqs), "xrGetD3D11GraphicsRequirementsKHR");
 
     return CreateDevice(run) ? RunOutcome::kRan : RunOutcome::kFailed;
 }
@@ -251,7 +266,7 @@ bool CreateGameSession(GameRun& run) {
     sessionInfo.next = &binding;
     sessionInfo.systemId = run.system;
 
-    if (!Succeeded(run.createSession(run.instance, &sessionInfo, &run.session), "xrCreateSession")) {
+    if (!run.Succeeded(run.createSession(run.instance, &sessionInfo, &run.session), "xrCreateSession")) {
         return false;
     }
 
@@ -261,7 +276,7 @@ bool CreateGameSession(GameRun& run) {
     XrReferenceSpaceCreateInfo spaceInfo = {XR_TYPE_REFERENCE_SPACE_CREATE_INFO};
     spaceInfo.referenceSpaceType = XR_REFERENCE_SPACE_TYPE_LOCAL;
     spaceInfo.poseInReferenceSpace.orientation.w = 1;
-    Succeeded(run.createSpace(run.session, &spaceInfo, &run.space), "xrCreateReferenceSpace");
+    run.Succeeded(run.createSpace(run.session, &spaceInfo, &run.space), "xrCreateReferenceSpace");
 
     return true;
 }

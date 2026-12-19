@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // The OpenXR game that the check program imitates, up to its first frame: the calls of OpenXR, the instance
 // with LMU's name, the headset, the D3D11 device, the session and the eyes' swapchains. A step that fails
-// fails the test (GoogleTest). Knows nothing about the layer, the frames or the reader.
+// is an error of the run. Knows nothing about the layer, the frames or the reader.
 #pragma once
 
 #include <windows.h>
@@ -22,6 +22,11 @@ struct GameRun {
     GameRun(const GameRun&) = delete;
     GameRun& operator=(const GameRun&) = delete;
     ~GameRun();
+
+    // Whether the OpenXR call `call` returned success with `r`. If not, it goes into `errors`.
+    bool Succeeded(XrResult r, const char* call) const;
+
+    std::vector<std::string>* errors = nullptr;  // the steps that failed; the caller sets it
 
     PFN_xrGetInstanceProcAddr getProc = nullptr;  // the loader's; the caller sets it
     PFN_xrDestroyInstance destroyInstance = nullptr;
@@ -65,11 +70,8 @@ struct GameRun {
 };
 
 // How far a run came. kNotReady: the runtime or the headset wasn't ready, so there is nothing to check.
-// kFailed: a step failed the test. kRan: it came to its end, or its first step (StartGame) did.
+// kFailed: a step failed. kRan: it came to its end, or its first step (StartGame) did.
 enum class RunOutcome { kNotReady, kFailed, kRan };
-
-// Whether the OpenXR call `call` returned success with `r`. A failure fails the test.
-bool Succeeded(XrResult r, const char* call);
 
 // Creates the game's instance, finds the headset, and makes the D3D11 device that the runtime requires.
 // The reason for kNotReady goes into `skipReason`.

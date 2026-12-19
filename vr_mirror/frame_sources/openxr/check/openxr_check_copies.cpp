@@ -3,7 +3,6 @@
 #include "openxr_check_copies.h"
 
 #include <dxgi.h>
-#include <gtest/gtest.h>
 
 #include <cmath>
 #include <cstdio>
@@ -320,68 +319,58 @@ void OpenXrCheckCopies::ReadImage(int eye, const Waiting& w) {
     }
 }
 
-// One eye's images: printed, and checked.
-void OpenXrCheckCopies::ReportEye(int eye) const {
-    const Eye& s = eyes_[eye];
-    const uint64_t since = s.firstCopied ? nextFrame_ - s.firstCopied : 0;
-    printf(
-        "images of the %s eye: %d copied of %llu frames since the first copy; read back %d right, %d wrong, "
-        "%d missed\n",
-        EyeName(eye),
-        s.withImage,
-        static_cast<unsigned long long>(since),
-        s.imagesRight,
-        s.imagesWrong,
-        s.imagesMissed
-    );
-
-    if (!images_) {
-        return;
-    }
-
-    EXPECT_EQ(s.imagesWrong, 0) << "images of the " << EyeName(eye)
-                                << " eye that don't show their frame and eye";
-    EXPECT_GT(s.imagesRight, 0) << "no image of the " << EyeName(eye) << " eye shows its frame and eye";
-
-    if (since > 0) {
-        EXPECT_GE(s.withImage, 0.9 * double(since)) << "too few frames of the " << EyeName(eye)
-                                                    << " eye copied, of " << since << " since the first copy";
-    }
-}
-
-void OpenXrCheckCopies::Report() const {
-    printf(
-        "frame records: %d read, %d not matching what was submitted, %d lost\n",
-        records_,
-        recordsWrong_,
-        recordsLost_
-    );
-
-    EXPECT_GT(records_, 0) << "no frame record was read";
-    EXPECT_EQ(recordsWrong_, 0) << "frame records that don't match what was submitted";
-    EXPECT_EQ(recordsLost_, 0) << "frame records were lost";
+CopyResults OpenXrCheckCopies::Results() const {
+    CopyResults results;
+    results.records = records_;
+    results.recordsWrong = recordsWrong_;
+    results.recordsLost = recordsLost_;
+    results.imagesCompared = images_;
+    results.canCompareClock = counterToTime_ != nullptr;
+    results.clockReadings = clockReadings_;
+    results.clockWorstNs = clockWorstNs_;
 
     for (int e = 0; e < kEyes; e++) {
-        ReportEye(e);
+        const Eye& s = eyes_[e];
+        results.eyes[e].framesSinceFirst = s.firstCopied ? nextFrame_ - s.firstCopied : 0;
+        results.eyes[e].copied = s.withImage;
+        results.eyes[e].right = s.imagesRight;
+        results.eyes[e].wrong = s.imagesWrong;
+        results.eyes[e].missed = s.imagesMissed;
     }
 
-    if (!images_) {
+    return results;
+}
+
+void PrintResults(const CopyResults& results) {
+    printf(
+        "frame records: %d read, %d not matching what was submitted, %d lost\n",
+        results.records,
+        results.recordsWrong,
+        results.recordsLost
+    );
+
+    for (int e = 0; e < kEyes; e++) {
+        const EyeResults& eye = results.eyes[e];
+
+        printf(
+            "images of the %s eye: %d copied of %llu frames since the first copy; read back %d right, %d "
+            "wrong, %d missed\n",
+            EyeName(e),
+            eye.copied,
+            static_cast<unsigned long long>(eye.framesSinceFirst),
+            eye.right,
+            eye.wrong,
+            eye.missed
+        );
+    }
+
+    if (!results.imagesCompared) {
         printf("  (the swapchains aren't R8G8B8A8: images not compared)\n");
-    }
-
-    if (!counterToTime_) {
-        ADD_FAILURE() << "the instance has no " << kXrTimeConversionExtension
-                      << " (the layer should have added it)";
-        return;
     }
 
     printf(
         "clock: %d readings, worst %lld ns from the runtime's own conversion\n",
-        clockReadings_,
-        static_cast<long long>(clockWorstNs_)
+        results.clockReadings,
+        static_cast<long long>(results.clockWorstNs)
     );
-
-    EXPECT_GT(clockReadings_, 0) << "the layer's clock was not read";
-    EXPECT_LE(clockWorstNs_, int64_t{100000})
-        << "the worst clock reading is too far from the runtime's own conversion (ns)";
 }

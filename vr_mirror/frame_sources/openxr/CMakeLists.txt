@@ -7,7 +7,7 @@
 #   beside it (implementation_version filled in by fill_version.cmake: one decimal number, as the
 #   OpenXR loader reads it, 0.1.0 is 1000). It links the C runtime in (/MT), so it needs nothing else to
 #   load. Its version resource is openxr_layer_version.rc.
-# - openxr_check: the check program, bin\check\Le Mans Ultimate.exe (check\openxr_check.cpp, which also
+# - openxr_check: the check program, bin\check\Le Mans Ultimate.exe (check\, which also
 #   reads the performance overlay's frame times with shared\performance\). It has the game's file
 #   name because the layer only wakes up in a program of that name. It is not the game. Its
 #   GoogleTest test has the label openxr_check.
@@ -73,6 +73,9 @@ simoptix_fill_version(
 add_executable(
     openxr_check
     check/openxr_check.cpp
+    check/openxr_check_test.cpp
+    check/openxr_check_fixture.cpp
+    check/openxr_check_expect.cpp
     check/openxr_check_copies.cpp
     check/openxr_check_game.cpp
     check/openxr_check_log.cpp
