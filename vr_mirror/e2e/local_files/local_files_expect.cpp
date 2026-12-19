@@ -4,8 +4,10 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cstdio>
 #include <cstring>
+#include <cwchar>
 
 #include "local_files_folder.h"
 #include "vr_mirror/frame_sources/openxr/openxr_share.h"
@@ -122,15 +124,27 @@ namespace {
         return TimedFiles(files.simoptix, L"openxr_frame_source", L".log");
     }
 
-    // The lines of the newest layer log, if the test didn't make it before the run.
-    std::vector<std::string> NewestLayerLog(const RunFiles& files) {
-        const std::vector<std::wstring> logs = LayerLogs(files);
+    // The layer logs that the test didn't make before the run.
+    std::vector<std::wstring> NewLayerLogs(const RunFiles& files) {
+        const std::vector<std::wstring>& seeded = files.logsOfNextSeconds;
+        std::vector<std::wstring> made;
 
-        if (logs.empty() || IsSeeded(logs.back(), L"openxr_frame_source")) {
-            return {};
+        for (const std::wstring& log : LayerLogs(files)) {
+            const bool ofNextSeconds = std::find(seeded.begin(), seeded.end(), log) != seeded.end();
+
+            if (!ofNextSeconds && !IsSeeded(log, L"openxr_frame_source")) {
+                made.push_back(log);
+            }
         }
 
-        return Lines(files.simoptix / logs.back());
+        return made;
+    }
+
+    // The lines of the newest layer log that the test didn't make before the run.
+    std::vector<std::string> NewestLayerLog(const RunFiles& files) {
+        const std::vector<std::wstring> made = NewLayerLogs(files);
+
+        return made.empty() ? std::vector<std::string>() : Lines(files.simoptix / made.back());
     }
 
     void ExpectFilesExist(const fs::path& folder, const std::vector<const wchar_t*>& names) {
@@ -372,6 +386,21 @@ void ExpectLayerLogHasOverlay(const RunFiles& files) {
         << "the layer's log has no line of the performance overlay reading the frame times";
 }
 
+void ExpectGpuTimesKnown(const RunFiles& files) {
+    EXPECT_TRUE(HasLine(NewestLayerLog(files), "frame timing: the game draws with Direct3D 11"))
+        << "the layer's log has no line that the GPU times are known, with a game that draws a scene";
+}
+
+void ExpectGpuTimesUnknown(const RunFiles& files) {
+    const std::vector<std::string> lines = NewestLayerLog(files);
+
+    EXPECT_TRUE(HasLine(lines, "frame timing: GPU times unknown until a frame draws"))
+        << "the layer's log has no line that the GPU times are unknown";
+
+    EXPECT_FALSE(HasLine(lines, "frame timing: the game draws with Direct3D 11"))
+        << "the layer's log has the GPU times as known, with a game that draws no scene";
+}
+
 void ExpectLayerLogHasEveryBurstLine(const RunFiles& files) {
     const std::vector<std::string> lines = NewestLayerLog(files);
 
@@ -395,6 +424,36 @@ void ExpectLayerLogHasOnlyTheRefusal(const RunFiles& files) {
 
     EXPECT_FALSE(HasLine(lines, "loaded into process"))
         << "the layer's log has the lines that it writes only for a reader with Debug on";
+}
+
+void ExpectNewLayerLogHasNumberTwo(const RunFiles& files) {
+    const std::vector<std::wstring> made = NewLayerLogs(files);
+    ASSERT_EQ(made.size(), 1u) << "new layer logs, where one was expected";
+
+    const std::vector<std::wstring>& seeded = files.logsOfNextSeconds;
+    const std::wstring second = made[0].substr(0, wcslen(L"openxr_frame_source_20260101_000000"));
+
+    EXPECT_NE(std::find(seeded.begin(), seeded.end(), second + L".log"), seeded.end())
+        << "no older log has the second of the new one: " << fs::path(made[0]).string();
+
+    EXPECT_EQ(made[0], second + L"-2.log") << "the new log's name";
+}
+
+void ExpectLogsOfNextSecondsUntouched(const RunFiles& files) {
+    for (const std::wstring& log : files.logsOfNextSeconds) {
+        EXPECT_EQ(Lines(files.simoptix / log), std::vector<std::string>{"older"})
+            << "the layer changed the older log " << fs::path(log).string();
+    }
+}
+
+void ExpectOneRefusalInEachLayerLog(const RunFiles& files, int programs) {
+    const std::vector<std::wstring> made = NewLayerLogs(files);
+    EXPECT_EQ(made.size(), static_cast<size_t>(programs)) << "new layer logs, not one for each program";
+
+    for (const std::wstring& log : made) {
+        EXPECT_EQ(LinesWith(Lines(files.simoptix / log), "handshake refused"), 1u)
+            << "refusals in " << fs::path(log).string();
+    }
 }
 
 void ExpectNewestLayerLogsKept(const RunFiles& files, int seeded) {

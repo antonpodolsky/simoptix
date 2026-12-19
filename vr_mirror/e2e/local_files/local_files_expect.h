@@ -55,9 +55,15 @@ void ExpectOneLayerLog(const RunFiles& files);
 void ExpectLayerLogStartsAtItsLoad(const RunFiles& files);
 void ExpectLayerLogHasVrMirror(const RunFiles& files, int eye);
 void ExpectLayerLogHasOverlay(const RunFiles& files);
+void ExpectGpuTimesKnown(const RunFiles& files);
+void ExpectGpuTimesUnknown(const RunFiles& files);
 // The lines that the fake game's burst threads logged at once (kBurstLines).
 void ExpectLayerLogHasEveryBurstLine(const RunFiles& files);
 void ExpectLayerLogsUntouched(const RunFiles& files, int seeded);
 void ExpectLayerLogHasOnlyTheRefusal(const RunFiles& files);
+// The new log beside the logs of the same seconds (LayerLogTest::SeedLayerLogsOfNextSeconds).
+void ExpectNewLayerLogHasNumberTwo(const RunFiles& files);
+void ExpectLogsOfNextSecondsUntouched(const RunFiles& files);
+void ExpectOneRefusalInEachLayerLog(const RunFiles& files, int programs);
 void ExpectNewestLayerLogsKept(const RunFiles& files, int seeded);
 void ExpectOtherLayerLogsStay(const RunFiles& files);

@@ -18,11 +18,12 @@ The workflow is tailored to a wide type of coding agents.
 A change is done when it passes the gates that apply to it.
 - **Code rules.** The code passes the formatters, and follows the rules of the code practices and
   code style skills.
-- **End-to-end tests** (`vr_mirror\e2e\`). They run VR Mirror's desktop app
-  (`simoptix_vr_mirror.exe`) against a simulated Pimax headset and game, and against a simulated game
-  with the OpenXR layer. They capture the app's window the way OBS does and measure what a
-  viewer would see. A change to `vr_mirror\core\` or the desktop app ends with a run of the whole
-  suite. A test's limits are never loosened to get a pass without the author's approval.
+- **End-to-end tests** (`vr_mirror\e2e\` and `overlays\e2e\`). Most of them run VR Mirror's desktop app
+  (`simoptix_vr_mirror.exe`) against a simulated Pimax headset and game, or against a simulated game with
+  the OpenXR layer. These tests capture the app's window the way OBS does and measure what a viewer would
+  see. A change to `vr_mirror\core\` or the desktop app ends with a run of all of them. The others run the
+  plugins in OBS. They check, for example, the files that the plugins write and the numbers that the
+  Performance Overlay shows. A test's limits are never loosened to get a pass without the author's approval.
 - **Real recordings.** A problem seen in a real recording first becomes a test that plays the recorded
   session back.
 - **The refactor guard.** A change meant to keep behaviour, such as moving code or splitting it into

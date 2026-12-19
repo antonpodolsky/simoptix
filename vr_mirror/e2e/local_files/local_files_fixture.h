@@ -10,8 +10,8 @@
 #include <filesystem>
 #include <vector>
 
-#include "local_files_obs.h"
 #include "local_files_run.h"
+#include "shared/e2e/private_obs.h"
 
 namespace fs = std::filesystem;
 
@@ -27,7 +27,11 @@ protected:
     RunFiles files_;
 };
 
-// Runs the built plugins in the test's own OBS (local_files_obs.h).
+// What the fake OpenXR game draws in each frame with Direct3D 11. The layer knows the GPU time only of a
+// game that draws a scene.
+enum class GameDraws { kOneTriangle, kScene };
+
+// Runs the built plugins in the test's own OBS (shared\e2e\private_obs.h).
 class LocalFilesTest : public RunFolderTest {
 protected:
     // Also copies this build's plugins into the test's own OBS.
@@ -43,7 +47,7 @@ protected:
     RunFiles RunObsWithoutGame(const ObsRun& setup) const;
     RunFiles RunObsWithPimaxGame(const ObsRun& setup) const;
     // The fake OpenXR game starts before OBS, and runs until OBS has closed. It writes the layer's log.
-    RunFiles RunObsWithOpenXrGame(const ObsRun& setup) const;
+    RunFiles RunObsWithOpenXrGame(const ObsRun& setup, GameDraws draws = GameDraws::kOneTriangle) const;
 
 private:
     RunFiles Run(ObsRun setup, double gameStartS) const;
@@ -54,12 +58,16 @@ private:
 // The loader's first call to the layer.
 enum class Handshake { kNone, kRight, kOfAnotherLayer };
 
-// Loads the built layer's DLL into a fake game with LMU's file name. No source reads the layer's frames, so
-// no reader has Debug on.
+// Loads the built layer's DLL into a fake game. No source reads the layer's frames, so no reader has Debug
+// on.
 class LayerLogTest : public RunFolderTest {
 protected:
     // Makes `count` older logs, and the logs with fixed names that older builds wrote, which must stay.
     void SeedOlderLayerLogs(int count);
+    // Makes a log with the name of this second, and of each of the next ones, `seconds` in all.
+    void SeedLayerLogsOfNextSeconds(int seconds);
 
     RunFiles RunGameWithLayer(Handshake handshake) const;
+    // Two fake games that start at the same moment.
+    RunFiles RunTwoGamesWithLayerAtOnce(Handshake handshake) const;
 };

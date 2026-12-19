@@ -7,11 +7,10 @@
 #   beside it (implementation_version filled in by fill_version.cmake: one decimal number, as the
 #   OpenXR loader reads it, 0.1.0 is 1000). It links the C runtime in (/MT), so it needs nothing else to
 #   load. Its version resource is openxr_layer_version.rc.
-# - openxr_check: the check program, bin\check\Le Mans Ultimate.exe (check\, which also
-#   reads the performance overlay's frame times with shared\performance\). It has the game's file
-#   name because the layer only wakes up in a program of that name. It is not the game. Its
-#   GoogleTest test has the label openxr_check.
-# Installing the layer for the game: install.bat (install.ps1 as administrator, README.md).
+# - openxr_check: the check program, bin\check\openxr_check.exe (check\, which also reads the
+#   performance overlay's frame times with shared\performance\). Its GoogleTest test has the label
+#   openxr_check.
+# Installing the layer: install.bat (install.ps1 as administrator, README.md).
 
 add_library(openxr_frame_source INTERFACE)
 
@@ -34,6 +33,9 @@ add_library(
     openxr_layer_timing.cpp
     openxr_frame_timing.cpp
     openxr_layer_log.cpp
+    openxr_program_path.cpp
+    openxr_scene_check.cpp
+    openxr_session_device.cpp
     openxr_frame_layout.cpp
     "${SIMOPTIX_ROOT}/shared/log.cpp"
     "${SIMOPTIX_ROOT}/shared/local_files.cpp"
@@ -79,8 +81,9 @@ add_executable(
     check/openxr_check_expect.cpp
     check/openxr_check_copies.cpp
     check/openxr_check_game.cpp
+    check/openxr_check_scene.cpp
     check/openxr_check_log.cpp
-    "${SIMOPTIX_ROOT}/vr_mirror/e2e/fake_game/openxr_test_lock.cpp"
+    "${SIMOPTIX_ROOT}/shared/e2e/openxr_test_lock.cpp"
     "${SIMOPTIX_ROOT}/shared/local_files.cpp"
     "${SIMOPTIX_ROOT}/shared/log.cpp"
     "${SIMOPTIX_ROOT}/shared/performance/performance_reader.cpp"
@@ -96,14 +99,11 @@ target_include_directories(
 )
 
 target_link_options(openxr_check PRIVATE /MANIFEST:NO)
-target_link_libraries(openxr_check PRIVATE d3d11.lib dxgi.lib)
+target_link_libraries(openxr_check PRIVATE d3d11.lib d3dcompiler.lib dxgi.lib)
 
-set_target_properties(
-    openxr_check
-    PROPERTIES OUTPUT_NAME "Le Mans Ultimate" RUNTIME_OUTPUT_DIRECTORY "${bin}/check"
-)
+set_target_properties(openxr_check PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${bin}/check")
 
-# Alone on the PC, with the headset and its runtime: it runs the layer as the game does.
+# Alone on the PC, with the headset and its runtime: it runs the layer as a game does.
 simoptix_gtest(
     openxr_check
     LABEL openxr_check

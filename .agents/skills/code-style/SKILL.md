@@ -63,9 +63,10 @@ The formatter cannot see which statements belong together. Write code in paragra
   early. Its braces and its body are on their own lines, with a blank line after them. The next
   step starts its own paragraph.
 - **A comment that starts a paragraph** is immediately above the first statement of the paragraph.
-  The blank line is above the comment.
+  The blank line is above the comment. In a list of declarations, a comment on one declaration
+  needs no blank line above it. Put the blank line between the groups of declarations.
 - **A `return` after other steps** is its own paragraph.
-- The same rules apply to Python.
+- The same rules apply to Python, CMake, batch and PowerShell.
 
 Good (`PimaxSource::Start`):
 
@@ -230,8 +231,9 @@ that breaks it (dev skill, "Consistency comes first").
   (`[simoptix_vr_mirror]`), and shared memory and event names. Environment variables are the same in
   capitals (`SIMOPTIX_VR_MIRROR_TRACE`). Each file that a plugin or the layer writes goes into
   `%LOCALAPPDATA%\simoptix\` (traces go into its `traces\`). `shared\local_files.*` sets each such
-  file's name to `<kind>_<date>_<time>...`, and keeps the newest 10 files of each kind. Add a new kind
-  of file in `shared\local_files.*`.
+  file's name to `<kind>_<date>_<time>...`. When a file of that kind already has the same second in its
+  name, a number follows the new file's time (`-2`). `shared\local_files.*` keeps the newest 10 files of
+  each kind, but only the newest recorded lap. Add a new kind of file there.
   - The files on a GitHub Release are also an exception: `SimOptixSetup-<version>.exe`,
     `SimOptixOBSPlugins-<version>.zip` and `SimOptixOpenXRLayer-<version>.zip`. Their names have the
     usual form of the downloads of Windows programs (`OculusSetup.exe`, `SimHubSetup_<version>.exe`),
@@ -410,4 +412,5 @@ other tools. The scripts run as `python -I script.py`.
   shorter than 110 columns.
 - **PowerShell scripts** start with the copyright lines as `#` comments, and a comment that describes
   the script. A script that changes a system sets `$ErrorActionPreference = 'Stop'`. Variables are
-  `camelCase`.
+  `camelCase`. Put the body of `if`, `foreach`, `try` and `catch` on its own lines, indented by four
+  spaces. Keep each line shorter than 110 columns.

@@ -1,15 +1,14 @@
 // Copyright (C) 2026 Anton Podolsky
 // SPDX-License-Identifier: GPL-2.0-or-later
-// fake_layer_game: a fake game that loads the real OpenXR layer's DLL as the OpenXR loader does in LMU, for
-// the local files test (vr_mirror\e2e\local_files\). The build names it bin\fake_layer_game\Le Mans
-// Ultimate.exe, because the layer does nothing in a program with any other name. It loads the DLL, which
-// buffers the load line for the layer's log, and with --handshake makes the loader's first call, which
-// starts the log. With --wrong-name that call passes another layer's name, which the layer refuses and logs
-// as a failure. It needs no OpenXR runtime or headset, creates no instance and reads no frames, so no reader
-// with Debug on connects to the layer. Started by hand, it stops at once, with a message, while another
-// OpenXR test runs on the PC (openxr_test_lock.h).
+// fake_layer_game: a fake game that loads the real OpenXR layer's DLL as the OpenXR loader does in a game,
+// for the local files test (vr_mirror\e2e\local_files\). It loads the DLL, which buffers the load line for
+// the layer's log, and with --handshake makes the loader's first call, which starts the log. With
+// --wrong-name that call passes another layer's name, which the layer refuses and logs as a failure. It needs
+// no OpenXR runtime or headset, creates no instance and reads no frames, so no reader with Debug on connects
+// to the layer. Started by hand, it stops at once, with a message, while another OpenXR test runs on the PC
+// (openxr_test_lock.h).
 //
-// Usage: "Le Mans Ultimate.exe" <the layer's DLL> [--handshake | --wrong-name]
+// Usage: fake_layer_game.exe <the layer's DLL> [--handshake | --wrong-name]
 // Exit code 0 when the DLL loaded and, with --handshake, accepted the handshake, or with --wrong-name,
 // refused it.
 #include <windows.h>
@@ -19,7 +18,7 @@
 
 #include "openxr/openxr.h"
 #include "openxr/openxr_loader_negotiation.h"
-#include "vr_mirror/e2e/fake_game/openxr_test_lock.h"
+#include "shared/e2e/openxr_test_lock.h"
 
 namespace {
 
@@ -59,7 +58,7 @@ namespace {
 
 int wmain(int argc, wchar_t** argv) {
     if (argc < 2) {
-        printf("usage: \"Le Mans Ultimate.exe\" <the layer's DLL> [--handshake | --wrong-name]\n");
+        printf("usage: fake_layer_game.exe <the layer's DLL> [--handshake | --wrong-name]\n");
         return 2;
     }
 

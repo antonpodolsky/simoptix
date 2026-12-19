@@ -12,6 +12,32 @@
 
 namespace {
 
+    // The files that match a pattern, one at a time. Closes the search at its end.
+    class FileSearch {
+    public:
+        explicit FileSearch(const wchar_t* pattern)
+            : search_(FindFirstFileW(pattern, &file_)),
+              hasFile_(search_ != INVALID_HANDLE_VALUE) {}
+
+        FileSearch(const FileSearch&) = delete;
+        FileSearch& operator=(const FileSearch&) = delete;
+
+        ~FileSearch() {
+            if (search_ != INVALID_HANDLE_VALUE) {
+                FindClose(search_);
+            }
+        }
+
+        bool HasFile() const { return hasFile_; }
+        const WIN32_FIND_DATAW& File() const { return file_; }
+        void Next() { hasFile_ = FindNextFileW(search_, &file_) != FALSE; }
+
+    private:
+        WIN32_FIND_DATAW file_ = {};  // before search_, whose start fills it
+        HANDLE search_;               // not a UniqueHandle: FindClose closes it, not CloseHandle
+        bool hasFile_;
+    };
+
     struct Kind {
         const wchar_t* folder;  // under %LOCALAPPDATA%\simoptix, or empty
         const wchar_t* name;
@@ -61,11 +87,12 @@ namespace {
         return true;
     }
 
-    // The length of the part of `file` that shows its kind and second ("trace_20261109_133311"), or 0 if
-    // the name is of another form: the kind's name, the time, then '_' or '.', ending in its extension.
+    // The length of the stem of `file` ("trace_20261109_133311" or "trace_20261109_133311-2"), or 0 if the
+    // name is of another form: the kind's name, the time, perhaps '-' and a number, then '_' or '.', ending
+    // in its extension.
     size_t StemLength(const Kind& kind, const wchar_t* file) {
         const size_t nameChars = wcslen(kind.name);
-        const size_t stem = nameChars + 1 + kTimeChars;
+        size_t stem = nameChars + 1 + kTimeChars;
         const size_t fileChars = wcslen(file);
         const size_t extensionChars = wcslen(kind.extension);
 
@@ -83,7 +110,21 @@ namespace {
             }
         }
 
-        if (file[stem] != L'_' && file[stem] != L'.') {
+        if (file[stem] == L'-') {
+            size_t digits = 0;
+
+            while (file[stem + 1 + digits] >= L'0' && file[stem + 1 + digits] <= L'9') {
+                digits++;
+            }
+
+            if (digits == 0) {
+                return 0;
+            }
+
+            stem += 1 + digits;
+        }
+
+        if (fileChars < stem + extensionChars || (file[stem] != L'_' && file[stem] != L'.')) {
             return 0;
         }
 
@@ -94,28 +135,71 @@ namespace {
         return stem;
     }
 
-    // Every file of `kind` in `folder`, by name.
-    std::vector<std::wstring> FilesOf(const Kind& kind, const std::wstring& folder) {
-        std::vector<std::wstring> files;
-        WIN32_FIND_DATAW found;
-        const HANDLE find = FindFirstFileW((folder + L"\\" + kind.name + L"_*").c_str(), &found);
+    // The number of a stem of `kind` (StemLength): 1 for the first of its second, n for "-<n>".
+    long StemNumber(const Kind& kind, const wchar_t* file) {
+        const size_t second = wcslen(kind.name) + 1 + kTimeChars;
+        return file[second] == L'-' ? wcstol(file + second + 1, nullptr, 10) : 1;
+    }
 
-        if (find == INVALID_HANDLE_VALUE) {
-            return files;
+    // Whether `a` is older than `b`, both files of `kind`: by their second, then by their number. The
+    // files of one stem keep the order of their names.
+    bool IsOlder(const Kind& kind, const std::wstring& a, const std::wstring& b) {
+        const size_t time = wcslen(kind.name) + 1;
+        const int bySecond = a.compare(time, kTimeChars, b, time, kTimeChars);
+
+        if (bySecond != 0) {
+            return bySecond < 0;
         }
 
-        do {
-            if (!(found.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) && StemLength(kind, found.cFileName)) {
-                files.push_back(found.cFileName);
-            }
-        } while (FindNextFileW(find, &found));
+        const long numberA = StemNumber(kind, a.c_str()), numberB = StemNumber(kind, b.c_str());
+        return numberA != numberB ? numberA < numberB : a < b;
+    }
 
-        FindClose(find);
-        std::sort(files.begin(), files.end());
+    // The highest number of the stems of `kind` in `folder` that have the second `second`
+    // ("trace_20261109_133311"), or 0 if no file has it. Windows' own calls only (NewLocalFilePath).
+    long LastNumber(const Kind& kind, const wchar_t* folder, const wchar_t* second) {
+        wchar_t pattern[MAX_PATH];
+
+        if (swprintf(pattern, MAX_PATH, L"%s\\%s*", folder, second) < 0) {
+            return 0;  // never: the caller's path is shorter
+        }
+
+        const size_t secondChars = wcslen(second);
+        long last = 0;
+
+        // The pattern also matches the files' short names: the long name decides.
+        for (FileSearch search(pattern); search.HasFile(); search.Next()) {
+            const wchar_t* name = search.File().cFileName;
+
+            if (StemLength(kind, name) != 0 && wcsncmp(name, second, secondChars) == 0) {
+                last = std::max(last, StemNumber(kind, name));
+            }
+        }
+
+        return last;
+    }
+
+    // Every file of `kind` in `folder`, oldest first.
+    std::vector<std::wstring> FilesOf(const Kind& kind, const std::wstring& folder) {
+        const std::wstring pattern = folder + L"\\" + kind.name + L"_*";
+        std::vector<std::wstring> files;
+
+        for (FileSearch search(pattern.c_str()); search.HasFile(); search.Next()) {
+            const WIN32_FIND_DATAW& file = search.File();
+
+            if (!(file.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) && StemLength(kind, file.cFileName)) {
+                files.push_back(file.cFileName);
+            }
+        }
+
+        std::sort(files.begin(), files.end(), [&kind](const std::wstring& a, const std::wstring& b) {
+            return IsOlder(kind, a, b);
+        });
+
         return files;
     }
 
-    // The kind's seconds, oldest first: the files of one second share their stem.
+    // The kind's stems, oldest first, from its files (FilesOf).
     std::vector<std::wstring> StemsOf(const Kind& kind, const std::vector<std::wstring>& files) {
         std::vector<std::wstring> stems;
 
@@ -145,10 +229,11 @@ bool NewLocalFilePath(LocalFileKind kind, wchar_t* path, size_t size) {
 
     SYSTEMTIME t;
     GetLocalTime(&t);
-    const size_t used = wcslen(path);
+    const size_t folderChars = wcslen(path);
+
     const int n = swprintf(
-        path + used,
-        size - used,
+        path + folderChars,
+        size - folderChars,
         L"\\%s_%04d%02d%02d_%02d%02d%02d",
         k.name,
         t.wYear,
@@ -159,7 +244,21 @@ bool NewLocalFilePath(LocalFileKind kind, wchar_t* path, size_t size) {
         t.wSecond
     );
 
-    return n > 0;
+    if (n <= 0) {
+        return false;
+    }
+
+    // A later stem of the second adds its number: one more than the highest so far.
+    path[folderChars] = 0;
+    const long last = LastNumber(k, path, path + folderChars + 1);
+    path[folderChars] = L'\\';
+
+    if (last == 0) {
+        return true;
+    }
+
+    const size_t used = folderChars + n;
+    return swprintf(path + used, size - used, L"-%ld", last + 1) > 0;
 }
 
 int PruneLocalFiles(LocalFileKind kind, int room) {

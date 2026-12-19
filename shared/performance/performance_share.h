@@ -8,7 +8,9 @@
 //
 // The layer makes it when the game's D3D11 session starts, as a named file mapping in this Windows
 // session (kMappingName). Only plain data and fixed sizes, so both sides (64-bit) agree by
-// construction; kVersion changes with every change of layout or meaning.
+// construction. kVersion changes with each change that an older build of either side would read incorrectly.
+// While two games have a session, the memory belongs to the one whose session started last
+// (Header::processId), and only its layer writes.
 //
 // The frames, in the order the layer finishes timing them (a frame's GPU time is known a few frames
 // after it ended): record k holds the frame written k-th, under a sequence count (odd while it is
@@ -17,7 +19,8 @@
 // Times: the CPU time runs from the moment xrWaitFrame returned to the game to its next call of
 // xrWaitFrame. The GPU time is the time on the GPU between two timestamps the layer puts in the game's
 // immediate context, at xrBeginFrame and at xrEndFrame. Microseconds; kUnknown when the layer couldn't time
-// it.
+// it. The GPU time is also kUnknown while the game hasn't drawn a scene in that context, as when it draws
+// with another graphics API and only hands its images over with Direct3D 11.
 #pragma once
 
 #include <atomic>
@@ -48,11 +51,11 @@ namespace performance_share {
     };
 
     struct Header {
-        uint32_t magic;            // kMagic
-        uint32_t version;          // kVersion
-        uint32_t size;             // sizeof(Header)
-        uint32_t processId;        // the game's (for the log only)
-        int64_t counterFrequency;  // performance-counter ticks per second, as the layer read it
+        uint32_t magic;                   // kMagic
+        uint32_t version;                 // kVersion
+        uint32_t size;                    // sizeof(Header)
+        std::atomic<uint32_t> processId;  // the game that the memory belongs to
+        int64_t counterFrequency;         // performance-counter ticks per second, as the layer read it
 
         std::atomic<int64_t> readerSigned;  // performance counter of a reader's last sign; 0: no reader
         // 1 while the reader has its Debug setting on, else 0. The reader writes it before each update of

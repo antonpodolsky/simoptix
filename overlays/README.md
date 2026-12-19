@@ -29,8 +29,9 @@ this out from the delay alone, not by looking at the view. Without VR Mirror the
 |---|---|
 | `obs_plugin\` | The OBS module (`plugin.cpp` registers the sources), the DLL's version resource (`version.rc`), `CMakeLists.txt`, and the icons OBS shows beside the sources (`data\icons\`, one SVG for OBS's dark themes and one for its light themes) |
 | `gmeter\` | The G-meter: the source (`gmeter_source.cpp`), its two themes (`meter_theme.h`: Chrono in `meter_chrono.*`, OLED in `meter_oled.*`), the dot both draw (`meter_dot.*`), the values it draws (`meter_view.h`), and its image layers, embedded by `gmeter.rc` from `design\` |
-| `performance\` | The performance overlay: the source (`performance_source.cpp`), its Chrono and OLED themes (`performance_theme.*`), what each cell shows (`performance_view.*`), and its image layers, embedded by `performance.rc` from `design\`. The frame times it reads are in `shared\performance\` |
+| `performance\` | The performance overlay: the source (`performance_source.cpp`), its Chrono and OLED themes (`performance_theme.*`), where each reading is (`performance_layout.h`), what each cell shows (`performance_view.*`), and its image layers, embedded by `performance.rc` from `design\`. The frame times it reads are in `shared\performance\` |
 | `common\` | What any overlay can reuse: shapes (`meter_draw.*`), labels (`meter_text.*`), image layers (`meter_image.*`), the box on the canvas that keeps an overlay drawn at its shown size and places a new one (`overlay_box.*`), and the 1:1 properties preview (`properties_preview.*`). Text is rasterised by `shared\text_raster.*`, which VR Mirror uses too |
+| `e2e\` | The plugin's end-to-end tests (`e2e\README.md`) |
 
 The demo lap that the G-meter can play without the game is in `shared\telemetry\demo_lap.*`, beside the
 telemetry it stands in for.
@@ -181,11 +182,11 @@ segmented bars). Three cells sit side by side:
 | Cell | Reading | Bar and colour |
 |---|---|---|
 | FPS | The game's frames in the last second | No bar. Red when the frame rate is more than 2 below the target |
-| GPU HR | GPU headroom, % | Fills with the headroom. Green from 10 %, amber from 5 %, red below 5 % |
+| GPU HR | GPU headroom, % | Fills with the headroom. Green from 10%, amber from 5%, red below 5% |
 | CPU HR | CPU headroom, % | As GPU HR |
 
 - **The target** is the headset's refresh rate, as the headset's runtime reports it to the game. A
-  frame's budget is one refresh: 11.1 ms at 90 Hz. 34 % GPU headroom means the GPU finished each frame
+  frame's budget is one refresh: 11.1 ms at 90 Hz. 34% GPU headroom means the GPU finished each frame
   with 3.8 ms of that left.
 - **The GPU time** of a frame runs from the game's start of the frame to its hand-over to the
   headset, on the graphics card. **The CPU time** runs from the moment the runtime lets the game start
@@ -194,18 +195,27 @@ segmented bars). Three cells sit side by side:
   than its budget.
 - **A red reading** turns its number red too, because green and red differ mostly in hue.
 - **The readings change once a second.** Each is the average of the last whole second.
-- **A reading that isn't known is left out:** its cell shows only its label. This happens without the
-  game, without the API layer, in the first second after the source is shown, and for the CPU when the
-  game starts its next frame before it has ended this one, which cuts its CPU time short. The GPU reading is
-  unknown when the game begins its frames on one thread and ends them on another without protecting
-  its graphics device for that.
+- **A reading that isn't known shows as `--`.** For GPU HR and CPU HR, the bar is then empty.
+  - All three readings are unknown without the game, without the API layer, in a game whose OpenXR
+    session doesn't use Direct3D 11, and in the first second after the source is shown.
+  - CPU HR is unknown when the game starts its next frame before it has ended the current one, which
+    cuts its CPU time short.
+  - GPU HR is unknown:
+    - in a game that draws its images with another graphics API or on another device, and only hands them
+      over with Direct3D 11. There the layer can time only the hand-over.
+    - in any other game, until it draws its first scene.
+    - when the game begins its frames on one thread and ends them on another, without protecting its
+      graphics device for that.
 
 ### Where the numbers come from
 
 The OpenXR API layer times the game's frames, and only while a Performance Overlay source is shown.
 The source signs in a small piece of shared memory (`shared\performance\performance_share.h`), and the
 layer stops timing 1.5 s after it stops signing. While it times, the layer reads the clock three times
-per frame and puts two timestamps in the game's graphics queue (`vr_mirror\frame_sources\openxr\README.md`).
+per frame and puts two timestamps in the game's graphics queue. Until one frame draws a scene on
+the graphics device that the layer times, the layer also counts what each frame draws on that device
+(`vr_mirror\frame_sources\openxr\README.md`).
+
 With Debug on, the plugin logs when it finds the layer's frame times ("performance: reading the game's
 frame times").
 

@@ -10,10 +10,12 @@ The two sources show the same view. They differ in where the game's image comes 
   that the Pimax runtime makes for other programs (`vr_mirror\frame_sources\pimax\`). It needs Pimax
   Play.
 - **SimOptix: OpenXR Mirror** stabilizes the game's own left eye or right eye at full size, from the
-  API layer in the game (`vr_mirror\frame_sources\openxr\`). Each frame has the exact head pose it
-  was drawn with. The source needs the layer installed. Unsigned, the layer needs LMU started without
-  Easy Anti-Cheat, which means offline. Signed with a code signing certificate Windows trusts, it
-  loads in LMU started the usual way (the layer's README says more). It uses no Pimax software.
+  API layer in the game (`vr_mirror\frame_sources\openxr\`). The source works in games whose OpenXR
+  session uses Direct3D 11 (the root README lists the tested games), and it uses no Pimax software. Each
+  frame has the exact head pose it was drawn with. The source needs the layer installed. Unsigned, the
+  layer works in LMU only when the game is started without Easy Anti-Cheat, which means offline. Signed
+  with a code signing certificate Windows trusts, it loads in LMU started the usual way (the layer's
+  README says more).
 
 ## Terms
 
@@ -60,8 +62,9 @@ So the G-meter, race auto-record and the audio all follow the moment the view sh
    from it. It copies the sources' icons to `data\icons`, and OBS 32.2 and later show them beside the
    sources. If you use the Overlays plugin, install it from the same build.
 2. In OBS, add a **SimOptix: Pimax Mirror** or **SimOptix: OpenXR Mirror** source. For the OpenXR one,
-   install the API layer too: close LMU and run `vr_mirror\frame_sources\openxr\install.bat`, which
-   asks for administrator rights. The dev skill's `reference\openxr.md` has the steps.
+   install the API layer too: close the VR games and apps that use OpenXR, and run
+   `vr_mirror\frame_sources\openxr\install.bat`, which asks for administrator rights. The dev skill's
+   `reference\openxr.md` has the steps.
 
 Reading LMU needs its telemetry headers from the game's folder at build time, because their licence
 doesn't allow copying them into this repo. The build finds the game in any Steam library. A build
@@ -96,11 +99,10 @@ frame arrived for, and the slot check finds the slot a late frame was really dra
 falls behind", below).
 
 **SimOptix: OpenXR Mirror** shows the left eye or the right eye that the game itself draws, at full
-size. Its Headset Eye setting (below) selects the eye. The layer copies the eye's image after each
-frame goes to the headset. The copy uses about 0.2 ms of the game's graphics card
-(`vr_mirror\frame_sources\openxr\README.md`). The source keeps the image at the size the
-canvas shows it (below). Each frame says the moment it was drawn for and the pose it was drawn with, so
-its pose is exact and needs no slot check.
+size. Its Headset Eye setting (below) selects the eye. The layer copies the eye's image on the game's
+graphics card after each frame goes to the headset (`vr_mirror\frame_sources\openxr\README.md`). The
+source keeps the image at the size the canvas shows it (below). Each frame says the moment it was drawn
+for and the pose it was drawn with, so its pose is exact and needs no slot check.
 
 ## Settings
 
@@ -287,11 +289,13 @@ it.
 
 When the source has no image to show and its properties window is open, it shows an empty state: a
 dark screen titled "Waiting for the game". That is when the game sends no frames (none yet, or none for
-2 s), and the demo isn't playing. With the properties window closed, it draws nothing then, as before.
+2 s), and the demo isn't playing. With the properties window closed, it draws nothing then.
 OBS draws a source alike in every window, so while the properties window is open the empty state is
 also in the recording or stream, if one runs.
-Under the title it shows the next step: start LMU in VR, or press **Play recorded lap**. With no lap
-recorded, it says how to record one. Under a divider it shows one thing:
+Under the title it shows the next step: start a game, or press **Play recorded lap**. Pimax Mirror says
+"Start LMU in VR", and OpenXR Mirror says "Start a game in VR". While a lap is asked for, both say
+"Start LMU in VR", because the recording reads LMU's telemetry. With no lap recorded, the empty state
+says how to record one. Under a divider it shows one thing:
 - **An error:** the headset can't be read, or the last lap wasn't recorded. A heading in amber, and the
   numbered steps that fix it.
 - **The recording's steps:** while a lap is asked for, how to drive it, with a note on what starts it

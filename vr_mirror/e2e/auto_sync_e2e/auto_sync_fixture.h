@@ -12,7 +12,7 @@
 
 #include "auto_sync_log.h"
 #include "auto_sync_menu_cut.h"
-#include "local_files_obs.h"
+#include "shared/e2e/private_obs.h"
 
 namespace fs = std::filesystem;
 

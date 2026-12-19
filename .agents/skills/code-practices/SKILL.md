@@ -50,10 +50,11 @@ game. The examples are from this repo.
     - race auto-record (`vr_mirror\obs_plugin\race_auto_record\`)
     - auto sync (`vr_mirror\obs_plugin\auto_sync\`)
     - the lap recorder for the demo (`vr_mirror\obs_plugin\lap_recorder\`)
-  - These are standalone programs: `vr_mirror\e2e\`, `vr_mirror\recording_analysis\`, the fake LMU,
-    the OpenXR layer's check program, the test game (`game\`) and SimOptix Setup (`setup\`). The
-    test game includes only the layer's OpenXR declarations for Direct3D 11 (`openxr_d3d11.h`).
-    Setup contains the plugins' and the layer's built DLLs, and includes none of their code.
+  - These are standalone programs: `vr_mirror\e2e\`, `overlays\e2e\`,
+    `vr_mirror\recording_analysis\`, the fake LMU, the OpenXR layer's check program, the test game
+    (`game\`) and SimOptix Setup (`setup\`). The test game includes only the layer's OpenXR
+    declarations for Direct3D 11 (`openxr_d3d11.h`). Setup contains the plugins' and the layer's
+    built DLLs, and includes none of their code.
   - In core and its hosts, includes are relative to core's root. `shared\` and the frame sources are
     included from the repo root (code-style skill, "Other rules for C++").
 - **The pipeline's folders** (`vr_mirror\core\pipeline\`):
@@ -90,8 +91,9 @@ game. The examples are from this repo.
 - **One responsibility per file.**
   - A header's first comment describes what the file is, and what it does not know about, by design
     (code-style skill, "Comments").
-  - Split a file when it mixes responsibilities, or when it becomes longer than about 500 lines.
-    First split out the part that you change, in a separate commit.
+  - A file that mixes responsibilities, or that is longer than about 500 lines, needs a split. Split
+    it when a change adds a function to it: first split out the part that the function belongs to, in
+    a separate commit. A change that adds no function needs no split.
 - **Small interfaces.** Use plain structs for data. Use classes only where they hold state with
   rules.
 - **Settings.**
@@ -154,6 +156,10 @@ Check each change against these rules.
   change the behavior. Build all targets. The build must show no new warnings. Compare the output of
   `pipeline_replay --golden` byte for byte before and after the change. "Keep every stage
   swappable" (above) instructs this for a refactor.
+- **Code that two files need is one function.** Put the function in the file that both already use,
+  or in a new file of the same part. Do not copy the code. For example, the auto sync test and
+  the performance overlay test both call `SetUpObsTest` (`shared\e2e\obs_test_setup.*`). It checks that no
+  program that would disturb the test runs, and makes the test's folder and its OBS.
 - **Guard clauses first.** Use an early return for each case that stops the function. Then the main
   path is not nested. Do not write `else` after a `return`.
 
@@ -243,11 +249,11 @@ Check each change against these rules.
 - **A Win32 call that writes a handle** (`DuplicateHandle`) writes it into
   `UniqueHandle::Receive()`.
 - **These handles do not use `UniqueHandle`, on purpose, and a comment in the code explains this:**
-  - The mutex of the OpenXR test lock (`vr_mirror\e2e\fake_game\openxr_test_lock.cpp`). It stays open
+  - The mutex of the OpenXR test lock (`shared\e2e\openxr_test_lock.cpp`). It stays open
     for the lifetime of the process. The function that opens it closes it only when another program
     holds the lock.
   - The job object that ends the programs that a test started when the test itself ends
-    (`vr_mirror\e2e\runner\tool_process.cpp`). It also stays open for the lifetime of the process.
+    (`shared\e2e\child_processes.cpp`). It also stays open for the lifetime of the process.
   - The file mapping that stays open for the lifetime of the process (`shared\shared_memory.cpp`).
 - **A class with RAII members declares no copy operations, no move operations and no destructor**
   (the rule of zero). A class that owns a thread or a handle and declares a destructor deletes its
@@ -264,6 +270,10 @@ Check each change against these rules.
   reason.
 - **Log a failure one time,** where the code first finds it. Include the name of the call and its
   error code. Do not log it again on each frame (refer to "Logging").
+- **A message states only the cause that the code checked.** For each other cause, the message shows
+  the error's own text. For example, when Windows reports a sharing violation, `installed_layer.ps1`
+  (`vr_mirror\frame_sources\openxr\`) says that a program has the layer loaded. For all other errors,
+  it shows Windows' own message.
 - **Report a failure to the caller with a return value:** a `bool` with `std::string* error`, or a
   struct. The code does not use exceptions for control flow.
 - **No exception goes across a C API or a thread.** The outermost function of each of these catches

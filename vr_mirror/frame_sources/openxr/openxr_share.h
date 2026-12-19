@@ -9,7 +9,11 @@
 // session (kMappingName), and sets the event kNewImageEvent each time a copy of an image is finished;
 // a reader sets kReaderEvent when it starts, and the layer sets a waiting reader's kSessionEvent.
 // Only plain data and fixed sizes: no pointers, no OpenXR or D3D types, so both sides (64-bit) agree by
-// construction; kVersion changes with every change of layout or meaning.
+// construction. kVersion changes with each change that an older build of either side would read incorrectly.
+//
+// Two games can have a session at the same time, for example while one closes and the next one starts.
+// The memory then belongs to the session that started last (Header::session). The layer in the other game
+// writes nothing to it from then on, not even that its own session ended.
 //
 // Each eye has its own kTextures shared textures and its own readers (EyeCopies): a reader signs for the
 // eye it shows, and the layer copies the image of each eye that a reader signs for, so two OBS sources
@@ -108,7 +112,8 @@ namespace openxr_share {
     // One eye's shared textures (legacy D3D11 shared handles), made while a reader of the eye is there, and
     // its readers.
     struct EyeCopies {
-        std::atomic<uint32_t> generation;  // changes each time they are made; 0: there are none
+        std::atomic<uint32_t> generation;  // changes each time they are made, and differs between
+                                           // sessions; 0: there are none
         uint32_t width, height;            // pixels
         uint32_t format;                   // DXGI_FORMAT of the shared textures
         uint32_t gameFormat;               // DXGI_FORMAT of the game's swapchain (its colour meaning)
@@ -136,7 +141,8 @@ namespace openxr_share {
         uint32_t version;               // kVersion
         uint32_t size;                  // sizeof(Header)
         uint32_t processId;             // the game's (for the log only)
-        std::atomic<uint32_t> session;  // changes with each session the layer starts (the frames count anew)
+        std::atomic<uint32_t> session;  // the session the memory belongs to; each new one counts up, and its
+                                        // frames count anew
         std::atomic<uint32_t> state;    // State
         uint32_t adapterLow;            // the game's graphics adapter (LUID), for the reader's device
         int32_t adapterHigh;
