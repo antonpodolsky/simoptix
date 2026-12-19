@@ -273,6 +273,33 @@ std::wstring EnvironmentWith(const std::vector<std::wstring>& set) {
     return environment + L'\0';
 }
 
+fs::path RepoFolder() {
+    wchar_t self[MAX_PATH];
+    const DWORD length = GetModuleFileNameW(nullptr, self, MAX_PATH);
+
+    if (length == 0 || length == MAX_PATH) {
+        return {};
+    }
+
+    return fs::path(self).parent_path().parent_path().parent_path().parent_path();
+}
+
+bool MakeEmptyFolder(const fs::path& folder, std::string* error) {
+    std::error_code ec;
+    fs::remove_all(folder, ec);
+
+    if (!ec) {
+        fs::create_directories(folder, ec);
+    }
+
+    if (ec) {
+        *error = "could not empty " + folder.string() + ": " + ec.message();
+        return false;
+    }
+
+    return true;
+}
+
 bool PrepareObs(
     const fs::path& repo,
     const fs::path& out,

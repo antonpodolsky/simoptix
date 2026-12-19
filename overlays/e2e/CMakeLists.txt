@@ -8,18 +8,30 @@ set(bin "${CMAKE_CURRENT_SOURCE_DIR}/bin")
 
 add_executable(
     performance_e2e
-    performance_e2e/performance_e2e.cpp
+    performance_e2e/performance_test.cpp
+    performance_e2e/performance_fixture.cpp
+    performance_e2e/performance_expect.cpp
     performance_e2e/drawn_readings.cpp
+    "${SIMOPTIX_ROOT}/shared/e2e/obs_test_main.cpp"
     "${SIMOPTIX_ROOT}/shared/e2e/private_obs.cpp"
     "${SIMOPTIX_ROOT}/shared/e2e/child_processes.cpp"
     "${SIMOPTIX_ROOT}/shared/text_raster.cpp"
     "${SIMOPTIX_ROOT}/shared/log.cpp"
     "${SIMOPTIX_ROOT}/vr_mirror/e2e/runner/tool_process.cpp"
+    "${SIMOPTIX_ROOT}/vr_mirror/e2e/fake_game/openxr_test_lock.cpp"
 )
 
 target_compile_options(performance_e2e PRIVATE /std:c++17 /EHsc /O2 /W3)
 target_compile_definitions(performance_e2e PRIVATE NOMINMAX UNICODE _UNICODE)
-target_include_directories(performance_e2e PRIVATE "${SIMOPTIX_ROOT}" "${SIMOPTIX_ROOT}/vr_mirror/core")
+
+target_include_directories(
+    performance_e2e
+    PRIVATE
+        "${SIMOPTIX_ROOT}"
+        "${SIMOPTIX_ROOT}/vr_mirror/core"
+        "${SIMOPTIX_ROOT}/vr_mirror/e2e/runner"
+)
+
 target_link_options(performance_e2e PRIVATE /MANIFEST:NO)
 
 target_link_libraries(
@@ -28,6 +40,14 @@ target_link_libraries(
 )
 
 set_target_properties(performance_e2e PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${bin}")
+
+# Alone on the PC: another test's load would change the games' frame rates and CPU times.
+simoptix_gtest(
+    performance_e2e
+    LABEL performance
+    TIMEOUT 300
+    PROPERTIES RUN_SERIAL TRUE RESOURCE_LOCK simoptix_openxr_test_lock
+)
 
 # The test runs the built plugins in OBS (private_obs.cpp copies both), and the fake OpenXR game.
 add_dependencies(performance_e2e overlays_obs_plugin vr_mirror_obs_plugin fake_openxr)

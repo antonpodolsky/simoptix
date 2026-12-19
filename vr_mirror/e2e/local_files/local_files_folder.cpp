@@ -17,6 +17,7 @@ namespace {
     // The number of a timed file's stem: 1 without one.
     long StemNumber(const std::wstring& file, const wchar_t* name) {
         const size_t second = wcslen(name) + 1 + kTimeChars;
+
         return file.size() > second && file[second] == L'-' ? wcstol(file.c_str() + second + 1, nullptr, 10)
                                                             : 1;
     }
@@ -71,6 +72,7 @@ std::wstring StemFromNow(const wchar_t* name, int offsetS) {
         local.wMinute,
         local.wSecond
     );
+
     return stem;
 }
 
@@ -108,6 +110,7 @@ std::vector<std::wstring> TimedFiles(const fs::path& dir, const wchar_t* name, c
         const long numberA = StemNumber(a, name), numberB = StemNumber(b, name);
         return bySecond != 0 ? bySecond < 0 : numberA != numberB ? numberA < numberB : a < b;
     });
+
     return files;
 }
 
@@ -140,6 +143,13 @@ std::vector<std::string> Lines(const fs::path& path) {
 bool Exists(const fs::path& path) {
     std::error_code ec;
     return fs::exists(path, ec);
+}
+
+bool WriteFakePvrScenario(const fs::path& file, double gameStartS) {
+    const std::string text = "log=" + (file.parent_path() / "fake_pvr.log").string()
+                             + "\ngame_start_s=" + std::to_string(gameStartS) + "\n";
+
+    return Touch(file, text.c_str());
 }
 
 std::vector<std::wstring> FakePvrEnvironment(const fs::path& scenario) {

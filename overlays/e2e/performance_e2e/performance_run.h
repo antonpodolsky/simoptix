@@ -1,0 +1,24 @@
+// Copyright (C) 2026 Anton Podolsky
+// SPDX-License-Identifier: GPL-2.0-or-later
+// What the performance overlay test's fixture and its expectations share: a fake game's settings, and what a
+// run of the overlay left. No code.
+#pragma once
+
+#include <string>
+#include <vector>
+
+#include "drawn_readings.h"
+
+struct PerformanceGame {
+    double refreshHz = 0;
+    int cpuMs = 0;            // the CPU time of a frame
+    bool drawsScene = false;  // the layer knows the GPU time only of a game that draws a scene
+};
+
+// The overlay with two games: the older one starts first, and closes while the newer one still runs.
+struct OverlayRun {
+    PerformanceGame older, newer;
+    std::string error;                   // why the run failed, or empty
+    double newerGameS = 0;               // how long the newer game ran
+    std::vector<DrawnReading> readings;  // from the moment that the recording shows the overlay
+};

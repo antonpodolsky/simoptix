@@ -14,7 +14,8 @@ OBS, with two fake OpenXR games, and checks the numbers that the Performance Ove
 ## The performance overlay test
 
 `bin\performance_e2e.exe` checks the Performance Overlay (`overlays\README.md`, "Performance Overlay")
-end to end. OBS has only this overlay in its scene, at 4 times its size, and records it. The fake games
+end to end, in one GoogleTest test: `PerformanceOverlayTest.ShouldShowOnlyNewerGame_WhenTwoGamesRun`.
+OBS has only this overlay in its scene, at 4 times its size, and records it. The fake games
 are `fake_openxr.exe` (`vr_mirror\e2e\README.md`, "How it works"). They run the layer's own frame
 timing, so the numbers go the same way as in a real game: the layer, the shared memory
 (`shared\performance\`), the plugin and OBS's image.
@@ -43,17 +44,28 @@ with the digits 0 to 9 that the overlays' text code draws (`shared\text_raster.*
 The rates make an error visible. If both games wrote their frame times, the overlay would show the
 times of the game that wrote last. At 120 Hz, that is the older game most of the time.
 
-The test needs OBS installed. Close OBS, LMU, and the other VR games and apps that use OpenXR. A run
-takes about half a minute. The first run of any test that runs OBS takes longer, because it copies OBS
-(466 MB) into `shared\e2e\out\obs_portable\`. The run's files are in `out\performance\`: OBS's
-recording, OBS's log and the fake games' logs.
+The test needs OBS installed. Build all parts, and close OBS, LMU, and the other VR games and apps that
+use OpenXR. Then run this command from the repo's root:
+
+```
+ctest --test-dir build -L performance --output-on-failure
+```
+
+A run takes about half a minute. The first run of any test that runs OBS takes longer, because it
+copies OBS (466 MB) into `shared\e2e\out\obs_portable\`. The test's files are in
+`out\performance\<test>\`: OBS's recording, OBS's log and the fake games' logs.
 
 ## Files
 
 | Folder or file | What |
 |---|---|
 | `CMakeLists.txt` | Builds the performance overlay test into `bin\` (the `performance_e2e` target) |
-| `performance_e2e\` | `performance_e2e.exe`: the performance overlay test. It has the two games and the checks (`performance_e2e.cpp`), and the code that reads the overlay's numbers from the recording (`drawn_readings.*`) |
+| `performance_e2e\performance_test.cpp` | The test, with the two games' settings |
+| `performance_e2e\performance_fixture.*` | Runs OBS and the two games for the test |
+| `performance_e2e\performance_run.h` | A game's settings, and what a run leaves |
+| `performance_e2e\performance_expect.*` | Checks a run: the `Expect` functions |
+| `performance_e2e\drawn_readings.*` | Reads the overlay's numbers from the recording |
 
-The code that makes and runs the private copy of OBS is in `shared\e2e\` (`private_obs.*`), because
-VR Mirror's tests that run OBS use it too (`vr_mirror\e2e\README.md`, "The local files test").
+The code that makes and runs the private copy of OBS is in `shared\e2e\` (`private_obs.*`), as is the
+test program's `main` (`obs_test_main.cpp`), because VR Mirror's tests that run OBS use it too
+(`vr_mirror\e2e\README.md`, "The local files test").

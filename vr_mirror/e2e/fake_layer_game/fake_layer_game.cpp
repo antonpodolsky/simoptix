@@ -5,7 +5,8 @@
 // the layer's log, and with --handshake makes the loader's first call, which starts the log. With
 // --wrong-name that call passes another layer's name, which the layer refuses and logs as a failure. It needs
 // no OpenXR runtime or headset, creates no instance and reads no frames, so no reader with Debug on connects
-// to the layer.
+// to the layer. Started by hand, it stops at once, with a message, while another OpenXR test runs on the PC
+// (openxr_test_lock.h).
 //
 // Usage: fake_layer_game.exe <the layer's DLL> [--handshake | --wrong-name]
 // Exit code 0 when the DLL loaded and, with --handshake, accepted the handshake, or with --wrong-name,
@@ -17,6 +18,7 @@
 
 #include "openxr/openxr.h"
 #include "openxr/openxr_loader_negotiation.h"
+#include "vr_mirror/e2e/fake_game/openxr_test_lock.h"
 
 namespace {
 
@@ -58,6 +60,13 @@ int wmain(int argc, wchar_t** argv) {
     if (argc < 2) {
         printf("usage: fake_layer_game.exe <the layer's DLL> [--handshake | --wrong-name]\n");
         return 2;
+    }
+
+    std::string error;
+
+    if (!TakeOpenXrTestLock(&error)) {
+        printf("%s\n", error.c_str());
+        return 1;
     }
 
     const bool handshake = argc > 2 && wcscmp(argv[2], L"--handshake") == 0;

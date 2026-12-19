@@ -10,10 +10,13 @@ powershell -NoProfile -ExecutionPolicy Bypass -File shared\build\build.ps1 -Targ
 ```
 
 ```
-vr_mirror\frame_sources\openxr\bin\check\openxr_check.exe
+ctest --test-dir build -L openxr_check --output-on-failure
 ```
 
-The check program runs the freshly built layer as LMU will, before the layer goes into a game.
+The check program, `vr_mirror\frame_sources\openxr\bin\check\openxr_check.exe`, is one
+GoogleTest test (`reference\e2e.md`, "The tests in CTest"). It runs the freshly built layer as LMU
+will, before the layer goes into a game. Its options (`--loader`, `--frames` and
+`--installed`, described in `openxr_check.cpp`) work only when you run the program without CTest.
 - It loads a real OpenXR loader (SteamVR's, or the one that `--loader` specifies), and switches the
   layer on for itself only.
 - It behaves like LMU: a D3D11 session, one image buffer per eye in LMU's format and usage, and five
@@ -30,8 +33,12 @@ The check program runs the freshly built layer as LMU will, before the layer goe
   - the layer's clock reading matches the runtime's own conversion
   - after three seconds of frames, the frame times read as the performance overlay reads them hold the
     frame rate, the target rate, and the CPU and GPU time
+  - the layer's log of the run shows the runtime, the time conversion asked for, the session, both
+    buffers, the frame layout and the frame source's lines, and no errors
 - It touches no game file.
-- It needs the headset on, with its VR software running as the active OpenXR runtime.
+- It needs the headset on, with its VR software running as the active OpenXR runtime. Without an
+  OpenXR loader, a runtime or a headset, or when the session does not become ready in 5 s, the test
+  shows as not run, and its output states the cause.
   - Measured with Pimax's runtime and no headset: it stopped at `xrGetSystem` (−35,
     `XR_ERROR_FORM_FACTOR_UNAVAILABLE`) and said so (`findings\openxr.md`, "The check program"). When
     the check stops there, it never reads the layer's frames, so the layer writes no log.
@@ -40,11 +47,14 @@ The check program runs the freshly built layer as LMU will, before the layer goe
     30 s (`findings\obs_plugin.md`, "The empty state's facts"). The check program itself hasn't been
     run with a Quest 3, nor has a Quest 3 disconnected or with Link not running.
 
-Afterwards the layer's log, whose path the check prints in its last line (the newest
-`%LOCALAPPDATA%\simoptix\openxr_frame_source_<date>_<time>.log`), should show the runtime, the time
-conversion asked for, the session, both buffers, the frame layout, the frame source's lines, and no
-errors. The copy time it logs is not the game's: an image cleared to one colour is stored
-compressed, and copies much faster than a drawn one.
+The check prints the path of the layer's log (the newest
+`%LOCALAPPDATA%\simoptix\openxr_frame_source_<date>_<time>.log`). The copy time that the log shows is
+not the game's: an image cleared to one colour is stored compressed, and copies much faster than a
+drawn one.
+
+The check program, the fake OpenXR games of the e2e tests and an OpenXR Mirror source in OBS use the
+same shared memory. So only one OpenXR test runs on the PC at a time, and a second one fails at once,
+before it starts a program (`reference\e2e.md`, "One OpenXR test at a time on the PC").
 
 The OpenXR loader puts an installed copy of the layer into every OpenXR program, the check program too.
 So the check switches that copy off for itself (`DISABLE_XR_APILAYER_SIMOPTIX_frame_source`).

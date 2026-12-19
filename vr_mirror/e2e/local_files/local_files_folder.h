@@ -36,6 +36,12 @@ std::vector<std::string> Lines(const fs::path& path);
 
 bool Exists(const fs::path& path);
 
+constexpr double kNever = 1e6;  // s: a start of the fake PVR runtime's game later than any run lasts
+
+// Writes the fake PVR runtime's settings into `file`: its log beside the file, and its game starting after
+// `gameStartS`.
+bool WriteFakePvrScenario(const fs::path& file, double gameStartS);
+
 // The environment for the test's OBS (shared\e2e\private_obs.h) in which the Pimax source loads the fake
 // runtime with `scenario`, its settings, and finds its frame signal in OBS's own process.
 std::vector<std::wstring> FakePvrEnvironment(const fs::path& scenario);
