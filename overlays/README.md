@@ -274,13 +274,14 @@ so they don't shift as the numbers change.
 
 ## Coach Overlay
 
-The corner analysis rates each moment of a corner against a grip limit, not against a reference lap. The
-limit is that of one GT3 car ("What it shows"). The Coach Overlay shows the result, and after the corner
+The corner analysis rates each moment of a corner against a grip limit, not against a reference lap.
+The limit is that of one GT3 car ("What it shows"). The Coach Overlay shows the result, and after the corner
 it shows what to change. Separately, the telemetry reader compares each zone pass with the zone's best
-pass. After each zone, the overlay shows the time against the best pass. When a voice is selected in the
-**Voice** setting, the overlay also speaks after a slower zone pass: the time lost, the main cause and
-what to change. It has the performance overlay's two themes, **Chrono** and **OLED**. The corner
-analysis is computed data (`shared\telemetry\README.md`, "The data that each user reads").
+pass. When the car leaves a zone in which a corner counted, the overlay shows the pass's time against
+the best pass. When a voice is selected in the **Voice** setting, the overlay also speaks after each
+slower zone pass: the time lost, the main cause and what to change. It has the performance overlay's
+two themes, **Chrono** and **OLED**. The corner analysis is computed data
+(`shared\telemetry\README.md`, "The data that each user reads").
 
 ### What it shows
 
@@ -323,11 +324,13 @@ less than 1.5 s after the throttle became full continues the same corner.
   until a new lift continues the same corner. Then the rows come back.
 - **When the car leaves the corner's zone, the time** replaces the verdict's share. It is the
   difference between the time through the zone and the zone's best pass, for example "+0.15 s"
-  (slower) or "–0.04 s" (faster). It is in the finding's colour. If no corner counted in the zone, for
-  example because the car was slow, the last verdict stays as it is. The telemetry reader keeps the
-  zones and their best passes for each car and track (`shared\telemetry\README.md`, "The corner
-  reference"). The first pass through a zone has no best pass to compare with, so the verdict keeps
-  its share.
+  (slower) or "–0.04 s" (faster). It is in the finding's colour. The first pass through a zone has no
+  best pass to compare with, so the verdict keeps its share. If no corner counted in the zone, for
+  example because the car was slow, the last verdict stays as it is. The corner analysis finds a
+  corner's end up to about 0.6 s after the end. If the car leaves the zone between the two, the verdict
+  appears after the car left the zone, with the time in place of the share. The telemetry reader keeps
+  the zones and their best passes for each car and track (`shared\telemetry\README.md`, "The corner
+  reference").
 
 The finding comes from the under time or the over time. Only a time with 0.3 s or more in one stage
 counts, and when both count, the larger one decides. The finding's stage is the stage that holds
@@ -395,8 +398,8 @@ The voice line has these parts, in this sequence. Each voice line has the first 
   rounded to whole metres and whole km/h, as the voice line states them.
 - The action of the corner's verdict, if the corner ended in this zone pass and its verdict has an action.
   If no corner counted in the zone, for example because the car was slow, the voice line has no action.
-  The corner analysis knows the end of a corner about 0.6 s late. If the car leaves the zone before that,
-  the voice line has no action, and the verdict shows the pass's time when the end is known.
+  It also has no action if the car leaves the zone before the corner analysis finds the corner's end
+  ("What it shows").
 
 For example: "One point four seconds on exit. Full throttle twelve metres later. Full throttle sooner."
 
@@ -425,7 +428,8 @@ rows' stage text and the verdict in Bahnschrift SemiCondensed.
   a right-hander. The overlay counts them as one corner of 9.4 s, because the lift for the second
   comes less than 1.5 s after the throttle became full. Its verdict is spare grip on exit. The demo
   works with or without the game running. It is not saved, so it is off again when OBS restarts. When
-  you start or stop the demo, the trace, the rows and the verdict are cleared.
+  you start or stop the demo, the overlay clears the trace, the rows and the verdict. After a stop, the
+  overlay shows the car's most recent corner in the game again when the game sends new data of the car.
 - **Voice:** **Off** (the default), or one of the American and British voices in the list ("What it
   says"). One voice model (366 MB) has all the voices. The speech program downloads it when a voice is
   selected for the first time, and the Coach Overlay speaks nothing until the program is ready. The
@@ -438,6 +442,9 @@ rows' stage text and the verdict in Bahnschrift SemiCondensed.
   ```
   [simoptix_overlays] Coach Overlay: corner 3: 4.15 s, under 0.69 s, over 0.00 s: Spare grip on entry, 17 %: Turn in earlier, carry more speed
   ```
+
+  If the verdict of the car's most recent corner became final while OBS hid the overlay or the demo
+  played, the overlay writes that corner afterwards, if the telemetry still has it.
 
   It also writes each zone pass when the car leaves the zone, except the zone passes that it ignores
   ("What it says"). The line has the pass's differences from the zone's best pass. A negative
