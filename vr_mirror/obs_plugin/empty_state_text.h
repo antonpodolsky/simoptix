@@ -13,15 +13,12 @@
 #include "empty_state.h"
 #include "setup_facts.h"
 
-// What the text is made from: the source's steps for an unread headset and for starting the game, the demo's
-// and the lap recorder's states, and the setup's facts.
+// What the text is made from: the source's steps for an unread headset, the demo's and the lap recorder's
+// states, and the setup's facts.
 struct EmptyStateTextInput {
     // The steps that get the headset read, before "Close this window and open it again": the source's
     // own, since what to start differs (Pimax Play for Pimax Mirror, any VR software for OpenXR Mirror).
     const std::vector<std::wstring>* headsetSteps = nullptr;
-    // The step that starts the game, without a full stop: the source's own, since the games differ ("Start
-    // LMU in VR" for Pimax Mirror, any OpenXR game for OpenXR Mirror). A recorded lap needs LMU all the same.
-    const std::wstring* gameStep = nullptr;
     bool lapWanted = false;    // a lap is asked for (Record a lap)
     bool lapRecorded = false;  // a recorded lap can be played
     bool lapFailed = false;    // the last lap asked for wasn't recorded
