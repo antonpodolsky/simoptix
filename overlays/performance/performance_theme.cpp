@@ -6,18 +6,17 @@
 #include <cmath>
 #include <cstdio>
 
-namespace {
+#include "performance_layout.h"
 
-    // The face, inside the bezel (232 x 68 at (40, 40), inset 6), in three equal cells. Design pixels.
-    constexpr float kFaceX = 46, kFaceY = 46, kFaceWidth = 220;
-    constexpr float kCellWidth = kFaceWidth / PerformanceView::kCells;
-    constexpr float kCellPad = 10;  // a cell's left edge to its label, reading and bar
+using namespace performance_layout;
+
+namespace {
 
     // The text's places, measured on design\perf.html rendered by Edge at 2x with sample readings: each
     // starts at the cell's pad (its pen, as the design's text boxes), with its ink's middle on these lines.
-    // Label ink 55.5 to 62.0, digits 67.0 to 81.0, % 73.0 to 81.0.
+    // Label ink 55.5 to 62.0, digits 67.0 to 81.0 (performance_layout.h), % 73.0 to 81.0. Design pixels.
     constexpr float kLabelInkMiddleY = 58.75f;
-    constexpr float kValueInkMiddleY = 74.0f;
+    constexpr float kValueInkMiddleY = (kValueInkTop + kValueInkBottom) / 2;
     constexpr float kUnitInkMiddleY = 77.0f;
     constexpr float kUnitGap = 1;  // the % after the reading's advance
 
@@ -27,7 +26,7 @@ namespace {
     constexpr float kSegment = 5, kSegmentGap = 2;
 
     // Type sizes, design pixels, and the letter spacing of the labels (em).
-    constexpr float kLabelSize = 9, kValueSize = 20, kUnitSize = 11;
+    constexpr float kLabelSize = 9, kUnitSize = 11;
     constexpr float kLabelTracking = 0.1f;
 
     // Colours, 0xRRGGBB, and as 0..1 RGB for the bars.

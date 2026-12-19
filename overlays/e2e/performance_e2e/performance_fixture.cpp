@@ -5,8 +5,8 @@
 #include <algorithm>
 #include <cstdio>
 #include <fstream>
-#include <thread>
 
+#include "shared/e2e/background_step.h"
 #include "shared/e2e/fake_game_process.h"
 #include "shared/e2e/obs_test_setup.h"
 #include "shared/performance/performance_share.h"
@@ -14,8 +14,8 @@
 
 namespace {
 
-    // The run, from the moment that the overlay reads the older game.
-    constexpr DWORD kOlderAloneMs = 5000, kBothMs = 6000, kNewerAloneMs = 6000, kNoGameMs = 4000;
+    // The runs, from the moment that the overlay reads the first game.
+    constexpr DWORD kOneGameMs = 5000, kBothMs = 6000, kNewerAloneMs = 6000, kNoGameMs = 4000;
     constexpr DWORD kOverlayWaitMs = 40000;  // for OBS to start and show the overlay
 
     constexpr double kReadsPerSecond = 10;
@@ -24,16 +24,23 @@ namespace {
         return RepoFolder() / "overlays" / "e2e" / "out" / "performance";
     }
 
-    // Starts the fake game in a folder of its own, `dir`. False if it didn't start.
-    bool StartGame(const PerformanceGame& game, const fs::path& dir, FakeGameProcess* process) {
+    // Starts the fake game in a folder of its own, `dir`.
+    bool StartGame(
+        const PerformanceGame& game,
+        const fs::path& dir,
+        FakeGameProcess* process,
+        std::string* error
+    ) {
         const fs::path exe = RepoFolder() / "vr_mirror" / "e2e" / "bin" / "fake_openxr.exe";
         const fs::path settings = dir / "fake_openxr.cfg";
 
         const std::string stopEvent = "Local\\simoptix_performance_stop_" + dir.filename().string() + "_"
                                       + std::to_string(GetCurrentProcessId());
 
-        std::error_code ec;
-        fs::create_directories(dir, ec);
+        if (!MakeEmptyFolder(dir, error)) {
+            return false;
+        }
+
         std::ofstream file(settings);
 
         // A quarter of the default image's sides: the overlay shows no image.
@@ -43,61 +50,49 @@ namespace {
 
         file.close();
 
-        if (ec || !file) {
+        if (!file) {
+            *error = "the fake game's settings were not written: " + settings.string();
             return false;
         }
 
-        return process->Launch(dir, exe, settings, std::wstring(stopEvent.begin(), stopEvent.end()));
+        if (!process->Launch(dir, exe, settings, std::wstring(stopEvent.begin(), stopEvent.end()))) {
+            *error = "the fake game (fake_openxr.exe) in " + dir.string() + " did not start";
+            return false;
+        }
+
+        return true;
     }
 
-    // Waits until the overlay reads the frame times that the layer shares. False if it doesn't within
-    // kOverlayWaitMs.
-    bool WaitForOverlay() {
+    // Whether the overlay reads the frame times that the layer shares.
+    bool IsOverlayReading() {
+        const UniqueHandle mapping(OpenFileMappingW(FILE_MAP_READ, FALSE, performance_share::kMappingName));
+
+        if (!mapping) {
+            return false;
+        }
+
+        const MappedView<performance_share::Header> header(
+            static_cast<performance_share::Header*>(
+                MapViewOfFile(mapping.Get(), FILE_MAP_READ, 0, 0, sizeof(performance_share::Header))
+            )
+        );
+
+        return header && header->readerSigned.load() != 0;
+    }
+
+    // Waits until the overlay reads the first game, which already runs.
+    bool WaitForOverlay(std::string* error) {
         for (DWORD waited = 0; waited < kOverlayWaitMs; waited += 50) {
-            const UniqueHandle mapping(
-                OpenFileMappingW(FILE_MAP_READ, FALSE, performance_share::kMappingName)
-            );
-
-            if (mapping) {
-                const MappedView<performance_share::Header> header(
-                    static_cast<performance_share::Header*>(
-                        MapViewOfFile(mapping.Get(), FILE_MAP_READ, 0, 0, sizeof(performance_share::Header))
-                    )
-                );
-
-                if (header && header->readerSigned.load() != 0) {
-                    return true;
-                }
+            if (IsOverlayReading()) {
+                return true;
             }
 
             Sleep(50);
         }
 
+        *error = "the overlay did not read the first game's frame times";
+
         return false;
-    }
-
-    // Starts and stops the games while OBS records. `older` already runs. Returns why that failed, or an
-    // empty text.
-    std::string PlayGames(const PerformanceGame& newer, const fs::path& newerDir, FakeGameProcess* older) {
-        if (!WaitForOverlay()) {
-            older->Stop();
-            return "the overlay did not read the older game's frame times";
-        }
-
-        Sleep(kOlderAloneMs);
-        FakeGameProcess newerProcess;
-        const bool started = StartGame(newer, newerDir, &newerProcess);
-        Sleep(kBothMs);
-        older->Stop();
-
-        if (!started) {
-            return "the newer fake game (fake_openxr.exe) did not start";
-        }
-
-        Sleep(kNewerAloneMs);
-        newerProcess.Stop();
-
-        return "";
     }
 
     // The only file in `dir`: OBS's recording. Empty without one.
@@ -114,13 +109,7 @@ namespace {
 
         for (const DrawnReading& reading : readings) {
             if (!before || !std::equal(reading.text, reading.text + DrawnReading::kCells, before->text)) {
-                printf(
-                    "  %.1f s: %s FPS, %s GPU HR, %s CPU HR\n",
-                    reading.t,
-                    reading.text[DrawnReading::kFps].c_str(),
-                    reading.text[DrawnReading::kGpu].c_str(),
-                    reading.text[DrawnReading::kCpu].c_str()
-                );
+                printf("  %s\n", TextOf(reading).c_str());
             }
 
             before = &reading;
@@ -135,6 +124,36 @@ void PerformanceOverlayTest::SetUp() {
     ASSERT_TRUE(SetUpObsTest(OutFolder(), dir_, {}, &obs_, &error)) << error;
 }
 
+OverlayRun PerformanceOverlayTest::RecordOverlayWithOneGame(const PerformanceGame& game) const {
+    OverlayRun run;
+    FakeGameProcess process;
+
+    if (!StartGame(game, dir_ / "game", &process, &run.error)) {
+        return run;
+    }
+
+    BackgroundStep play([&](std::string* error) {
+        if (!WaitForOverlay(error)) {
+            return false;
+        }
+
+        Sleep(kOneGameMs);
+        process.Stop();
+
+        return true;
+    });
+
+    std::string playError;
+    const bool recorded = RecordOverlay(kOneGameMs + kNoGameMs, &run.readings, &run.error);
+    const bool played = play.Finish(&playError);
+
+    if (recorded && !played) {
+        run.error = playError;
+    }
+
+    return run;
+}
+
 OverlayRun PerformanceOverlayTest::RecordOverlayWithTwoGames(
     const PerformanceGame& older,
     const PerformanceGame& newer
@@ -144,57 +163,86 @@ OverlayRun PerformanceOverlayTest::RecordOverlayWithTwoGames(
     run.newer = newer;
     run.newerGameS = (kBothMs + kNewerAloneMs) / 1000.0;
 
+    FakeGameProcess olderProcess;
+
+    if (!StartGame(older, dir_ / "older", &olderProcess, &run.error)) {
+        return run;
+    }
+
+    BackgroundStep play([&](std::string* error) {
+        if (!WaitForOverlay(error)) {
+            return false;
+        }
+
+        Sleep(kOneGameMs);
+        FakeGameProcess newerProcess;
+
+        if (!StartGame(newer, dir_ / "newer", &newerProcess, error)) {
+            return false;
+        }
+
+        Sleep(kBothMs);
+        olderProcess.Stop();
+        Sleep(kNewerAloneMs);
+        newerProcess.Stop();
+
+        return true;
+    });
+
+    std::string playError;
+    const DWORD holdMs = kOneGameMs + kBothMs + kNewerAloneMs + kNoGameMs;
+    const bool recorded = RecordOverlay(holdMs, &run.readings, &run.error);
+    const bool played = play.Finish(&playError);
+
+    if (recorded && !played) {
+        run.error = playError;
+    }
+
+    return run;
+}
+
+bool PerformanceOverlayTest::RecordOverlay(
+    DWORD holdMs,
+    std::vector<DrawnReading>* readings,
+    std::string* error
+) const {
     ObsRun setup;
     setup.sources = {"simoptix_performance_overlay"};
     setup.scale = kDrawnScale;
     setup.localAppData = dir_ / "appdata";
     setup.recordTo = dir_ / "recording";
-    setup.holdMs = kOlderAloneMs + kBothMs + kNewerAloneMs + kNoGameMs;
+    setup.holdMs = holdMs;
 
-    if (!MakeEmptyFolder(setup.localAppData, &run.error) || !MakeEmptyFolder(setup.recordTo, &run.error)) {
-        return run;
+    if (!MakeEmptyFolder(setup.localAppData, error) || !MakeEmptyFolder(setup.recordTo, error)) {
+        return false;
     }
-
-    FakeGameProcess olderProcess;
-
-    if (!StartGame(older, dir_ / "older", &olderProcess)) {
-        run.error = "the older fake game (fake_openxr.exe) did not start";
-        return run;
-    }
-
-    std::string gamesError;
-    std::thread games([&] { gamesError = PlayGames(newer, dir_ / "newer", &olderProcess); });
 
     std::string log;
-    const bool ran = RunObs(obs_, setup, &log, &run.error);
-    games.join();
+    const bool ran = RunObs(obs_, setup, &log, error);
     std::ofstream(dir_ / "obs.log", std::ios::binary) << log;  // for a person: the test doesn't read it
 
     if (!ran) {
-        run.error = "OBS did not run: " + run.error;
-        return run;
+        *error = "OBS did not run: " + *error;
+        return false;
     }
 
-    if (!gamesError.empty()) {
-        run.error = gamesError;
-        return run;
-    }
+    const fs::path recording = RecordingIn(setup.recordTo);
 
-    if (!ReadDrawn(RecordingIn(setup.recordTo), kReadsPerSecond, &run.readings, &run.error)) {
-        run.error = "the recording was not read: " + run.error;
-        return run;
+    if (!ReadDrawn(recording, kReadsPerSecond, readings, error)) {
+        *error = "the recording (" + recording.string() + ") was not read: " + *error;
+        return false;
     }
 
     // The overlay appears some time after the recording starts.
     const auto isDrawn = [](const DrawnReading& reading) { return reading.drawn; };
-    const auto firstDrawn = std::find_if(run.readings.begin(), run.readings.end(), isDrawn);
-    run.readings.erase(run.readings.begin(), firstDrawn);
+    readings->erase(readings->begin(), std::find_if(readings->begin(), readings->end(), isDrawn));
 
-    if (run.readings.empty()) {
-        run.error = "the recording does not show the overlay";
+    if (readings->empty()) {
+        *error = "the recording does not show the overlay";
+        return false;
     }
 
-    PrintReadings(run.readings);
+    PrintReadings(*readings);
 
-    return run;
+    return true;
 }

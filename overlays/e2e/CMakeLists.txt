@@ -1,8 +1,8 @@
 # Copyright (C) 2026 Anton Podolsky
 # SPDX-License-Identifier: GPL-2.0-or-later
 # The Overlays plugin's e2e tests, into bin\: the performance overlay test, performance_e2e.exe, which
-# runs the Performance Overlay in a private copy of OBS with two fake OpenXR games (README.md). Windows'
-# Media Foundation decodes OBS's recording of the overlay.
+# runs the Performance Overlay in a private copy of OBS with fake OpenXR games (README.md). Windows' Media
+# Foundation decodes OBS's recording of the overlay.
 
 set(bin "${CMAKE_CURRENT_SOURCE_DIR}/bin")
 
@@ -12,10 +12,12 @@ add_executable(
     performance_e2e/performance_fixture.cpp
     performance_e2e/performance_expect.cpp
     performance_e2e/drawn_readings.cpp
+    performance_e2e/overlay_recording.cpp
     "${SIMOPTIX_ROOT}/shared/e2e/obs_test_main.cpp"
     "${SIMOPTIX_ROOT}/shared/e2e/obs_test_setup.cpp"
     "${SIMOPTIX_ROOT}/shared/e2e/private_obs.cpp"
     "${SIMOPTIX_ROOT}/shared/e2e/fake_game_process.cpp"
+    "${SIMOPTIX_ROOT}/shared/e2e/background_step.cpp"
     "${SIMOPTIX_ROOT}/shared/e2e/test_requirements.cpp"
     "${SIMOPTIX_ROOT}/shared/e2e/openxr_test_lock.cpp"
     "${SIMOPTIX_ROOT}/shared/e2e/child_processes.cpp"

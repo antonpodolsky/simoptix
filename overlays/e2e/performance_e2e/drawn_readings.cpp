@@ -2,30 +2,21 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "drawn_readings.h"
 
-#include <windows.h>
-#include <mfapi.h>
-#include <mfidl.h>
-#include <mfreadwrite.h>
-#include <wrl/client.h>
-
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
-#include <functional>
+#include <cstdio>
 
+#include "overlay_recording.h"
+#include "overlays/performance/performance_layout.h"
 #include "shared/text_raster.h"
 
-using Microsoft::WRL::ComPtr;
+using namespace performance_layout;
 
 namespace {
 
-    // The overlay's layout, in its design's pixels (overlays\performance\performance_theme.cpp): the cells,
-    // and the top and bottom of the digits' ink. In OBS, a design pixel is 2/3 of a pixel
-    // (performance_source.cpp).
-    constexpr double kScale = kDrawnScale * 2 / 3;
-    constexpr double kFaceX = 46, kCellWidth = 220.0 / DrawnReading::kCells, kCellPad = 10;
-    constexpr double kDigitTop = 67, kDigitBottom = 81, kMargin = 1.5;
-    constexpr float kDigitPx = 53;  // the font's size: 20 design pixels
+    constexpr double kScale = kDrawnScale * kCanvasScale;  // the recording's pixels per design pixel
+    constexpr double kMargin = 1.5;                        // around the digits' ink, design pixels
     constexpr int kSemiBold = 600;
 
     // The ink is white or red on a dark face: its brightest channel is above this.
@@ -93,20 +84,29 @@ namespace {
         return glyphs;
     }
 
-    // The part of the pixels in which the glyphs `a` and `b` agree, with `b` brought to `a`'s height and the
-    // two set on the same middle.
-    double Match(const Ink& a, const Box& boxA, const Ink& b, const Box& boxB) {
-        const double scale = static_cast<double>(boxB.Height()) / boxA.Height();
-        const int half = std::max(boxA.Width(), static_cast<int>(std::lround(boxB.Width() / scale))) / 2 + 1;
-        const double middleA = (boxA.left + boxA.right) / 2.0, middleB = (boxB.left + boxB.right) / 2.0;
+    // One glyph of an image.
+    struct Glyph {
+        const Ink& ink;
+        const Box& box;
+
+        double Middle() const { return (box.left + box.right) / 2.0; }
+    };
+
+    // The part of the pixels in which the two glyphs agree, with `digit` brought to the height of `drawn` and
+    // the two set on the same middle.
+    double Match(const Glyph& drawn, const Glyph& digit) {
+        const double scale = static_cast<double>(digit.box.Height()) / drawn.box.Height();
+        const int digitWidth = static_cast<int>(std::lround(digit.box.Width() / scale));
+        const int half = std::max(drawn.box.Width(), digitWidth) / 2 + 1;
         int same = 0, all = 0;
 
-        for (int y = 0; y < boxA.Height(); y++) {
+        for (int y = 0; y < drawn.box.Height(); y++) {
             for (int x = -half; x < half; x++) {
-                const int bx = static_cast<int>(std::floor(middleB + (x + 0.5) * scale));
-                const int by = boxB.top + static_cast<int>((y + 0.5) * scale);
-                const bool inA = a.At(static_cast<int>(std::floor(middleA + x + 0.5)), boxA.top + y);
-                same += inA == b.At(bx, by);
+                const int drawnX = static_cast<int>(std::floor(drawn.Middle() + x + 0.5));
+                const int digitX = static_cast<int>(std::floor(digit.Middle() + (x + 0.5) * scale));
+                const int digitY = digit.box.top + static_cast<int>((y + 0.5) * scale);
+                const bool inDrawn = drawn.ink.At(drawnX, drawn.box.top + y);
+                same += inDrawn == digit.ink.At(digitX, digitY);
                 all++;
             }
         }
@@ -121,7 +121,7 @@ namespace {
         Digits() {
             TextStyle style;
             style.weight = kSemiBold;
-            style.size = kDigitPx;
+            style.size = static_cast<float>(std::round(kValueSize * kScale));  // as the theme
             style.tabular = true;
 
             for (wchar_t digit = L'0'; digit <= L'9'; digit++) {
@@ -145,7 +145,11 @@ namespace {
             char digit = '?';
 
             for (int i = 0; i < 10; i++) {
-                const double match = boxes_[i].Height() > 0 ? Match(ink, box, inks_[i], boxes_[i]) : 0;
+                if (boxes_[i].Height() == 0) {
+                    continue;  // the font has no such digit
+                }
+
+                const double match = Match({ink, box}, {inks_[i], boxes_[i]});
 
                 if (match > best) {
                     best = match;
@@ -161,18 +165,11 @@ namespace {
         std::vector<Box> boxes_;
     };
 
-    // One decoded image: 32-bit BGRX rows from the top, `stride` bytes apart.
-    struct Image {
-        const uint8_t* pixels = nullptr;
-        LONG stride = 0;
-        int width = 0, height = 0;
-    };
-
-    std::string ReadCell(const Image& image, const Digits& digits, int cell) {
+    std::string ReadCell(const RecordedImage& image, const Digits& digits, int cell) {
         const int left = static_cast<int>((kFaceX + cell * kCellWidth + kCellPad - kMargin) * kScale);
         const int right = static_cast<int>((kFaceX + (cell + 1) * kCellWidth - kMargin) * kScale);
-        const int top = static_cast<int>((kDigitTop - kMargin) * kScale);
-        const int bottom = static_cast<int>((kDigitBottom + kMargin) * kScale);
+        const int top = static_cast<int>((kValueInkTop - kMargin) * kScale);
+        const int bottom = static_cast<int>((kValueInkBottom + kMargin) * kScale);
 
         if (right > image.width || bottom > image.height) {
             return {};
@@ -182,12 +179,13 @@ namespace {
 
         for (int y = 0; y < ink.height; y++) {
             for (int x = 0; x < ink.width; x++) {
-                const uint8_t* p = image.pixels + (top + y) * image.stride + 4 * (left + x);
-                ink.on[static_cast<size_t>(y) * ink.width + x] = std::max({p[0], p[1], p[2]}) > kInkLevel;
+                const uint8_t* bgrx = image.pixels + (top + y) * image.stride + 4 * (left + x);
+                const int brightest = std::max({bgrx[0], bgrx[1], bgrx[2]});
+                ink.on[static_cast<size_t>(y) * ink.width + x] = brightest > kInkLevel;
             }
         }
 
-        const double digitHeight = (kDigitBottom - kDigitTop) * kScale;
+        const double digitHeight = (kValueInkBottom - kValueInkTop) * kScale;
         std::string text;
 
         for (const Box& box : GlyphsOf(ink)) {
@@ -203,134 +201,14 @@ namespace {
         return text;
     }
 
-    // Media Foundation for as long as an object of this lives.
-    struct MediaFoundation {
-        bool started = SUCCEEDED(MFStartup(MF_VERSION, MFSTARTUP_LITE));
+}
 
-        ~MediaFoundation() {
-            if (started) {
-                MFShutdown();
-            }
-        }
-    };
+std::string TextOf(const DrawnReading& reading) {
+    char time[16];
+    snprintf(time, sizeof(time), "%.1f s: ", reading.t);
 
-    // Opens the recording's video, decoded to BGRX.
-    bool OpenVideo(
-        const std::filesystem::path& recording,
-        ComPtr<IMFSourceReader>* reader,
-        Image* image,
-        std::string* error
-    ) {
-        constexpr DWORD kVideo = static_cast<DWORD>(MF_SOURCE_READER_FIRST_VIDEO_STREAM);
-        ComPtr<IMFAttributes> attributes;
-        ComPtr<IMFMediaType> wanted, got;
-        UINT32 width = 0, height = 0;
-
-        const bool opened = SUCCEEDED(MFCreateAttributes(&attributes, 1))
-                            && SUCCEEDED(
-                                attributes->SetUINT32(MF_SOURCE_READER_ENABLE_VIDEO_PROCESSING, TRUE)
-                            )
-                            && SUCCEEDED(MFCreateSourceReaderFromURL(
-                                recording.c_str(),
-                                attributes.Get(),
-                                reader->ReleaseAndGetAddressOf()
-                            ));
-
-        if (!opened) {
-            *error = "Windows can't open " + recording.string();
-            return false;
-        }
-
-        const bool set = SUCCEEDED(MFCreateMediaType(&wanted))
-                         && SUCCEEDED(wanted->SetGUID(MF_MT_MAJOR_TYPE, MFMediaType_Video))
-                         && SUCCEEDED(wanted->SetGUID(MF_MT_SUBTYPE, MFVideoFormat_RGB32))
-                         && SUCCEEDED((*reader)->SetCurrentMediaType(kVideo, nullptr, wanted.Get()))
-                         && SUCCEEDED((*reader)->GetCurrentMediaType(kVideo, &got))
-                         && SUCCEEDED(MFGetAttributeSize(got.Get(), MF_MT_FRAME_SIZE, &width, &height));
-
-        if (!set) {
-            *error = "Windows can't decode " + recording.string();
-            return false;
-        }
-
-        UINT32 stride = 0;  // a signed number in an unsigned field
-
-        if (FAILED(got->GetUINT32(MF_MT_DEFAULT_STRIDE, &stride)) || static_cast<LONG>(stride) <= 0) {
-            *error = "Windows decodes " + recording.string() + " from the bottom up";
-            return false;
-        }
-
-        image->stride = static_cast<LONG>(stride);
-        image->width = static_cast<int>(width), image->height = static_cast<int>(height);
-        return true;
-    }
-
-    // Decodes the recording, and calls `see` with each image and its time. False, with the reason, if
-    // Windows can't decode it.
-    bool ForEachImage(
-        const std::filesystem::path& recording,
-        const std::function<void(const Image&, double)>& see,
-        std::string* error
-    ) {
-        const MediaFoundation mf;
-        ComPtr<IMFSourceReader> reader;
-        Image image;
-
-        if (!mf.started || !OpenVideo(recording, &reader, &image, error)) {
-            return false;
-        }
-
-        while (true) {
-            DWORD flags = 0;
-            LONGLONG time = 0;
-            ComPtr<IMFSample> sample;
-
-            if (FAILED(reader->ReadSample(
-                    static_cast<DWORD>(MF_SOURCE_READER_FIRST_VIDEO_STREAM),
-                    0,
-                    nullptr,
-                    &flags,
-                    &time,
-                    &sample
-                ))) {
-                *error = "Windows stopped decoding " + recording.string();
-                return false;
-            }
-
-            if (flags & MF_SOURCE_READERF_ENDOFSTREAM) {
-                return true;
-            }
-
-            if (!sample) {
-                continue;  // a gap in the stream
-            }
-
-            ComPtr<IMFMediaBuffer> buffer;
-            BYTE* pixels = nullptr;
-            DWORD bytes = 0;
-
-            if (FAILED(sample->ConvertToContiguousBuffer(&buffer))
-                || FAILED(buffer->Lock(&pixels, nullptr, &bytes))) {
-                *error = "Windows can't read an image of " + recording.string();
-                return false;
-            }
-
-            const bool whole = bytes >= static_cast<DWORD>(image.stride) * image.height;
-
-            if (whole) {
-                image.pixels = pixels;
-                see(image, static_cast<double>(time) * 1e-7);
-            }
-
-            buffer->Unlock();
-
-            if (!whole) {
-                *error = "Windows gave a part of an image of " + recording.string();
-                return false;
-            }
-        }
-    }
-
+    return time + reading.text[DrawnReading::kFps] + " FPS, " + reading.text[DrawnReading::kGpu] + " GPU HR, "
+           + reading.text[DrawnReading::kCpu] + " CPU HR";
 }
 
 bool ReadDrawn(
@@ -344,12 +222,13 @@ bool ReadDrawn(
 
     return ForEachImage(
         recording,
-        [&](const Image& image, double t) {
+        [&](const RecordedImage& image, double t) {
             if (t < next) {
                 return;
             }
 
             next += 1 / perSecond;
+
             DrawnReading reading;
             reading.t = t;
             reading.drawn = true;

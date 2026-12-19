@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // The performance overlay test: the Performance Overlay in the real, built Overlays plugin, with the OpenXR
 // layer's own frame timing. Needs OBS installed, and OBS, LMU, and the VR games and apps that use OpenXR
-// closed. A run takes about half a minute (the first one longer: it copies OBS).
+// closed. The tests take about a minute (the first run longer: it copies OBS).
 //
 // Usage: performance_e2e.exe [GoogleTest's options], from anywhere. Each test works in its own folder,
 // overlays\e2e\out\performance\<test>\.
@@ -28,13 +28,25 @@ namespace {
         const OverlayRun run = RecordOverlayWithTwoGames(older, newer);
 
         ASSERT_EQ(run.error, "");
-        ExpectOlderGameShown(run);
-        ExpectNewerGameShown(run);
+        ExpectGameShown(run, older);
+        ExpectGameShown(run, newer);
         ExpectOlderGameNotBack(run);
         ExpectQuickChangeToNewerGame(run);
         ExpectOnlyNewerGameOnceShown(run);
         ExpectNewerGameShownUntilItsEnd(run);
-        ExpectNoNumbersWithoutGame(run);
+    }
+
+    TEST_F(PerformanceOverlayTest, ShouldShowNoNumbers_AfterGameCloses) {
+        PerformanceGame game;
+        game.refreshHz = 90;
+        game.cpuMs = 5;
+        game.drawsScene = true;
+
+        const OverlayRun run = RecordOverlayWithOneGame(game);
+
+        ASSERT_EQ(run.error, "");
+        ExpectGameShown(run, game);
+        ExpectNoNumbersAtEnd(run);
     }
 
 }

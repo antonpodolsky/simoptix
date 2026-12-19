@@ -20,6 +20,7 @@
 
 #include "meter_draw.h"
 #include "overlay_box.h"
+#include "performance_layout.h"
 #include "performance_theme.h"
 #include "performance_view.h"
 #include "shared/guarded.h"
@@ -32,7 +33,7 @@ namespace {
 
     // Its size on a 1080-pixel canvas: two thirds of the design's box (whose design pixels are canvas pixels
     // there), 208 x 109.33, its height rounded down to OBS's whole pixels.
-    constexpr float kSize = 2.0f / 3;
+    constexpr float kSize = performance_layout::kCanvasScale;
     constexpr uint32_t kLayoutWidth = 208, kLayoutHeight = 109;
 
     // Its place on a 1080-pixel canvas: the bezel (at (40, 40) in the design's box, 232 wide) 47 px from the

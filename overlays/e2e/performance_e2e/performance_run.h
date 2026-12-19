@@ -15,10 +15,11 @@ struct PerformanceGame {
     bool drawsScene = false;  // the layer knows the GPU time only of a game that draws a scene
 };
 
-// The overlay with two games: the older one starts first, and closes while the newer one still runs.
+// The overlay with one game, or with two: the older one starts first, and closes while the newer one still
+// runs.
 struct OverlayRun {
-    PerformanceGame older, newer;
-    std::string error;                   // why the run failed, or empty
+    PerformanceGame older, newer;        // set only in a run with two games
     double newerGameS = 0;               // how long the newer game ran
+    std::string error;                   // why the run failed, or empty
     std::vector<DrawnReading> readings;  // from the moment that the recording shows the overlay
 };

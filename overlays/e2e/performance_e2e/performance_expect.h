@@ -8,8 +8,7 @@
 
 // A game's numbers are its frame rate, its CPU headroom, and its GPU headroom, which is -- for a game that
 // draws no scene.
-void ExpectOlderGameShown(const OverlayRun& run);
-void ExpectNewerGameShown(const OverlayRun& run);
+void ExpectGameShown(const OverlayRun& run, const PerformanceGame& game);
 
 // For about a second, the overlay can show neither game's numbers. The older game's don't come back then.
 void ExpectOlderGameNotBack(const OverlayRun& run);
@@ -22,4 +21,4 @@ void ExpectOnlyNewerGameOnceShown(const OverlayRun& run);
 void ExpectNewerGameShownUntilItsEnd(const OverlayRun& run);
 
 // With no game left, each cell shows --.
-void ExpectNoNumbersWithoutGame(const OverlayRun& run);
+void ExpectNoNumbersAtEnd(const OverlayRun& run);
