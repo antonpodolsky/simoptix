@@ -18,6 +18,8 @@ sessions, and recordings made there were successful. `uninstall.bat` removes the
 | mirror app | `simoptix_vr_mirror.exe`, VR Mirror in a desktop window (`vr_mirror\mirror_app\`). The e2e tests run it |
 | drawn pose | The head pose a game frame was drawn with. Stage 2 of the pipeline answers it for each frame, and the code is named after it |
 | host | A program that runs VR Mirror's pipeline and shows its result: the OBS plugin or the mirror app |
+| projection layer | One of the layers that an OpenXR frame consists of, which are not API layers. It holds the scene's image for each eye |
+| quad layer | One of the layers that an OpenXR frame consists of, which are not API layers. It is a flat panel, which some games use for their menus |
 | frame trace | The CSV file that the Debug setting (or the mirror app's `SIMOPTIX_VR_MIRROR_TRACE`) writes, with one row per drawn frame: its poses and timing. With the Pimax source, Debug also writes a second file of head poses, predictions and arrivals. With the OpenXR source, the second file holds the frames the layer published and how the game handed their images over |
 
 ## The two halves
@@ -71,19 +73,17 @@ signed with your own certificate, with SHA-256 and a timestamp, and installed wi
   The layer knows a copy is finished by a marker it checks at the next frame without waiting, and
   then publishes the frame to VR Mirror. If VR Mirror is still reading the texture that is next in
   turn, the layer skips that frame's copy, so the game is not held up.
-- **It copies only the images of the 3D scene.** A game hands OpenXR each frame as one or more
-  composition layers, which are not API layers. A projection layer holds the scene's image for each eye.
-  A quad layer is a flat panel, which some games use for their menus. The API layer copies only the first
-  projection layer, so OpenXR Mirror doesn't show the panels.
+- **It copies only the images of the 3D scene.** The API layer copies only the first projection layer of
+  each frame, so OpenXR Mirror doesn't show what a game draws in a quad layer.
 - **It copies only the eyes that VR Mirror reads.** Each eye has three textures of its own. Each
   texture has the size of the eye's image, at 4 bytes per pixel. The layer makes the textures when
   VR Mirror starts to read that eye. It releases them 10 s after VR Mirror's last read of that eye.
   When two sources show different eyes, the layer copies two images for each frame. When no source
   reads, the layer only writes each frame's record.
-- **With two games at the same time, the sources read the one whose session started last.** This also
-  happens while one game closes and the next one starts. The layer in the older game stops copying and
-  timing, and leaves the shared memory alone. OpenXR Mirror shows the older game again only after that
-  game makes a new session.
+- **With two games at the same time, the sources read the one whose session started last.** Two games also
+  run at the same time for a moment when one closes while the next one starts. The layer in the older game
+  stops copying and timing, and writes nothing to the shared memory. OpenXR Mirror shows the older game
+  again only after that game makes a new session.
 - **It times the game's frames, only while the performance overlay reads them.** The SimOptix:
   Performance Overlay source in OBS (`overlays\README.md`) signs in a second piece of shared memory
   (`shared\performance\performance_share.h`). While it signs, the layer writes each frame's times
@@ -114,8 +114,10 @@ signed with your own certificate, with SHA-256 and a timestamp, and installed wi
   unless something fails.
 - **Failures are always written,** even with Debug off: a refused handshake, a session or swapchain
   the runtime didn't make, or shared memory the layer couldn't make.
-- **Two programs that start in the same second have separate logs.** The name of the second log ends
-  with the number 2 (`openxr_frame_source_<date>_<time>-2.log`).
+- **Two programs that start in the same second have separate logs.** The time in a log's name is
+  the program's start. If a log with that time already exists when the layer creates the new log, the new
+  log gets the current time instead. If a log of that second exists too, a number follows the time
+  (`openxr_frame_source_<date>_<time>-2.log`).
 - **The newest 10 logs are kept.** When the layer creates a log, it deletes the oldest logs beyond 10,
   and writes in the new log how many it deleted.
 - **The log's first line says that Windows loaded the DLL into the program,** before any OpenXR step.
@@ -213,9 +215,10 @@ signed with your own certificate, with SHA-256 and a timestamp, and installed wi
 | `openxr_publisher.*` | The frame records, the copies of each eye's image and the layer's own thread. It is plain D3D11 with no OpenXR calls. The e2e tests' fake game publishes with it too |
 | `openxr_layer_timing.*` | The frame calls handed to the frame timing, for a D3D11 session |
 | `openxr_frame_timing.*` | `OpenXrFrameTiming`: the game's CPU and GPU time per frame, written into `shared\performance\performance_share.h` while the performance overlay reads. It is plain D3D11 with no OpenXR calls. The e2e tests' fake game times its frames with it too |
-| `openxr_scene_check.*` | `OpenXrSceneCheck`: whether the game draws its scene where the layer times it, from the primitives of each frame (plain logic, no OpenXR calls) |
+| `openxr_scene_check.*` | `OpenXrSceneCheck`: decides from each frame's primitives whether the game draws its scene in the context that the layer times (plain logic, no OpenXR calls) |
 | `openxr_share.h` | The memory the layer shares with VR Mirror: its layout, and the rules for reading it |
-| `openxr_d3d11.h` | The few Windows-specific OpenXR declarations that the layer and its check program use, and the Direct3D 11 device that a program gives its session |
+| `openxr_d3d11.h` | The few Windows-specific OpenXR declarations that the layer and its check program use |
+| `openxr_session_device.*` | The Direct3D 11 device that a program gives its session |
 | `openxr_frame_layout.*` | The summary of each frame's layout and the log lines (plain logic, no OpenXR calls) |
 | `openxr_layer_log.*` | The log file. `shared\local_files.*` names it and keeps the newest |
 | `openxr_program_path.*` | The path of the program that the layer runs in, for the log |
@@ -229,7 +232,12 @@ signed with your own certificate, with SHA-256 and a timestamp, and installed wi
 | `openxr_source.*` | `OpenXrSource`: the reader, a frame source for the hosts (`vr_mirror\core\adapters\d3d\frame_source.h`) |
 | `openxr_images.*` | `OpenXrImages`: the layer's textures opened on a host's device, and the copy of an eye image into the host's store at the size it needs |
 | `openxr_headset_test.*` | The headset test: with no game in VR, the source is an OpenXR app for about a second, showing "Collecting headset info" on black. For the source's eye, it reads the image size, the field of view and the eye's turn. It also reads the refresh rate that a game gets. The runtime is loaded directly, without the OpenXR loader or any layer. Only the OBS plugin runs it, each time a source's properties window opens with no game in VR |
-| `check\` | The check program, `bin\check\openxr_check.exe`, one GoogleTest test (label `openxr_check`). It runs the built layer as LMU will, before the layer goes into a game: with a D3D11 session, one image buffer per eye in LMU's format, and 450 frames, through a real OpenXR loader. Each frame also draws 10,000 triangles that cover no pixel, so that the layer reports the GPU time. It reads the two eyes from the layer in the same way as two VR Mirror sources, one for each eye. It reads the frame times as the performance overlay would, and then the layer's log of the run |
+| `check\` | The check program, `bin\check\openxr_check.exe`, one GoogleTest test (label `openxr_check`). It runs the built layer as LMU will, before the layer goes into a game: with a D3D11 session, one image buffer per eye in LMU's format, and 450 frames, through a real OpenXR loader |
+
+Each of the check program's frames also draws 10,000 triangles that cover no pixel, so that the layer
+reports the GPU time. The check program reads the two eyes from the layer in the same way as two VR Mirror
+sources, one for each eye. It reads the frame times as the performance overlay would, and then the layer's
+log of the run.
 
 Installed, the DLL and its manifest are in `C:\Program Files\simoptix\openxr_frame_source\`. They are
 registered in `HKLM\SOFTWARE\Khronos\OpenXR\1\ApiLayers\Implicit` (value 0 = on, 1 = off).

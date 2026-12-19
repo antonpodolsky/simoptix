@@ -182,11 +182,11 @@ segmented bars). Three cells sit side by side:
 | Cell | Reading | Bar and colour |
 |---|---|---|
 | FPS | The game's frames in the last second | No bar. Red when the frame rate is more than 2 below the target |
-| GPU HR | GPU headroom, % | Fills with the headroom. Green from 10 %, amber from 5 %, red below 5 % |
+| GPU HR | GPU headroom, % | Fills with the headroom. Green from 10%, amber from 5%, red below 5% |
 | CPU HR | CPU headroom, % | As GPU HR |
 
 - **The target** is the headset's refresh rate, as the headset's runtime reports it to the game. A
-  frame's budget is one refresh: 11.1 ms at 90 Hz. 34 % GPU headroom means the GPU finished each frame
+  frame's budget is one refresh: 11.1 ms at 90 Hz. 34% GPU headroom means the GPU finished each frame
   with 3.8 ms of that left.
 - **The GPU time** of a frame runs from the game's start of the frame to its hand-over to the
   headset, on the graphics card. **The CPU time** runs from the moment the runtime lets the game start
@@ -203,7 +203,7 @@ segmented bars). Three cells sit side by side:
   - GPU HR is unknown:
     - in a game that draws its images with another graphics API or on another device, and only hands them
       over with Direct3D 11. There the layer can time only the hand-over.
-    - until the game draws its first scene.
+    - in any other game, until it draws its first scene.
     - when the game begins its frames on one thread and ends them on another, without protecting its
       graphics device for that.
 
@@ -213,7 +213,8 @@ The OpenXR API layer times the game's frames, and only while a Performance Overl
 The source signs in a small piece of shared memory (`shared\performance\performance_share.h`), and the
 layer stops timing 1.5 s after it stops signing. While it times, the layer reads the clock three times
 per frame and puts two timestamps in the game's graphics queue. The layer also counts what each frame
-draws, until the game draws its first scene (`vr_mirror\frame_sources\openxr\README.md`).
+draws with the graphics device that it times, until one frame draws a scene there
+(`vr_mirror\frame_sources\openxr\README.md`).
 With Debug on, the plugin logs when it finds the layer's frame times ("performance: reading the game's
 frame times").
 

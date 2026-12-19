@@ -24,7 +24,8 @@
 # The e2e suite isn't here: on GitHub's runners, with no graphics card, the mirror app drew 9.5 to 28.5
 # fps against the 75 to 85 its scenarios ask for (findings\e2e.md). It runs by hand (dev skill, step 5).
 # Nor is the local files test: its test ShouldWriteLogsAndTrace_WithOpenXrGame_WhenDebugIsOn
-# got almost no game frames on the runners (issue #41).
+# got almost no game frames on the runners (issue #41). The performance overlay test and the auto sync
+# test also run OBS with a fake game, so they run by hand too.
 # pull_request.yml checks the description and the label. Nothing here signs, and no job has a secret.
 name: Checks
 

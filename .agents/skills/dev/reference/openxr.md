@@ -137,9 +137,9 @@ Test a signed DLL cheapest first, and stop at the first step where the game does
 
 Where to look after each start:
 - **The layer's own log** (`%LOCALAPPDATA%\simoptix\openxr_frame_source_<date>_<time>.log`). The layer
-  writes it while an OpenXR Mirror or Performance Overlay source that reads it has **Debug** on, and when
-  something fails. An older version of the layer wrote no log with Easy Anti-Cheat, so look also at VR
-  Mirror's log.
+  writes this log while a source that reads the layer (OpenXR Mirror or the Performance Overlay) has
+  **Debug** on, and when something fails. If there is no log, VR Mirror's log still shows whether the layer
+  runs in the game. The first signed build wrote no log with Easy Anti-Cheat (`findings\openxr.md`).
 - **VR Mirror's OBS log** (`%APPDATA%\obs-studio\logs`), with an OpenXR Mirror source shown with
   **Debug** on. It has the line "the layer runs in the game" and a line for each of the layer's
   textures that VR Mirror opened. The source's frame trace has the number of frames in each 10 s.

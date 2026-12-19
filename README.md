@@ -42,8 +42,13 @@ To uninstall SimOptix, run the installer and click **Uninstall all**.
 | Game | VR Mirror | Overlays and race auto-record |
 |---|---|---|
 | Le Mans Ultimate | Supported, with both sources | Supported |
-| RaceRoom Racing Experience | OpenXR Mirror is supported. It shows the car and the track, but not the game's menus. Pimax Mirror should work, not tested. | The Performance Overlay is supported, except for the GPU headroom: its GPU HR cell shows `--`. The G-Meter Overlay and race auto-record are not supported. |
-| Other games | Both sources should work, not tested. OpenXR Mirror needs an OpenXR game that uses Direct3D 11 (DX11). It doesn't work with DX12 or Vulkan. | The Performance Overlay should work in the same games as OpenXR Mirror, not tested. The G-Meter Overlay and race auto-record are not supported. |
+| RaceRoom Racing Experience | OpenXR Mirror is supported. Pimax Mirror should work, not tested. | The Performance Overlay is supported. The G-Meter Overlay and race auto-record are not supported. |
+| Other games | Both sources should work, not tested. | The Performance Overlay should work, not tested. The G-Meter Overlay and race auto-record are not supported. |
+
+- In RaceRoom, OpenXR Mirror shows the car and the track, but not the game's menus. The Performance Overlay
+  can't read the GPU headroom there, so its GPU HR cell shows `--`.
+- OpenXR Mirror and the Performance Overlay need an OpenXR game that uses Direct3D 11 (DX11). They don't
+  work with DX12 or Vulkan.
 
 ### Headsets
 | Headset | Sources | Status |
@@ -72,16 +77,16 @@ native resolution") has more canvases and zooms.
 
 ## SimOptix and EAC
 
-- **Pimax Mirror, the overlays and race auto-record** run in OBS, outside the game, and are unaffected by EAC.
-  Pimax Mirror asks Pimax Play for its copy of the game's left eye, a signal for each new frame, and the head
-  poses. The G-Meter Overlay and race auto-record read the telemetry that LMU publishes for outside tools.
-  The Performance Overlay reads the frame times from the OpenXR layer (below).
-- **OpenXR Mirror** needs an API layer that OpenXR loads into each OpenXR game as it starts. The layer
-  copies the image of the eye that each OpenXR Mirror source shows. The source's Headset Eye setting
-  selects the left eye or the right eye. The layer makes the copy after each frame goes to the
-  headset, and only while OBS shows the source. While a Performance Overlay source is shown, it also
-  times the game's frames on the CPU and the GPU. It passes every OpenXR call on unchanged, except
-  that it asks the runtime for one time-conversion extension. More details in the README (`vr_mirror\frame_sources\openxr\README.md`).
+- **Pimax Mirror, the G-Meter Overlay and race auto-record** run in OBS, outside the game, and are
+  unaffected by EAC. Pimax Mirror asks Pimax Play for its copy of the game's left eye, a signal for each new
+  frame, and the head poses. The G-Meter Overlay and race auto-record read the telemetry that LMU publishes
+  for outside tools.
+- **OpenXR Mirror and the Performance Overlay** need an API layer that OpenXR loads into each OpenXR game as
+  it starts. The layer copies the image of the eye that each OpenXR Mirror source shows. The source's
+  Headset Eye setting selects the left eye or the right eye. The layer makes the copy after each frame goes
+  to the headset, and only while OBS shows the source. While a Performance Overlay source is shown, the
+  layer also times the game's frames on the CPU and the GPU. It passes every OpenXR call on unchanged,
+  except that it asks the runtime for one time-conversion extension. More details in the README (`vr_mirror\frame_sources\openxr\README.md`).
 
 **The unsigned OpenXR layer is blocked by EAC.**
 - **Unsigned,** the layer is refused by EAC, and online play is disabled as a result.

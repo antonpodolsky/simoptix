@@ -4,8 +4,9 @@ Terms: `reference\terms.md`. What the layer does: `vr_mirror\frame_sources\openx
 build, check and install it, and the Easy Anti-Cheat test plan: `reference\openxr.md`.
 
 This file holds what each start of a game and of the check program showed, and what is known about the
-image each frame shows. File names are as they were then: the load log was `openxr_layer_loads.log`, and
-the DLL `XR_APILAYER_SIMOPTIX_frame_tap.dll` in `Program Files\simoptix\openxr_layer\`.
+image each frame shows. Each finding uses the file names of its build. In the first builds, the load log
+was `openxr_layer_loads.log`, and the DLL was `XR_APILAYER_SIMOPTIX_frame_tap.dll` in
+`Program Files\simoptix\openxr_layer\`.
 
 ## Another layer in the chain
 
@@ -144,8 +145,9 @@ OpenXR Mirror source with Debug on.
 
 - **The layer wrote its log both times,** unlike in the two starts of the first signed build.
 - **In LMU's own OpenXR mode** (`399aeed`, the app name `LeMansUltimate`), in the menus: after the first
-  10 s, 90 fps and each frame copied, in 0.046 to 0.047 ms on the GPU at the median of each 10 s.
-- **In OpenVR mode, through OpenComposite** (`d4488a8`): "LMU through OpenComposite", below.
+  10 s, 90 fps and each frame copied. The median copy time on the GPU in each 10 s was 0.046 to 0.047 ms.
+- **In OpenVR mode, through OpenComposite** (`d4488a8`), the layer also worked ("LMU through
+  OpenComposite", below).
 
 ## The image a frame shows
 
@@ -236,22 +238,22 @@ first two starts and of `d4488a8` in the third.
 - **The layer loaded and worked.** The game made its instance for OpenXR 1.0.61, with a Direct3D 11
   session. The layer added the time conversion extension, which the game didn't ask for.
 - **The game's buffers:** one per eye, 5084×4168 in format 91 (usage 0x31), and two of 3440×1440 in the
-  same format. Each frame has one projection layer and one quad layer, which shows a 3440×1440 buffer. No
-  depth. The field of view is the same as LMU's.
+  same format. Each frame has one projection layer and one quad layer, which shows a 3440×1440 buffer. The
+  frames have no depth images. The field of view is the same as LMU's.
 - **The menus are missing in OpenXR Mirror,** because the game shows them in the quad layer. The car and
   the track are in the projection layer, and OpenXR Mirror shows them.
 - **The copies** (third start, 132 periods of 10 s, right eye): 116,883 of 116,886 frames were copied. Two
-  were skipped because VR Mirror was still reading the texture. The third was in the first period, and the
-  log states no cause for it. The median copy time on the GPU was 0.045 to 0.66 ms in the separate
-  periods, and 0.45 ms at the median of those values.
-- **The game draws its scene outside its immediate context** (the one of the device it gave OpenXR). In
-  the third start, no frame in the 132 periods drew a primitive in that context, in the menus or on track.
-  So GPU HR was unknown for the whole session.
+  were skipped because VR Mirror was still reading the texture. The third skipped frame was in the first
+  period, and the log states no cause for it. Each period has a median copy time on the GPU. These medians
+  were 0.045 to 0.66 ms, and the middle one was 0.45 ms.
+- **The game draws its scene outside the immediate context** of the Direct3D 11 device that it gave to
+  OpenXR. In the third start, no frame in the 132 periods drew a primitive in that context, in the menus
+  or on track. So GPU HR was unknown for the whole session.
   - The process has both Direct3D 9 and Direct3D 11 loaded. Whether the scene is drawn with Direct3D 9 was
     not measured.
   - Before the layer counted primitives (`399aeed`), the GPU time read 0.58 ms on track, which the overlay
-    shows as 94 % headroom. Windows showed the game at 64 % of the GPU's 3D engine at 76 fps, which is
-    about 8.4 ms per frame.
+    shows as 94 % headroom. Windows showed that the game used 64 % of the GPU's 3D engine, at 76 fps. That
+    is about 8.4 ms per frame.
 
 ## Timing the game's frames
 
@@ -269,11 +271,10 @@ first two starts and of `d4488a8` in the third.
     frame (0 % headroom). It now waits inside xrWaitFrame until it draws, as a runtime holds a game.
   - The first second after the reader appeared read 82 fps, because the layer had timed only part of
     it. A second the layer didn't time in full now reads as unknown.
-- **When the GPU time counts as the game's: 1000 primitives in a frame.** The layer counts the primitives
-  in the game's immediate context until one frame reaches the limit (`openxr_scene_check.h`). Measured with
-  the signed build `d4488a8` on a Pimax Dream Air at 90 Hz:
-  - RaceRoom drew 0 primitives in that context in each frame of a whole session, in the menus and on
-    track.
+- **The GPU time counts as the game's after one frame draws at least 1000 primitives.** The layer counts
+  the primitives in the game's immediate context until one frame reaches the limit
+  (`openxr_scene_check.h`). Measured with the signed build `d4488a8` on a Pimax Dream Air at 90 Hz:
+  - RaceRoom drew 0 primitives in that context ("RaceRoom Racing Experience on a Pimax Dream Air", above).
   - LMU, started through OpenComposite, drew 84 in the first frame counted and 7303 in a frame 0.4 s later,
     before it was on track.
   - The limit is above RaceRoom's 0 and below the 7303 primitives of LMU's frame. A game that hands its
@@ -284,10 +285,10 @@ first two starts and of `d4488a8` in the third.
   CPU 3.6 to 5.0 ms and GPU 5.7 to 7.4 ms, averaged over each 10 s.
   - Compared with Windows' figures, over the first 50 s: the layer's GPU time was 6.5 to 7.4 ms, which is
     59 to 67 % of each frame's 11.1 ms. Windows showed 48 to 54 % of the GPU's 3D engine for LMU.
-  - The time between the two timestamps also has the work of other programs that the GPU does in between.
+  - The time between the two timestamps also includes the GPU's work for other programs during that time.
     In a sample from the same minute, the other programs used about 13 % of the 3D engine.
-- **Not checked:** with the check program on a headset. The check program reached `xrGetSystem` (−35) with
-  no headset, so its frames and their times didn't run.
+- **Not checked:** the frame times in the check program with a headset. Without a headset, the check
+  program stopped at `xrGetSystem` (−35), so it ran no frames.
 
 ## LMU through OpenComposite
 
@@ -297,10 +298,10 @@ LMU can also start in its OpenVR mode, with OpenComposite, which passes the game
   0.1.0), and copied each frame after OpenXR Mirror connected. The instance's app
   name was `OpenComposite_Le Mans Ultimate`. The instance had two sessions, the second 7 s after the
   first, and OpenXR Mirror and the performance overlay read the second.
-- **One `xrEndFrame` failed** at the start of the second session, with −25
-  (`XR_ERROR_SWAPCHAIN_RECT_INVALID`). The only swapchain then was 1080×1080, and the two of 5084×4168 came
-  2.5 s later. The frames after it succeeded. The layer passes each frame on unchanged. Whether the call
-  also fails without the layer was not checked.
+- **One `xrEndFrame` call failed** at the start of the second session, with −25
+  (`XR_ERROR_SWAPCHAIN_RECT_INVALID`). The only swapchain then was 1080×1080. The game made the two
+  swapchains of 5084×4168 2.5 s later. The frames after it succeeded. The layer passes each frame
+  on unchanged. Whether the call also fails without the layer was not checked.
 
 ## The installed DLL in use
 
@@ -315,4 +316,4 @@ LMU can also start in its OpenVR mode, with OpenComposite, which passes the game
   DLL in `C:\Program Files\simoptix\openxr_frame_source\`, the same `CreateFileW` failed with error 5
   (`ERROR_ACCESS_DENIED`) whether the DLL was loaded or not. An open with only `FILE_READ_ATTRIBUTES`
   and no sharing succeeded while another process had the DLL loaded. So the e2e tests, which run
-  without administrator rights, check whether the layer's shared memory exists instead.
+  without administrator rights, instead check whether the layer's shared memory exists.

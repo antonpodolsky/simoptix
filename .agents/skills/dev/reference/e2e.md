@@ -17,8 +17,8 @@ longer has a test that CTest still lists, that test fails. Each test has its pro
 | Label | Program | Tests | What the tests need |
 |---|---|---|---|
 | `e2e` | `e2e_runner` | One for each scenario | An idle PC for about 10 minutes ("Running the suite", below) |
-| `local_files` | `local_files_e2e` | Thirteen | OBS and LMU closed ("The local files test", below) |
-| `performance` | `performance_e2e` | One | OBS, LMU, and the VR games and apps that use OpenXR closed ("The performance overlay test", below) |
+| `local_files` | `local_files_e2e` | Thirteen | OBS, LMU, and the VR games and apps that use OpenXR closed ("The local files test", below) |
+| `performance` | `performance_e2e` | Two | OBS, LMU, and the VR games and apps that use OpenXR closed ("The performance overlay test", below) |
 | `auto_sync` | `auto_sync_e2e` | Two | The menu cut and the speakers (`vr_mirror\e2e\README.md`, "The auto sync test") |
 | `openxr_check` | `openxr_check` | One | A headset and its OpenXR runtime (`reference\openxr.md`) |
 | `pipeline_output` | `pipeline_output` | One | Nothing. The Pipeline output check on GitHub runs it ("Every output: `--golden` and the refactor guard", below) |
@@ -54,9 +54,9 @@ ctest --test-dir build -L local_files --output-on-failure
 
 **One OpenXR test at a time on the PC.** An OpenXR test is a test that runs a fake OpenXR game, the
 OpenXR check program, or OBS with an OpenXR Mirror source. All of these use the OpenXR layer's shared
-memory. The game that starts last takes it over. So when two OpenXR tests run at the same time, for
-example in two worktrees, one of them gets the other one's frames. One test can run two fake games
-(`openxr_two_games` and the performance overlay test do).
+memory, which belongs to the game whose session started last. So if two OpenXR tests ran at the same
+time, for example in two worktrees, one of them would get the other one's frames. One test can run two
+fake games, as `openxr_two_games` and the performance overlay test do.
 
 CTest knows only the tests of its own build. So each OpenXR test first takes the OpenXR test lock, a
 named Windows mutex (`shared\e2e\openxr_test_lock.*`). It takes the lock before it starts
@@ -115,7 +115,7 @@ the `Expect` functions.
   CTest shows a real failure as not run.
 - An OpenXR test calls `TakeOpenXrTestLock()` before it starts its first program (the mirror app,
   OBS or a fake OpenXR game) or makes its first OpenXR call ("One OpenXR test at a time on the PC",
-  above). When the function returns `false`, the test fails with the reason that the function gives. A
+  above). When the function returns `false`, the test fails with the reason in the function's `error`. A
   test that runs OBS with the layer's frames calls `ClaimOpenXrLayer()` instead
   (`shared\e2e\test_requirements.h`), which also fails while a game in VR publishes frames.
 - A fake OpenXR game calls `TakeOpenXrTestLock()` at its start. When a test started the game, the
@@ -154,11 +154,11 @@ The test's JUnit XML holds each measure of each run, as `<smoothing>: <measure>`
 each compared measure, as `Look-ahead compared with Instant: <measure>: allowed`.
 
 - Each scenario opens a small window (320×180) on top of everything, for about 15 s.
-- With every scenario at both smoothings, that is 42 runs, which take about 10 minutes.
+- With every scenario at both smoothings, that is 44 runs, which take about 10 minutes.
 - Before the runs, close LMU, the other VR games and apps that use OpenXR, and the mirror app. For
   consistent timing, also close Pimax Play and other heavy apps. Don't use the PC meanwhile.
 - A run stopped midway (Ctrl+C, or its window closed) ends the mirror app and the fake game it started
-  too. The local files test ends its OBS and fake games the same way.
+  too. The tests that run OBS end OBS and their fake games the same way.
 - Never leave a shell's working directory in `vr_mirror\e2e\out\<scenario>\`. The runner deletes
   this folder before the scenario runs. Windows cannot delete a shell's working directory, so the
   scenario's test fails.
@@ -213,8 +213,8 @@ What it runs and checks: `vr_mirror\e2e\README.md`, "The local files test".
    ctest --test-dir build -L local_files --output-on-failure
    ```
 
-   The first run of any test that runs OBS copies the installed OBS into
-   `shared\e2e\out\obs_portable\` (466 MB). To copy another OBS folder, set `OBS_DIR` to it.
+   The first test that runs OBS copies the installed OBS into `shared\e2e\out\obs_portable\`
+   (466 MB). Later runs use the same copy. To copy another OBS folder, set `OBS_DIR` to it.
 4. Each test's files are in `vr_mirror\e2e\out\local_files\<test>\`: the test `%LOCALAPPDATA%` (the
    folder `appdata`), OBS's log (`obs.log`) and the fakes' logs.
 

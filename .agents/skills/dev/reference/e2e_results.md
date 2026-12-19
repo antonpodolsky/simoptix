@@ -399,8 +399,8 @@ that draws less, or the build that had the bug, made from its commit and run wit
 | openxr_stabilization (view width and direction) | the same build | width 40.04° against 43.47° asked: 3.43° off: fails. Image/pose mismatch 2.02° rms (limit 1.5°): fails | 0.08° off, 0.05° rms |
 | black_borders (tilt looking up or down) | the same build | 1.21° (limit 0.5°): fails | 0.31° |
 | openxr_black_borders (the same) | the same build | 0.64°: fails. With the aim at the image's middle and the camera not levelled: 2.01° (Smooth 2.10°) | 0.11° |
-| openxr_two_games | the layer before only the session that started last wrote to the shared memory, in both fake games | 43.8% of frames from the wrong pose, image/pose mismatch 15.2° rms (limit 0.2°): fails | 0%, 0.054° rms |
-| openxr_two_games, _lookahead | the mirror app before it compared the session of the layer's textures, so it kept the older game's | no frame shown after the newer game started, no trace: fails at both | 0% missed |
+| openxr_two_games | the layer's build before it checked which session owns the shared memory. Both fake games wrote to the memory | 43.8% of frames from the wrong pose, image/pose mismatch 15.2° rms (limit 0.2°): fails | 0%, 0.054° rms |
+| openxr_two_games, _lookahead | the mirror app's build before it checked which session the layer's textures belong to. It kept the older game's textures | no frame shown after the newer game started, no trace: fails at both | 0% missed |
 
 `head_still` first passed broken too. Its head's tremor was all at 5–8 Hz, which the jitter measure
 barely sees: a quadratic fit over ±50 ms takes up 90% of 8 Hz and more below, 61% of 12 Hz and 29% of

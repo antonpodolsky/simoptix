@@ -61,6 +61,9 @@ each.
 | client mirror | A feature of the Pimax runtime. It shares a half-size copy of the left eye image the game draws, and a signal for each new frame, with other programs |
 | pi_server | The Pimax runtime's compositor process (`pi_server.exe`). Every call through PVR goes to it |
 | API layer | A DLL that the OpenXR loader puts between a game and the runtime. It sees every OpenXR call the game makes |
+| projection layer | One of the layers that an OpenXR frame consists of, which are not API layers. It holds the scene's image for each eye |
+| quad layer | One of the layers that an OpenXR frame consists of, which are not API layers. It is a flat panel, which some games use for their menus |
+| OpenComposite | A replacement for SteamVR's client library. It passes a game's OpenVR calls to OpenXR |
 | performance counter | The Windows high-resolution clock (`QueryPerformanceCounter`). All times in the code are seconds on it |
 | headroom | The part of a frame's time budget left on the CPU or the GPU: 100 × (budget − time) / budget, in percent, where the budget is one frame's time at the target rate. Negative when a frame takes longer than its budget |
 | sRGB encoding | The usual way images store brightness, with a curve that uses more of the values for dark tones. Maths on encoded values without undoing the curve produces wrong results. Pimax's client mirror encodes the eye image twice |
@@ -83,7 +86,7 @@ each.
 | frame picker | Stage 3. It picks which stored frame the host shows next, and when |
 | smoothing | Stage 4, which decides how the view follows the head. The Stabilization Method setting selects its method, Instant or Look-ahead, and Off skips the stage |
 | warp | Stage 5. It re-projects the eye image to the view, on the GPU |
-| e2e, scenario | The end-to-end tests in `vr_mirror\e2e\`. A scenario is one of them: a motion or a replay, with the limits it is graded on |
+| e2e, scenario | The end-to-end tests, in `vr_mirror\e2e\` and `overlays\e2e\`. A scenario is one of the e2e suite's tests: a motion or a replay, with the limits it is graded on |
 | telemetry | The readings a game publishes about the car (G-forces, speed, pedals, ABS, TC) and the session (practice or race, the start lights, the finish) |
 | source time | The frame source's clock, which the pipeline runs on |
 

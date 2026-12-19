@@ -289,7 +289,7 @@ it.
 
 When the source has no image to show and its properties window is open, it shows an empty state: a
 dark screen titled "Waiting for the game". That is when the game sends no frames (none yet, or none for
-2 s), and the demo isn't playing. With the properties window closed, it draws nothing then, as before.
+2 s), and the demo isn't playing. With the properties window closed, it draws nothing then.
 OBS draws a source alike in every window, so while the properties window is open the empty state is
 also in the recording or stream, if one runs.
 Under the title it shows the next step: start a game, or press **Play recorded lap**. Pimax Mirror says
