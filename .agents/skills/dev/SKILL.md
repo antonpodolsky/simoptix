@@ -245,10 +245,13 @@ The tests and what each checks are in `vr_mirror\e2e\README.md` and `overlays\e2
   - Run both tests at the end of a change to the corner analysis, the lap distance or the corner reference
     (`shared\telemetry\analyses\`, `shared\telemetry\reference_file.*`), to the Coach Overlay, to
     the fake LMU, or to `shared\e2e\`.
+  - At the end of a change to the corner analysis, the lap distance, the corner reference, the Coach
+    Overlay or the fake LMU, also run the coach scripts test (label `coach_scripts`). It checks cases
+    that the coach test does not cover.
   - A new verdict, or a new rule of the corner analysis, gets a corner script and a row in
-    `kExpected`. While you write the script, run the coach scripts test (label `coach_scripts`). It runs
-    without OBS and the fake LMU, in less than a second. It makes the same checks, except the checks of
-    the corner reference's file and of the speech program.
+    `kExpected`. While you write the script, run the coach scripts test. It runs without OBS and the fake
+    LMU, in less than a second. It makes the same checks, except the checks of the corner reference's
+    file and of the speech program.
   - After a change to the words of the voice lines or to the Coach Overlay's lexicons
     (`overlays\speech\coach_lexicon_*.txt`), run the voice words test, which also has the label
     `coach_scripts`. It checks that the voice model's lexicons have each word that a voice line can have.

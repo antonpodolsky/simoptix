@@ -94,6 +94,9 @@ const char* ActionText(CornerAction action);
 // The verdict in words, for the log: "Understeer on exit, 24 %: Brake off before the slowest point".
 void VerdictText(const CornerData& corner, char* out, size_t size);
 
+// The longest text of CornerText and of PassText, with its end, fits in this many characters.
+inline constexpr size_t kCoachTextSize = 192;
+
 // A closed corner (its verdict final) in words, for the log: "corner 3: 4.15 s, under 0.69 s, over 0.00 s: "
 // and its VerdictText.
 void CornerText(const CornerData& corner, char* out, size_t size);

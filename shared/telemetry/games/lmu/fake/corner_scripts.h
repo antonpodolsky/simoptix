@@ -54,6 +54,11 @@ struct ScriptPass {
 // The passes whose slowest speed is lower and higher than in lap 1. The others are as in lap 1.
 constexpr ScriptPass kSlowerPass = {2, 2}, kFasterPass = {3, 2};
 
+// The index of `pass` among the passes of the laps, from 0.
+constexpr size_t ScriptPassIndex(ScriptPass pass) {
+    return static_cast<size_t>(pass.lap - 1) * kScriptZones + (pass.zone - 1);
+}
+
 // The names that the fake LMU gives the car and the track: the corner reference's file has them.
 constexpr const char* kScriptCar = "lmu_fake car";
 constexpr const char* kScriptTrack = "lmu_fake";

@@ -1,7 +1,7 @@
 // Copyright (C) 2026 Anton Podolsky
 // SPDX-License-Identifier: GPL-2.0-or-later
 // The coach scripts test: the Coach Overlay's verdicts, zone passes and voice lines for the fake LMU's
-// corner scripts, from the corner analysis alone. Needs neither OBS nor LMU.
+// corner scripts, from the corner analysis and the overlay's own logic. Needs neither OBS nor LMU.
 //
 // Usage: coach_scripts.exe [GoogleTest's options], from anywhere.
 #include "coach_expect.h"
@@ -49,6 +49,22 @@ namespace {
         const CoachLog log = RunScripts();
 
         ExpectOnlyPassSpoken(log, kSlowerPass);
+    }
+
+    TEST_F(CoachScriptsTest, ShouldNotLogOrSpeakPass_WhenItEndsWhileHidden) {
+        const CoachScriptsRun run = RunScriptsHiddenAtEndOf(kSlowerPass);
+
+        ASSERT_EQ(run.error, "");
+        ExpectOnlyPassNotLogged(run.log, kSlowerPass);
+        ExpectNothingSpoken(run.log);
+    }
+
+    TEST_F(CoachScriptsTest, ShouldSpeakNoAction_WhenZoneHadNoCorner) {
+        const CoachScriptsRun run = RunScriptsWithoutCornerIn(kSlowerPass);
+
+        ASSERT_EQ(run.error, "");
+        ExpectOnlyPassSpoken(run.log, kSlowerPass);
+        ExpectNoActionSpoken(run.log);
     }
 
 }

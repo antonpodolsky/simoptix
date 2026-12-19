@@ -216,7 +216,24 @@ The speakers play 6 voice samples. The test's files are in `out\voice_sample\`: 
 for the corner reference's file and the speech program. It needs no OBS, no LMU and no fake LMU. It
 makes the car's samples that the reader would get from the fake LMU, and runs them through the
 telemetry's analyses. Then it writes each corner's line, each zone pass's line and each voice line
-as the overlay does. Use it while you write a script:
+as the overlay does.
+
+It also checks these cases that the coach test does not cover:
+
+- **A zone pass that ends while the overlay is hidden.** The test simulates an overlay that OBS hides 1 s
+  before the end of the second zone's pass in lap 2, the slower one, and shows again 3 s after the end of
+  that pass. Another Coach Overlay keeps the telemetry reader on the corner data meanwhile. The test
+  expects no log line and no voice line for that pass.
+- **A zone pass with no corner.** The car goes through the same zone with no lateral G, after a corner
+  whose verdict has an action. The test expects that the voice line has no action.
+- **What the overlay reports of corner data that the corner scripts do not have**
+  (`coach_reports_test.cpp`). Each corner must be reported one time, also when the overlay reads it again
+  after the demo lap, or after the analysis dropped the next corner. A verdict must have the time of the
+  zone pass that its corner ended in, also when the corner's end is known only after the car left the zone.
+  It must not have the time of an earlier driving session or of an earlier zone. After OBS shows the
+  overlay again, the first zone pass that ends must be reported with its corner.
+
+Run the coach scripts test after a change to the Coach Overlay, and while you write a corner script:
 
 ```
 ctest --test-dir build -L coach_scripts --output-on-failure
@@ -295,6 +312,7 @@ other files, in `out\speech\`, when it ends.
 | `coach_e2e\voice_sample_test.cpp`, `voice_sample_fixture.*`, `voice_sample_expect.*` | The voice sample test, its run in OBS, and its expectations |
 | `coach_e2e\voice_sample_log.*`, `select_voices.lua` | Reads what the overlay did in each step from OBS's log, and the script in OBS that takes the steps |
 | `coach_e2e\coach_scripts_test.cpp`, `coach_scripts_fixture.*` | The coach scripts test, and its run of the scripts through the telemetry's analyses |
+| `coach_e2e\coach_reports_test.cpp` | The coach scripts test's checks of what the overlay reports, with corner data that the corner scripts do not have |
 | `coach_e2e\voice_words_test.cpp`, `voice_words_fixture.*` | The voice words test, which makes all the voice lines and reads the lexicons |
 | `coach_e2e\coach_expect.*` | The expectations of the coach test and the coach scripts test, with the table of the verdicts that the overlay must log (`kExpected`) |
 | `coach_e2e\coach_log.*` | Reads the overlay's lines from OBS's log |

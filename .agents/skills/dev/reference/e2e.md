@@ -21,7 +21,7 @@ longer has a test that CTest still lists, that test fails. Each test has its pro
 | `performance` | `performance_e2e` | Two | OBS, LMU, and the VR games and apps that use OpenXR closed ("The performance overlay test", below) |
 | `auto_sync` | `auto_sync_e2e` | Two | The menu cut and the speakers (`vr_mirror\e2e\README.md`, "The auto sync test") |
 | `coach_obs` | `coach_e2e` | Two | The speakers, the voice model that the speech test downloads, and OBS, LMU, and the VR games and apps that use OpenXR closed ("The coach test", below). The coach test also needs LMU's headers on the PC that builds the fake LMU |
-| `coach_scripts` | `coach_scripts` | Ten | The voice words test needs the voice model that the speech test downloads. The others need nothing ("The coach test", below) |
+| `coach_scripts` | `coach_scripts` | Nineteen | The voice words test needs the voice model that the speech test downloads. The others need nothing ("The coach test", below) |
 | `speech` | `speech_e2e` | Twenty-three | The speakers, and OBS closed. The first run needs an internet connection ("The speech test", below) |
 | `openxr_check` | `openxr_check` | One | A headset and its OpenXR runtime (`reference\openxr.md`) |
 | `pipeline_output` | `pipeline_output` | One | Nothing. The Pipeline output check on GitHub runs it ("Every output: `--golden` and the refactor guard", below) |
@@ -255,9 +255,10 @@ What it runs and checks: `overlays\e2e\README.md`, "The coach test".
    `appdata`, with the corner reference's file) and OBS's log (`obs.log`). The voice sample test's
    files are in `overlays\e2e\out\voice_sample\`.
 
-While you write a corner script, run the coach scripts test. It needs no OBS and no fake LMU, and it
-takes less than a second (`overlays\e2e\README.md`, "The coach scripts test"). Its label also has the
-voice words test, which needs the voice model:
+Run the coach scripts test while you write a corner script, and at the end of a change to the corner
+analysis, the lap distance, the corner reference, the Coach Overlay or the fake LMU. It needs no OBS and
+no fake LMU, and it takes less than a second (`overlays\e2e\README.md`, "The coach scripts test"). Its
+label also has the voice words test, which needs the voice model:
 
 ```
 ctest --test-dir build -L coach_scripts --output-on-failure

@@ -208,11 +208,13 @@ the local files test, and run `ctest --test-dir build -L coach_obs --output-on-f
 5 minutes, and the Coach Overlay speaks 7 lines on Windows' default audio device.
 
 The coach scripts test (`overlays\e2e\bin\coach_scripts.exe`) checks the same corners and laps without
-OBS and the fake LMU, in less than a second. Run it with
-`ctest --test-dir build -L coach_scripts --output-on-failure`. It makes the same checks, except the
-checks of the corner reference's file and of `simoptix_speech.exe`. The command also runs a test that
-checks that the voice model knows each word that the Coach Overlay can speak. That test needs the voice
-model too.
+OBS and the fake LMU, in less than a second. It makes the same checks, except the checks of the corner
+reference's file and of `simoptix_speech.exe`. It also checks cases that the coach test does not cover,
+for example a zone pass that ends while OBS hides the overlay (`overlays\e2e\README.md`, "The coach
+scripts test"). Run it after a change to the corner analysis, the lap distance, the corner reference,
+the Coach Overlay or the fake LMU, with `ctest --test-dir build -L coach_scripts --output-on-failure`.
+This command also runs the voice words test, which checks that the voice model knows each word that the
+Coach Overlay can speak. The voice words test needs the voice model, as the coach test does.
 
 The speech test (`overlays\e2e\bin\speech_e2e.exe`) runs `simoptix_speech.exe` without OBS. It checks
 the download of the voice model, the time from a line to its first sound, the sample that a voice speaks
