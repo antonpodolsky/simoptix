@@ -35,7 +35,7 @@ details. The paths below are relative to this skill's folder, `.agents\skills\de
 |---|---|
 | `reference\terms.md` | The terms of this repo, general and coined, and the names that older builds used, which their findings, traces, logs and e2e results keep |
 | `reference\build.md` | What you need to build, what to build and test for each changed folder, and how to run the builds |
-| `reference\e2e.md` | How to run the e2e suite, `pipeline_replay`, the local files test, the coach test and the speech test, their options, how to add a replay of a real session, how to tune the fake, how to measure angles |
+| `reference\e2e.md` | The tests in CTest and how to write a test, how to run the e2e suite, `pipeline_replay`, the local files test, the coach test, the performance overlay test and the speech test, their options, how to add a replay of a real session, how to tune the fake, how to measure angles |
 | `reference\e2e_results.md` | The numbers to compare an e2e run with |
 | `reference\recording_analysis.md` | How to analyse a recording frame by frame, how to measure by hand, and how to read the traces of older builds |
 | `reference\pipeline.md` | How to add an implementation of a pipeline stage |
@@ -50,7 +50,8 @@ details. The paths below are relative to this skill's folder, `.agents\skills\de
 
 The other skills in `.agents\skills\` hold the rules for each kind of work: thorough-work (how to
 complete a task fully the first time), writing and docs (the docs), docs-review (the review of the
-docs before a push), code-style and code-practices (the code), pull-requests and issues (GitHub),
+docs before a push), code-style and code-practices (the code), code-review (the review of the code
+before a push, and the changes to the rules that it proposes), pull-requests and issues (GitHub),
 and public-text (what stays out of all public text). `AGENTS.md` lists when to read each of them.
 
 The skills in `.agents\skills\` are the instructions for all coding agents. `AGENTS.md`,
@@ -71,15 +72,17 @@ hooks in `hooks\` adjacent to this file. The hooks block the commands that break
   - the OpenVR mirror
   - Windows capture
   - the OpenXR mechanism for API layers, for one layer only: `vr_mirror\frame_sources\openxr\`
-    - The layer is registered with the OpenXR loader, and it starts only in LMU. It is not in the
-      game folder.
+    - The layer is registered with the OpenXR loader, which puts it into every OpenXR program. It is
+      not in the game folder.
     - It passes each call on with no change, with one exception. The layer needs the time conversion
       extension (`XR_KHR_win32_convert_performance_counter_time`). When the game creates its OpenXR
       instance without this extension, the layer adds it, if the runtime supports it.
     - It reads only what the game sends to the headset, and when the game makes its frame calls. It
       copies an eye's image only while VR Mirror reads that eye. It measures the game's frames only
       while the performance overlay reads them. For this measurement, it puts two GPU timestamps for
-      each frame in the game's immediate context, on the thread that its copies use.
+      each frame in the game's immediate context, on the thread that its copies use. Until a frame
+      shows that the game draws in that context, it also puts in a query that counts the frame's
+      primitives.
     - It never makes the game wait. The footprint rules below apply to the layer even more strictly.
     - Nothing else goes into the game process.
     - Sign each build of the layer that goes into the game with a code signing certificate that
@@ -141,7 +144,8 @@ hooks in `hooks\` adjacent to this file. The hooks block the commands that break
     build, test or work steps, no findings and no history. The commit messages contain the history.
   - When the behaviour, the settings or the files of a part change, update the applicable READMEs in
     the same commit. These are the root `README.md`, `vr_mirror\obs_plugin\README.md`,
-    `overlays\README.md`, `vr_mirror\e2e\README.md` and the part's own README.
+    `overlays\README.md`, `vr_mirror\e2e\README.md`, `overlays\e2e\README.md` and the part's own
+    README.
   - `CHANGELOG.md` is the only doc with history, and its readers are the users. A change that users
     notice adds its lines to the description of its pull request, as a README changes with the code
     (step 7). At a release, the release script writes these lines into `CHANGELOG.md`
@@ -165,81 +169,107 @@ The code-practices skill has the rules for how the code is built: the two indepe
 layers and the direction of their dependencies, logic apart from I/O, one responsibility for each
 file, the settings, how to keep each stage of the pipeline swappable, the logging and libobs's
 pitfalls. The code-style skill has the rules for the names of the parts, the files and the
-programs. Read both before you
-write, change or review code. The code is C++17 on MSVC 2019 or newer, with no warnings at `/W3`.
+programs, and for how the code and the tests look. Read both before you write, change or review code.
+The code is C++17 on MSVC 2019 or newer, with no warnings at `/W3`.
 
 ### Tests
 
 The tests and what each checks are in `vr_mirror\e2e\README.md` and `overlays\e2e\README.md`.
-`reference\e2e.md` describes how to run them.
+`reference\e2e.md` describes how to run and write them.
 
-- **End-to-end tests, not unit tests.** The automated tests are end-to-end tests. The repo has no
+- **End-to-end tests, not unit tests.** The automated tests are end-to-end tests, with no
   unit-test layer. Each plugin has its tests in its own `e2e\` folder: VR Mirror's in
   `vr_mirror\e2e\`, the Overlays plugin's in `overlays\e2e\`. A new test goes in the folder of the
   plugin that it tests. `shared\e2e\` has the code that the tests of both plugins use, for example
-  the code that makes and runs the private copy of OBS.
-- **The e2e suite** (`vr_mirror\e2e\bin\e2e_runner.exe`) runs the real `simoptix_vr_mirror.exe`,
-  with no changes, against the fake PVR runtime, or against a fake game with the OpenXR layer in it,
-  and covers the `vr_mirror\core\` pipeline. New tests of the pipeline are scenarios in this suite.
+  the private copy of OBS.
+- **How a test looks.** The code-style skill ("Tests") has the rules for a test's name, its body and
+  its files.
+- **GoogleTest and CTest.** Each C++ test is a GoogleTest test. CTest runs the tests, and selects
+  them by their program's label, for example `ctest --test-dir build -L local_files`. A test checks
+  with GoogleTest's assertions, and has no failure counter, PASS or FAIL lines or exit code of its own.
+  The hooks' tests are pytest tests (`reference\hooks.md`).
+- **Skipped tests.** When the PC does not have what a test needs, the test fails. Only these tests are
+  skipped instead, and their output states the reason (`reference\e2e.md`, "The tests in CTest"):
+  - the OpenXR check, without an OpenXR loader, a runtime or a headset
+  - the auto sync tests, without the menu cut
+  - the full telemetry tests, the corner reference test and the coach test, without the fake LMU (the
+    build needs LMU's headers to make the fake LMU)
+  - the layout check, without Pimax's SDK
+- **The e2e suite** (label `e2e`, `vr_mirror\e2e\bin\e2e_runner.exe`) runs the real
+  `simoptix_vr_mirror.exe`, with no changes, against the fake PVR runtime, or against a fake game with
+  the OpenXR layer in it. It covers the `vr_mirror\core\` pipeline.
   - Run it one time, at the end of a change to `vr_mirror\core\` or `vr_mirror\mirror_app\`.
-  - Its 40 runs take about 10 minutes. LMU and the mirror app must be closed, and nobody may use the
-    PC during the runs, so ask the user before you start it.
-  - Only one test of the OpenXR layer may run on the PC at a time, across all sessions and
-    worktrees, because two fake OpenXR games write to the same shared memory.
+  - Its 44 runs take about 11 minutes. Before the runs, close LMU, the other VR games and apps that
+    use OpenXR, and the mirror app. Nobody may use the PC during the runs, so ask the user before you
+    start the suite.
+  - Only one OpenXR test or test that runs OBS may run on the PC at a time, across all sessions and
+    worktrees, because their programs use the OpenXR layer's shared memory or OBS. A second one fails at
+    once, before it starts a program.
   - For runs whose numbers you compare, also close Pimax Play. Its compositor changes the timing.
   - Compare the results with the numbers in `reference\e2e_results.md`. When the numbers change for
     a known cause, update them in that file.
-- **The local files test** (`vr_mirror\e2e\bin\local_files_e2e.exe`) checks the files that the
-  plugins and the OpenXR layer write in `%LOCALAPPDATA%\simoptix`, and the lines that they log.
+- **The local files test** (label `local_files`, `vr_mirror\e2e\bin\local_files_e2e.exe`) checks
+  the files that the plugins and the OpenXR layer write in `%LOCALAPPDATA%\simoptix`, and the lines
+  that they log.
   - Run it at the end of a change to one of these items:
-    - `shared\local_files.*`, the crash dump, the frame trace's files, the full telemetry's file, the
-      corner reference's file or the layer's log
+    - `shared\local_files.*`, `shared\trace_writer.*`, the crash dump, the frame trace's files, the
+      full telemetry file, the corner reference's file or the layer's log
     - the lines that a plugin logs with Debug on or off
     - the lines that log a source's settings and the game's eye
     - the file adjacent to a recording
-  - For such a change, add a case or a check to the test.
-- **The auto sync test** (`vr_mirror\e2e\bin\auto_sync_e2e.exe`) checks the value that auto sync
-  settles at, on a clip of a real recording of LMU's menus.
-  - Run it at the end of a change to `vr_mirror\obs_plugin\auto_sync\`, or to the fakes that it uses.
+    - `shared\e2e\`
+  - For such a change, add a test or an expectation.
+- **The performance overlay test** (label `performance`, `overlays\e2e\bin\performance_e2e.exe`) checks
+  the numbers that the Performance Overlay shows in OBS, with fake OpenXR games.
+  - Run it at the end of a change to one of these items:
+    - `overlays\performance\`, `shared\performance\` or `shared\text_raster.*`
+    - the layer's timing (`openxr_layer_timing.*`, `openxr_frame_timing.*`, `openxr_scene_check.*` and
+      `openxr_session_device.*`)
+    - the code that the test uses: `overlays\e2e\`, `shared\e2e\` and `vr_mirror\e2e\fake_openxr\`
+  - For such a change, add a test or an expectation.
+- **The auto sync test** (label `auto_sync`, `vr_mirror\e2e\bin\auto_sync_e2e.exe`) checks the
+  value that auto sync settles at, on a clip of a real recording of LMU's menus.
+  - Run it at the end of a change to `vr_mirror\obs_plugin\auto_sync\`, to the fakes that it uses,
+    or to `shared\e2e\`.
   - The speakers play its sound, no other sound may play, and nobody may use the PC, so ask the user
     before you start it.
-- **The coach test** (`overlays\e2e\bin\coach_e2e.exe`) runs the Coach Overlay, with Debug on and a
-  voice selected, in a private copy of OBS. The fake LMU plays the corner scripts
-  (`shared\telemetry\games\lmu\fake\corner_scripts.*`), with one made-up corner for each verdict and
-  the corners that test the corner analysis's rules. Then it plays 3 laps for the corner reference.
-  The test checks each corner's "Coach Overlay: corner" line against the table `kExpected` in
-  `coach_e2e.cpp`. It also checks the zone passes, the voice line and the corner reference's file. In
-  a second run of OBS, it checks the voice sample.
+- **The coach test** (label `coach_obs`, `overlays\e2e\bin\coach_e2e.exe`) runs the Coach Overlay, with
+  Debug on and a voice selected, in a private copy of OBS. The fake LMU plays the corner scripts
+  (`shared\telemetry\games\lmu\fake\corner_scripts.*`): one made-up corner for each verdict, and corners
+  that test the rules of the corner analysis. Then it plays 3 laps for the corner reference. The test
+  checks each corner's "Coach Overlay: corner" line against the table `kExpected` in
+  `overlays\e2e\coach_e2e\coach_expect.cpp`. It also checks the zone passes, the voice line and the
+  corner reference's file.
+  - The label also has the voice sample test, which needs no fake LMU. It checks when the overlay speaks
+    the voice sample.
   - Run it at the end of a change to the corner analysis, the lap distance or the corner reference
-    (`shared\telemetry\analyses\`, `shared\telemetry\reference_file.*`), to the Coach Overlay, or to
-    the fake LMU.
+    (`shared\telemetry\analyses\`, `shared\telemetry\reference_file.*`), to the Coach Overlay, to
+    the fake LMU, or to `shared\e2e\`.
   - A new verdict, or a new rule of the corner analysis, gets a corner script and a row in
-    `kExpected`. While you write the script, run `coach_e2e.exe --scripts`. It runs without OBS and
-    the fake LMU, in less than a second. It makes the same checks, except the checks of the
-    reference file, of the voice sample and of the speech program.
-  - After a change to the words of the voice lines, also run it with `--scripts`, which checks that the
-    voice model's lexicons have each word that a voice line can have.
+    `kExpected`. While you write the script, run the coach scripts test (label `coach_scripts`). It runs
+    without OBS and the fake LMU, in less than a second. It makes the same checks, except the checks of
+    the corner reference's file and of the speech program.
+  - After a change to the words of the voice lines, run the voice words test, which also has the label
+    `coach_scripts`. It checks that the voice model's lexicons have each word that a voice line can have.
+  - The coach test, the voice sample test and the voice words test need the voice model. The speech test
+    downloads it, so run that test one time first.
   - The speakers play one voice line and 6 voice samples.
-- **The speech test** (`overlays\e2e\bin\speech_e2e.exe`) runs the speech program
+- **The speech test** (label `speech`, `overlays\e2e\bin\speech_e2e.exe`) runs the speech program
   (`overlays\speech\`) without OBS. It checks the download of the voice model, the time to the first
   sound, the cut to a new line, the end of the program, the voice sample, and the plugin's client
   (`overlays\coach\speech_client.*`).
   - Run it at the end of a change to the speech program or to the client.
-  - The speakers play its lines for about two minutes.
+  - The speakers play its lines for about 2 minutes. Close OBS first.
 - **What gets a scenario:**
   - New behaviour in the pipeline gets a scenario, or a new measurement in a scenario that exists.
   - A pipeline bug gets a scenario that reproduces it before the fix, if the fake runtime can make
     its conditions. If it cannot, extend the fake: fake the boundary. Do not add test hooks to the
     mirror app.
-- **What e2e does not cover:** real hardware timing, and the OBS plugins (their sources, the G-meter,
-  LMU's telemetry). The exceptions are:
-  - the files that the plugins write
-  - what the Coach Overlay shows after each corner and zone pass
-  - the Coach Overlay's voice line and voice sample
-  - the speech program
-
-  To check what e2e does not cover, build, install, read the logs and measure. Then tell the user
-  exactly what to look at.
+- **What e2e does not cover:** real hardware timing, and most of the OBS plugins: their sources, the
+  G-meter, what the Coach Overlay draws, and LMU's telemetry. Of the plugins, the tests cover only the
+  files that they write, auto sync, the Performance Overlay's numbers, and the Coach Overlay's log
+  lines, voice line, voice sample and speech program. To check what e2e does not cover, build, install,
+  read the logs and measure. Then tell the user exactly what to look at.
 - **Visual output** (overlays, labels, layout): check it as step 5 describes ("Visual changes").
 - **Copies that change together.**
   - `vr_mirror\recording_analysis\replica.py` is a Python copy of the slot check's helpers
@@ -252,16 +282,17 @@ The tests and what each checks are in `vr_mirror\e2e\README.md` and `overlays\e2
   ask the user before you remove a scenario to get a pass. Report each failure with its numbers.
 - **The pipeline's expected output.** `vr_mirror\e2e\pipeline_replay\golden_expected.txt` contains
   the SHA-256 of each run's output from `pipeline_replay --golden`, from the build on GitHub's
-  runners. The Pipeline output check fails on each run whose output differs from this file, so each
-  change in the pipeline's output shows as a failed check.
+  runners. The Pipeline output test (label `pipeline_output`) fails on each run whose output
+  differs from this file. The Pipeline output check on GitHub runs it, so each change in the
+  pipeline's output shows as a failed check.
   - A different compiler rounds some values differently in the last bits. So compare a local build
     with the build before it, as the refactor guard does, not with this file (`reference\e2e.md`,
     "Every output: `--golden` and the refactor guard").
   - When the output is meant to change, take the `golden_expected.txt` that the failed Pipeline
-    output run uploads. Commit it in the same pull request. The commit message and the pull request
+    output check uploads. Commit it in the same pull request. The commit message and the pull request
     list the runs that changed, and state the reason.
-  - When GitHub's compiler changes, Pipeline output fails with no change in the code. Commit the new
-    file in a separate commit, and state the reason in its message.
+  - When GitHub's compiler changes, the Pipeline output check fails with no change in the code.
+    Commit the new file in a separate commit, and state the reason in its message.
   - When the output is not meant to change, do not change the file.
 
 ## Correct, never easiest
@@ -286,8 +317,8 @@ older name.
   them is also a theme (`MeterTheme`, `PerformanceTheme`). Do not use a second word for the same
   item, for example "look" in addition to "theme".
 - **One concept, one method.** Parts that do the same type of job do it with the same method and the
-  same names. For example, both overlays select their theme with the same setting, the same choices
-  and the same names in the code.
+  same names. For example, all the overlays select their theme with the same setting, the same
+  choices and the same names in the code.
 - **A new name follows the names that exist.** When a name that exists breaks the pattern, do not
   copy it. Rename it everywhere, in the same change.
 - **A rename is complete.** Search the whole repo for the old word and each of its forms. The forms
@@ -344,8 +375,9 @@ older name.
 - Decide where the change goes (code-practices skill, "Code structure"):
   - Logic goes in its own module, and gets the time and the inputs as parameters.
   - Adapters (OBS, D3D, PVR, shared memory, GDI+) stay thin.
-- If the file has more than about 500 lines, or mixes responsibilities, first split out the part
-  that you change, in a separate commit (code-practices skill, "One responsibility per file").
+- When your change adds a function to a file that mixes responsibilities or has more than about 500
+  lines, first split out the part that the function belongs to, in a separate commit
+  (code-practices skill, "One responsibility per file").
 - If the change affects a stage of the pipeline, check it against the code-practices skill's "Keep
   every stage swappable".
 
@@ -396,16 +428,16 @@ plugins.
 
 ## 4a. Take a design into the plugin
 
-The overlays' designs are in `overlays\gmeter\design\` and `overlays\performance\design\`. Change
-the design folder first, then the plugin. `reference\overlays.md` has the steps: how to render the
-static layers, how the plugin embeds them, and how to keep the live parts' constants and the design
-README the same.
+The overlays' designs are in `overlays\gmeter\design\`, `overlays\performance\design\` and
+`overlays\coach\design\`. Change the design folder first, then the plugin. `reference\overlays.md`
+has the steps: how to render the static layers, how the plugin embeds them, and how to keep the live
+parts' constants and the design README the same.
 
 ## 5. Verify
 
-- **Behaviour in `vr_mirror\core\` or `vr_mirror\mirror_app\`:** run
-  `vr_mirror\e2e\bin\e2e_runner.exe` one time, at the end (Tests, "The e2e suite").
-  `reference\e2e.md` describes how to run it, its options and `pipeline_replay`.
+- **Behaviour in `vr_mirror\core\` or `vr_mirror\mirror_app\`:** run the e2e suite one time, at
+  the end (Tests, "The e2e suite"). `reference\e2e.md` describes how to run it, its options and
+  `pipeline_replay`.
 - **Visual changes (overlays, layout):**
   - Take a screenshot of the OBS preview with .NET `Graphics.CopyFromScreen`.
   - Crop it, and measure the positions and the gaps with a script, so that you know where the items
@@ -442,17 +474,18 @@ the scripts that do them.
 while LMU is closed. Thus, the plugins read it exactly as they read LMU (through the shared reader,
 `shared\telemetry\`).
 
-- **The demo lap:** `lmu_fake.exe` plays the G-meter's 12 s demo lap for 60 s. This checks the
-  meter's real telemetry path. To only watch the meter, use **Start demo** in its properties.
+- **The demo lap:** `lmu_fake.exe` plays the 12 s demo lap for 60 s. This checks the real telemetry path
+  of the G-meter and the Coach Overlay. To only watch the meter, use **Start demo** in its properties.
 - **A race:** `lmu_fake.exe --race` also plays a race's start and finish, for VR Mirror's
   race auto-record. Select **Record races automatically** in the Pimax source, and read the
   "LMU race auto-record:" lines in OBS's log.
-- **The corner scripts:** `lmu_fake.exe 220 --corners` plays the corner scripts for the Coach
-  Overlay, and then 3 laps for the corner reference. They take about 205 s, so give the time: the
-  default of 60 s stops after the 8th script. With the overlay's Debug on, read the "Coach Overlay:
-  corner" and "Coach Overlay: zone" lines in OBS's log. When a voice is selected, the log also has the
-  "Coach Overlay: voice" and "Coach Overlay: speech" lines. To hear a voice line, use the fake
-  LMU: the Coach Overlay's demo lap has no zone passes, so it speaks no voice line.
+- **The corner scripts:** `lmu_fake.exe 220 --corners` plays the corner scripts for the Coach Overlay,
+  and then 3 laps for the corner reference. They take about 205 s, so the command sets the run time to
+  220 s. With the default of 60 s, the fake LMU stops after the 8th script. With the overlay's Debug on,
+  read the "Coach Overlay: corner" and "Coach Overlay: zone" lines in OBS's log. When a voice is
+  selected too, the log also has the "Coach Overlay: voice" and "Coach Overlay: speech" lines. To hear a
+  voice line, use the fake LMU: the Coach Overlay's demo lap has no zone passes, so it speaks no voice
+  line.
 - **The voices:** to hear how a voice sounds, select it in the Coach Overlay's properties. It then
   speaks the voice sample, without the fake LMU.
 
@@ -475,18 +508,20 @@ of the game showed in `findings\openxr.md`.
 ## 5e. Add a kind of computed data
 
 1. Add a bit for the kind in `shared\telemetry\telemetry_data.h`, and increase `kTelemetryDataKinds`.
-   Add the bit to `kTelemetryComputed`, and add a field for its values to `CarData`.
+   Add the bit to `kTelemetryComputed`, and add a field for the kind's values to `CarData`.
 2. If the analysis reads a field that the telemetry model does not have, add the field to the model
    (`shared\telemetry\README.md`, "The telemetry model").
-3. Add its analysis in `shared\telemetry\analyses\`, as logic. It is a class that gets the car's
-   samples one at a time, in sequence, and returns the values. Add its `.cpp` file to
-   `shared\telemetry\CMakeLists.txt` and to `overlays\e2e\CMakeLists.txt`.
-4. In `CarAnalyses` (`car_analyses.*`), add a member for the analysis. In `Step`, run it when
-   `needs` contains the kind, and add the bit to `data.computed`.
+3. Add the kind's analysis in `shared\telemetry\analyses\`: a class that gets the car's samples one
+   at a time, in sequence, and returns the values. It contains only logic (code-practices skill). It
+   is plain data that starts as all zeros, because the shared block holds it. Add its `.cpp` file to
+   `shared\telemetry\CMakeLists.txt` and, for the coach scripts test, to
+   `overlays\e2e\CMakeLists.txt`.
+4. In `CarAnalyses` (`car_analyses.*`), add a member for the analysis. In `Step`, when `needs`
+   contains the kind's bit, run the analysis and add the bit to `data.computed`.
 5. Increase `TelemetryArea::kVersion` (`telemetry_area.h`), because the shared block changes.
-6. In each user of the telemetry that reads the kind, add the bit to the kinds that it passes to
-   `Telemetry::Acquire` and `Telemetry::Release`. Read the values from `CarData` only when
-   `CarData::computed` contains the bit.
+6. In each user of the telemetry that reads the kind, add the kind's bit to the `needs` argument that
+   the user passes to `Telemetry::Acquire` and `Telemetry::Release`. Read the values from `CarData`
+   only when `CarData::computed` contains the bit.
 7. Add a row for the kind to the table in `shared\telemetry\README.md`, "The data that each user
    reads".
 
@@ -527,6 +562,15 @@ after the merge.
   directly.
   Write the pull request by the pull-requests skill: its title, its description, its type label, and
   the issues that it closes or works on.
+- **The code review, before each push.** Before you push changes to code, two separate AI agents
+  review them, one against the rules and one for correctness
+  (`.agents\skills\code-review\SKILL.md`). One review covers all the changes to code since the last
+  push, so do not start one for each commit. Start it before you merge GitHub's `main` into the
+  branch (step 0), so that the agents review only the branch's changes. Start it also before the docs
+  review, so that the docs review covers the accepted changes to the rules. Answer the findings in
+  order of rank (code-review skill), and show the user the findings and your answers. The user
+  accepts or rejects each proposed change to the rules. A push that only answers Copilot's review,
+  and a push of the AI agent after Auto-fix starts it again, need no code review.
 - **The docs review, before each push.** Before you push changes to docs, two separate AI agents
   review all the changes to docs since the last push, one for the facts and one for the language
   (`.agents\skills\docs-review\SKILL.md`). They also review the Changelog section of a pull request
@@ -544,7 +588,8 @@ after the merge.
   sign. Do these items by hand, as steps 3 to 5 describe:
   - the builds with LMU's headers, the fake LMU and the PVR layout check
   - the signature
-  - the e2e suite, the local files test, the coach test and the speech test
+  - the e2e suite, the local files test, the performance overlay test, the auto sync test, the coach
+    test, the coach scripts test and the speech test
   - the checks in OBS and in the headset
 - **After the merge, the AI agent that opened the pull request cleans up.** It removes the worktree
   and the branch, prunes the remote-tracking branch, and updates the local `main`

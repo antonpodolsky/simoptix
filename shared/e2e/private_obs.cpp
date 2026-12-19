@@ -4,11 +4,11 @@
 
 #include <algorithm>
 #include <cstdio>
-#include <cwctype>
 #include <fstream>
-#include <map>
 #include <sstream>
 
+#include "shared/e2e/obs_names.h"
+#include "shared/e2e/test_environment.h"
 #include "shared/unique_handle.h"
 
 namespace {
@@ -19,23 +19,23 @@ namespace {
 
     // What OBS shows for each source id, as the plugins name them.
     const char* DisplayName(const std::string& id) {
-        if (id == "simoptix_pimax_mirror") {
+        if (id == kPimaxMirror) {
             return "SimOptix: Pimax Mirror";
         }
 
-        if (id == "simoptix_openxr_mirror") {
+        if (id == kOpenXrMirror) {
             return "SimOptix: OpenXR Mirror";
         }
 
-        if (id == "simoptix_gmeter_overlay") {
+        if (id == kGMeterOverlay) {
             return "SimOptix: G-Meter Overlay";
         }
 
-        if (id == "simoptix_performance_overlay") {
+        if (id == kPerformanceOverlay) {
             return "SimOptix: Performance Overlay";
         }
 
-        if (id == "simoptix_coach_overlay") {
+        if (id == kCoachOverlay) {
             return "SimOptix: Coach Overlay";
         }
 
@@ -77,11 +77,14 @@ namespace {
     };
 
     // One source in the scene's list of items, and in the collection's list of sources.
-    void AddSource(int id, const SceneSource& source, std::string* items, std::string* list) {
+    void AddSource(int id, const SceneSource& source, double scale, std::string* items, std::string* list) {
         const std::string& name = source.name;
+
         *items += std::string(id > 1 ? "," : "") + "{\"name\":\"" + name + "\",\"source_uuid\":\"" + Uuid(id)
                   + "\",\"visible\":true,\"locked\":false,\"id\":" + std::to_string(id)
-                  + ",\"pos\":{\"x\":0.0,\"y\":0.0},\"scale\":{\"x\":1.0,\"y\":1.0},\"rot\":0.0,\"align\":5}";
+                  + ",\"pos\":{\"x\":0.0,\"y\":0.0},\"scale\":{\"x\":" + std::to_string(scale)
+                  + ",\"y\":" + std::to_string(scale) + "},\"rot\":0.0,\"align\":5}";
+
         *list += ",{\"name\":\"" + name + "\",\"uuid\":\"" + Uuid(id) + "\",\"id\":\"" + source.type
                  + "\",\"versioned_id\":\"" + source.type + "\",\"enabled\":true,\"sync\":"
                  + std::to_string(source.syncNs) + ",\"settings\":" + source.settings + "}";
@@ -89,26 +92,26 @@ namespace {
 
     // Returns a scene collection that shows each source of `run` at the canvas's top left, with Debug on or
     // off as `run` says, Instant smoothing (no output delay), race auto-record off, the OpenXR source on
-    // the eye `run` says, and the Coach Overlay's Voice as `run` says. It adds Desktop Audio and a script if
-    // `run` asks for them.
+    // the eye `run` says, and the Coach Overlay's Voice as `run` says, all at `run`'s scale. It adds
+    // Desktop Audio and a script if `run` asks for them.
     std::string SceneCollection(const ObsRun& run) {
         std::string items, list;
         int id = 0;
 
         for (const std::string& source : run.sources) {
-            const std::string eye = source == "simoptix_openxr_mirror"
-                                        ? ",\"eye\":" + std::to_string(run.openXrEye)
-                                        : "";
-            const std::string voice = source == "simoptix_coach_overlay"
-                                          ? ",\"voice\":\"" + run.coachVoice + "\""
-                                          : "";
-            const SceneSource mirror = {
+            const std::string eye = source == kOpenXrMirror ? ",\"eye\":" + std::to_string(run.openXrEye)
+                                                            : "";
+
+            const std::string voice = source == kCoachOverlay ? ",\"voice\":\"" + run.coachVoice + "\"" : "";
+
+            const SceneSource shown = {
                 DisplayName(source),
                 source,
                 std::string("{\"debug\":") + (DebugOf(run, source) ? "true" : "false")
                     + ",\"stabilization_method\":1,\"auto_record\":false" + eye + voice + "}"
             };
-            AddSource(++id, mirror, &items, &list);
+
+            AddSource(++id, shown, run.scale, &items, &list);
         }
 
         if (run.desktopAudio) {
@@ -118,6 +121,7 @@ namespace {
                  "wasapi_output_capture",
                  "{\"device_id\":\"default\"}",
                  run.desktopAudioSyncNs},
+                1,
                 &items,
                 &list
             );
@@ -253,37 +257,6 @@ namespace {
 
 }
 
-std::wstring EnvironmentWith(const std::vector<std::wstring>& set) {
-    std::map<std::wstring, std::wstring> variables;  // by upper-case name, as Windows compares them
-
-    auto add = [&](const std::wstring& entry) {
-        const size_t equals = entry.find(L'=', 1);  // names like "=C:" start with '='
-        std::wstring key = entry.substr(0, equals);
-        std::transform(key.begin(), key.end(), key.begin(), towupper);
-        variables[key] = entry;
-    };
-
-    wchar_t* const block = GetEnvironmentStringsW();
-
-    for (const wchar_t* e = block; *e; e += wcslen(e) + 1) {
-        add(e);
-    }
-
-    FreeEnvironmentStringsW(block);
-
-    for (const std::wstring& entry : set) {
-        add(entry);
-    }
-
-    std::wstring environment;
-
-    for (const auto& variable : variables) {
-        environment += variable.second + L'\0';
-    }
-
-    return environment + L'\0';
-}
-
 bool PrepareObs(
     const fs::path& repo,
     const fs::path& out,
@@ -380,8 +353,10 @@ bool RunObs(const ObsCopy& obs, const ObsRun& run, std::string* log, std::string
         L"OBS_PLUGINS_PATH=" + obs.plugins.wstring(),
         L"OBS_PLUGINS_DATA_PATH=" + obs.pluginData.wstring(),
     };
+
     set.insert(set.end(), run.environment.begin(), run.environment.end());
     std::wstring environment = EnvironmentWith(set);
+
     std::wstring
         command = L"\"" + exe.wstring()
                   + L"\" --portable --disable-shutdown-check --disable-updater --disable-missing-files-check";
@@ -389,6 +364,7 @@ bool RunObs(const ObsCopy& obs, const ObsRun& run, std::string* log, std::string
     if (!run.recordTo.empty()) {
         command += L" --startrecording";
     }
+
     STARTUPINFOW startup = {sizeof(startup)};
     PROCESS_INFORMATION process = {};
 
@@ -419,7 +395,7 @@ bool RunObs(const ObsCopy& obs, const ObsRun& run, std::string* log, std::string
     size_t mirrors = 0;
 
     for (const std::string& id : run.sources) {
-        const bool mirror = id == "simoptix_pimax_mirror" || id == "simoptix_openxr_mirror";
+        const bool mirror = id == kPimaxMirror || id == kOpenXrMirror;
         mirrors += mirror && DebugOf(run, id) ? 1 : 0;
     }
 
@@ -470,9 +446,10 @@ bool RunObs(const ObsCopy& obs, const ObsRun& run, std::string* log, std::string
     }
 
     *log = NewestLog(obs.dir);
+    (void)Write(run.logFolder / "obs.log", *log);  // for a person to read: no test reads the file
 
     if (!sourcesStarted) {
-        *error = "the sources didn't start within 30 s";
+        *error = "OBS's sources didn't start within 30 s";
         return false;
     }
 

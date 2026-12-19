@@ -3,10 +3,10 @@
 Terms: `reference\terms.md`. What the layer does: `vr_mirror\frame_sources\openxr\README.md`. How to
 build, check and install it, and the Easy Anti-Cheat test plan: `reference\openxr.md`.
 
-This file holds what each start of the game and of the check program showed, in order, and what is known
-about the image each frame shows. File names are
-as they were then: the load log was `openxr_layer_loads.log`, and the DLL
-`XR_APILAYER_SIMOPTIX_frame_tap.dll` in `Program Files\simoptix\openxr_layer\`.
+This file holds what each start of a game and of the check program showed, and what is known about the
+image each frame shows. Each finding uses the file names of its build. In the first builds, the load log
+was `openxr_layer_loads.log`, and the DLL was `XR_APILAYER_SIMOPTIX_frame_tap.dll` in
+`Program Files\simoptix\openxr_layer\`.
 
 ## Another layer in the chain
 
@@ -65,7 +65,8 @@ as they were then: the load log was `openxr_layer_loads.log`, and the DLL
   - OpenXR Toolkit sat before it in the chain and added four extensions to the instance.
   - Switched on for one program, the layer counts as "explicit". In the game both layers are
     "implicit", and their order there may differ.
-  - Under another program name, the layer passed everything through and wrote nothing.
+  - Under another program name, a build that started only in LMU passed everything through and
+    wrote nothing.
   - Sessions and frames couldn't be checked: the runtime reported no headset (error −35).
 - **With the headset.** The check passed with the layer in the chain: a D3D11 session on
   the Pimax Dream Air, two 5084×4168 buffers in format 29, 1,100 frames, and a clean shutdown.
@@ -133,8 +134,20 @@ as they were then: the load log was `openxr_layer_loads.log`, and the DLL
   - Online play stayed enabled.
   - The layer wrote no log in either start: neither `openxr_frame_source.log` nor
     `openxr_frame_source_loads.log` in `%LOCALAPPDATA%\simoptix\` changed. Why not is not known.
+    Later builds wrote their log with Easy Anti-Cheat (next section).
   - **The signed layer also worked in online sessions** (step 2 of the test in
     `reference\openxr.md`), and recordings made there were successful.
+
+## Later signed builds in LMU with Easy Anti-Cheat
+
+Two starts on a Pimax Dream Air at 90 Hz, 5084×4168 per eye, with Easy Anti-Cheat's driver loaded, and an
+OpenXR Mirror source with Debug on.
+
+- **The layer wrote its log both times,** unlike in the two starts of the first signed build.
+- **In LMU's own OpenXR mode** (`399aeed`, the app name `LeMansUltimate`), in the menus: after the first
+  10 s, 90 fps and each frame copied. The median copy time on the GPU in each 10 s was 0.046 to 0.047 ms.
+- **In OpenVR mode, through OpenComposite** (`d4488a8`), the layer also worked ("LMU through
+  OpenComposite", below).
 
 ## The image a frame shows
 
@@ -217,6 +230,31 @@ Override at 1.5, OpenXR Mirror on Look-ahead and a 4K canvas at 90 fps. The laye
 - **The game's rate** was 90.0 frames per second once it settled, in step with VR Mirror's 10 s stats.
   Before that, LMU ran at 41–89 per second for about a minute.
 
+## RaceRoom Racing Experience on a Pimax Dream Air
+
+At Render Quality 1.0, 90 Hz, on Pimax OpenXR 0.1.0. The layer was the signed build of `399aeed` in the
+first two starts and of `d4488a8` in the third.
+
+- **The layer loaded and worked.** The game made its instance for OpenXR 1.0.61, with a Direct3D 11
+  session. The layer added the time conversion extension, which the game didn't ask for.
+- **The game's buffers:** one per eye, 5084×4168 in format 91 (usage 0x31), and two of 3440×1440 in the
+  same format. Each frame has one projection layer and one quad layer, which shows a 3440×1440 buffer. The
+  frames have no depth images. The field of view is the same as LMU's.
+- **The menus are missing in OpenXR Mirror,** because the game shows them in the quad layer. The car and
+  the track are in the projection layer, and OpenXR Mirror shows them.
+- **The copies** (third start, 132 periods of 10 s, right eye): 116,883 of 116,886 frames were copied. Two
+  were skipped because VR Mirror was still reading the texture. The third skipped frame was in the first
+  period, and the log states no cause for it. The median copy time on the GPU in each period was 0.045 to
+  0.66 ms. The median of these values was 0.45 ms.
+- **The game draws its scene outside the immediate context** of the Direct3D 11 device that it gave to
+  OpenXR. In the third start, no frame in the 132 periods drew a primitive in that context, in the menus
+  or on track. So GPU HR was unknown for the whole session.
+  - The process has both Direct3D 9 and Direct3D 11 loaded. Whether the scene is drawn with Direct3D 9 was
+    not measured.
+  - Before the layer counted primitives (`399aeed`), the GPU time read 0.58 ms on track, which the overlay
+    shows as 94 % headroom. Windows showed that the game used 64 % of the GPU's 3D engine, at 76 fps. That
+    is about 8.4 ms per frame.
+
 ## Timing the game's frames
 
 - **The method.** The CPU time runs from xrWaitFrame's return to the next xrWaitFrame call. The GPU time
@@ -233,5 +271,49 @@ Override at 1.5, OpenXR Mirror on Look-ahead and a 4K canvas at 90 fps. The laye
     frame (0 % headroom). It now waits inside xrWaitFrame until it draws, as a runtime holds a game.
   - The first second after the reader appeared read 82 fps, because the layer had timed only part of
     it. A second the layer didn't time in full now reads as unknown.
-- **Not checked:** in LMU, and with the check program on a headset. The check program reached
-  `xrGetSystem` (−35) with no headset, so its frames and their times didn't run.
+- **The GPU time counts as the game's after one frame draws at least 1000 primitives.** The layer counts
+  the primitives in the game's immediate context until one frame reaches the limit
+  (`openxr_scene_check.h`). Measured with the signed build `d4488a8` on a Pimax Dream Air at 90 Hz:
+  - RaceRoom drew 0 primitives in that context ("RaceRoom Racing Experience on a Pimax Dream Air", above).
+  - LMU, started through OpenComposite, drew 84 in the first frame counted and 7303 in a frame 0.4 s later,
+    before it was on track.
+  - The limit is above RaceRoom's 0 and below the 7303 primitives of LMU's frame. A game that hands its
+    images over with a few triangles would also stay below it, but none was measured. LMU's primitives
+    on track were not counted, because the layer had stopped counting.
+- **In LMU on track,** started through OpenComposite (signed build `d4488a8`, Pimax Dream Air at 90 Hz,
+  5084×4168 per eye, with OpenXR Mirror and the performance overlay reading): 90 fps for 4.5 minutes,
+  CPU 3.6 to 5.0 ms and GPU 5.7 to 7.4 ms, averaged over each 10 s.
+  - Compared with Windows' figures, over the first 50 s: the layer's GPU time was 6.5 to 7.4 ms, which is
+    59 to 67 % of each frame's 11.1 ms. Windows showed 48 to 54 % of the GPU's 3D engine for LMU.
+  - The time between the two timestamps also includes the GPU's work for other programs during that time.
+    In a sample from the same minute, the other programs used about 13 % of the 3D engine.
+- **Not checked:** the frame times in the check program with a headset. Without a headset, the check
+  program stopped at `xrGetSystem` (−35), so it ran no frames.
+
+## LMU through OpenComposite
+
+LMU can also start in its OpenVR mode, with OpenComposite, which passes the game's OpenVR calls to OpenXR.
+
+- **The layer worked with Easy Anti-Cheat** (signed build `d4488a8`, Pimax Dream Air, Pimax OpenXR
+  0.1.0), and copied each frame after OpenXR Mirror connected. The instance's app name was
+  `OpenComposite_Le Mans Ultimate`. The instance had two sessions, the second 7 s after the first, and
+  OpenXR Mirror and the performance overlay read the second.
+- **One `xrEndFrame` call failed** at the start of the second session, with −25
+  (`XR_ERROR_SWAPCHAIN_RECT_INVALID`). The only swapchain then was 1080×1080. 2.5 s later, the
+  game made the two swapchains of 5084×4168. The frames after the failed call succeeded. The layer passes
+  each frame on unchanged. Whether the call also fails without the layer was not checked.
+
+## The installed DLL in use
+
+- **While a program has a DLL loaded, Windows refuses to open the DLL for writing without sharing.** A
+  copy of the layer's DLL, built from the pull request "feat(openxr): run the layer in every OpenXR
+  game", was loaded with `LoadLibraryW` by another process. While it was loaded, `CreateFileW` with
+  `GENERIC_WRITE` and no sharing failed with error 32 (`ERROR_SHARING_VIOLATION`), and .NET's
+  `File.Open` with `ReadWrite` and `FileShare.None` failed too. Before the load and after that process
+  exited, both opened the file. Setup, `install.ps1` and `uninstall.ps1` run as administrator and use
+  this check to find out whether a program has the installed layer loaded.
+- **Without administrator rights, the check can't tell whether the DLL is loaded.** On the installed
+  DLL in `C:\Program Files\simoptix\openxr_frame_source\`, the same `CreateFileW` failed with error 5
+  (`ERROR_ACCESS_DENIED`) whether the DLL was loaded or not. An open with only `FILE_READ_ATTRIBUTES`
+  and no sharing succeeded while another process had the DLL loaded. So the e2e tests, which run
+  without administrator rights, instead check whether the layer's shared memory exists.

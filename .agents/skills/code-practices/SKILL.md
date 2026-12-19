@@ -106,8 +106,9 @@ game. The examples are from this repo.
 - **One responsibility per file.**
   - A header's first comment describes what the file is, and what it does not know about, by design
     (code-style skill, "Comments").
-  - Split a file when it mixes responsibilities, or when it becomes longer than about 500 lines.
-    First split out the part that you change, in a separate commit.
+  - A file that mixes responsibilities, or that is longer than about 500 lines, needs a split. Split
+    it when a change adds a function to it: first split out the part that the function belongs to, in
+    a separate commit. A change that adds no function needs no split.
 - **Small interfaces.** Use plain structs for data. Use classes only where they hold state with
   rules.
 - **Settings.**
@@ -170,6 +171,11 @@ Check each change against these rules.
   change the behavior. Build all targets. The build must show no new warnings. Compare the output of
   `pipeline_replay --golden` byte for byte before and after the change. "Keep every stage
   swappable" (above) instructs this for a refactor.
+- **Code that two files need is one function.** Put the function in the file that both already use,
+  or in a new file of the same part. Do not copy the code: two copies become different when only
+  one of them changes. For example, the auto sync test, the performance overlay test and the coach test
+  all call `SetUpObsTest` (`shared\e2e\obs_test_setup.*`). It checks that no program that would
+  disturb the test runs, and makes the test's folder and its OBS.
 - **Guard clauses first.** Use an early return for each case that stops the function. Then the main
   path is not nested. Do not write `else` after a `return`.
 
@@ -197,7 +203,8 @@ Check each change against these rules.
   - If the function does not keep a `std::string` or a `std::vector`, do not pass it by value. If
     the function keeps it, pass it by value. Then move it.
 - **A function that can fail returns `bool`.** If the caller can use the reason for the failure, the
-  function writes the reason into `std::string* error`.
+  function writes the reason into `std::string* error`. When the cause is a failed Win32 or
+  COM call, the reason contains the call's error code, for example `"... didn't start (error 2)"`.
 - **Put short bodies in the header** (accessors, wrappers of one line). Put all other bodies in the
   `.cpp` file, in the sequence of the declarations.
 - **Put file-local helpers in the anonymous namespace.** Do not make them `static` functions.
@@ -226,6 +233,14 @@ Check each change against these rules.
   caller.
 - **Use `constexpr` for values that are known at build time,** and `static constexpr` for the
   constants of a class.
+- **A value that two places must agree on has one definition.** Make it a constant in the header that
+  both include. This applies to file names, log texts, sizes and limits. The exception is a log text
+  that a test looks for: the tests have their own copy (code-style skill, "Tests").
+
+  ```cpp
+  // local_files_run.h: the fixtures make files with this name, and the Expect functions look for it
+  constexpr const wchar_t* kFullTelemetryName = L"full_telemetry";
+  ```
 - **Use `mutable` only for a lock or a cache,** and state which of the two in a comment.
 - **Do not use `const_cast`.** Correct the type. Then `const_cast` is not necessary.
 - **A variable that an API changes through a reference is not `const`.**
@@ -259,8 +274,11 @@ Check each change against these rules.
 - **A Win32 call that writes a handle** (`DuplicateHandle`) writes it into
   `UniqueHandle::Receive()`.
 - **These handles do not use `UniqueHandle`, on purpose, and a comment in the code explains this:**
-  - A handle that the code transfers or closes in the same function (the process handles of a
-    program that the e2e runner starts and terminates).
+  - The mutex of the OpenXR test lock (`shared\e2e\openxr_test_lock.cpp`). It stays open
+    for the lifetime of the process. The function that opens it closes it only when another program
+    holds the lock.
+  - The job object that ends the programs that a test started when the test itself ends
+    (`shared\e2e\child_processes.cpp`). It also stays open for the lifetime of the process.
   - The file mapping that stays open for the lifetime of the process (`shared\shared_memory.cpp`).
 - **A class with RAII members declares no copy operations, no move operations and no destructor**
   (the rule of zero). A class that owns a thread or a handle and declares a destructor deletes its
@@ -277,6 +295,10 @@ Check each change against these rules.
   reason.
 - **Log a failure one time,** where the code first finds it. Include the name of the call and its
   error code. Do not log it again on each frame (refer to "Logging").
+- **A message states only the cause that the code checked.** For each other cause, the message shows
+  the error's own text. For example, when Windows reports a sharing violation, `installed_layer.ps1`
+  (`vr_mirror\frame_sources\openxr\`) says that a program has the layer loaded. For all other errors,
+  it shows Windows' own message.
 - **Report a failure to the caller with a return value:** a `bool` with `std::string* error`, or a
   struct. The code does not use exceptions for control flow.
 - **No exception goes across a C API or a thread.** The outermost function of each of these catches
@@ -314,7 +336,10 @@ Check each change against these rules.
   ```
 - **Release the resources that the failed step acquired.** With owners (refer to "Ownership and
   RAII"), a failure path has no cleanup code.
-- **Write text with `snprintf` and the `sizeof` of the buffer.** Do not use `sprintf` or `strcpy`.
+- **Write text with `snprintf` and the `sizeof` of the buffer.** For wide text, use `swprintf` and
+  `std::size(buffer)`, because `swprintf` counts characters and not bytes. Do not write the size as
+  a number, as in `swprintf(stem, 128, ...)`, because the number can become different from the size in
+  the buffer's declaration. Do not use `sprintf` or `strcpy`.
   Use `CoreLog` for log messages. Use `CoreLogError` for failures (refer to "Logging").
 - **Sizes and counts are `size_t` or `uint64_t`.** Use an explicit cast for a comparison between
   signed and unsigned values, because `/W3` warns about it.
@@ -359,8 +384,9 @@ SimOptix's logs are debug output, as the frame trace is.
   "Error handling across C APIs").
 - **Log a state change one time, never on each frame.** Numbers that the code collects over time go
   into the frame trace's 10 s stats as `#stats,` lines, not into OBS's log.
-- **A change to the logged lines gets a case or a check in the local files test,** with Debug on and
-  with Debug off (dev skill, "Tests").
+- **A change to the logged lines gets a test or an expectation** in the local files test, with Debug
+  on and with Debug off. For the Coach Overlay's corners, zone passes and voice lines, it is in the
+  coach tests (dev skill, "Tests").
 
 ## libobs (OBS 32)
 

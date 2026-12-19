@@ -1,13 +1,14 @@
 # Copyright (C) 2026 Anton Podolsky
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""Runs each hook in this folder on its cases, the way Claude Code runs it, and checks what it decides.
+"""The hooks' tests (pytest): each test runs a hook in this folder the way Claude Code runs it, and
+checks what it decides.
 
-Each case is a tool call that the hook must block (exit code 2) or let run (exit code 0). The hook gets
-the call as JSON on stdin, as from Claude Code. When a hook gets a new rule, add cases that it blocks,
-and cases close to them that it lets run.
+Each test has a tool call that the hook must block (exit code 2) or let run (exit code 0). The hook
+gets the call as JSON on stdin, as from Claude Code. When a hook gets a new rule, add commands that it
+blocks, and commands close to them that it lets run.
 
-Run it from the repo's root:
-    python -I .agents\\skills\\dev\\hooks\\test_hooks.py
+Run them from the repo's root:
+    python -m pytest .agents\\skills\\dev\\hooks -p no:cacheprovider
 """
 
 import json
@@ -15,76 +16,52 @@ import os
 import subprocess
 import sys
 
+import pytest
+
 HOOKS_DIR = os.path.dirname(os.path.abspath(__file__))
 
 BLOCKED = 2
 ALLOWED = 0
 
-# (hook, tool, command, expected exit code)
-CASES = (
-    # unquoted heredoc
-    ("check_shell_command.py", "Bash", "python - <<EOF\nprint('vr_mirror\\\\auto_sync')\nEOF", BLOCKED),
-    ("check_shell_command.py", "Bash", "cat <<-EOF > notes.txt\n\tC:\\Program Files\nEOF", BLOCKED),
-    ("check_shell_command.py", "Bash", "git commit -s -F - <<EOF\nfix(dev): shared\\build\nEOF", BLOCKED),
-    ("check_shell_command.py", "Bash", "python - <<<\"print('a\\\\b')\"", BLOCKED),
-    ("check_shell_command.py", "Bash", "cat <<EOF > notes.txt\nplain text\nEOF", ALLOWED),
-    ("check_shell_command.py", "Bash", "echo $((1<<3)) shared\\build", ALLOWED),
-    # quoted heredoc
-    (
-        "check_shell_command.py",
-        "Bash",
-        "python - <<'EOF'\nopen('vr_mirror/obs_plugin/auto_sync.cpp')\nEOF",
-        ALLOWED,
-    ),
-    ("check_shell_command.py", "Bash", "python - <<'EOF'\nprint(\"done\\n\")\nEOF", ALLOWED),
-    (
-        "check_shell_command.py",
-        "Bash",
-        "python - <<'EOF'\nprint('shared\\\\build\\\\version.cmake')\nEOF",
-        ALLOWED,
-    ),
-    (
-        "check_shell_command.py",
-        "Bash",
-        "git commit -s -F - <<'EOF'\nfix(dev): shared\\build\\version.cmake\nEOF",
-        ALLOWED,
-    ),
-    ("check_shell_command.py", "Bash", 'cat << "EOF"\na\\b\nEOF', ALLOWED),
-    # Windows path in Python
-    (
-        "check_shell_command.py",
-        "Bash",
-        "python - <<'EOF'\nopen('vr_mirror\\obs_plugin\\auto_sync.cpp')\nEOF",
-        BLOCKED,
-    ),
-    (
-        "check_shell_command.py",
-        "Bash",
-        'python3 - <<"EOF"\nimport os\nos.listdir("C:\\Program Files")\nEOF',
-        BLOCKED,
-    ),
-    ("check_shell_command.py", "Bash", "py - <<\\EOF\nopen('shared\\build\\x.txt')\nEOF", BLOCKED),
-    ("check_shell_command.py", "Bash", "python - <<<'open(\"shared\\build\\x.txt\")'", BLOCKED),
-    # python -c
-    ("check_shell_command.py", "Bash", "python -c \"print('a\\\\b')\"", BLOCKED),
-    ("check_shell_command.py", "Bash", "python -I -c \"open('shared\\\\log.cpp')\"", BLOCKED),
-    ("check_shell_command.py", "PowerShell", "py -3 -c \"print('shared\\x')\"", BLOCKED),
-    ("check_shell_command.py", "PowerShell", 'tools\\python\\python.exe -c "print(1)"', ALLOWED),
-    ("check_shell_command.py", "Bash", "python3 -c 'print(1)'", ALLOWED),
-    ("check_shell_command.py", "PowerShell", "python -I .agents\\skills\\docs\\check_docs.py", ALLOWED),
-    ("check_shell_command.py", "Bash", "ruff check -c shared\\x", ALLOWED),
-    # PowerShell writes
-    ("check_shell_command.py", "PowerShell", "Set-Content -Path notes.txt -Value 'x'", BLOCKED),
-    ("check_shell_command.py", "PowerShell", "Get-Process | Out-File procs.txt", BLOCKED),
-    ("check_shell_command.py", "PowerShell", "$x = 1; set-content notes.txt $x", BLOCKED),
-    ("check_shell_command.py", "PowerShell", "if ($a) { Out-File -FilePath a.txt }", BLOCKED),
-    ("check_shell_command.py", "PowerShell", 'git grep -n "Set-Content"', ALLOWED),
-    ("check_shell_command.py", "Bash", "grep -n 'Out-File' .agents/skills/dev/SKILL.md", ALLOWED),
-    ("check_shell_command.py", "PowerShell", "Get-Content notes.txt", ALLOWED),
+# Each call: the tool, and its command.
+BLOCKED_COMMANDS = (
+    ("Bash", "python - <<EOF\nprint('vr_mirror\\\\auto_sync')\nEOF"),
+    ("Bash", "cat <<-EOF > notes.txt\n\tC:\\Program Files\nEOF"),
+    ("Bash", "git commit -s -F - <<EOF\nfix(dev): shared\\build\nEOF"),
+    ("Bash", "python - <<<\"print('a\\\\b')\""),
+    ("Bash", "python - <<'EOF'\nopen('vr_mirror\\obs_plugin\\auto_sync.cpp')\nEOF"),
+    ("Bash", 'python3 - <<"EOF"\nimport os\nos.listdir("C:\\Program Files")\nEOF'),
+    ("Bash", "py - <<\\EOF\nopen('shared\\build\\x.txt')\nEOF"),
+    ("Bash", "python - <<<'open(\"shared\\build\\x.txt\")'"),
+    ("Bash", "python -c \"print('a\\\\b')\""),
+    ("Bash", "python -I -c \"open('shared\\\\log.cpp')\""),
+    ("PowerShell", "py -3 -c \"print('shared\\x')\""),
+    ("PowerShell", "Set-Content -Path notes.txt -Value 'x'"),
+    ("PowerShell", "Get-Process | Out-File procs.txt"),
+    ("PowerShell", "$x = 1; set-content notes.txt $x"),
+    ("PowerShell", "if ($a) { Out-File -FilePath a.txt }"),
+)
+
+ALLOWED_COMMANDS = (
+    ("Bash", "cat <<EOF > notes.txt\nplain text\nEOF"),
+    ("Bash", "echo $((1<<3)) shared\\build"),
+    ("Bash", "python - <<'EOF'\nopen('vr_mirror/obs_plugin/auto_sync.cpp')\nEOF"),
+    ("Bash", "python - <<'EOF'\nprint(\"done\\n\")\nEOF"),
+    ("Bash", "python - <<'EOF'\nprint('shared\\\\build\\\\version.cmake')\nEOF"),
+    ("Bash", "git commit -s -F - <<'EOF'\nfix(dev): shared\\build\\version.cmake\nEOF"),
+    ("Bash", 'cat << "EOF"\na\\b\nEOF'),
+    ("PowerShell", 'tools\\python\\python.exe -c "print(1)"'),
+    ("Bash", "python3 -c 'print(1)'"),
+    ("PowerShell", "python -I .agents\\skills\\docs\\check_docs.py"),
+    ("Bash", "ruff check -c shared\\x"),
+    ("PowerShell", 'git grep -n "Set-Content"'),
+    ("Bash", "grep -n 'Out-File' .agents/skills/dev/SKILL.md"),
+    ("PowerShell", "Get-Content notes.txt"),
 )
 
 
 def run_hook(hook, tool, command):
+    """The hook's exit code, and what it wrote to stderr."""
     call = {"hook_event_name": "PreToolUse", "tool_name": tool, "tool_input": {"command": command}}
     result = subprocess.run(
         [sys.executable, "-I", os.path.join(HOOKS_DIR, hook)],
@@ -95,25 +72,20 @@ def run_hook(hook, tool, command):
     return result.returncode, result.stderr.decode("utf-8", errors="replace")
 
 
-def main():
-    failures = 0
-
-    for hook, tool, command, expected in CASES:
-        code, stderr = run_hook(hook, tool, command)
-
-        if code == expected:
-            continue
-
-        failures += 1
-        print(f"FAIL {hook}, {tool}: expected exit code {expected}, got {code}")
-        print(f"  command: {command!r}")
-
-        if stderr:
-            print(f"  stderr: {stderr.strip()}")
-
-    print(f"{len(CASES) - failures} of {len(CASES)} cases passed")
-    return 1 if failures else 0
+def call_id(call):
+    """A call's test name: the tool and the command."""
+    return ": ".join(call)
 
 
-if __name__ == "__main__":
-    sys.exit(main())
+@pytest.mark.parametrize(("tool", "command"), BLOCKED_COMMANDS, ids=map(call_id, BLOCKED_COMMANDS))
+def test_check_shell_command_should_block(tool, command):
+    code, stderr = run_hook("check_shell_command.py", tool, command)
+
+    assert code == BLOCKED, stderr
+
+
+@pytest.mark.parametrize(("tool", "command"), ALLOWED_COMMANDS, ids=map(call_id, ALLOWED_COMMANDS))
+def test_check_shell_command_should_allow(tool, command):
+    code, stderr = run_hook("check_shell_command.py", tool, command)
+
+    assert code == ALLOWED, stderr

@@ -1,8 +1,8 @@
 // Copyright (C) 2026 Anton Podolsky
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Reads what is on the PC into the facts that setup_status.cpp decides from: each part's files against
-// the ones inside setup, the layer's registrations, OBS and LMU. Reads only, and changes
-// nothing.
+// the ones inside setup, the layer's registrations, OBS, and whether a program holds the installed layer.
+// Reads only, and changes nothing.
 #pragma once
 
 #include <string>

@@ -18,14 +18,14 @@ The workflow is tailored to a wide type of coding agents.
 A change is done when it passes the gates that apply to it.
 - **Code rules.** The code passes the formatters, and follows the rules of the code practices and
   code style skills.
-- **End-to-end tests** (`vr_mirror\e2e\`). They run VR Mirror's desktop app (`simoptix_vr_mirror.exe`)
-  against a simulated Pimax headset and game, and against a simulated game with the OpenXR layer. They
-  capture the app's window the way OBS does and measure what a viewer would see. A change to
-  `vr_mirror\core\` or the desktop app ends with a run of the whole suite. The coach test
-  (`overlays\e2e\`) runs the Coach Overlay in a private copy of OBS, with a simulated game, and checks
-  what it shows and speaks after each corner, and what it speaks when a voice is selected. The speech test
-  runs the program that speaks for it. A test's limits are never loosened to get a pass without the
-  author's approval.
+- **End-to-end tests** (`vr_mirror\e2e\` and `overlays\e2e\`). Many of them run VR Mirror's desktop app
+  (`simoptix_vr_mirror.exe`) against a simulated Pimax headset and game, or against a simulated game
+  with the OpenXR layer. These tests capture the app's window the way OBS does and measure what a viewer
+  would see. A change to `vr_mirror\core\` or the desktop app ends with a run of all of them. Others run
+  the plugins in OBS. They check, for example, the files that the plugins write, the numbers that the
+  Performance Overlay shows, and what the Coach Overlay logs and speaks after each corner. Some run the
+  code without OBS, for example the program that speaks for the Coach Overlay. A test's limits are never
+  loosened to get a pass without the author's approval.
 - **Real recordings.** A problem seen in a real recording first becomes a test that plays the recorded
   session back.
 - **The refactor guard.** A change meant to keep behaviour, such as moving code or splitting it into
@@ -44,5 +44,14 @@ A change is done when it passes the gates that apply to it.
 - The author reviews the code.
 - GitHub Copilot reviews each pull request when it opens and after a push, but not after each push.
   It does not review a draft. The author answers each comment by the rules of the repo.
-- The code is also reviewed as a whole against the same rules. The author decides which findings are
-  acted on.
+- Before each push of a change to code, two separate AI agents review the change
+  (`.agents\skills\code-review\SKILL.md`). One checks it against the rules of the dev, code
+  practices and code style skills, and the other verifies it for correctness. A push that only
+  corrects the pull request after a check, a conflict or a review needs no such review. When the
+  author asks, AI agents also audit a file, a folder or the whole repo in the same way. In an audit,
+  the author decides which findings are acted on.
+- The agent that checks the change against the rules also proposes a rule for each problem that no
+  rule covers, clearer text for each rule that can be read two ways, and a script check for each rule
+  that a script can enforce. The author accepts or rejects each proposal. Each accepted proposal goes
+  into the skills. An accepted script check also goes into a setting of the formatters or the
+  compiler, a check on GitHub, or a hook.

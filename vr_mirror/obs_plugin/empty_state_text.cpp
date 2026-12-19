@@ -45,11 +45,11 @@ EmptyText EmptyStateText(const EmptyStateTextInput& in, const FrameSource& game)
     text.title = L"Waiting for the game";
 
     if (in.lapWanted) {
-        text.lines = {L"Start LMU in VR."};
+        text.lines = {L"Start LMU in VR."};  // the recording reads LMU's telemetry
     } else if (in.lapRecorded) {
-        text.lines = {L"Start LMU in VR, or press \"Play recorded lap\" below."};
+        text.lines = {L"Start a game in VR, or press \"Play recorded lap\" below."};
     } else {
-        text.lines = {L"Start LMU in VR, or record a lap with \"Record a lap\" below."};
+        text.lines = {L"Start a game in VR, or record a lap with \"Record a lap\" below."};
     }
 
     if (in.setup.headsetUnread && in.setup.facts.imageWidth == 0) {

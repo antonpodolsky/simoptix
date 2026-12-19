@@ -1,7 +1,7 @@
 -- Copyright (C) 2026 Anton Podolsky
 -- SPDX-License-Identifier: GPL-2.0-or-later
--- The steps of the coach test's check of the voice sample (voice_picks.cpp), in OBS. OBS loads this script
--- with the test's scene. Each step makes the calls that OBS makes when the user changes a setting in the
+-- The steps of the voice sample test (voice_sample_test.cpp), in OBS. OBS loads this script with the test's
+-- scene. Each step makes the calls that OBS makes when the user changes a setting in the
 -- properties window, or presses Cancel or Undo. It first writes "STEP <name>" to OBS's log.
 
 local obs = obslua

@@ -1,7 +1,7 @@
 // Copyright (C) 2026 Anton Podolsky
 // SPDX-License-Identifier: GPL-2.0-or-later
 // What SimOptix Setup asks Windows: the folders it installs to, OBS Studio's place and version, whether a
-// program runs, and folder work. Thin wrappers around Win32. Knows nothing about the parts.
+// program runs or holds a file, and folder work. Thin wrappers around Win32. Knows nothing about the parts.
 #pragma once
 
 #include <string>
@@ -31,6 +31,10 @@ std::wstring ReadProductVersion(const std::wstring& path);
 
 // Whether a process with this file name ("obs64.exe") runs, in any session.
 bool IsProcessRunning(const wchar_t* exeName);
+
+// Whether a program holds the file so that it can't be replaced or deleted, as a program holds a DLL it
+// loaded. False for a file that isn't there.
+bool IsFileInUse(const std::wstring& path);
 
 bool CreateFolders(const std::wstring& path, std::wstring* error);
 

@@ -1,8 +1,9 @@
 // Copyright (C) 2026 Anton Podolsky
 // SPDX-License-Identifier: GPL-2.0-or-later
-#include "corner_scripts.h"
+#include "shared/telemetry/games/lmu/fake/corner_scripts.h"
 
 #include <cmath>
+#include <iterator>
 #include <vector>
 
 #include "shared/telemetry/analyses/corner_analysis.h"
@@ -17,7 +18,6 @@ namespace {
     // After the last lap, the car leaves the track this long after the line. The new lap ends the last
     // zone, and a lap with no corners would make false best passes.
     constexpr double kLeaveS = 1;
-    constexpr int kLaps = 3;
 
     struct Key {
         double t, v;
@@ -342,8 +342,9 @@ namespace {
         s.rearSlip = {{0, 0}, {kL + 1.4, 0.5}, {kL + 2, 1.8}, {kL + 5, 1.8}, {kL + 5.6, 0.5}, {9, 0}};
         all.push_back(s);
 
-        // A chicane at full throttle: the lateral G crosses zero at kL + 4.3, and the second part, to the
-        // other side, starts 0.25 s later. One corner, which ends after the second part.
+        // A chicane at full throttle: the lateral G crosses zero at kL + 4.3, and is below
+        // the limit that ends a corner for less than the 0.5 s that end one. One corner, which ends after
+        // the second part.
         s = AtLimit();
         s.name = "chicane at full throttle";
         s.length = 9;
@@ -428,32 +429,50 @@ namespace {
         return s;
     }
 
+    // The slowest speed, m/s, of the second corner in `lap`, which counts from 1.
+    double SlowestSpeed(unsigned lap) {
+        static_assert(
+            kSlowerPass.zone == 2 && kFasterPass.zone == 2,
+            "the second corner is the one that changes"
+        );
+
+        if (lap == kSlowerPass.lap) {
+            return 31;
+        }
+
+        if (lap == kFasterPass.lap) {
+            return 37;
+        }
+
+        return 34;
+    }
+
     // The laps after the corner scripts (corner_scripts.h).
     void AddLaps(std::vector<Script>* all) {
-        static const char* const kNames[kLaps][3] = {
+        static const char* const kNames[kScriptLaps][kScriptZones] = {
             {"lap 1: first corner", "lap 1: second corner", "lap 1: third corner"},
             {"lap 2: first corner", "lap 2: second corner, slower", "lap 2: third corner"},
             {"lap 3: first corner", "lap 3: second corner, faster", "lap 3: third corner"},
         };
-        const double slowest[kLaps] = {34, 31, 37};
+
         const Script first = AtLimit();
         const double length = Integral(first.speed, first.length) * 2
-                              + Integral(LapCorner(slowest[0]).speed, first.length)
+                              + Integral(LapCorner(SlowestSpeed(1)).speed, first.length)
                               + kLapStraightS * kStraight;
 
-        for (int lap = 0; lap < kLaps; lap++) {
-            Script corners[3] = {AtLimit(), LapCorner(slowest[lap]), AtLimit()};
+        for (unsigned lap = 1; lap <= kScriptLaps; lap++) {
+            Script corners[kScriptZones] = {AtLimit(), LapCorner(SlowestSpeed(lap)), AtLimit()};
             double distance = 0;
 
-            for (int i = 0; i < 3; i++) {
-                corners[i].name = kNames[lap][i];
-                corners[i].lap = lap + 1;
+            for (unsigned i = 0; i < kScriptZones; i++) {
+                corners[i].name = kNames[lap - 1][i];
+                corners[i].lap = static_cast<int>(lap);
                 distance += Integral(corners[i].speed, corners[i].length);
             }
 
             // The last corner goes on to the line on the straight.
-            corners[2].length += (length - distance) / kStraight;
-            all->insert(all->end(), corners, corners + 3);
+            corners[kScriptZones - 1].length += (length - distance) / kStraight;
+            all->insert(all->end(), std::begin(corners), std::end(corners));
         }
     }
 
@@ -537,6 +556,12 @@ double CornerScriptStart(size_t i) {
         start += Scripts()[j].length;
     }
     return start;
+}
+
+double CornerScriptLapsStart() {
+    const size_t first = CornerScriptCount() - kScriptLaps * kScriptZones;
+
+    return kScriptLeadS + CornerScriptStart(first);
 }
 
 ScriptSample CornerScriptsAt(double t) {

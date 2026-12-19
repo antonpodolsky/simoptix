@@ -1,8 +1,8 @@
 // Copyright (C) 2026 Anton Podolsky
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Installs and removes each part, and keeps SimOptix's entry in Windows' list of installed apps. Needs
-// administrator rights (setup.manifest asks for them). Doesn't check whether OBS or LMU run: the window
-// decides that first (setup_status.h).
+// administrator rights (setup.manifest asks for them). Doesn't check whether OBS runs or a program holds
+// the layer: the window decides that first (setup_status.h).
 #pragma once
 
 #include <string>

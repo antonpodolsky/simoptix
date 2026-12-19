@@ -12,9 +12,9 @@
 // Logic only: samples in, values out. Knows nothing about the reader, the shared memory or the clock.
 #pragma once
 
-#include "corner_analysis.h"
-#include "g_force_analysis.h"
-#include "lap_distance_analysis.h"
+#include "shared/telemetry/analyses/corner_analysis.h"
+#include "shared/telemetry/analyses/g_force_analysis.h"
+#include "shared/telemetry/analyses/lap_distance_analysis.h"
 #include "shared/telemetry/telemetry_data.h"
 
 class CarAnalyses {

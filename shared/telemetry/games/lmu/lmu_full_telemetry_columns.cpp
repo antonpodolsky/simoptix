@@ -274,6 +274,7 @@ namespace {
         // Ends the line with its newline. Returns its length, 0 if it didn't fit.
         size_t Finish() {
             Put('\n');
+
             return fits_ ? static_cast<size_t>(at_ - start_) : 0;
         }
 
@@ -374,6 +375,7 @@ namespace {
 
             if constexpr (kNames) {
                 line_->Text(name_.Text());
+
                 return false;
             }
 
@@ -473,6 +475,7 @@ namespace {
             }
 
             char text[96];
+
             snprintf(
                 text,
                 sizeof(text),
@@ -482,6 +485,7 @@ namespace {
                 to - end_,
                 end_
             );
+
             *missing_ += text;
         }
 
@@ -524,6 +528,7 @@ namespace {
 size_t LmuFullTelemetryHeader(char* out, size_t size) {
     static const TelemInfoV01 kNoTelemetry = {};
     Line line(out, size);
+
     return WriteLine<true>(0, kNoTelemetry, nullptr, &line);
 }
 
@@ -535,6 +540,7 @@ size_t LmuFullTelemetryRow(
     size_t size
 ) {
     Line line(out, size);
+
     return WriteLine<false>(t, telemetry, scoring, &line);
 }
 

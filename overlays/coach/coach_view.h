@@ -94,6 +94,10 @@ const char* ActionText(CornerAction action);
 // The verdict in words, for the log: "Understeer on exit, 24 %: Brake off before the slowest point".
 void VerdictText(const CornerData& corner, char* out, size_t size);
 
+// A closed corner (its verdict final) in words, for the log: "corner 3: 4.15 s, under 0.69 s, over 0.00 s: "
+// and its VerdictText.
+void CornerText(const CornerData& corner, char* out, size_t size);
+
 // A zone pass in words, for the log: "zone 7: 21.06 s, +0.15 s (entry +0.10 s, exit +0.04 s), brakes +10.0 m
 // earlier, slowest speed +3.1 km/h lower, full throttle +0.0 m later", with ", the best pass" if it is the
 // zone's best now. A pass with no best pass to compare with: "zone 7: 21.06 s, the first pass".

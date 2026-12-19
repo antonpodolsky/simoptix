@@ -10,10 +10,12 @@ The two sources show the same view. They differ in where the game's image comes 
   that the Pimax runtime makes for other programs (`vr_mirror\frame_sources\pimax\`). It needs Pimax
   Play.
 - **SimOptix: OpenXR Mirror** stabilizes the game's own left eye or right eye at full size, from the
-  API layer in the game (`vr_mirror\frame_sources\openxr\`). Each frame has the exact head pose it
-  was drawn with. The source needs the layer installed. Unsigned, the layer needs LMU started without
-  Easy Anti-Cheat, which means offline. Signed with a code signing certificate Windows trusts, it
-  loads in LMU started the usual way (the layer's README says more). It uses no Pimax software.
+  API layer in the game (`vr_mirror\frame_sources\openxr\`). The source works in games whose OpenXR
+  session uses Direct3D 11, and it uses no Pimax software. Each
+  frame has the exact head pose it was drawn with. The source needs the layer installed. Unsigned, the
+  layer works in LMU only when the game is started without Easy Anti-Cheat, which means offline. Signed
+  with a code signing certificate Windows trusts, it loads in LMU started the usual way (the layer's
+  README says more).
 
 ## Terms
 
@@ -35,17 +37,18 @@ The two sources show the same view. They differ in where the game's image comes 
 | observer | The debugging code in VR Mirror that numbers the stamp and writes the frame trace |
 | stamp | The frame number drawn as 15 small squares in the top-left corner of the view, when Debug is on |
 | frame trace | The CSV file Debug writes, with one row per drawn frame: its poses and timing |
-| full telemetry | Every field that the game publishes for the player's car, in a CSV file that Debug writes, with one row for each update of the game |
+| full telemetry | Every field that the game publishes for the player's car, in a CSV file that Debug writes, with one row each time the game publishes new data for the car |
 | recorded lap | One full lap of the game that a VR Mirror source recorded for its demo. It contains the raw image of the source's eye in each frame, and the head pose that the game drew it with. The demo plays it in place of the game |
 | frame ring | The store that keeps a copy of each game frame until OBS shows it. The OBS log uses this name for it |
 
-The G-meter comes from a separate plugin, Overlays (`overlays\README.md`). When both are installed,
-they share two things through memory that each opens on its own:
+The G-meter and the Coach Overlay come from a separate plugin, Overlays (`overlays\README.md`). When
+both plugins are installed, they share two things through memory that each opens on its own:
 - the output delay of the VR Mirror source on screen (`shared\program_delay.h`)
 - the game's telemetry, read once for both and handed out already matched to the moment the view
   shows (`shared\telemetry\README.md`)
 
-So the G-meter, race auto-record and the audio all follow the moment the view shows.
+So the G-meter, the Coach Overlay, race auto-record and the audio all follow the moment the view
+shows.
 
 ## Install
 
@@ -61,8 +64,9 @@ So the G-meter, race auto-record and the audio all follow the moment the view sh
    from it. It copies the sources' icons to `data\icons`, and OBS 32.2 and later show them beside the
    sources. If you use the Overlays plugin, install it from the same build.
 2. In OBS, add a **SimOptix: Pimax Mirror** or **SimOptix: OpenXR Mirror** source. For the OpenXR one,
-   install the API layer too: close LMU and run `vr_mirror\frame_sources\openxr\install.bat`, which
-   asks for administrator rights. The dev skill's `reference\openxr.md` has the steps.
+   install the API layer too: close the VR games and apps that use OpenXR, and run
+   `vr_mirror\frame_sources\openxr\install.bat`, which asks for administrator rights. The dev skill's
+   `reference\openxr.md` has the steps.
 
 Reading LMU needs its telemetry headers from the game's folder at build time, because their licence
 doesn't allow copying them into this repo. The build finds the game in any Steam library. A build
@@ -98,11 +102,10 @@ frame arrived for, and the slot check finds the slot a late frame was really dra
 falls behind", below).
 
 **SimOptix: OpenXR Mirror** shows the left eye or the right eye that the game itself draws, at full
-size. Its Headset Eye setting (below) selects the eye. The layer copies the eye's image after each
-frame goes to the headset. The copy uses about 0.2 ms of the game's graphics card
-(`vr_mirror\frame_sources\openxr\README.md`). The source keeps the image at the size the
-canvas shows it (below). Each frame says the moment it was drawn for and the pose it was drawn with, so
-its pose is exact and needs no slot check.
+size. Its Headset Eye setting (below) selects the eye. The layer copies the eye's image on the game's
+graphics card after each frame goes to the headset (`vr_mirror\frame_sources\openxr\README.md`). The
+source keeps the image at the size the canvas shows it (below). Each frame says the moment it was drawn
+for and the pose it was drawn with, so its pose is exact and needs no slot check.
 
 ## Settings
 
@@ -180,8 +183,8 @@ About 2 s after the first game frame, the OBS log says the delay the source sett
 ... ms (look-ahead 530 ms)", then "copy delay fixed: ... ms, ... ms copy ready p95".
 
 **What follows the output delay by itself:**
-- The **G-Meter Overlay** shows what the car was doing at the moment of the game that the view shows.
-  It works that moment out from the delay, not by looking at the image.
+- The **G-Meter Overlay** and the **Coach Overlay** show what the car was doing at the moment of the
+  game that the view shows. They work that moment out from the delay, not by looking at the image.
 - **Record races automatically** starts and stops by that same moment. So the recording starts at the
   start lights and ends after the finish, as the recorded video shows them.
 - **The sound.** While the source is shown, the plugin adds the delay to the Sync Offset you set for
@@ -203,8 +206,8 @@ source knows it. The game's sound reaches OBS late by an amount of its own, whic
 LMU's menus and adds on top. That is one way of measuring it, and others can sit beside it
 (`auto_sync\sync_measure.h`).
 
-The G-meter and race auto-record follow the output delay alone. The game draws each frame a little after
-the physics step it shows, so they run slightly ahead of the view.
+The G-meter, the Coach Overlay and race auto-record follow the output delay alone. The game draws
+each frame a little after the physics step it shows, so they run slightly ahead of the view.
 
 **How it measures:**
 - **Most of LMU's menu items** light up and tick when the pointer comes onto them.
@@ -289,11 +292,12 @@ it.
 
 When the source has no image to show and its properties window is open, it shows an empty state: a
 dark screen titled "Waiting for the game". That is when the game sends no frames (none yet, or none for
-2 s), and the demo isn't playing. With the properties window closed, it draws nothing then, as before.
+2 s), and the demo isn't playing. With the properties window closed, it draws nothing then.
 OBS draws a source alike in every window, so while the properties window is open the empty state is
 also in the recording or stream, if one runs.
-Under the title it shows the next step: start LMU in VR, or press **Play recorded lap**. With no lap
-recorded, it says how to record one. Under a divider it shows one thing:
+Under the title, the empty state shows the next step: start a game in VR, or press **Play recorded
+lap**. With no lap recorded, it suggests **Record a lap** instead. While a lap is asked for, it shows
+"Start LMU in VR", because recording a lap needs LMU's telemetry. Under a divider it shows one thing:
 - **An error:** the headset can't be read, or the last lap wasn't recorded. A heading in amber, and the
   numbered steps that fix it.
 - **The recording's steps:** while a lap is asked for, how to drive it, with a note on what starts it
@@ -373,9 +377,9 @@ is kept: the one before is deleted when a new one is saved.
 **Play recorded lap** plays the lap in a loop, in place of the game:
 - The source stops reading the game and plays the lap's frames at their own moments, at the headset's
   refresh rate the lap was recorded at. **Stop playing** goes back to the game.
-- The frames go through the same pipeline as the game's, with the source's settings. The view and the
-  output delay behave as with the game, and OBS's audio is shifted by the same delay. The G-meter and
-  race auto-record keep reading the game itself.
+- The frames go through the same pipeline as the game's, with the source's settings. The view and
+  the output delay behave as with the game, and OBS's audio is shifted by the same delay. The
+  G-meter, the Coach Overlay and race auto-record keep reading the game itself.
 - The lap ends on the start/finish line it started from, so it plays on into its start, with the smoothing carrying
   on across the join.
 - The output delay is right from the first frame: the lap's copies take about 2 ms, so the source starts
@@ -420,7 +424,7 @@ by itself. It is off by default.
 
 Race auto-record reads LMU's shared memory, the official interface for outside tools, through the
 telemetry both plugins share (`shared\telemetry\README.md`). One reader serves the whole of OBS, and
-runs only while something needs it: a G-meter on screen, or race auto-record switched on.
+runs only while something needs it, for example a G-meter on screen or race auto-record switched on.
 
 The OBS log shows each step, in lines that start "LMU race auto-record:":
 - on and off
@@ -494,11 +498,12 @@ the trace and not to the OBS log:
     percentile and longest)
   - The plugin that runs the telemetry reader logs the reader's footprint to the OBS log every 10 s,
     with that plugin's tag ("footprint: telemetry thread (Le Mans Ultimate) ..."). It logs the
-    footprint while the reader is connected to a game and a user of the telemetry has Debug on. Such a
-    user is a G-meter, a Coach Overlay, or a VR Mirror source that records races, measures auto sync
-    or records a lap.
-    A VR Mirror source that is shown with Debug on is also such a user, for the full telemetry
-    (`shared\telemetry\README.md`).
+    footprint while the reader is connected to a game and at least one user of the telemetry has Debug
+    on. The users are (`shared\telemetry\README.md`):
+    - a G-meter
+    - a Coach Overlay
+    - a VR Mirror source that records races, measures auto sync or records a lap
+    - a VR Mirror source that is shown with Debug on, because Debug writes the full telemetry
 - for the OpenXR source, the frames read and the frames that were gone before they were copied
   ("OpenXR frames: ..."). While the source has Debug on, the layer logs its own numbers for the same
   frames, including the copy's time on the graphics card (`vr_mirror\frame_sources\openxr\README.md`).

@@ -46,16 +46,16 @@ each.
 | observer | The debugging code beside the pipeline. It numbers the stamp and writes the frame trace |
 | stamp | The frame number that VR Mirror draws as 15 small squares in the top-left corner of the view, when its Debug setting is on |
 | frame trace | The CSV file that the Debug setting (or the mirror app's `SIMOPTIX_VR_MIRROR_TRACE`) writes, with one row per drawn frame: its poses and timing. With the Pimax source, Debug also writes a second file of head poses, predictions and arrivals. With the OpenXR source, the second file holds the frames the layer published and how the game handed their images over |
-| full telemetry | Every field that the game publishes for the player's car, written to a CSV file with one row for each update of the game, while a VR Mirror source is shown with Debug on (`shared\telemetry\README.md`, "The full telemetry") |
+| full telemetry | Every field that the game publishes for the player's car, written to a CSV file with one row each time the game publishes new data for the car, while a VR Mirror source is shown with Debug on (`shared\telemetry\README.md`, "The full telemetry") |
 | computed data | Data that the telemetry reader computes from the car's samples, one time for all the users that read it, for example the G-force (`shared\telemetry\README.md`, "The data that each user reads") |
 | grip use | The car's G as a share of its grip limit at its speed. The limit is an ellipse of the car's lateral and braking limits, which increase with the square of the speed. 100 % is the limit (`shared\telemetry\analyses\corner_analysis.h`) |
-| under, over | Under: a moment of a corner with grip use below 85 %, in which neither the throttle nor the brake is fully pressed, ABS and TC do not act, and the G changes at 1.5 G/s or less. Over: a moment in which an axle's slip angle is more than 2 times the tyre's peak, or a wheel is off the road. The rear is also over when its slip angle is above 3.5° and one of these is true: it is 2° more than the front's toward the turn, or the steering has opposite lock |
+| under, over | Under: a moment of a corner in which the car uses less than 85 % of its grip, with no pedal fully pressed, no ABS or TC acting, and no quick change of the G. Over: a moment in which a tyre slides more than the analysis allows, or a wheel is off the road (`overlays\README.md`, "What it shows") |
 | verdict | What the Coach Overlay shows after a corner: the finding (what happened, for example "Spare grip on entry") and the action (what to do, for example "Turn in earlier, carry more speed") |
 | lap distance | The car's distance along the lap from the start line, in metres, at each sample of the car |
-| zone | The part of the track around one corner: from halfway between the last corner and this corner, to halfway between this corner and the next corner |
+| zone | The part of the track around one corner: from halfway between the previous corner and this corner, to halfway between this corner and the next corner |
 | zone pass | One pass of the car through a zone, from the zone's start to its end |
-| best pass | The fastest zone pass of a zone in which no point had 2 wheels or more off the road |
-| corner reference | The zones of one car on one track, and the best pass through each zone. The reader keeps them in one file for each car and track |
+| best pass | The fastest zone pass through a zone. A pass with 2 or more wheels off the road at any point does not count |
+| corner reference | The zones of one car on one track, and the best pass through each zone. The telemetry reader keeps them in one file for each car and track |
 | voice line | What the Coach Overlay speaks, when a voice is selected, after a zone pass that was 0.05 s or more slower than the zone's best pass, for example "Three tenths on entry. Braked eight metres early. Brake harder and shorter." (`overlays\coach\coach_voice.h`) |
 | voice sample | The line that the Coach Overlay speaks when the user selects a voice, so that they hear how the voice sounds: "Three tenths on entry. Braked twelve metres early. Brake harder and shorter." (`overlays\coach\coach_voice.h`) |
 | speech program | `simoptix_speech.exe`, which speaks the voice lines and the voice sample. The Coach Overlay starts it and ends it (`overlays\speech\README.md`) |
@@ -65,6 +65,7 @@ each.
 | replay | A real session played back through the fake runtime: its head poses, the runtime's predictions, and every game frame at its real arrival time and with the slot it was really drawn for |
 | pipeline replay | `pipeline_replay.exe`. It runs the pipeline's stages offline, without the mirror app, the fake runtime or the GPU |
 | golden file | The file `pipeline_replay --golden` writes: every output of the pipeline over a fixed set of inputs, to compare byte for byte |
+| OpenXR test | A test that runs a fake OpenXR game, the OpenXR check program, or OBS with an OpenXR Mirror source. The OpenXR test lock, a Windows mutex, lets only one run on the PC at a time |
 | data folder | The folder that `SIMOPTIX_DATA` is set to, outside the repo, where analyses of recordings are kept |
 
 ## Outside terms
@@ -75,6 +76,9 @@ each.
 | client mirror | A feature of the Pimax runtime. It shares a half-size copy of the left eye image the game draws, and a signal for each new frame, with other programs |
 | pi_server | The Pimax runtime's compositor process (`pi_server.exe`). Every call through PVR goes to it |
 | API layer | A DLL that the OpenXR loader puts between a game and the runtime. It sees every OpenXR call the game makes |
+| projection layer | A layer of an OpenXR frame, not an API layer, that holds the scene's image for each eye |
+| quad layer | A layer of an OpenXR frame, not an API layer, that is a flat panel. Some games use it for their menus |
+| OpenComposite | A replacement for SteamVR's client library. It passes a game's OpenVR calls to OpenXR |
 | performance counter | The Windows high-resolution clock (`QueryPerformanceCounter`). All times in the code are seconds on it |
 | headroom | The part of a frame's time budget left on the CPU or the GPU: 100 × (budget − time) / budget, in percent, where the budget is one frame's time at the target rate. Negative when a frame takes longer than its budget |
 | sRGB encoding | The usual way images store brightness, with a curve that uses more of the values for dark tones. Maths on encoded values without undoing the curve produces wrong results. Pimax's client mirror encodes the eye image twice |
@@ -97,7 +101,7 @@ each.
 | frame picker | Stage 3. It picks which stored frame the host shows next, and when |
 | smoothing | Stage 4, which decides how the view follows the head. The Stabilization Method setting selects its method, Instant or Look-ahead, and Off skips the stage |
 | warp | Stage 5. It re-projects the eye image to the view, on the GPU |
-| e2e, scenario | The end-to-end tests in `vr_mirror\e2e\`. A scenario is one of them: a motion or a replay, with the limits it is graded on |
+| e2e, scenario | The end-to-end tests, in `vr_mirror\e2e\` and `overlays\e2e\`. A scenario is one of the e2e suite's tests: a motion or a replay, with the limits it is graded on |
 | telemetry | The readings a game publishes about the car (G-forces, speed, pedals, ABS, TC) and the session (practice or race, the start lights, the finish) |
 | source time | The frame source's clock, which the pipeline runs on |
 

@@ -6,7 +6,7 @@
 // brakes on earlier, the slowest speed lower or full throttle later. Then the action of the corner that the
 // pass went with: "Three tenths on entry. Braked eight metres early. Brake harder and shorter."
 // The numbers are in words, because the speech program's lexicons have no digits. Each word of a line must be
-// in them, or the program leaves it out (coach_e2e --scripts checks each one).
+// in them, or the program leaves it out (the voice words test checks each one).
 // A pass with no best pass to compare with, a pass that loses less than half a tenth and a faster pass get
 // no line.
 //

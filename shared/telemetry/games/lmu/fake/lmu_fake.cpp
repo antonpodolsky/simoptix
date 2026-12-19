@@ -33,8 +33,9 @@
 #include <cstring>
 #include <optional>
 
-#include "corner_scripts.h"
 #include "shared/telemetry/demo_lap.h"
+#include "shared/telemetry/games/lmu/fake/corner_scripts.h"
+#include "shared/telemetry/games/lmu/lmu_convert.h"
 #include "shared/unique_handle.h"
 #include "SharedMemoryInterface.hpp"  // from LMU's Support\SharedMemoryInterface (see CMakeLists.txt)
 
@@ -170,7 +171,7 @@ namespace {
             const double slip = (w < 2 ? s.frontSlip : s.rearSlip) * 3.14159265358979323846 / 180;
             v.mWheel[w].mLongitudinalGroundVel = -s.speed;
             v.mWheel[w].mLateralGroundVel = -s.speed * std::tan(slip);
-            v.mWheel[w].mSurfaceType = script.offRoad ? 2 : 0;  // 2: grass
+            v.mWheel[w].mSurfaceType = script.offRoad ? kLmuGrass : 0;
         }
 
         ScoringInfoV01& scoring = m.layout->data.scoring.scoringInfo;
@@ -246,14 +247,14 @@ int main(int argc, char** argv) {
         if (t >= o.seconds) {
             break;
         }
-        const unsigned char phase = PublishStep(memory, o, t, step % 20 == 0);
+        const unsigned char phase = PublishStep(memory, o, t, step % kScriptDistanceSteps == 0);
         if (o.race && phase != lastPhase) {
             printf("%5.1f s: game phase %d\n", t, phase);
             lastPhase = phase;
         }
 
         SetEvent(memory.data.Get());
-        SleepUntil((step + 1) * 0.01, t0, freq);  // the next update on a 10 ms grid
+        SleepUntil((step + 1) * kScriptStepS, t0, freq);  // the next update on a fixed grid
     }
 
     timeEndPeriod(1);

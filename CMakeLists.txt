@@ -7,7 +7,8 @@
 # generator (CMakePresets.json). shared\build\build.ps1 sets up the compiler and runs the build.
 # What each part builds stays in its own folder, where the tests, setup and the install steps read
 # it: in its bin\, or for the mirror app, the fake LMU and the analysis programs, beside its sources.
-# The objects and the generated files go into the build folder.
+# The objects and the generated files go into the build folder, with CTest's list of the tests:
+# each test program's GoogleTest tests (third_party\googletest), with its label.
 # A warning of the compiler, the linker or the resource compiler stops the build (/WX, rc.cmake).
 cmake_minimum_required(VERSION 3.21)
 
@@ -58,6 +59,33 @@ add_custom_command(
 )
 
 add_custom_target(obs_lib DEPENDS "${SIMOPTIX_OBS_LIB}")
+
+# The tests. CTest runs them (ctest --test-dir build), each GoogleTest test as a test of its own
+# (simoptix_gtest, simoptix.cmake).
+enable_testing()
+include(GoogleTest)
+
+# GoogleTest and its matchers (third_party\googletest), as a source list for the tests. Each test
+# compiles them with its own options, so the e2e runner gets them as C++20 where it is built as C++20.
+# A test program with no options of its own also compiles GoogleTest's main function (gtest_main.cc).
+set(googletest_root "${SIMOPTIX_ROOT}/third_party/googletest")
+add_library(googletest INTERFACE)
+
+target_sources(
+    googletest
+    INTERFACE
+        "${googletest_root}/googletest/src/gtest-all.cc"
+        "${googletest_root}/googlemock/src/gmock-all.cc"
+)
+
+target_include_directories(
+    googletest
+    INTERFACE
+        "${googletest_root}/googletest/include"
+        "${googletest_root}/googletest"
+        "${googletest_root}/googlemock/include"
+        "${googletest_root}/googlemock"
+)
 
 # In the sequence of the dev skill's build table.
 add_subdirectory(vr_mirror/core)

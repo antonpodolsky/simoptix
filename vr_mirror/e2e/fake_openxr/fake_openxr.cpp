@@ -20,6 +20,9 @@
 //  - The game misses slots (`drop_rate`) or falls behind (`queue_lag`, with `drop_rate`): its frames end up
 //    to that many slots late for the slot they were drawn for, which they still report.
 //  - No game yet (`game_start_s`): the layer's memory appears that long after the fake starts.
+//  - Other swapchains (`other_swapchains`): the game makes that many in each session before its left eye's,
+//    and draws into none of them. `earlier_sessions`: that many sessions end before the one whose frames it
+//    ends, and it destroys none of their swapchains itself.
 //  - A render thread (`render_thread=1`): one thread draws each frame and releases its image as soon as
 //    the frame begins, while another ends the frames, and the runtime holds each xrEndFrame until the
 //    frame's vsync. So the next frame's image is released while the frame before is still in xrEndFrame.
@@ -27,6 +30,8 @@
 //    `queue_lag` don't apply, and the frames aren't timed for the performance overlay.
 //  - Without the render thread, the frames are timed for the performance overlay while it reads, as the
 //    layer times the game's: each frame waits for its beginning in xrWaitFrame and begins right after.
+//  - CPU time (`cpu_ms`, without the render thread): xrWaitFrame returns that long before the frame ends,
+//    so the CPU time that the layer reports is known.
 //  - Stalls (`stall_every_s`, `stall_ms`, with the render thread): that often, a frame takes that much
 //    longer to draw. It ends late for the slot it was drawn for, the frames due meanwhile never come,
 //    and the next frame follows it at once.
@@ -38,14 +43,19 @@
 //    `menu_sound_lag_ms` late (fake_openxr_sound.h). Once the event named by `restart_event` is set, the
 //    game restarts: its frames and sound stop for `restart_s`, and the cut plays again from its start.
 //  - With `layer_log=1`, for the local files test, the fake game starts the layer's own log in
-//    %LOCALAPPDATA%\simoptix, as the layer does in LMU. The layer then writes its log while a source that
+//    %LOCALAPPDATA%\simoptix, as the layer does in a game. The layer then writes its log while a source that
 //    reads the frames or the frame times has Debug on. Without `layer_log=1`, the layer's lines go to the
 //    console. With `log_burst=N` as well, four threads each log N lines at the same moment when VR
 //    Mirror first connects with Debug on, so that the test can check that the layer loses none of them.
+//  - With `scene=1`, for the local files test and the performance overlay test, each frame also draws as
+//    many triangles as a game's scene, none of them visible (openxr_check_scene.h), so the layer reports the
+//    frame's GPU time. Without it, a frame draws one triangle, as a game that only hands its images over with
+//    Direct3D 11 does.
 //
 // Configuration: the file specified by SIMOPTIX_FAKE_OPENXR_SCENARIO (key=value lines). Its log (key `log`)
 // has the true head motion and every frame drawn, in fake_pvr's format, so the runner measures both fakes
-// alike. It runs until the event named by key `stop_event` is set.
+// alike. It runs until the event named by key `stop_event` is set. Started by hand, it stops at once, with a
+// message, while another OpenXR test runs on the PC (openxr_test_lock.h).
 
 #include <windows.h>
 #include <d3d11.h>
@@ -72,7 +82,9 @@
 #include "fake_openxr_layer.h"
 #include "fake_openxr_recording.h"
 #include "fake_openxr_sound.h"
+#include "shared/e2e/openxr_test_lock.h"
 #include "shared/unique_handle.h"
+#include "vr_mirror/frame_sources/openxr/check/openxr_check_scene.h"
 
 using Microsoft::WRL::ComPtr;
 
@@ -126,9 +138,11 @@ namespace {
         double dropRate = 0;
         int queueLag = 0;
         double gameStartS = 0;
+        FakeOpenXrLayer::OtherSwapchains otherSwapchains;
         double drawnFov = 1;
         bool cockpit = false;
         bool renderThread = false;
+        double cpuMs = 1.5;      // long enough to draw the frame
         double stallEveryS = 0;  // 0: no stalls
         double stallMs = 64;
         int width = 5084, height = 4168;
@@ -137,8 +151,9 @@ namespace {
         double menuSoundAfter = 0, menuSoundLagMs = 0, menuSoundRate = 48000;
         double restartS = 3;
         bool layerLog = false;
-        int logBurst = 0;  // lines that each of the layer log's burst threads logs
-                           // (FakeOpenXrLayer::StartLog)
+        int logBurst = 0;    // lines that each of the layer log's burst threads logs
+                             // (FakeOpenXrLayer::StartLog)
+        bool scene = false;  // also draw a scene's triangles, for the GPU times
 
         bool Load() {
             char path[MAX_PATH] = {};
@@ -188,9 +203,12 @@ namespace {
             dropRate = num("drop_rate", dropRate);
             queueLag = int(num("queue_lag", 0));
             gameStartS = num("game_start_s", 0);
+            otherSwapchains.perSession = static_cast<int>(num("other_swapchains", 0));
+            otherSwapchains.earlierSessions = static_cast<int>(num("earlier_sessions", 0));
             drawnFov = num("drawn_fov", 1);
             cockpit = num("cockpit", 0) != 0;
             renderThread = num("render_thread", 0) != 0;
+            cpuMs = num("cpu_ms", cpuMs);
             stallEveryS = num("stall_every_s", stallEveryS);
             stallMs = num("stall_ms", stallMs);
             width = int(num("width", width));
@@ -204,6 +222,7 @@ namespace {
             menuSoundRate = num("menu_sound_rate", menuSoundRate);
             layerLog = num("layer_log", 0) != 0;
             logBurst = static_cast<int>(num("log_burst", 0));
+            scene = num("scene", 0) != 0;
             return true;
         }
     };
@@ -253,9 +272,8 @@ namespace {
                 restart_.Reset(OpenEventA(SYNCHRONIZE, FALSE, config_.restartEvent.c_str()));
             }
 
-            if (config_.layerLog && !FakeOpenXrLayer::StartLog(config_.logBurst)) {
-                fprintf(stderr, "fake_openxr: the layer's log didn't start\n");
-                return false;
+            if (config_.layerLog) {
+                FakeOpenXrLayer::StartLog(config_.logBurst);
             }
 
             period_ = 1.0 / config_.refreshHz;
@@ -312,6 +330,7 @@ namespace {
             }
 
             const int64_t periodNs = int64_t(std::llround(period_ * 1e9));
+            layer_.SetOtherSwapchains(config_.otherSwapchains);
 
             if (!Stopped() && layer_.Start(device_.Get(), config_.width, config_.height, periodNs, Clock)) {
                 if (config_.renderThread) {
@@ -420,6 +439,11 @@ namespace {
                 sound_.Start(config_.menuSoundLagMs / 1000);
             }
 
+            if (config_.scene && !scene_.Init(device_.Get())) {
+                fprintf(stderr, "fake_openxr: the scene's shader wasn't made\n");
+                return false;
+            }
+
             return image_.Init(device_.Get(), false);
         }
 
@@ -469,6 +493,9 @@ namespace {
             look.drawnFov = float(config_.drawnFov);
             look.cockpit = config_.cockpit;
             look.encodedTwice = false;  // as the game draws it: the layer copies it so
+
+            scene_.Draw(context_.Get());  // nothing without `scene`
+
             image_.Draw(
                 context_.Get(),
                 target,
@@ -542,6 +569,7 @@ namespace {
             std::uniform_real_distribution<double> uniform(0, 1);
 
             const double lead = config_.slotStepLeadMs / 1000;
+            const double cpuTime = config_.cpuMs / 1000;
             long long k = static_cast<long long>(std::ceil((Now() - start_) / period_)) + 1;
             int lag = 0;
             double lastStats = Now();
@@ -554,14 +582,16 @@ namespace {
                 end = std::clamp(end, vsync - 0.95 * lead, vsync + 0.4 * period_);
 
                 FollowEvents();
+
                 // A frame drawn is held in xrWaitFrame until it is drawn, as a runtime holds a game, so its
-                // CPU time is the drawing's. A restart of a recording: the game's frames stop for a while.
+                // CPU time is cpu_ms. A restart of a recording: the game's frames stop for a while.
                 const bool drop = uniform(rng) < config_.dropRate || (playing_ && playback_.Paused(target));
-                layer_.WaitFrame([begin, end, drop] {
+
+                layer_.WaitFrame([begin, end, drop, cpuTime] {
                     WaitUntil(begin);
 
                     if (!drop) {
-                        WaitUntil(end - 0.0015);
+                        WaitUntil(end - cpuTime);
                     }
                 });
 
@@ -732,6 +762,7 @@ namespace {
         ComPtr<ID3D11Device> device_;
         ComPtr<ID3D11DeviceContext> context_;
         FakeGameImage image_;
+        OpenXrCheckScene scene_;
         FakeOpenXrLayer layer_;
 
         // Frames between the render thread and the thread ending them (render_thread).
@@ -744,6 +775,13 @@ namespace {
 }
 
 int main() {
+    std::string error;
+
+    if (!TakeOpenXrTestLock(&error)) {
+        printf("%s\n", error.c_str());
+        return 1;
+    }
+
     LARGE_INTEGER f;
     QueryPerformanceFrequency(&f);
     g_frequency = double(f.QuadPart);

@@ -3,8 +3,8 @@
 This folder reads the game's telemetry: what the car is doing (acceleration, speed, steering,
 pedals, ABS and TC, and each wheel's slip) and where the session is (practice or race, the start
 lights, the finish). It also computes data from the car's samples, for example the smoothed G-force
-that the G-meter shows. For each car and track, it keeps the best pass through each corner in a
-file, and compares each new pass with that best pass. These read the telemetry: the G-meter and the
+that the G-meter shows. For each car and track, it keeps the fastest pass through each corner in a
+file, and compares each new pass with it. These read the telemetry: the G-meter and the
 Coach Overlay (Overlays), race auto-record, auto sync and the lap recorder for VR Mirror's demo. For
 debugging, it also writes every field that the game publishes for the player's car to a file (the
 full telemetry). Both plugins compile this folder in.
@@ -14,17 +14,17 @@ full telemetry). Both plugins compile this folder in.
 | Term | Meaning |
 |---|---|
 | computed data | Data that the telemetry reader computes from the car's samples, one time for all the users that read it, for example the G-force ("The data that each user reads", below) |
-| full telemetry | Every field that the game publishes for the player's car, written to a CSV file with one row for each update of the game, while a VR Mirror source is shown with Debug on |
+| full telemetry | Every field that the game publishes for the player's car, written to a CSV file with one row each time the game publishes new data for the car, while a VR Mirror source is shown with Debug on |
 | auto sync | How a VR Mirror source puts the game's sound in step with its view by itself. It times the ticks of LMU's menus against the items that light up under the pointer |
 | output delay | How far VR Mirror's view runs behind the game: about 0.5 s with Look-ahead, none with Instant, and 0 while the source is hidden. The G-meter, the Coach Overlay, race auto-record and OBS's audio follow it |
 | telemetry model | The one description of the car and the session that every game is turned into (`telemetry_model.h`) |
-| under, over | Under: a moment of a corner in which the car uses less grip than it has. Over: a moment in which a tyre slides past its peak or a wheel is off the road ("The corner data", below) |
+| under, over | Under: a moment of a corner in which the car uses less than 85 % of its grip, with no pedal fully pressed, no ABS or TC acting, and no quick change of the G. Over: a moment in which a tyre slides more than the analysis allows, or a wheel is off the road ("The corner data", below) |
 | verdict | What the Coach Overlay shows after a corner: the finding (what happened, for example "Spare grip on entry") and the action (what to do, for example "Turn in earlier, carry more speed") |
 | lap distance | The car's distance along the lap from the start line, in metres, at each sample of the car |
 | zone | The part of the track around one corner: from halfway between the previous corner and this corner, to halfway between this corner and the next corner ("The data that each user reads", "The corner reference") |
 | zone pass | One pass of the car through a zone, from the zone's start to its end |
-| best pass | Of the zone passes through a zone that never had 2 or more wheels off the road, the fastest |
-| corner reference | The zones of one car on one track, and the best pass through each zone. The reader keeps them in one file for each car and track |
+| best pass | The fastest zone pass through a zone. A pass with 2 or more wheels off the road at any point does not count |
+| corner reference | The zones of one car on one track, and the best pass through each zone. The telemetry reader keeps them in one file for each car and track |
 | corner script | One made-up corner, or a lift that does not count as a corner, that the fake LMU plays with `--corners` (`shared\telemetry\games\lmu\fake\corner_scripts.cpp`) |
 
 ## One reader for the whole of OBS
@@ -47,8 +47,9 @@ are.
   recording while that source has Debug on, a VR Mirror source that is shown with Debug on, and race
   auto-record while a source that has it ticked has Debug on. Each user calls `Telemetry::SetDebug`
   before `Telemetry::Acquire`, so that the reader knows on its first pass whether to log. The reader
-  writes its lines to the OBS log only while at least one user has Debug on. A failure, such as
-  "telemetry: the other plugin is a different build", is always written.
+  writes its lines to the OBS log only while at least one user has Debug on. Two kinds of line are
+  always written: a failure, such as "telemetry: the other plugin is a different build", and the end
+  of a full telemetry file.
 - **When the reader moves to the other plugin.** The reader stops when no user in the two plugins
   reads the telemetry, or when its plugin unloads before the other plugin (OBS closing). Then the
   next user that reads the telemetry starts the reader again, in that user's plugin. Thus the reader
@@ -102,11 +103,12 @@ in the shared block counts the users of each kind.
   80 ms filter, because the raw acceleration is noisy over kerbs. The analysis also keeps the highest
   value in each of the four directions, from the samples that it computed in the driving session.
   These values start again at 0 in a new driving session (`analyses\g_force_analysis.*`).
-- **The corner data.** The corner analysis rates each moment against the car's own grip
-  (`analyses\corner_analysis.*`, which has the rules):
+- **The corner data.** The corner analysis rates each moment against the grip limit of one GT3 car
+  (below), not against a reference lap (`analyses\corner_analysis.*`, which has the rules). The first of
+  these states that applies is the moment's state:
   - over: an axle's slip angle above 2 times the tyre's peak, or a wheel off the road. The rear is
-    also over when its slip angle is above 3.5° and one of these is true: it is 2° more than the
-    front's toward the turn, or the steering has opposite lock
+    also over when its slip angle is above 3.5° and one of these is true: measured toward the turn, it
+    is more than 2° larger than the front's, or the steering has opposite lock
   - at the limit: 85 % of the grip or more
   - not rated: below 85 %, but the throttle or the brake is fully pressed, ABS or TC acts, or the G
     changes at more than 1.5 G/s
@@ -115,26 +117,27 @@ in the shared block counts the users of each kind.
   A corner starts at the lift. When the throttle is full again, the corner ends at the first moment
   of 0.5 s in which the lateral G stays at 0.5 G or less. In a chicane at full throttle, the lateral
   G goes through 0 G in less than 0.5 s, so the chicane is one corner. The corner's data has its
-  under and over time, the part of the corner (braking, entry, exit or full throttle) that holds most
-  of each, and at its end a verdict. A lift less than 1.5 s after full throttle continues an ended
-  corner.
+  under and over time, and the stage (braking, entry, exit or full throttle) that holds most of each.
+  At the corner's end, it also has a verdict. A lift less than 1.5 s after the throttle became full
+  continues the corner, also when the corner has ended.
 
   Because a lift can continue an ended corner, the verdict is final only when the corner is closed
-  (`CornerData::closed`): 1.5 s after full throttle with no lift, once the corner has ended, or at
-  the next corner's lift. At 100 samples a second, the G and the speed are averages over 25 samples
-  (0.25 s) centred on the moment, and the rate of change needs one more sample. Thus a sample has the
-  data of the moment 13 samples (0.13 s) before it (`CornerData::t`). The car's grip limits and its
-  tyres' peak slip angle are fixed: those of one GT3 car (`.agents\skills\dev\findings\telemetry.md`,
-  "The corner analysis"). With a different car, the verdicts are less correct.
+  (`CornerData::closed`). The corner closes when it has ended and the throttle has been full for 1.5 s or
+  more. If it does not end, it closes at the next lift. At 100 samples a second, the G and the speed are
+  averages over 25 samples (0.25 s) centred on the moment, and the rate of change needs one more sample.
+  Thus a sample has the data of the moment 13 samples (0.13 s) before it (`CornerData::t`). The car's
+  grip limits and its tyres' peak slip angle are fixed: those of one GT3 car
+  (`.agents\skills\dev\findings\telemetry.md`, "The corner analysis"). With a different car, the verdicts
+  are less accurate.
 - **The lap distance.** The game can measure the lap distance less often than it sends samples. LMU
-  measures it 5 times a second. Each new value is the distance at the sample that contains it.
-  Between two values, the distance increases with the car's speed. At a new lap, the distance starts
-  at the start line, at the time that the lap started. A new value that is more than 100 m from the
-  computed distance is ignored, because the previous lap's value can stay for a short time after the
-  car crosses the start line. When three such values come in a row, the analysis uses the third one,
-  because then the game has moved the car. In a recorded session, the distance decreased by a
-  maximum of 1.84 m when a new value came (`analyses\lap_distance_analysis.*`,
-  `.agents\skills\dev\findings\telemetry.md`, "The lap distance").
+  measures it 5 times a second. Thus the analysis computes the distance at each sample
+  (`analyses\lap_distance_analysis.*`). Each new measured value is the distance at the sample that
+  contains it. Between two measured values, the computed distance increases with the car's speed. At a
+  new lap, the computed distance starts again at 0 m, from the moment that the car crossed the start
+  line. A measured value that is more than 100 m from the computed distance is ignored, because the
+  previous lap's value can stay for a short time after the car crosses the start line. When three such
+  values come in a row, the analysis uses the third one, because then the game has moved the car. The
+  measurements are in `.agents\skills\dev\findings\telemetry.md` ("The lap distance").
 - **The corner reference.** While a user reads the corner data, the reader compares each zone pass
   with the zone's best pass in the corner reference (`analyses\corner_reference.*`):
   - **The zones.** Each corner that the corner analysis closes adds a zone, if these are true:
@@ -154,16 +157,17 @@ in the shared block counts the users of each kind.
     the best pass's slowest point: before it and after it (in the log, "entry" and "exit"). The zone
     pass also has its differences from the best pass in the braking point, the slowest speed and the
     point of full throttle.
-  - **The first zone passes.** The corner analysis closes a corner only after the car has left it,
-    and only then does the reader add the corner's zone. By then, the car can be past the end of the
-    zone before the new zone, because the new zone moved that end. The reader then ends the zone pass
-    through that earlier zone. Thus the lap that finds the zones also has their first zone passes.
+  - **The first zone passes.** The reader adds a corner's zone only when the corner analysis closes the
+    corner, after the car has left it. The new zone also moves the end of the zone before it, to a
+    point that the car can already be past. The reader then ends the pass through the zone before it
+    at once. Thus the lap that finds the zones also has their first zone passes.
   - **The file.** The reader keeps the corner reference of each car and track in
     `%LOCALAPPDATA%\simoptix\references\corner_reference_<car> at <track>.bin`, where `<car>` and
     `<track>` are the game's names of the car's model and the track. It loads the file when the car
-    or the track changes. It saves the changes at the start of each lap, before it loads a different
-    car or track, and when the game disconnects or the reader stops. It keeps the files of all cars
-    and tracks. A file that a build with a different file layout wrote is not read, and the corner
+    or the track changes. It saves the changes at the start of each lap, before it loads the file of
+    a different car or track, and when the game disconnects or the reader stops. It keeps the files
+    of all cars and tracks. In the file's name, `_` replaces each character that a file name cannot
+    have. A file that a build with a different file layout wrote is not read, and the corner
     reference starts empty. With Debug on, the OBS log has one of these lines when the reader loads
     the file:
 
@@ -216,7 +220,8 @@ Every overlay reads the same description of the car and the session, whichever g
 - the car's position on the track, its lap distance as the game measures it, and the lap's length
 - the names of the car's model and the track, as the game shows them
 
-The angle of a wheel's ground speed to the forward direction is its tyre's slip angle.
+A tyre's slip angle is the angle between the wheel's forward direction and the direction of its ground
+speed.
 
 Each game's own reading code turns the game's units, axes and codes into these. For LMU that is
 `games\lmu\lmu_convert.h` (LMU's car axes are +x left, +y up, +z rear). The overlays and the analyses
@@ -253,14 +258,14 @@ interface exists.
 - With `--corners` it plays the corner scripts (`games\lmu\fake\corner_scripts.*`) in place of the
   lap, after a straight of 4 s:
   - one made-up corner for each of the corner analysis's verdicts
-  - a rear slide that stays below 2 times the tyre's peak (6°), but is over because the rear's slip
+  - a rear slide that stays below 6° (2 times the tyre's peak), but is over because the rear's slip
     angle is 2.5° more than the front's
   - two lifts that do not count as a corner: a short one, and one with little lateral G
   - two lifts that are one corner
   - a chicane at full throttle
 
   A script sets the car's G as a share of its grip at the corner analysis's own limits
-  (`LateralLimitG`, `BrakingLimitG`), so it puts the car at, under or over the limit exactly. The
+  (`LateralLimitG`, `BrakingLimitG`), so it puts the car exactly at, under or over the limit. The
   coach test (`overlays\e2e\README.md`, "The coach test") checks the Coach Overlay's verdict for
   each.
 
@@ -271,11 +276,11 @@ interface exists.
   the laps. Thus lap 4 has no zone passes. A zone pass on a straight at full speed would be faster
   than the passes of the laps, and would become the best pass.
 
-  The scripts and the laps take about 205 s, so give a time, for example `lmu_fake.exe 220
-  --corners`. The default of 60 s stops after the 8th script. With `--corners`, the fake LMU also
-  publishes the lap. It publishes the lap's number and start at each step, and its distance in the
-  scoring 5 times a second. The car's name is `lmu_fake car`, and the track's name is `lmu_fake`.
-  With `--corners`, `--start` picks the scripts' time to begin at.
+  The scripts and the laps take about 205 s, so set the run time in seconds, for example
+  `lmu_fake.exe 220 --corners`. With the default of 60 s, the fake LMU stops after the 8th script. It
+  also publishes the player's lap: the lap's number and start time at each step, and the car's lap
+  distance 5 times a second, in the scoring. The car's name is `lmu_fake car`, and the track's name is
+  `lmu_fake`. `--start` then picks the moment of the scripts to begin at.
 
 ## The full telemetry
 

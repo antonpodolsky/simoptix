@@ -211,6 +211,18 @@ bool IsProcessRunning(const wchar_t* exeName) {
     return false;
 }
 
+bool IsFileInUse(const std::wstring& path) {
+    const UniqueHandle file(
+        CreateFileW(path.c_str(), GENERIC_WRITE, 0, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr)
+    );
+
+    if (file) {
+        return false;
+    }
+
+    return GetLastError() == ERROR_SHARING_VIOLATION;
+}
+
 bool CreateFolders(const std::wstring& path, std::wstring* error) {
     std::error_code code;
     std::filesystem::create_directories(path, code);

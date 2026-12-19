@@ -104,8 +104,8 @@ Overlay's own lexicons, `coach_lexicon_us.txt` and `coach_lexicon_gb.txt`, add t
 lines use and that Kokoro's lexicons do not have: "kilometres" in both, and "seconds" in the British one.
 The lexicons have no digits, so the voice lines have their numbers in words.
 
-After a change to the voice lines, run `coach_e2e.exe --scripts`. It checks that the lexicons of both
-accents have each word that a voice line can have (`overlays\e2e\README.md`).
+After a change to the voice lines, run the voice words test. It checks that the lexicons of both accents
+have each word that a voice line can have (`overlays\e2e\README.md`, "The voice words test").
 
 ## Licences
 

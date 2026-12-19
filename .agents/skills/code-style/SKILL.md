@@ -1,6 +1,6 @@
 ---
 name: code-style
-description: How SimOptix's code looks (C++, HLSL, Python, CMake, batch and PowerShell). The formatters that set the layout (clang-format, ruff), and the rules that the formatters cannot apply: paragraphs, names (also of the parts, the files and the programs) and comments. With examples from the repo. Use this skill when you write, change or review code.
+description: How SimOptix's code looks (C++, HLSL, Python, CMake, batch and PowerShell). The formatters that set the layout (clang-format, ruff), and the rules that the formatters cannot apply: paragraphs, names (also of the parts, the files and the programs), comments and tests. With examples from the repo. Use this skill when you write, change or review code.
 ---
 
 # How SimOptix's code looks
@@ -63,9 +63,10 @@ The formatter cannot see which statements belong together. Write code in paragra
   early. Its braces and its body are on their own lines, with a blank line after them. The next
   step starts its own paragraph.
 - **A comment that starts a paragraph** is immediately above the first statement of the paragraph.
-  The blank line is above the comment.
+  The blank line is above the comment. In a list of declarations, a comment on one declaration
+  needs no blank line above it. Put the blank line between the groups of declarations.
 - **A `return` after other steps** is its own paragraph.
-- The same rules apply to Python.
+- The same rules apply to Python, CMake, batch and PowerShell.
 
 Good (`PimaxSource::Start`):
 
@@ -169,6 +170,7 @@ Names in the code have these forms.
 | Item | Form | Example |
 |---|---|---|
 | Types, functions, methods | `PascalCase` | `PimaxSource`, `Report()` |
+| GoogleTest tests ("Tests", below) | `PascalCase`, with underscores between the parts | `ShouldLogRefusedHandshake_WhenDebugIsOff` |
 | Variables, parameters, struct fields | `camelCase` | `lastPoseSample`, `frame.serial` |
 | Private and protected data members | `camelCase_` | `running_`, `stages_` |
 | Constants and enumerators | `kName` | `kIdleAfter`, `kStopped` |
@@ -178,17 +180,21 @@ Names in the code have these forms.
 - **The name of a variable or a type describes what it is. The name of a function describes what
   it does.** The name of a function that changes something starts with a verb
   (`Reset`, `Publish`). The name of a predicate is a question (`IsOpen`, `HasSignal`).
-- **A number with a unit has the unit in its name,** unless the type defines the unit: `delayS`,
-  `kIdleWaitMs`, `maxPoseErrorRmsDeg`. Times are in seconds, unless the name contains a different unit.
+- **A number with a unit has the unit in its name,** for example `kIdleWaitMs`, `maxPoseErrorRmsDeg`
+  and `slowerApexKmh`. The unit is optional for a time in seconds, a distance in metres and a speed
+  in metres per second, and when the type defines the unit. Thus a name without a unit means one of
+  these.
 - **Use short names only where they are a convention:**
   - `t` for a time, and `dt`
   - `q` for a quaternion, `v` and `w` for vectors, and `x`, `y` and `z`
   - `i`, `j`, `k` and `n` for loops and indexes
   - `hr` for an `HRESULT`, and `r` for an `XrResult`
+  - `a` and `b` for the two operands of a sort's comparison, or of a function whose result stays the
+    same when they change places
   - other short names that are a convention
 - **Do not use other short names, or abbreviations that a new contributor does not know.** Use a
-  readable name. For example, two keys are `fromKey` and `toKey`, not `a` and `b`. A
-  fraction is `fraction`, not `u`.
+  readable name. For example, the two keys that a value is interpolated between are `fromKey` and
+  `toKey`, not `a` and `b`. A fraction is `fraction`, not `u`.
 - **Do not use prefixes for types or scope** (`m_`, `s_`, `p`), except `g_` (refer to the table).
 - **Do not change the names that an external API or standard sets:**
   - an export that OBS or OpenXR looks for (`obs_module_load`)
@@ -231,17 +237,18 @@ that breaks it (dev skill, "Consistency comes first").
   - The names of the files and folders that the plugins and the layer write under
     `%LOCALAPPDATA%\simoptix\` are an exception: they have no `simoptix_`, and a hyphen can come
     before a number. `shared\local_files.*` sets the name of each file that is kept to
-    `<kind>_<date>_<time>`, then the writer's own ending (`trace_<date>_<time>_ticks.csv`). A trace or
-    a recorded lap is several files with one such name, and they count as one. When an earlier name of
-    the same kind has the same date and time, to the second, the new name has `-<number>` after the
-    time: `-2` for the second such name, `-3` for the third, and so on. The crash dumps and the
-    layer's logs go into `%LOCALAPPDATA%\simoptix\` itself, the traces and the full telemetry into its
-    `traces\` folder, the recorded laps into `%LOCALAPPDATA%\simoptix\recorded_laps\` and the corner
-    references into `%LOCALAPPDATA%\simoptix\references\`. `shared\local_files.*` deletes the oldest
-    of each kind and keeps the newest 10, or only the newest recorded lap. A corner reference's name
-    has the car and the track in place of the date and the time, and all the corner references stay
-    (`shared\telemetry\README.md`, "The data that each user reads", "The corner reference"). To add a
-    new kind of file, add it to `shared\local_files.*`.
+    `<kind>_<date>_<time>`, then the writer's own ending (`trace_<date>_<time>_ticks.csv`). A trace
+    or a recorded lap is several files with one such name, and they count as one. When an earlier
+    name of the same kind has the same date and time, to the second, the new name has `-<number>`
+    after the time: `-2` for the second such name, `-3` for the third, and so on. The crash dumps
+    and the layer's logs go into `%LOCALAPPDATA%\simoptix\` itself, the traces and the full
+    telemetry into its `traces\` folder, the recorded laps into
+    `%LOCALAPPDATA%\simoptix\recorded_laps\` and the corner references into
+    `%LOCALAPPDATA%\simoptix\references\`. `shared\local_files.*` deletes the oldest of each of
+    these kinds and keeps the newest 10, or only the newest recorded lap. Corner references are
+    different: the name has the car and the track in place of the date and the time, and no corner
+    reference is deleted (`shared\telemetry\README.md`, "The data that each user reads", "The corner
+    reference"). To add a new kind of file, add it to `shared\local_files.*`.
   - The voice model's files are also an exception. The speech program downloads them into
     `%LOCALAPPDATA%\simoptix\speech\kokoro_v1_0\`, and they keep the model's own names (`model.onnx`,
     `voices.bin`), also on their GitHub release. The folder has the model's name and version, so that a
@@ -294,14 +301,106 @@ that breaks it (dev skill, "Consistency comes first").
 - **When you move code, do not change the words of its comments.** When you change code, update the
   comment above it in the same commit.
 
+## Tests
+
+A reader must find the tests at once, and see from a test alone what it checks. These rules are for
+the GoogleTest tests. The rules for bodies and comments also apply to the pytest tests, whose names have
+a form of their own (below).
+
+- **A test's name starts with `Should` and states what must be true:**
+  `ShouldLogRefusedHandshake_WhenDebugIsOff`, not `Layer` or `NoDebug`.
+  - Underscores separate the parts of the name, where that makes it easier to read. Each part is a short
+    phrase in `PascalCase`. A name can also have one part (`ShouldCorrectSoundLag`).
+  - Do not start or end a name with an underscore, and do not write two in a row. GoogleTest's
+    documentation advises against underscores in names, because some names then clash. With this rule and
+    the next one, they don't.
+- **A fixture's name is the subject,** and ends with `Test` (`LayerLogTest`). It has no underscore,
+  because GoogleTest joins the fixture's name and the test's name with an underscore.
+- **A pytest test's name is in `snake_case`, with the subject first:** `test_<subject>_should_<behaviour>`,
+  for example `test_check_shell_command_should_block`.
+- **A test has no comment that describes what it checks.** Its name and its body show it. A comment in
+  a test contains only a reason that the code cannot show, for example why a limit has its value. Only
+  the file's first comment describes the tests: a few lines about all of them, and how to run them or
+  which doc describes it.
+- **A file whose name ends with `_test.cpp` contains only tests** and their limits. There are two
+  exceptions. `openxr_headset_test.cpp` is a part of the OpenXR source and not a test program.
+  `pvr_layout_test.cpp` also has the checks that the compiler makes (`static_assert`). A fixture that
+  adds nothing to its base class can also be in the file
+  (`class OpenXrScenarioTest : public ScenarioTest {};`). The other code of a test program is in files with
+  these names:
+  - `<subject>_fixture.*`: the setup and the run
+  - `<subject>_expect.*`: the `Expect` functions
+  - `<subject>_<part>.*`: each other part, for example `auto_sync_log.*`
+  - `main` has a file of its own, for example `obs_test_main.cpp`. A program without options of its own
+    uses GoogleTest's `main` instead (`gtest_main.cc`, in its `add_executable`).
+- **A test's body has three parts, in this order:** the setup, the run, and the expectations. A long
+  setup can have more than one paragraph. The test sets each setting by name, in a struct
+  (`setup.debug = false;`), not as a row of unnamed arguments.
+- **Only the test and the functions with a name that starts with `Expect` check a result.** Such a
+  function checks one behaviour, which its name states, and the test calls it directly. An `Expect`
+  function does not call another `Expect` function from a header. It can call a helper in its own `.cpp`
+  file.
+- **An `Expect` function only reads the results of the run:** what the run returned, and the files
+  that it left. It does not change a file, an environment variable or a setting, because the
+  expectations after it would then check something else. A step that the check needs first, for
+  example loading a file with the plugin's own code, belongs to the run.
+- **The tests have their own copy of each log text that they look for.** A test must fail when the
+  plugin's text changes by mistake, and it cannot if it uses the plugin's constant. Each text has
+  one copy for all the tests that look for it, in a header, for example `shared\e2e\obs_names.h` or
+  `coach_log.h`. Code that writes a log in place of the plugin, as the coach scripts test does,
+  calls the plugin's function for the text (`CornerText`).
+- **A run returns its results, and an error when one of its steps failed.** The test fails at that error
+  (`ASSERT_EQ(files.error, "");`). `SetUp` can also stop a test, when the PC is not ready for it.
+- **A test has no `if` that selects what it checks.** Write two tests instead. The exception is a
+  `GTEST_SKIP()` when the PC does not have what the test needs.
+- **Use a `TEST_P` only for tests that differ in nothing but their data,** for example the replays.
+  Their setup and their expectations are the same. Each test's name ends with the name of its data.
+- **A test checks one behaviour.** Write two tests for two behaviours that don't depend on each other.
+  One slow run can have more than one expectation, when all of them are about the behaviour in the
+  test's name.
+
+Bad: the test's name does not state what must be true. The checks are in a function whose name does
+not show that it checks, and unnamed arguments select them.
+
+```cpp
+    TEST_F(LocalFilesTest, OpenXrNoDebug) {
+        OpenXrCase(obs_, repo_, out_, "openxr_no_debug", 0, false, false);
+    }
+```
+
+Good (`local_files_test.cpp`):
+
+```cpp
+    TEST_F(LocalFilesTest, ShouldLogOnlyVersions_WithOpenXrGame_WhenDebugIsOff) {
+        ObsRun setup;
+        setup.sources = {kOpenXrMirror, kPerformanceOverlay};
+        setup.debug = false;
+        setup.holdMs = 8000;  // long enough for both sources to read the layer
+
+        const RunFiles files = RunObsWithOpenXrGame(setup);
+
+        ASSERT_EQ(files.error, "");
+        ExpectBothSourcesReadTheLayer(files);
+        ExpectOnlyVersionLogged(files, kVrMirror);
+        ExpectOnlyVersionLogged(files, kOverlays);
+        ExpectNoTrace(files);
+        ExpectNoLayerLog(files);
+    }
+```
+
 ## Other rules for C++
 
 - **`#pragma once`** in each header. A header includes the header of each type and function
   that it uses. It forward-declares a type that it uses only through a pointer or a reference.
-- **The path in a project include.** Include `shared\` and the frame sources with a path from the
-  repo root (`#include "shared/log.h"`, `#include "vr_mirror/frame_sources/pimax/pimax_source.h"`).
-  In core and its hosts, include with a path from `vr_mirror\core\` (`#include "common/rot.h"`,
-  `#include "pipeline/4_smoothing/smoothing.h"`). In the same folder, include only the file name.
+- **The path in a project include:**
+  - Include `shared\` and the frame sources with a path from the repo root
+    (`#include "shared/log.h"`, `#include "vr_mirror/frame_sources/pimax/pimax_source.h"`).
+  - In core and its hosts, include with a path from `vr_mirror\core\` (`#include "common/rot.h"`,
+    `#include "pipeline/4_smoothing/smoothing.h"`).
+  - A header of the same folder has this path too in `shared\`, in core, and in the Pimax and the
+    demo source. In all other folders (the OpenXR layer, the plugins, the mirror app and the tests),
+    include it with only its file name.
+
   Each target that uses core adds the repo root and `vr_mirror\core\` to its include folders (its
   `CMakeLists.txt`). If the order of an include is important, a comment above it
   explains the reason.
@@ -342,10 +441,12 @@ other tools. The scripts run as `python -I script.py`.
     part. Only the root `CMakeLists.txt` sets flags for all targets.
   - Indent by four spaces. When a call does not fit on one line, put its arguments on the next
     lines. Put the `)` on a line of its own. Keep each line shorter than 110 columns.
+  - Put a blank line before and after each call that takes more than one line ("Paragraphs", above).
 - **Batch files** (`install.bat`) start with `@echo off`, the copyright lines as `rem`, and a `rem`
   paragraph that describes what the file does. A command that can fail ends with `|| exit /b 1`.
   Break a long command with `^`. Indent each continuation line by three spaces. Keep each line
   shorter than 110 columns.
 - **PowerShell scripts** start with the copyright lines as `#` comments, and a comment that describes
   the script. A script that changes a system sets `$ErrorActionPreference = 'Stop'`. Variables are
-  `camelCase`.
+  `camelCase`. Put the body of `if`, `foreach`, `try` and `catch` on its own lines, indented by four
+  spaces. Keep each line shorter than 110 columns.

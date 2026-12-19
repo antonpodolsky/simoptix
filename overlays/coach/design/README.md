@@ -8,9 +8,9 @@ performance overlay's (`overlays\performance\design\README.md`), in a taller box
 
 | Term | Meaning |
 |---|---|
-| zone | The part of the track around one corner: from halfway between the last corner and this corner, to halfway between this corner and the next corner |
+| zone | The part of the track around one corner: from halfway between the previous corner and this corner, to halfway between this corner and the next corner |
 | zone pass | One pass of the car through a zone, from the zone's start to its end |
-| best pass | The fastest zone pass of a zone in which no point had 2 wheels or more off the road |
+| best pass | The fastest zone pass through a zone. A pass with 2 or more wheels off the road at any point does not count |
 
 | File | What it holds |
 |---|---|

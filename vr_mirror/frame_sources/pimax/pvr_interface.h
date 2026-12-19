@@ -9,7 +9,7 @@
 // The layout must match the client library's byte for byte: the order of the table's entries, the
 // size, alignment and field offsets of every type, and the values of the constants. Every function
 // uses the one x64 calling convention, so this is declared for 64-bit builds only.
-// pvr_layout_check\ compares all of it with Pimax's own SDK headers, where they are installed.
+// The layout check (check\) compares all of it with Pimax's own SDK headers, where they are installed.
 //
 // Knows nothing about sessions, mirrors or poses (pvr_session.*, pvr_mirror.*).
 #pragma once

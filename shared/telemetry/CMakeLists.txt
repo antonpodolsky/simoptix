@@ -44,6 +44,7 @@ target_sources(
 if(EXISTS "${LMU_SDK}/SharedMemoryInterface.hpp")
     file(TO_NATIVE_PATH "${LMU_SDK}" lmu_sdk_shown)
     message(STATUS "LMU's telemetry headers: ${lmu_sdk_shown}")
+
     target_sources(
         telemetry
         INTERFACE

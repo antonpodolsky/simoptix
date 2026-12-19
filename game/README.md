@@ -6,7 +6,8 @@ with Direct3D 11 into one swapchain per eye, in an sRGB format, as LMU does. Eac
 its own size.
 
 It is a tool for contributors. Build it from source as the `game` target (`CONTRIBUTING.md`, "Build").
-The API layer wakes up only in LMU, so VR Mirror's OpenXR Mirror source shows nothing of the test game.
+The API layer runs in the test game too, as in every OpenXR game, so VR Mirror's OpenXR Mirror source
+can show the test game. This was not checked with the headset.
 
 ## Terms
 
@@ -32,8 +33,9 @@ The patterns are dark and light around a mid-grey background, with a light line 
 Every pattern is averaged over each pixel it falls in, as a well anti-aliased game draws. So how sharp
 it looks depends only on the image's size, and on what the runtime and the headset do with the image.
 
-The image's pixels per degree differ across the view and between headsets. The root README's "Headsets
-and games" has each measured headset's eye image size.
+The image's pixels per degree differ across the view and between headsets. The table in the root
+README's "Recording in OBS" lists the size of the eye image for each measured headset. The OpenXR Mirror
+rows have the full size.
 
 ## How to use it
 

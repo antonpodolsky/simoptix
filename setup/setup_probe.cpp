@@ -98,7 +98,7 @@ namespace {
         system.obsFound = obs.found;
         system.obsLayout = LayoutOfObs(obs.major);
         system.obsRunning = IsProcessRunning(L"obs64.exe");
-        system.lmuRunning = IsProcessRunning(L"Le Mans Ultimate.exe");
+        system.layerInUse = IsFileInUse(LayerDllPath());
         system.setupLayerSignature = setupLayerSignature;
         return system;
     }

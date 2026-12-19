@@ -40,10 +40,12 @@ struct ObsRun {
     std::vector<std::string> debugOff;  // the source ids that have Debug off even when `debug` is true
     int openXrEye = 0;                  // the OpenXR Mirror source's Headset Eye setting: 0 left, 1 right
     std::string coachVoice = "off";     // the Coach Overlay's Voice setting
+    double scale = 1;  // the size of each source in the scene, of its own. An overlay draws itself at it
     // Also a Desktop Audio source (the default output device's sound), which logs no start.
     bool desktopAudio = false;
     int64_t desktopAudioSyncNs = 0;
     fs::path localAppData;                  // %LOCALAPPDATA% for OBS and the plugins
+    fs::path logFolder;                     // where the run leaves OBS's log, as obs.log
     std::vector<std::wstring> environment;  // more NAME=value for OBS and the plugins
     DWORD holdMs = 5000;                    // how long OBS runs once every source has started
     // When set, OBS first runs until its log has this text (holdUntilMs at most), then holdMs more: the
@@ -70,6 +72,3 @@ bool RunObs(const ObsCopy& obs, const ObsRun& run, std::string* log, std::string
 
 // Returns the scene collection JSON that OBS saved at exit, after RunObs closed it.
 std::string SavedSceneCollection(const ObsCopy& obs);
-
-// The program's environment with `set` (NAME=value) in place of the same names, as CreateProcessW takes it.
-std::wstring EnvironmentWith(const std::vector<std::wstring>& set);

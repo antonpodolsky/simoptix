@@ -2,27 +2,25 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "compare.h"
 
-#include <algorithm>
-
 namespace {
 
     // A measure the look-ahead may not make worse. A variant fails it when it is worse than Instant by
     // more than rel * Instant + abs: room for the run-to-run spread of the same build, measured over
     // repeated runs (vr_mirror\e2e\README.md, "Smoothing compared with Instant").
     struct Rule {
-        const char* measure;  // its name in the result lines (Check)
+        const char* measure;  // its name in the result lines (AddMeasure)
         double rel, abs;
         bool lessIsBetter;
         bool view;  // a view or smoothing measure (Scenario::compareView)
         // Never a fail while this measure of the variant stays at or under `floor` (a ratio of jitter no
-        // one can see: Instant's dead zone holds a slow view perfectly still, so it reads 0 where the
+        // one can see: Instant's deadzone holds a slow view perfectly still, so it reads 0 where the
         // look-ahead leaves a few thousandths of a degree).
         const char* floorMeasure;
         double floor;
     };
 
     // head_still's limit: jitter under a tenth of a pixel. A view jitter (deg rms) may be that much
-    // above Instant's: where Instant's dead zone holds a slow view still, the look-ahead follows the
+    // above Instant's: where Instant's deadzone holds a slow view still, the look-ahead follows the
     // slow move, and a recording shows its judder (replay_false_retiming_short_hiccup: 0.021 against
     // 0.016 deg).
     constexpr double kInvisibleJitterDeg = 0.005;
@@ -62,126 +60,111 @@ namespace {
         "runtime calls/s while no game ran",
     };
 
-    const char* const kColumn[kSmoothings] = {"Instant", "Look-ahead"};
+    // The table's columns: the measure, then its value at each smoothing.
+    std::string Row(const ComparedMeasure& m) {
+        char line[256];
+        int n = snprintf(line, sizeof(line), "  %-34s", m.measure.c_str());
 
-    std::string Row(const char* measure, const Result* const at[kSmoothings], const char* verdict) {
-        char buf[256];
-        int n = snprintf(buf, sizeof(buf), "  %-34s", measure);
-        for (int k = 0; k < kSmoothings; k++) {
-            auto it = at[k]->values.find(measure);
-            if (it == at[k]->values.end()) {
-                n += snprintf(buf + n, sizeof(buf) - n, " %10s", "-");
+        for (const std::optional<double>& value : m.values) {
+            if (value) {
+                n += snprintf(line + n, sizeof(line) - n, " %10.3f", *value);
             } else {
-                n += snprintf(buf + n, sizeof(buf) - n, " %10.3f", it->second);
+                n += snprintf(line + n, sizeof(line) - n, " %10s", "-");
             }
         }
 
-        snprintf(buf + n, sizeof(buf) - n, "  %s", verdict);
-        return buf;
+        return line;
+    }
+
+    ComparedMeasure Values(const char* measure, const Result (&results)[kSmoothings]) {
+        ComparedMeasure m;
+        m.measure = measure;
+
+        for (int k = 0; k < kSmoothings; k++) {
+            const auto value = results[k].values.find(measure);
+
+            if (value != results[k].values.end()) {
+                m.values[k] = value->second;
+            }
+        }
+
+        return m;
+    }
+
+    // Whether `run` keeps the rule's floor measure at or under its floor, where the rule grades nothing.
+    bool UnderFloor(const Rule& rule, const Result& run) {
+        if (!rule.floorMeasure) {
+            return false;
+        }
+
+        const auto floor = run.values.find(rule.floorMeasure);
+
+        return floor != run.values.end() && floor->second <= rule.floor;
     }
 
 }
 
-std::vector<Result> CompareSmoothings(const std::vector<Scenario>& runs, const std::vector<Result>& results) {
-    // The bases that ran at every smoothing, in the order they ran.
-    std::vector<std::string> bases;
-    std::map<std::string, const Result* [kSmoothings]> found;
-    std::map<std::string, const Scenario*> instant;
-    for (size_t i = 0; i < runs.size(); i++) {
-        const Scenario& sc = runs[i];
-        if (sc.base.empty()) {
-            continue;
-        }
-        if (!found.count(sc.base)) {
-            bases.push_back(sc.base);
-            for (auto& p : found[sc.base]) {
-                p = nullptr;
-            }
-        }
+Comparison CompareSmoothings(const Scenario& instant, const Result (&results)[kSmoothings]) {
+    Comparison c;
 
-        found[sc.base][sc.smoothing] = &results[i];
-        if (sc.smoothing == 0) {
-            instant[sc.base] = &sc;
-        }
-    }
-
-    std::vector<Result> out;
-    for (const auto& base : bases) {
-        const Result** at = found[base];
-
-        if (std::count(at, at + kSmoothings, nullptr) > 0) {
+    for (const Rule& rule : kGraded) {
+        if (rule.view && !instant.compareView) {
             continue;
         }
 
-        Result c;
-        c.name = base;
-        char head[256];
-        int n = snprintf(head, sizeof(head), "  %-34s", "");
+        ComparedMeasure m = Values(rule.measure, results);
 
-        for (const char* column : kColumn) {
-            n += snprintf(head + n, sizeof(head) - n, " %10s", column);
+        if (!m.values[0]) {
+            continue;
         }
 
-        c.lines.push_back(head);
-        const Scenario& sc = *instant[base];
+        const double instantValue = *m.values[0];
 
-        for (const Rule& rule : kGraded) {
-            if (rule.view && !sc.compareView) {
-                continue;
-            }
-            auto inst = at[0]->values.find(rule.measure);
-            if (inst == at[0]->values.end()) {
-                continue;
-            }
-            const double allowed = rule.lessIsBetter ? inst->second * (1 + rule.rel) + rule.abs
-                                                     : inst->second * (1 - rule.rel) - rule.abs;
+        m.allowed = rule.lessIsBetter ? instantValue * (1 + rule.rel) + rule.abs
+                                      : instantValue * (1 - rule.rel) - rule.abs;
 
-            std::string worse;
-            for (int k = 1; k < kSmoothings; k++) {
-                auto v = at[k]->values.find(rule.measure);
-                if (v == at[k]->values.end()) {
-                    continue;
-                }
-                if (rule.floorMeasure) {
-                    auto fl = at[k]->values.find(rule.floorMeasure);
-                    if (fl != at[k]->values.end() && fl->second <= rule.floor) {
-                        continue;
-                    }
-                }
+        m.lessIsBetter = rule.lessIsBetter;
 
-                if (rule.lessIsBetter ? v->second > allowed : v->second < allowed) {
-                    worse += worse.empty() ? kColumn[k] : std::string(", ") + kColumn[k];
-                }
-            }
-
-            char verdict[128];
-            if (worse.empty()) {
-                snprintf(verdict, sizeof(verdict), "ok");
-            } else {
-                snprintf(
-                    verdict,
-                    sizeof(verdict),
-                    "FAIL: %s worse than Instant (allowed %s %.3f)",
-                    worse.c_str(),
-                    rule.lessIsBetter ? "<=" : ">=",
-                    allowed
-                );
-            }
-
-            if (!worse.empty()) {
-                c.pass = false;
-            }
-            c.lines.push_back(Row(rule.measure, at, verdict));
+        for (int k = 1; k < kSmoothings; k++) {
+            m.isGraded[k] = m.values[k] && !UnderFloor(rule, results[k]);
         }
 
-        for (const char* measure : kShown) {
-            if (at[0]->values.count(measure)) {
-                c.lines.push_back(Row(measure, at, ""));
-            }
-        }
-
-        out.push_back(c);
+        c.graded.push_back(m);
     }
 
-    return out;
+    for (const char* measure : kShown) {
+        if (results[0].values.count(measure)) {
+            c.shown.push_back(Values(measure, results));
+        }
+    }
+
+    return c;
+}
+
+bool WithinAllowed(const ComparedMeasure& m, double value) {
+    return m.lessIsBetter ? !(value > m.allowed) : !(value < m.allowed);
+}
+
+std::vector<std::string> ComparisonLines(const Comparison& c) {
+    std::vector<std::string> lines;
+    char head[256];
+    int n = snprintf(head, sizeof(head), "  %-34s", "");
+
+    for (int k = 0; k < kSmoothings; k++) {
+        n += snprintf(head + n, sizeof(head) - n, " %10s", SmoothingName(k));
+    }
+
+    lines.push_back(head);
+
+    for (const ComparedMeasure& m : c.graded) {
+        char allowed[64];
+        snprintf(allowed, sizeof(allowed), "  (allowed %s %.3f)", m.lessIsBetter ? "<=" : ">=", m.allowed);
+        lines.push_back(Row(m) + allowed);
+    }
+
+    for (const ComparedMeasure& m : c.shown) {
+        lines.push_back(Row(m));
+    }
+
+    return lines;
 }

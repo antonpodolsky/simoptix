@@ -33,7 +33,7 @@
 #include <algorithm>
 #include <cstddef>
 
-#include "corner_reference.h"
+#include "shared/telemetry/analyses/corner_reference.h"
 #include "shared/telemetry/telemetry_data.h"
 
 // The car's grip limits at `speed` (m/s), in G: sideways, and braking. Accelerating, the car has its
