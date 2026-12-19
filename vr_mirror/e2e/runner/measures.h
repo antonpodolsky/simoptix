@@ -12,7 +12,7 @@
 #include "capture.h"
 #include "common.h"
 #include "fake_log.h"
-#include "scenarios.h"
+#include "scenario.h"
 
 // What a run left to measure: the fake's log, the tool's trace, the captures and the view tracks matched
 // from them.

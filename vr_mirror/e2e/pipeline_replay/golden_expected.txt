@@ -1,5 +1,5 @@
 # The SHA-256 of each run of `pipeline_replay --golden`, and its label. Written by the Pipeline
-# output test (pipeline_output.cpp), which compares with it.
+# output test (pipeline_output_test.cpp), which compares with it.
 678412a6aad9328350dd349b589669a6b84e7cde76ecf267c5d823ed26ad857a queued_late_frames smoothing=1 zoom=1.20 host=window
 0be499785fa361c90fdd99e861fe5a40860ada9447cd1eeb8642e243d39fe9fb queued_late_frames smoothing=1 zoom=1.20 host=ticks
 120864fa980f163f3b862db81b4b44ec4d7523e753a953f3d351681255987129 queued_late_frames smoothing=1 zoom=1.50 host=window

@@ -137,7 +137,7 @@ To run the e2e suite:
    compositor disturbs the timing.
 3. From the repo's root, run `ctest --test-dir build -L e2e --output-on-failure`. Each scenario is one
    test, which runs it at both smoothings. To run some scenarios only, use `-R` with a part of
-   their names in place of `-L e2e`. The 40 runs take about 10 minutes, each in a small window on
+   their tests' names in place of `-L e2e` (`vr_mirror\e2e\README.md`, "Scenarios"). The 40 runs take about 10 minutes, each in a small window on
    top of everything. Don't use the PC meanwhile. Some tests run a fake OpenXR game, the OpenXR
    layer's check program, or OBS with an OpenXR Mirror source. Only one of these can run on the PC at
    a time: a second one, from another working copy, stops at once and fails.
@@ -153,8 +153,8 @@ layer's logs. It also checks the settings and the game's eye in OBS's log and th
 OBS's log has with Debug on and with Debug off, and the file beside a recording. It runs the built
 plugins in a private copy of OBS, and the built layer in a fake game.
 Build all parts first, or only `local_files_e2e`, whose target builds both plugins, the layer and the
-fakes. Close OBS and LMU, and run `ctest --test-dir build -L local_files --output-on-failure`. Each
-case is a test. Together the cases take about a minute, and the first case copies OBS (466 MB).
+fakes. Close OBS and LMU, and run `ctest --test-dir build -L local_files --output-on-failure`. The
+tests take about a minute together, and the first one that runs OBS copies it (466 MB).
 
 The auto sync test (`vr_mirror\e2e\bin\auto_sync_e2e.exe`) checks auto sync in the built plugin, in a
 private copy of OBS, with a fake game that plays a cut of a real recording of LMU's menus. The cut

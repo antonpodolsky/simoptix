@@ -3,7 +3,7 @@
 // The golden dump: every output of the pipeline over a fixed matrix of inputs, settings and host
 // styles, each float written exactly (hex), so a refactor that must not change behaviour can be
 // checked bit for bit (pipeline_replay --golden; vr_mirror\e2e\README.md, "Pipeline replay"), and the
-// Pipeline output test can compare each run with the expected output (pipeline_output.cpp). Host styles:
+// Pipeline output test can compare each run with the expected output (pipeline_output_test.cpp). Host styles:
 // the window (each frame drawn at arrival, or held for the look-ahead delay) and OBS ticks (60 Hz, each
 // tick's own moment with the newest due frame standing in as the image). Knows nothing about D3D.
 #pragma once

@@ -173,11 +173,13 @@ run and write them.
   suite in `vr_mirror\e2e\`. New tests are scenarios in this suite, not a unit-test layer. The suite
   runs the real `simoptix_vr_mirror.exe`, with no changes, against the fake PVR runtime, or against
   a fake game with the OpenXR layer in it, and covers the `vr_mirror\core\` pipeline.
+- **A test's name states what must be true.** The code-style skill ("Tests") describes how a test
+  looks.
 - **GoogleTest and CTest.** Each C++ test is a GoogleTest test. CTest runs the tests, and selects
   them by their program's label, for example `ctest --test-dir build -L local_files`. A test
   checks with GoogleTest's assertions. A test that needs a device, a file or an SDK that a
   contributor's PC may not have skips with the reason when it is missing. No test has its own
-  check function, failure counter, PASS or FAIL lines or exit code (`reference\e2e.md`, "The tests
+  failure counter, PASS or FAIL lines or exit code (`reference\e2e.md`, "The tests
   in CTest"). The hooks' tests are pytest tests (`reference\hooks.md`).
 - **The e2e suite** (label `e2e`, `vr_mirror\e2e\bin\e2e_runner.exe`):
   - Run it one time, at the end of a change to `vr_mirror\core\` or `vr_mirror\mirror_app\`.
@@ -197,7 +199,7 @@ run and write them.
     - the lines that a plugin logs with Debug on or off
     - the lines that log a source's settings and the game's eye
     - the file adjacent to a recording
-  - For such a change, add a case or a check to the test.
+  - For such a change, add a test or an expectation.
 - **The auto sync test** (label `auto_sync`, `vr_mirror\e2e\bin\auto_sync_e2e.exe`) checks the
   value that auto sync settles at, on a clip of a real recording of LMU's menus.
   - Run it at the end of a change to `vr_mirror\obs_plugin\auto_sync\`, or to the fakes that it uses.

@@ -104,7 +104,14 @@ message(STATUS "e2e_runner: ${runner_std}, for the C++/WinRT of Windows SDK ${cp
 add_executable(
     e2e_runner
     runner/runner.cpp
-    runner/scenarios.cpp
+    runner/runner_options.cpp
+    runner/pimax_scenarios_test.cpp
+    runner/openxr_scenarios_test.cpp
+    runner/replay_test.cpp
+    runner/replays.cpp
+    runner/scenario.cpp
+    runner/scenario_fixture.cpp
+    runner/scenario_expect.cpp
     runner/measures.cpp
     runner/analysis.cpp
     runner/compare.cpp
@@ -144,8 +151,10 @@ simoptix_gtest(
 
 add_executable(
     local_files_e2e
-    local_files/local_files_e2e.cpp
-    local_files/local_files_checks.cpp
+    local_files/obs_test_main.cpp
+    local_files/local_files_test.cpp
+    local_files/local_files_fixture.cpp
+    local_files/local_files_expect.cpp
     local_files/local_files_obs.cpp
     local_files/local_files_folder.cpp
     runner/tool_process.cpp
@@ -163,7 +172,7 @@ target_include_directories(
 target_link_options(local_files_e2e PRIVATE /MANIFEST:NO)
 target_link_libraries(local_files_e2e PRIVATE user32.lib)
 set_target_properties(local_files_e2e PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${bin}")
-# Each case runs OBS, and the OpenXR cases the fake OpenXR game: one case at a time.
+# Each test runs OBS or a fake game: one test at a time.
 simoptix_gtest(
     local_files_e2e
     LABEL local_files
@@ -173,7 +182,12 @@ simoptix_gtest(
 
 add_executable(
     auto_sync_e2e
-    auto_sync_e2e/auto_sync_e2e.cpp
+    local_files/obs_test_main.cpp
+    auto_sync_e2e/auto_sync_test.cpp
+    auto_sync_e2e/auto_sync_fixture.cpp
+    auto_sync_e2e/auto_sync_expect.cpp
+    auto_sync_e2e/auto_sync_log.cpp
+    auto_sync_e2e/auto_sync_menu_cut.cpp
     local_files/local_files_obs.cpp
     local_files/local_files_folder.cpp
     runner/tool_process.cpp
@@ -244,7 +258,8 @@ set_target_properties(pipeline_replay PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${bin
 
 add_executable(
     pipeline_output
-    pipeline_replay/pipeline_output.cpp
+    pipeline_replay/pipeline_output_test.cpp
+    pipeline_replay/pipeline_output_fixture.cpp
     pipeline_replay/golden.cpp
     pipeline_replay/runs_pipeline.cpp
     pipeline_replay/scores.cpp

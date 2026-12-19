@@ -4,7 +4,7 @@
 .agents\\skills\\dev\\reference\\e2e.md does.
 
 A golden file holds every output of the pipeline over a fixed set of runs. A run starts at its
-`# <input> <settings>` line. The Pipeline output test (pipeline_output.cpp) compares a golden file with
+`# <input> <settings>` line. The Pipeline output test (pipeline_output_test.cpp) compares a golden file with
 the expected output in golden_expected.txt.
 
 Usage:

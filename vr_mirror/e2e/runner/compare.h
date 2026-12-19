@@ -11,7 +11,7 @@
 #include <vector>
 
 #include "analysis.h"
-#include "scenarios.h"
+#include "scenario.h"
 
 // One measure at every smoothing.
 struct ComparedMeasure {

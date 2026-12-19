@@ -11,6 +11,9 @@
 #include "common.h"
 #include "shared/unique_handle.h"
 
+// Whether a program with the file name `exe` runs on this PC.
+bool IsRunning(const wchar_t* exe);
+
 // Puts this process in a job that Windows ends, with every process it starts afterwards, when this
 // process ends: a test stopped midway (Ctrl+C, or a cancelled run on GitHub) leaves no mirror app, fake
 // game or OBS running, holding its files. Call it first in wmain. False if Windows refused.

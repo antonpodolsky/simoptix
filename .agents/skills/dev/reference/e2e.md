@@ -17,7 +17,7 @@ longer has a test that CTest still lists, that test fails. Each test has its pro
 | Label | Program | Tests | What the tests need |
 |---|---|---|---|
 | `e2e` | `e2e_runner` | One for each scenario | An idle PC for about 10 minutes ("Running the suite", below) |
-| `local_files` | `local_files_e2e` | One for each case | OBS and LMU closed ("The local files test", below) |
+| `local_files` | `local_files_e2e` | Ten | OBS and LMU closed ("The local files test", below) |
 | `auto_sync` | `auto_sync_e2e` | One | The menu cut and the speakers (`vr_mirror\e2e\README.md`, "The auto sync test") |
 | `openxr_check` | `openxr_check` | One | A headset and its OpenXR runtime (`reference\openxr.md`) |
 | `pipeline_output` | `pipeline_output` | One | Nothing. The Pipeline output check on GitHub runs it ("Every output: `--golden` and the refactor guard", below) |
@@ -81,9 +81,15 @@ this way. CTest starts the programs without them.
 
 ### Writing a test
 
-The tests of the pipeline are end-to-end tests (`SKILL.md`, "Tests").
+The tests of the pipeline are end-to-end tests (`SKILL.md`, "Tests"). The code-style skill ("Tests")
+describes how a test looks: its name, its body, the files and the `Expect` functions.
 
-- A new test is a `TEST`, `TEST_F` or `TEST_P` of GoogleTest in the program of its part.
+- A new test is a `TEST`, `TEST_F` or `TEST_P` of GoogleTest in the `_test.cpp` file of its part's
+  program.
+- A new scenario of the e2e suite is a test in `pimax_scenarios_test.cpp` or
+  `openxr_scenarios_test.cpp` (`vr_mirror\e2e\runner\`). Its body has the scenario's settings and all
+  of its limits: a measure without a limit is only reported. The scenario's `name` is also its
+  folder's name. Add the scenario to the table in `vr_mirror\e2e\README.md` ("Scenarios").
 - The `CMakeLists.txt` of a new test program calls
   `simoptix_gtest(<target> LABEL <label> TIMEOUT <seconds>)` (`shared\build\simoptix.cmake`). Add
   `PROPERTIES RUN_SERIAL TRUE` to the call when the test measures timing, and
@@ -91,8 +97,8 @@ The tests of the pipeline are end-to-end tests (`SKILL.md`, "Tests").
 - The program's `main` calls `testing::InitGoogleTest`, reads the program's own options, and
   returns `RUN_ALL_TESTS()`. While GoogleTest lists the tests, `main` starts nothing else.
 - Check with GoogleTest's assertions: `EXPECT_*` when the test can go on after a failure, `ASSERT_*`
-  when it cannot. Each message states what failed, with the values. A test has no check function,
-  no failure counter, no PASS or FAIL lines and no exit code of its own.
+  when it cannot. Each message states what failed, with the values. A test has no failure counter, no
+  PASS or FAIL lines and no exit code of its own.
 - Record each measured value with `RecordProperty`, so that the JUnit XML keeps it.
 - When the PC does not have what the test needs, for example a file, a headset or an SDK, the test
   calls `GTEST_SKIP()` with the reason. Make this check in the test or in `SetUp`, not in
@@ -125,8 +131,9 @@ To run the suite, from the repo's root:
 ctest --test-dir build -L e2e --output-on-failure
 ```
 
-Each scenario is one test, `E2e/ScenarioTest.InstantAndLookahead/<scenario>`. It runs the scenario at
-Instant, then at Look-ahead, and then compares Look-ahead with Instant. It fails on each run that
+Each scenario is one test. The table in `vr_mirror\e2e\README.md` ("Scenarios") lists the scenarios and
+their tests. The test runs the scenario at Instant, then at Look-ahead, and then compares Look-ahead
+with Instant. It fails on each run that
 could not start or measure, on each measure outside the scenario's limits, and on each measure that
 Look-ahead makes worse than Instant by more than the comparison allows (`vr_mirror\e2e\README.md`).
 
@@ -154,8 +161,8 @@ Without CTest, the runner runs all the scenarios in one program:
 vr_mirror\e2e\bin\e2e_runner.exe
 ```
 
-To run some scenarios only, give a pattern for each, for example
-`--gtest_filter=*/stabilization:*/black_borders`. The options in this table work only without CTest:
+To run some scenarios only, give a pattern for each test, for example
+`--gtest_filter=*StillHead*:*BlackBorders`. The options in this table work only without CTest:
 
 | Option | What it does |
 |---|---|
@@ -164,7 +171,7 @@ To run some scenarios only, give a pattern for each, for example
 | `--fake key=value` | Sets a fake runtime setting for every scenario (`--fake drawn_fov=0.96`, "Tuning the fake", below). It takes precedence over the scenario's own |
 | `--output WxH` | Sets the window size for every scenario. The default is 320x180: small, and it reads the same as larger windows (`reference\e2e_results.md`, "Window size") |
 | `--background` | Stops keeping the window on top |
-| `--gtest_filter=<pattern>` | Runs only the scenarios whose tests match the pattern, for example `*/head_still`. A `:` separates two patterns |
+| `--gtest_filter=<pattern>` | Runs only the scenarios whose tests match the pattern, for example `*StillHead*`. A `:` separates two patterns |
 | `--gtest_list_tests` | Lists the scenarios' tests |
 
 For each scenario, `out\<scenario>\` keeps:
@@ -182,21 +189,21 @@ What it runs and checks: `vr_mirror\e2e\README.md`, "The local files test".
 1. Build all parts (`shared\build\build.ps1`), or only `local_files_e2e`. Its target also builds
    the programs that the test runs: both plugins, the OpenXR layer and the e2e fakes. The test runs
    the DLLs that the build wrote into their `bin\` folders.
-2. Close OBS and LMU. Each case fails while either runs, because its OBS would share the plugins'
+2. Close OBS and LMU. Each test fails while either runs, because its OBS would share the plugins'
    memory with the other.
-3. Run the cases, each a test:
+3. Run the tests:
 
    ```
    ctest --test-dir build -L local_files --output-on-failure
    ```
 
-   The first case copies the installed OBS into `vr_mirror\e2e\out\obs_portable\` (466 MB). To copy
-   another OBS folder, set `OBS_DIR` to it.
-4. Each case's files are in `vr_mirror\e2e\out\local_files\<case>\`: the test `%LOCALAPPDATA%` (the
+   The first test that runs OBS copies the installed OBS into `vr_mirror\e2e\out\obs_portable\`
+   (466 MB). To copy another OBS folder, set `OBS_DIR` to it.
+4. Each test's files are in `vr_mirror\e2e\out\local_files\<test>\`: the test `%LOCALAPPDATA%` (the
    folder `appdata`), OBS's log (`obs.log`) and the fakes' logs.
 
-A change to a kind of file, or a new kind, gets a case (`local_files_e2e.cpp`) or a check
-(`local_files_checks.*`) that fails on the build before the change.
+A change to a kind of file, or a new kind, gets a test (`local_files_test.cpp`) or an expectation
+(`local_files_expect.*`) that fails on the build before the change.
 
 ## The pipeline replay
 
@@ -411,7 +418,7 @@ contains:
 - the runtime's real pose predictions and display slots
 - each game frame at its real arrival time, and the slot that the game really rendered it for
 
-Every CSV in `vr_mirror\e2e\replay` becomes a scenario `replay_<name>`. Make a replay each time that a
+Every CSV in `vr_mirror\e2e\replay` becomes a scenario `replay_<name>`, with a test of its own. Make a replay each time that a
 problem shows in a real recording: make the replay, see it fail on the current build, and then fix
 the problem.
 

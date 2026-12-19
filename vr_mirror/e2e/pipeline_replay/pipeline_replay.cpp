@@ -9,7 +9,7 @@
 //     golden.cpp's kReplays (frames drawn with their true slots' poses) and edge_test+heartbeat and
 //     racing+heartbeat, at smoothing 1/2 and zoom 1.2 and 1.5, as the window and as OBS ticks; then single
 //     runs with stabilization switched off and on. A refactor that must not change behaviour reproduces
-//     the file byte for byte. The Pipeline output test (pipeline_output.cpp) writes the same file.
+//     the file byte for byte. The Pipeline output test (pipeline_output_test.cpp) writes the same file.
 //   --pipeline [stage flags] [--zoom Z] [--strength S] [--ticks HZ] [--input NAME ...] [--replay FILE ...]
 //     [--eye L,R,U,D] [--dump FILE]
 //     Runs the whole pipeline with the configuration that the default settings choose: Look-ahead
