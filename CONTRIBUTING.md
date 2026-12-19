@@ -125,12 +125,12 @@ way OBS does and measures what a viewer would see.
 
 Each C++ test is a GoogleTest test (`third_party\googletest\`). CTest runs the tests, and selects them
 by their program's label: `e2e`, `local_files`, `auto_sync`, `openxr_check`, `pipeline_output` and
-`layout_check`. `ctest --test-dir build -N -L <label>` lists a label's tests. These tests show as not
-run when the PC doesn't have what they need:
-- the OpenXR layer's check program, without a headset
+`layout_check`. `ctest --test-dir build -N -L <label>` lists a label's tests.
+
+Some tests show as not run when the PC doesn't have what they need:
+- the OpenXR layer's check program, without a headset and its OpenXR runtime
 - the auto sync tests, without their recording
-- the local files tests that check the telemetry file that VR Mirror's Debug writes, without LMU's
-  headers
+- the local files tests of VR Mirror's telemetry file, without LMU's headers
 - the layout check, without Pimax's SDK
 
 How to write a test: `.agents\skills\dev\reference\e2e.md`, "The tests in CTest".
@@ -160,10 +160,12 @@ The local files test (`vr_mirror\e2e\bin\local_files_e2e.exe`) checks the files 
 OpenXR layer write under `%LOCALAPPDATA%\simoptix`: the traces and the telemetry file that VR Mirror's
 Debug writes, crash dumps and the layer's logs. It also checks the settings and the game's eye in OBS's
 log and the trace, the lines that OBS's log has with Debug on and with Debug off, and the file beside a
-recording. It runs the built plugins in a private copy of OBS, with a fake LMU that publishes the
-telemetry, and the built layer in a fake game. Build all parts first, or only `local_files_e2e`, whose
-target also builds both plugins, the layer and the fakes. The build makes the fake LMU only when it
-finds LMU's headers. Close OBS and LMU, and run
+recording. It runs the built plugins in a private copy of OBS, and the built layer in a fake game. In
+the tests of VR Mirror's telemetry file, a fake LMU publishes the telemetry. The build makes the fake
+LMU only when it finds LMU's headers.
+
+Build all parts first, or only `local_files_e2e`, whose target also builds both plugins, the layer and
+the fakes. Close OBS and LMU, and run
 `ctest --test-dir build -L local_files --output-on-failure`. The tests take about 110 s together, and
 the first one that runs OBS copies it (466 MB).
 
@@ -234,11 +236,12 @@ and `.agents\skills\code-style\SKILL.md` (how it reads). The rules for the whole
   scenes (`.agents\skills\dev\SKILL.md`, "Consistency comes first").
 - **Names.**
   - A part's name is its folder's: `frame_sources\pimax\` holds `pimax_source.*` and `PimaxSource`.
-  - File names and the names programs see are snake_case with `simoptix_`, without hyphens. The
-    exceptions are:
+  - File names and the names programs see are snake_case with `simoptix_`, without hyphens. Some
+    names are different:
     - The files that the plugins and the OpenXR layer write under `%LOCALAPPDATA%\simoptix` have no
-      `simoptix_`, for example `trace_<date>_<time>_ticks.csv`. A second trace in the same second has
-      a hyphen and a number after the time: `trace_<date>_<time>-2_ticks.csv`.
+      `simoptix_`, for example `trace_<date>_<time>_ticks.csv`. When a trace starts in the same second
+      as an earlier one, its name has a hyphen and a number after the time:
+      `trace_<date>_<time>-2_ticks.csv`.
     - The notes file beside a recording has the recording's name.
     - The files on a GitHub Release have hyphens, for example `SimOptixSetup-<version>.exe`.
   - "PVR" is the name for the code that wraps Pimax's client interface. "Pimax" is the name for the

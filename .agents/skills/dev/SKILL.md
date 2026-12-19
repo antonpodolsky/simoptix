@@ -181,10 +181,10 @@ run and write them.
   The hooks' tests are pytest tests (`reference\hooks.md`).
 - **Skipped tests.** When the PC does not have what a test needs, the test fails. Only these tests are
   skipped instead, and their output states the reason (`reference\e2e.md`, "The tests in CTest"):
-  - the OpenXR check, without an OpenXR runtime or a headset
+  - the OpenXR check, without an OpenXR loader, a runtime or a headset
   - the auto sync tests, without the menu cut
-  - the full telemetry tests, without the fake LMU (the build makes it only when it finds LMU's
-    headers)
+  - the full telemetry tests, without the fake LMU (the build needs LMU's headers to make the fake
+    LMU)
   - the layout check, without Pimax's SDK
 - **The e2e suite** (label `e2e`, `vr_mirror\e2e\bin\e2e_runner.exe`):
   - Run it one time, at the end of a change to `vr_mirror\core\` or `vr_mirror\mirror_app\`.
@@ -456,9 +456,9 @@ of the game showed in `findings\openxr.md`.
 4. In `CarAnalyses` (`car_analyses.*`), add a member for the analysis. In `Step`, when `needs`
    contains the kind's bit, run the analysis and add the bit to `data.computed`.
 5. Increase `TelemetryArea::kVersion` (`telemetry_area.h`), because the shared block changes.
-6. In each user of the telemetry that reads the kind, add the bit to the needs that it passes to
-   `Telemetry::Acquire` and `Telemetry::Release`. Read the values from `CarData` only when
-   `CarData::computed` contains the bit.
+6. In each user of the telemetry that reads the kind, add the kind's bit to the `needs` argument that
+   the user passes to `Telemetry::Acquire` and `Telemetry::Release`. Read the values from `CarData`
+   only when `CarData::computed` contains the bit.
 7. Add a row for the kind to the table in `shared\telemetry\README.md`, "The data that each user
    reads".
 

@@ -43,8 +43,8 @@ ctest --test-dir build -L local_files --output-on-failure
   states what is missing:
   - the OpenXR check program's test, without an OpenXR loader, a runtime or a headset
   - the auto sync tests, without the menu cut
-  - the full telemetry tests, without the fake LMU (the build makes it only when it finds LMU's
-    headers)
+  - the full telemetry tests, without the fake LMU (the build needs LMU's headers to make the fake
+    LMU)
   - the layout check, without Pimax's SDK
 - The other tests fail when the PC does not have what they need, for example OBS or the built mirror
   app.
@@ -216,7 +216,8 @@ What it runs and checks: `vr_mirror\e2e\README.md`, "The local files test".
    folder `appdata`), OBS's log (`obs.log`) and the fakes' logs.
 
 A change to a kind of file, or a new kind, gets a test (`local_files_test.cpp`) or an expectation
-(`local_files_expect.*`) that fails on the build before the change.
+(`local_files_expect.*`, or `full_telemetry_expect.*` for the full telemetry) that fails on the build
+before the change.
 
 ## The pipeline replay
 

@@ -61,9 +61,9 @@ Checked with the fake LMU and no headset.
 
 ## The full telemetry
 
-Checked with the fake LMU (`lmu_fake --race`) in the local files test's earlier case `pimax_game`, and
-with a separate program that formats rows. LMU itself wasn't running. For the full telemetry, the tests
-whose names start with `FullTelemetryTest.` have replaced that case.
+Checked with the fake LMU (`lmu_fake --race`) in the local files test's case `pimax_game`, and with a
+separate program that formats rows. LMU itself wasn't running. The local files test no longer has the
+case `pimax_game`. Its tests whose names start with `FullTelemetryTest.` check the full telemetry now.
 
 - **Rows.** In 14.2 s the file got 1,418 rows, 100.0 a second: one for each of the fake's updates. The
   telemetry steps were 9.0 to 10.9 ms apart, and no step was written twice.
@@ -97,9 +97,9 @@ whose names start with `FullTelemetryTest.` have replaced that case.
 ## The computed data
 
 The G-meter's smoothing and highest values moved from the G-meter into the telemetry's G-force
-analysis (`shared\telemetry\analyses\g_force_analysis.*`). Build: #103. A separate program
-ran the G-meter's earlier code and the analysis on the same samples, and compared the values bit for
-bit:
+analysis (`shared\telemetry\analyses\g_force_analysis.*`). Build: pull request #103. A
+separate program ran the G-meter's earlier code and the analysis on the same samples, and compared the
+values bit for bit:
 
 | Samples | Samples compared | Different values, other than +0 and -0 |
 |---|---|---|

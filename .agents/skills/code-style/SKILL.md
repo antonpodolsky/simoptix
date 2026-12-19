@@ -186,11 +186,12 @@ Names in the code have these forms.
   - `q` for a quaternion, `v` and `w` for vectors, and `x`, `y` and `z`
   - `i`, `j`, `k` and `n` for loops and indexes
   - `hr` for an `HRESULT`, and `r` for an `XrResult`
-  - `a` and `b` for the two operands of a symmetric function or of a sort's comparison
+  - `a` and `b` for the two operands of a sort's comparison, or of a function whose result stays the
+    same when they change places
   - other short names that are a convention
 - **Do not use other short names, or abbreviations that a new contributor does not know.** Use a
-  readable name. For example, two keys are `fromKey` and `toKey`, not `a` and `b`. A
-  fraction is `fraction`, not `u`.
+  readable name. For example, the two keys that a value is interpolated between are `fromKey` and
+  `toKey`, not `a` and `b`. A fraction is `fraction`, not `u`.
 - **Do not use prefixes for types or scope** (`m_`, `s_`, `p`), except `g_` (refer to the table).
 - **Do not change the names that an external API or standard sets:**
   - an export that OBS or OpenXR looks for (`obs_module_load`)
@@ -415,8 +416,7 @@ other tools. The scripts run as `python -I script.py`.
     part. Only the root `CMakeLists.txt` sets flags for all targets.
   - Indent by four spaces. When a call does not fit on one line, put its arguments on the next
     lines. Put the `)` on a line of its own. Keep each line shorter than 110 columns.
-  - The rules in "Paragraphs" apply: a blank line before and after each call that takes more than
-    one line.
+  - Put a blank line before and after each call that takes more than one line ("Paragraphs", above).
 - **Batch files** (`install.bat`) start with `@echo off`, the copyright lines as `rem`, and a `rem`
   paragraph that describes what the file does. A command that can fail ends with `|| exit /b 1`.
   Break a long command with `^`. Indent each continuation line by three spaces. Keep each line

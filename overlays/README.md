@@ -256,7 +256,8 @@ it, one time for all the G-meters.
 
 The plugin that runs the telemetry reader logs the reader's footprint every 10 s, with that plugin's
 tag ("footprint: telemetry thread (Le Mans Ultimate) ..."). It logs the footprint while the reader is
-connected to a game and a user of the telemetry has Debug on. Such a user is a G-meter, or a VR Mirror
-source that records races, puts the game's sound in step with the view, or records a lap. A VR Mirror
-source that is shown with Debug on is also such a user, for the telemetry file that Debug writes
-(`shared\telemetry\README.md`).
+connected to a game and at least one user of the telemetry has Debug on. The users are
+(`shared\telemetry\README.md`):
+- a G-meter
+- a VR Mirror source that records races, puts the game's sound in step with the view, or records a lap
+- a VR Mirror source that is shown with Debug on, because Debug writes a telemetry file

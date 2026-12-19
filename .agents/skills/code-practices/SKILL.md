@@ -191,8 +191,8 @@ Check each change against these rules.
   - If the function does not keep a `std::string` or a `std::vector`, do not pass it by value. If
     the function keeps it, pass it by value. Then move it.
 - **A function that can fail returns `bool`.** If the caller can use the reason for the failure, the
-  function writes the reason into `std::string* error`. When a Win32 or COM call failed, the reason
-  contains its error code (`"... didn't start (error 2)"`).
+  function writes the reason into `std::string* error`. When the cause is a failed Win32 or
+  COM call, the reason contains the call's error code, for example `"... didn't start (error 2)"`.
 - **Put short bodies in the header** (accessors, wrappers of one line). Put all other bodies in the
   `.cpp` file, in the sequence of the declarations.
 - **Put file-local helpers in the anonymous namespace.** Do not make them `static` functions.
@@ -320,8 +320,9 @@ Check each change against these rules.
 - **Release the resources that the failed step acquired.** With owners (refer to "Ownership and
   RAII"), a failure path has no cleanup code.
 - **Write text with `snprintf` and the `sizeof` of the buffer.** For wide text, use `swprintf` and
-  `std::size(buffer)`, because `swprintf` counts characters and not bytes. Do not write the buffer's
-  size a second time (`swprintf(stem, 128, ...)`). Do not use `sprintf` or `strcpy`.
+  `std::size(buffer)`, because `swprintf` counts characters and not bytes. Do not write the size as
+  a number, as in `swprintf(stem, 128, ...)`, because the number can become different from the size in
+  the buffer's declaration. Do not use `sprintf` or `strcpy`.
   Use `CoreLog` for log messages. Use `CoreLogError` for failures (refer to "Logging").
 - **Sizes and counts are `size_t` or `uint64_t`.** Use an explicit cast for a comparison between
   signed and unsigned values, because `/W3` warns about it.
