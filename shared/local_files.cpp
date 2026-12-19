@@ -33,8 +33,8 @@ namespace {
         void Next() { hasFile_ = FindNextFileW(search_, &file_) != FALSE; }
 
     private:
-        WIN32_FIND_DATAW file_ = {};
-        HANDLE search_;
+        WIN32_FIND_DATAW file_ = {};  // before search_, whose start fills it
+        HANDLE search_;               // not a UniqueHandle: FindClose closes it, not CloseHandle
         bool hasFile_;
     };
 

@@ -158,18 +158,8 @@ bool FakeOpenXrLayer::Start(
     displayPeriodNs_ = displayPeriodNs;
     nextImage_ = 0;
     started_ = true;
+
     return true;
-}
-
-void FakeOpenXrLayer::MakeOtherSwapchains() {
-    XrSwapchainCreateInfo info = {XR_TYPE_SWAPCHAIN_CREATE_INFO};
-    info.format = DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;
-    info.width = info.height = 256;
-    info.sampleCount = info.faceCount = info.arraySize = info.mipCount = 1;
-
-    for (int i = 0; i < other_.perSession; i++) {
-        FramesSwapchainCreated(reinterpret_cast<XrSwapchain>(otherSwapchain_++), info);
-    }
 }
 
 void FakeOpenXrLayer::Stop() {
@@ -245,4 +235,15 @@ OpenXrFrameTimingStats FakeOpenXrLayer::TakeTimingStats() {
     OpenXrFrameTimingStats stats;
     TimingTakeStats(&stats);  // leaves `stats` at zero while the frame timing isn't running
     return stats;
+}
+
+void FakeOpenXrLayer::MakeOtherSwapchains() {
+    XrSwapchainCreateInfo info = {XR_TYPE_SWAPCHAIN_CREATE_INFO};
+    info.format = DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;
+    info.width = info.height = 256;
+    info.sampleCount = info.faceCount = info.arraySize = info.mipCount = 1;
+
+    for (int i = 0; i < other_.perSession; i++) {
+        FramesSwapchainCreated(reinterpret_cast<XrSwapchain>(otherSwapchain_++), info);
+    }
 }

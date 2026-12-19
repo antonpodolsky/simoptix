@@ -186,7 +186,7 @@ namespace {
         scenario.name = "openxr_many_swapchains";
         scenario.motion = "heartbeat";
         scenario.seconds = 6;
-        // Ten swapchains in each session, and fifty in all.
+        // More swapchains in all (46) than the layer tracks at a time (kMaxChains), but fewer in a session.
         scenario.fake["other_swapchains"] = "9";
         scenario.fake["earlier_sessions"] = "4";
         scenario.settings["frame_source"] = "openxr";

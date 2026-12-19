@@ -1,7 +1,8 @@
 // Copyright (C) 2026 Anton Podolsky
 // SPDX-License-Identifier: GPL-2.0-or-later
 // The local files test: the files that the OBS plugins and the OpenXR layer write into
-// %LOCALAPPDATA%\simoptix, and the lines that they log, with Debug on and off. OBS and LMU must be closed.
+// %LOCALAPPDATA%\simoptix, and the lines that they log, with Debug on and off. OBS, LMU, and the
+// other VR games and apps that use OpenXR must be closed.
 //
 // Usage: local_files_e2e.exe [GoogleTest's options], from anywhere. Each test works in its own folder,
 // vr_mirror\e2e\out\local_files\<test>\.
