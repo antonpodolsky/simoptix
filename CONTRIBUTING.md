@@ -98,7 +98,7 @@ the linker or the resource compiler stops the build.
 |---|---|---|
 | `vr_mirror\core\`, `vr_mirror\frame_sources\pimax\` | Both plugins, `mirror_app` and the e2e targets (`e2e_runner`, `fake_pvr`, `fake_openxr`, `fake_layer_game`, `local_files_e2e`, `auto_sync_e2e`, `pipeline_replay`, `pipeline_output`) | Yes |
 | `shared\` | The same, and `lmu_fake` for a telemetry change, and `openxr_layer` for `shared\log.*`, `shared\local_files.*`, `shared\unique_handle.h` and `shared\performance\` | If the mirror app or the tests use the file. The local files test for a change to `shared\local_files.*`, `shared\trace_writer.*`, the crash dump or the telemetry file that VR Mirror's Debug writes |
-| `vr_mirror\obs_plugin\`, `overlays\` | Both plugins (`vr_mirror_obs_plugin`, `overlays_obs_plugin`) | The local files test for the trace files and the telemetry file that VR Mirror's Debug writes, what a plugin logs with Debug on or off, the lines that log a source's settings and the game's eye, or the file beside a recording. The auto sync test for `vr_mirror\obs_plugin\auto_sync\`. Otherwise no. Check in OBS (below) |
+| `vr_mirror\obs_plugin\`, `overlays\` | Both plugins (`vr_mirror_obs_plugin`, `overlays_obs_plugin`) | The local files test for a change to the trace files or the telemetry file that VR Mirror's Debug writes, to what a plugin logs with Debug on or off, to the lines that log a source's settings and the game's eye, or to the file beside a recording. The auto sync test for `vr_mirror\obs_plugin\auto_sync\`. Otherwise no. Check in OBS (below) |
 | `vr_mirror\mirror_app\` | `mirror_app` | Yes, for a change in behaviour |
 | `vr_mirror\e2e\` | The e2e targets | The scenarios that changed |
 | `vr_mirror\frame_sources\pimax\pvr_interface.h` | As for `vr_mirror\frame_sources\pimax\`. A build of all parts also builds `pvr_layout_check`, whose build checks the declarations against Pimax's headers. Without the SDK the configure step says so, and its test shows as not run | Yes, and `ctest --test-dir build -L layout_check` |
@@ -125,10 +125,15 @@ way OBS does and measures what a viewer would see.
 
 Each C++ test is a GoogleTest test (`third_party\googletest\`). CTest runs the tests, and selects them
 by their program's label: `e2e`, `local_files`, `auto_sync`, `openxr_check`, `pipeline_output` and
-`layout_check`. `ctest --test-dir build -N -L <label>` lists a label's tests. The OpenXR layer's
-check program without a headset, the auto sync tests without their recording, the tests of the telemetry
-file without LMU's headers and the layout check without Pimax's SDK show as not run. How to write a
-test: `.agents\skills\dev\reference\e2e.md`, "The tests in CTest".
+`layout_check`. `ctest --test-dir build -N -L <label>` lists a label's tests. These tests show as not
+run when the PC doesn't have what they need:
+- the OpenXR layer's check program, without a headset
+- the auto sync tests, without their recording
+- the local files tests that check the telemetry file that VR Mirror's Debug writes, without LMU's
+  headers
+- the layout check, without Pimax's SDK
+
+How to write a test: `.agents\skills\dev\reference\e2e.md`, "The tests in CTest".
 
 To run the e2e suite:
 
@@ -155,9 +160,10 @@ The local files test (`vr_mirror\e2e\bin\local_files_e2e.exe`) checks the files 
 OpenXR layer write under `%LOCALAPPDATA%\simoptix`: the traces and the telemetry file that VR Mirror's
 Debug writes, crash dumps and the layer's logs. It also checks the settings and the game's eye in OBS's
 log and the trace, the lines that OBS's log has with Debug on and with Debug off, and the file beside a
-recording. It runs the built plugins in a private copy of OBS, and the built layer in a fake game.
-Build all parts first, or only `local_files_e2e`, whose target builds both plugins, the layer and the
-fakes, with the fake LMU when the build finds LMU's headers. Close OBS and LMU, and run
+recording. It runs the built plugins in a private copy of OBS, with a fake LMU that publishes the
+telemetry, and the built layer in a fake game. Build all parts first, or only `local_files_e2e`, whose
+target also builds both plugins, the layer and the fakes. The build makes the fake LMU only when it
+finds LMU's headers. Close OBS and LMU, and run
 `ctest --test-dir build -L local_files --output-on-failure`. The tests take about 110 s together, and
 the first one that runs OBS copies it (466 MB).
 
@@ -228,11 +234,13 @@ and `.agents\skills\code-style\SKILL.md` (how it reads). The rules for the whole
   scenes (`.agents\skills\dev\SKILL.md`, "Consistency comes first").
 - **Names.**
   - A part's name is its folder's: `frame_sources\pimax\` holds `pimax_source.*` and `PimaxSource`.
-  - File names and the names programs see are snake_case with `simoptix_`, and never have hyphens.
-    The files that the plugins and the OpenXR layer write under `%LOCALAPPDATA%\simoptix` have no
-    `simoptix_` (`trace_<date>_<time>_ticks.csv`, or `trace_<date>_<time>-2_ticks.csv` for a second
-    trace in the same second). The notes file beside a recording has the recording's name. The files
-    on a GitHub Release have hyphens (`SimOptixSetup-<version>.exe`).
+  - File names and the names programs see are snake_case with `simoptix_`, without hyphens. The
+    exceptions are:
+    - The files that the plugins and the OpenXR layer write under `%LOCALAPPDATA%\simoptix` have no
+      `simoptix_`, for example `trace_<date>_<time>_ticks.csv`. A second trace in the same second has
+      a hyphen and a number after the time: `trace_<date>_<time>-2_ticks.csv`.
+    - The notes file beside a recording has the recording's name.
+    - The files on a GitHub Release have hyphens, for example `SimOptixSetup-<version>.exe`.
   - "PVR" is the name for the code that wraps Pimax's client interface. "Pimax" is the name for the
     rest: the frame source, the headset and Pimax's software.
   - What OBS shows is "SimOptix: <what>", matching the id.

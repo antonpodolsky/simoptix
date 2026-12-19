@@ -4,7 +4,6 @@
 
 #include <windows.h>
 
-#include "local_files_folder.h"
 #include "local_files_obs.h"
 
 namespace {
@@ -19,7 +18,11 @@ namespace {
 }
 
 bool IsFakeLmuBuilt() {
-    return Exists(FakeLmuExe());
+#ifdef HAVE_LMU_FAKE
+    return true;
+#else
+    return false;
+#endif
 }
 
 bool FakeLmuProcess::Launch(std::string* error) {
@@ -42,7 +45,7 @@ bool FakeLmuProcess::Launch(std::string* error) {
     );
 
     if (!started) {
-        *error = "the fake LMU (lmu_fake.exe) didn't start";
+        *error = "the fake LMU (lmu_fake.exe) didn't start (error " + std::to_string(GetLastError()) + ")";
         return false;
     }
 

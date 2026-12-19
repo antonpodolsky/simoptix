@@ -183,7 +183,8 @@ run and write them.
   skipped instead, and their output states the reason (`reference\e2e.md`, "The tests in CTest"):
   - the OpenXR check, without an OpenXR runtime or a headset
   - the auto sync tests, without the menu cut
-  - the full telemetry tests, without the fake LMU, which the build makes only with LMU's headers
+  - the full telemetry tests, without the fake LMU (the build makes it only when it finds LMU's
+    headers)
   - the layout check, without Pimax's SDK
 - **The e2e suite** (label `e2e`, `vr_mirror\e2e\bin\e2e_runner.exe`):
   - Run it one time, at the end of a change to `vr_mirror\core\` or `vr_mirror\mirror_app\`.
@@ -199,8 +200,8 @@ run and write them.
   the files that the plugins and the OpenXR layer write in `%LOCALAPPDATA%\simoptix`, and the lines
   that they log.
   - Run it at the end of a change to one of these items:
-    - `shared\local_files.*`, the crash dump, the frame trace's files, the full telemetry's file or
-      the layer's log
+    - `shared\local_files.*`, `shared\trace_writer.*`, the crash dump, the frame trace's files, the
+      full telemetry file or the layer's log
     - the lines that a plugin logs with Debug on or off
     - the lines that log a source's settings and the game's eye
     - the file adjacent to a recording
@@ -446,16 +447,16 @@ of the game showed in `findings\openxr.md`.
 ## 5e. Add a kind of computed data
 
 1. Add a bit for the kind in `shared\telemetry\telemetry_data.h`, and increase `kTelemetryDataKinds`.
-   Add the bit to `kTelemetryComputed`, and add a field for its values to `CarData`.
+   Add the bit to `kTelemetryComputed`, and add a field for the kind's values to `CarData`.
 2. If the analysis reads a field that the telemetry model does not have, add the field to the model
    (`shared\telemetry\README.md`, "The telemetry model").
-3. Add its analysis in `shared\telemetry\analyses\`, as logic. It is a class that gets the car's
-   samples one at a time, in sequence, and returns the values. Add its `.cpp` file to
-   `shared\telemetry\CMakeLists.txt`.
-4. In `CarAnalyses` (`car_analyses.*`), add a member for the analysis. In `Step`, run it when
-   `needs` contains the kind, and add the bit to `data.computed`.
+3. Add the kind's analysis in `shared\telemetry\analyses\`: a class that gets the car's samples one
+   at a time, in sequence, and returns the values. It contains only logic (code-practices skill). Add
+   its `.cpp` file to `shared\telemetry\CMakeLists.txt`.
+4. In `CarAnalyses` (`car_analyses.*`), add a member for the analysis. In `Step`, when `needs`
+   contains the kind's bit, run the analysis and add the bit to `data.computed`.
 5. Increase `TelemetryArea::kVersion` (`telemetry_area.h`), because the shared block changes.
-6. In each user of the telemetry that reads the kind, add the bit to the kinds that it passes to
+6. In each user of the telemetry that reads the kind, add the bit to the needs that it passes to
    `Telemetry::Acquire` and `Telemetry::Release`. Read the values from `CarData` only when
    `CarData::computed` contains the bit.
 7. Add a row for the kind to the table in `shared\telemetry\README.md`, "The data that each user

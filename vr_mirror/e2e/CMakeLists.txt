@@ -156,6 +156,7 @@ add_executable(
     local_files/local_files_test.cpp
     local_files/local_files_fixture.cpp
     local_files/local_files_expect.cpp
+    local_files/full_telemetry_expect.cpp
     local_files/local_files_lmu.cpp
     local_files/local_files_obs.cpp
     local_files/local_files_folder.cpp
@@ -304,6 +305,7 @@ add_dependencies(
 
 if(TARGET lmu_fake)
     add_dependencies(local_files_e2e lmu_fake)
+    target_compile_definitions(local_files_e2e PRIVATE HAVE_LMU_FAKE)
 endif()
 
 add_dependencies(auto_sync_e2e fake_pvr fake_openxr vr_mirror_obs_plugin overlays_obs_plugin)

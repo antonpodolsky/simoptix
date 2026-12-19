@@ -17,7 +17,7 @@ longer has a test that CTest still lists, that test fails. Each test has its pro
 | Label | Program | Tests | What the tests need |
 |---|---|---|---|
 | `e2e` | `e2e_runner` | One for each scenario | An idle PC for about 10 minutes ("Running the suite", below) |
-| `local_files` | `local_files_e2e` | Fifteen | OBS and LMU closed ("The local files test", below). The three full telemetry tests also need LMU's headers on the PC that builds the fake LMU |
+| `local_files` | `local_files_e2e` | Sixteen | OBS and LMU closed ("The local files test", below). The four full telemetry tests also need LMU's headers on the PC that builds the fake LMU |
 | `auto_sync` | `auto_sync_e2e` | Two | The menu cut and the speakers (`vr_mirror\e2e\README.md`, "The auto sync test") |
 | `openxr_check` | `openxr_check` | One | A headset and its OpenXR runtime (`reference\openxr.md`) |
 | `pipeline_output` | `pipeline_output` | One | Nothing. The Pipeline output check on GitHub runs it ("Every output: `--golden` and the refactor guard", below) |
@@ -39,11 +39,15 @@ ctest --test-dir build -L local_files --output-on-failure
   each test's output.
 - `ctest` without `-L` or `-R` runs every test, also the e2e suite's tests and the OpenXR check
   program's test.
-- The OpenXR check program's test (without an OpenXR loader, a runtime or a headset), the auto
-  sync tests (without the menu cut), the full telemetry tests (without the fake LMU, which the build
-  makes only with LMU's headers) and the layout check (without Pimax's SDK) show as not run
-  ("Skipped"), and their output states what is missing. The other tests fail when the PC does
-  not have what they need, for example OBS or the built mirror app.
+- These tests show as not run ("Skipped") when the PC does not have what they need, and their output
+  states what is missing:
+  - the OpenXR check program's test, without an OpenXR loader, a runtime or a headset
+  - the auto sync tests, without the menu cut
+  - the full telemetry tests, without the fake LMU (the build makes it only when it finds LMU's
+    headers)
+  - the layout check, without Pimax's SDK
+- The other tests fail when the PC does not have what they need, for example OBS or the built mirror
+  app.
 - Each test writes its result as JUnit XML into `build\test_results\<label>\`: a file for each test,
   with each failure and its message. The e2e suite's tests also write each measure into it
   ("Running the suite", below).

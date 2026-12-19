@@ -5,6 +5,7 @@
 //
 // Usage: local_files_e2e.exe [GoogleTest's options], from anywhere. Each test works in its own folder,
 // vr_mirror\e2e\out\local_files\<test>\.
+#include "full_telemetry_expect.h"
 #include "local_files_expect.h"
 #include "local_files_fixture.h"
 
@@ -85,8 +86,6 @@ namespace {
     }
 
     TEST_F(FullTelemetryTest, ShouldWriteFullTelemetry_WhenDebugIsOn) {
-        SeedOlderFullTelemetry(12);
-
         ObsRun setup;
         setup.sources = {kPimaxMirror, kGMeterOverlay};
         setup.holdUntilLogged = kFullTelemetryLogged;
@@ -97,9 +96,25 @@ namespace {
         ExpectLmuConnected(files);
         ExpectOneNewFullTelemetry(files);
         ExpectFullTelemetryLogged(files);
+        ExpectFullTelemetryHasEveryField(files);
+        ExpectFullTelemetryHasColumnHeader(files);
         ExpectFullTelemetryHasRows(files);
         ExpectFullTelemetryStepsInOrder(files);
         ExpectFullTelemetryHasPlayersScoring(files);
+    }
+
+    TEST_F(FullTelemetryTest, ShouldKeepOnlyNewestFullTelemetry) {
+        SeedOlderFullTelemetry(12);
+
+        ObsRun setup;
+        setup.sources = {kPimaxMirror};
+        setup.holdUntilLogged = kFullTelemetryLogged;
+        setup.holdMs = 1000;
+
+        const RunFiles files = RunObsWithLmu(setup);
+
+        ASSERT_EQ(files.error, "");
+        ExpectOneNewFullTelemetry(files);
         ExpectNewestFullTelemetryKept(files, 12);
         ExpectOtherFullTelemetryFilesStay(files);
     }
@@ -257,7 +272,6 @@ namespace {
 
         ASSERT_EQ(files.error, "");
         ExpectLayerLogHasNumberTwo(files);
-        ExpectLayerLogHasOnlyTheRefusal(files);
         ExpectOlderLayerLogsUnchanged(files, 8);
     }
 

@@ -1,7 +1,8 @@
 // Copyright (C) 2026 Anton Podolsky
 // SPDX-License-Identifier: GPL-2.0-or-later
 // The expectations of the local files test: each one checks one thing that a run must have left in its
-// %LOCALAPPDATA%, beside its recording or in OBS's log. Knows nothing about starting OBS or the fake games.
+// %LOCALAPPDATA%, beside its recording or in OBS's log. The full telemetry has its own
+// (full_telemetry_expect.h). Knows nothing about starting OBS or the fake games.
 #pragma once
 
 #include "local_files_run.h"
@@ -36,20 +37,6 @@ void ExpectStatsOnlyInTrace(const RunFiles& files);
 void ExpectNewestTracesKept(const RunFiles& files, int seeded);
 void ExpectOtherTraceFilesStay(const RunFiles& files);
 
-// The full telemetry, the file that VR Mirror's Debug asks for while LMU runs.
-void ExpectLmuConnected(const RunFiles& files);
-void ExpectNoFullTelemetry(const RunFiles& files);
-void ExpectOneNewFullTelemetry(const RunFiles& files);
-// The new file's path, its end, and no field of LMU's that the file leaves out.
-void ExpectFullTelemetryLogged(const RunFiles& files);
-// Rows after the column header, each with a value for each column.
-void ExpectFullTelemetryHasRows(const RunFiles& files);
-void ExpectFullTelemetryStepsInOrder(const RunFiles& files);
-void ExpectFullTelemetryHasPlayersScoring(const RunFiles& files);
-// After a run that wrote one file beside `seeded` older ones.
-void ExpectNewestFullTelemetryKept(const RunFiles& files, int seeded);
-void ExpectOtherFullTelemetryFilesStay(const RunFiles& files);
-
 // The recording.
 void ExpectOneRecordingWithNotes(const RunFiles& files, const char* frameSource);
 void ExpectOneRecordingWithoutNotes(const RunFiles& files);
@@ -75,6 +62,6 @@ void ExpectLayerLogsUntouched(const RunFiles& files, int seeded);
 void ExpectLayerLogHasOnlyTheRefusal(const RunFiles& files);
 void ExpectNewestLayerLogsKept(const RunFiles& files, int seeded);
 void ExpectOtherLayerLogsStay(const RunFiles& files);
-// The new log has the time of an older log, and the number 2 after it.
+// The new log has the time of an older log with the number 2 after it, and is not empty.
 void ExpectLayerLogHasNumberTwo(const RunFiles& files);
 void ExpectOlderLayerLogsUnchanged(const RunFiles& files, int seeded);

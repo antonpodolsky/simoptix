@@ -199,7 +199,7 @@ void FullTelemetryTest::SetUp() {
 
 void FullTelemetryTest::SeedOlderFullTelemetry(int count) {
     for (int i = 0; i < count; i++) {
-        MakeFile(files_.traces / (SeedStem(L"full_telemetry", i) + L"_lmu.csv"));
+        MakeFile(files_.traces / (SeedStem(kFullTelemetryName, i) + kFullTelemetryEnding));
     }
 
     MakeOtherFiles(files_.traces, kOtherFullTelemetryFiles);
@@ -218,15 +218,21 @@ RunFiles FullTelemetryTest::RunObsWithLmu(const ObsRun& setup) const {
 
 void LayerLogTest::SeedOlderLayerLogs(int count) {
     for (int i = 0; i < count; i++) {
-        MakeFile(files_.simoptix / (SeedStem(L"openxr_frame_source", i) + L".log"));
+        MakeFile(files_.simoptix / (SeedStem(kLayerLogName, i) + L".log"));
     }
 
     MakeOtherFiles(files_.simoptix, kOtherLayerLogs);
 }
 
 void LayerLogTest::SeedLayerLogsOfNextSeconds(int count) {
-    for (int i = 0; i < count; i++) {
-        MakeFile(files_.simoptix / (StemFromNow(L"openxr_frame_source", i) + L".log"));
+    const std::vector<std::wstring> stems = StemsOfNextSeconds(kLayerLogName, count);
+
+    if (stems.empty()) {
+        files_.error = "Windows did not convert the time for the older logs' names";
+    }
+
+    for (const std::wstring& stem : stems) {
+        MakeFile(files_.simoptix / (stem + L".log"));
     }
 }
 

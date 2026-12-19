@@ -248,7 +248,7 @@ so they don't shift as the numbers change.
 
 The G-meter reads LMU's shared memory, the official interface for outside tools, through the telemetry
 both plugins share (`shared\telemetry\README.md`). One reader serves the whole of OBS, and runs only
-while something needs it: a G-meter on screen, or race auto-record switched on.
+while something needs it, for example a G-meter on screen or race auto-record switched on.
 
 Each G-meter specifies the data that it reads: the session, the car's samples (the pedals, ABS and
 TC) and the G-force. The G-force is computed data: the reader computes it only while a G-meter reads
@@ -257,5 +257,6 @@ it, one time for all the G-meters.
 The plugin that runs the telemetry reader logs the reader's footprint every 10 s, with that plugin's
 tag ("footprint: telemetry thread (Le Mans Ultimate) ..."). It logs the footprint while the reader is
 connected to a game and a user of the telemetry has Debug on. Such a user is a G-meter, or a VR Mirror
-source that records races, puts the game's sound in step with the view, or records a lap
+source that records races, puts the game's sound in step with the view, or records a lap. A VR Mirror
+source that is shown with Debug on is also such a user, for the telemetry file that Debug writes
 (`shared\telemetry\README.md`).

@@ -31,6 +31,14 @@ constexpr const char* kTraceLogged = "frame trace: ";
 constexpr const char* kFullTelemetryLogged = "full telemetry: ";
 constexpr const char* kLmuConnected = "telemetry: connected to Le Mans Ultimate";
 
+constexpr int kKept = 10;  // files of each kind, as shared\local_files.cpp keeps
+
+// The kinds of files, as the start of their names.
+constexpr const wchar_t* kFullTelemetryName = L"full_telemetry";
+constexpr const wchar_t* kLayerLogName = L"openxr_frame_source";
+
+constexpr const wchar_t* kFullTelemetryEnding = L"_lmu.csv";
+
 // The lines that each burst thread of the fake OpenXR game logs (`log_burst`). Four threads log 48
 // lines in all, which fits in the layer log's buffer of 64 lines.
 constexpr int kBurstLines = 12;

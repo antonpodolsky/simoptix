@@ -316,8 +316,9 @@ test's name without `AutoSyncTest.`.
 `bin\local_files_e2e.exe` checks the frame traces, full telemetry files, crash dumps and OpenXR layer
 logs that SimOptix keeps in `%LOCALAPPDATA%\simoptix`. It also checks the settings and the game's eye in
 the OBS log and the frame trace, the lines that the OBS log has with Debug on and with Debug off, and
-the file beside a recording. It runs the plugins and the layer as built, with `%LOCALAPPDATA%` pointed at a test folder.
-Where a test checks which older files stay, the folder already holds older files of that kind.
+the file beside a recording. It runs the plugins and the layer as built, with `%LOCALAPPDATA%` pointed
+at a test folder. Where a test checks which older files stay, the folder already holds older files of
+that kind.
 - **The plugins** run in OBS 32.2.2, in a copy of the installed OBS in `out\obs_portable\`, made on the
   first run. The copy runs in OBS's portable mode, with settings of its own made fresh for each run.
   It loads the plugins from this build and no installed plugin, so the user's own OBS stays as it was.
@@ -330,9 +331,9 @@ Where a test checks which older files stay, the folder already holds older files
   that VR Mirror copied the frames and that the layer timed them for the performance overlay, so the
   test knows that both sources read the layer even when neither of them logged anything.
 - **The game's telemetry** comes from the fake LMU (`shared\telemetry\games\lmu\fake\lmu_fake.exe`),
-  which plays a race in the tests that start with `FullTelemetryTest.`. The build makes the fake LMU
-  only when it finds LMU's headers. Without the fake LMU, these tests show as not run, and their output
-  says why.
+  which plays a race in the tests whose names start with `FullTelemetryTest.`. The build makes the fake
+  LMU only when it finds LMU's headers. Without it, these tests show as not run, and their output says
+  why.
 
 | Test | What runs | Checks |
 |---|---|---|
@@ -340,9 +341,10 @@ Where a test checks which older files stay, the folder already holds older files
 | `LocalFilesTest.ShouldKeepOnlyNewestCrashDumps` | OBS with both sources and Debug on, with no game | Of 12 older crash dumps, the newest 8 are left once the plugins have loaded |
 | `LocalFilesTest.ShouldWriteLogTraceAndNotes_WithPimaxGame_WhenDebugIsOn` | The Pimax source with the fake runtime's game, and a G-meter, recorded by OBS from its start | The OBS log has the settings and the eye. One new trace is written, and both of its files have rows. Its `_ticks` file starts with the column header, followed by the settings and the eye. Of the new trace and 12 older traces, the newest 10 are left, and each older trace is deleted with all its files. Beside the recording, a file has the version, the settings, the eye and the trace. The OBS log has the G-meter's lines, and the telemetry reader's lines from its first pass. The 10 s stats and the footprint are in the trace, and not in the OBS log |
 | `LocalFilesTest.ShouldLogOnlyVersions_WithPimaxGame_WhenDebugIsOff` | The Pimax source with the fake runtime's game, and a G-meter, with Debug off, recorded by OBS from its start | No file is written beside the recording, and no frame trace is written. The OBS log has no line of either plugin except its version, and no telemetry line |
-| `FullTelemetryTest.ShouldWriteFullTelemetry_WhenDebugIsOn` | The fake LMU, and the Pimax source with the fake runtime's game and a G-meter, both with Debug on | One new full telemetry file is written. The OBS log has its path and its end (`full telemetry closed: `), and no field of LMU's that the file leaves out. The file starts with the column header. Each of its rows has a value for each column and the player's scoring, and the telemetry steps are in order. Of the new file and 12 older files, the newest 10 are left |
-| `FullTelemetryTest.ShouldWriteAndLogNoTelemetry_WhenDebugIsOff` | The same, with Debug off in both sources | No full telemetry is written, and the OBS log has no telemetry line |
-| `FullTelemetryTest.ShouldWriteNoFullTelemetry_WhenOnlyGMeterDebugIsOn` | The same, with only the G-meter's Debug on | The telemetry reader connects to the fake LMU, and no full telemetry is written |
+| `FullTelemetryTest.ShouldWriteFullTelemetry_WhenDebugIsOn` | The Pimax source and a G-meter, both with Debug on, with the fake runtime's game and the fake LMU | One new full telemetry file is written. The OBS log has the line with the file's path and the line that the file closed (`full telemetry closed: `). It has no line about fields of LMU's that the file doesn't have. The file starts with the column header. Each row has one value for each column, and has the player's scoring. LMU's time (`telemetry.mElapsedTime`) never goes back from one row to the next |
+| `FullTelemetryTest.ShouldKeepOnlyNewestFullTelemetry` | The Pimax source with Debug on, with the fake runtime's game and the fake LMU | Of the new full telemetry file and 12 older files, the newest 10 are left |
+| `FullTelemetryTest.ShouldWriteAndLogNoTelemetry_WhenDebugIsOff` | As in `ShouldWriteFullTelemetry_WhenDebugIsOn`, with Debug off in both sources | No full telemetry is written, and the OBS log has no telemetry line |
+| `FullTelemetryTest.ShouldWriteNoFullTelemetry_WhenOnlyGMeterDebugIsOn` | As in `ShouldWriteFullTelemetry_WhenDebugIsOn`, with only the G-meter's Debug on | The telemetry reader connects to the fake LMU, and no full telemetry is written |
 | `LocalFilesTest.ShouldWriteLogsAndTrace_WithOpenXrGame_WhenDebugIsOn` | The OpenXR source set to the right eye and a performance overlay with `fake_openxr.exe`, both with Debug on | The OBS log has the settings, the eye and the performance overlay's lines. It also has `OpenXR: the layer runs in the game (process <n>); reading its right eye`. One new trace is written as with the Pimax source. Of the new trace and 10 older traces, the newest 10 are left. One layer log is written, which starts with the load line and has both readers' lines. The layer log has `frame source: VR Mirror reads the right eye`. It also has all 48 lines that four threads of the fake game log at the same moment, and says that no line was skipped |
 | `LocalFilesTest.ShouldLogOnlyVersions_WithOpenXrGame_WhenDebugIsOff` | The OpenXR source set to the left eye and a performance overlay with `fake_openxr.exe`, both with Debug off | No frame trace and no layer log are written. The OBS log has no line of either plugin except its version |
 | `LocalFilesTest.ShouldLogOnlyOverlay_WhenOnlyOverlayDebugIsOn` | The same, with only the performance overlay's Debug on | No frame trace is written, and the OBS log has no VR Mirror line except its version. The OBS log has the performance overlay's lines. One layer log is written, with the overlay's line |
@@ -350,12 +352,13 @@ Where a test checks which older files stay, the folder already holds older files
 | `LayerLogTest.ShouldWriteNoLog_AfterHandshake_WhenDebugIsOff` | The fake layer game, with the handshake | No log is written, and the 12 older logs stay |
 | `LayerLogTest.ShouldWriteNoLog_WithoutHandshake_WhenDebugIsOff` | The fake layer game, without the handshake | No log is written, and the 12 older logs stay |
 | `LayerLogTest.ShouldLogRefusedHandshake_WhenDebugIsOff` | The fake layer game, with a handshake that asks for another layer. The OpenXR layer refuses it | The refusal is a failure, so a log is written. It starts with the failure, and does not have the lines that the layer buffers while no reader has Debug on. Of 12 older logs and the new one, the newest 10 are left |
-| `LayerLogTest.ShouldAddNumberToLogName_WhenOlderLogHasSameSecond` | The fake layer game, with a handshake that asks for another layer. The folder already holds logs with the time of this second and of each of the next 7 seconds | The new log has the time of an older log, with `-2` after it (`openxr_frame_source_<date>_<time>-2.log`), and starts with the refusal. The 8 older logs stay as they were |
+| `LayerLogTest.ShouldAddNumberToLogName_WhenOlderLogHasSameSecond` | The fake layer game, with a handshake that asks for another layer. Just before the game starts, the test puts 8 logs in the folder, with the times of that second and of the 7 seconds after it. So one of them has the second in which the layer's log starts | The new log's name has the same time as one of the 8 logs, with `-2` after it (`openxr_frame_source_<date>_<time>-2.log`). The 8 logs stay as they were |
 
-Each test that checks which older files are left also checks that the plugins and the layer don't delete
-files whose names have another pattern. An example is `openxr_frame_source.log`, the name that the log of older layers
-always had. OBS and LMU must be closed. All the tests together take about 110 s, and the first test
-that runs OBS takes longer while it copies OBS.
+Each test that checks which older files are left, except
+`ShouldAddNumberToLogName_WhenOlderLogHasSameSecond`, also checks that the plugins and the layer don't
+delete files whose names have another pattern. An example is `openxr_frame_source.log`, the name that
+the log of older layers always had. OBS and LMU must be closed. All the tests together take about
+110 s, and the first test that runs OBS takes longer while it copies OBS.
 Each test's files, OBS's log among them, are in `out\local_files\<test>\`, where `<test>` is the test's
 name without `LocalFilesTest.`, `FullTelemetryTest.` or `LayerLogTest.`.
 
@@ -383,6 +386,7 @@ The files in `local_files\`:
 | `local_files_fixture.*` | Runs OBS, or the fake game with the layer, for a test |
 | `local_files_run.h` | What a run leaves, and which older files it started with |
 | `local_files_expect.*` | Checks a run: the `Expect` functions |
+| `full_telemetry_expect.*` | The `Expect` functions for the full telemetry |
 | `local_files_obs.*` | Runs the copy of OBS, with its settings and the fake games' |
 | `local_files_lmu.*` | Runs the fake LMU |
 | `local_files_folder.*` | Makes the older files, and reads the files that a run left |

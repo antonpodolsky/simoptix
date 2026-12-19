@@ -4,9 +4,7 @@
 
 #include <gtest/gtest.h>
 
-#include <algorithm>
 #include <cstdio>
-#include <cstdlib>
 #include <cstring>
 
 #include "local_files_folder.h"
@@ -14,12 +12,7 @@
 
 namespace {
 
-    constexpr int kKept = 10;         // of each kind, as shared\local_files.cpp keeps
     constexpr int kBurstThreads = 4;  // of the fake OpenXR game (FakeOpenXrLayer::StartLog)
-
-    bool Contains(const std::string& text, const std::string& part) {
-        return text.find(part) != std::string::npos;
-    }
 
     bool StartsWith(const std::string& text, const char* start) {
         return text.compare(0, strlen(start), start) == 0;
@@ -49,27 +42,12 @@ namespace {
         return false;
     }
 
-    // A file or a trace that the test made before the run (SeedStem).
-    bool IsSeeded(const std::wstring& stem, const wchar_t* name) {
-        const std::wstring seeded = std::wstring(name) + L"_20260101";
-
-        return stem.compare(0, seeded.size(), seeded) == 0;
-    }
-
     std::vector<std::wstring> TraceStems(const RunFiles& files) {
         return StemsOf(TimedFiles(files.traces, L"trace", L".csv"), L"trace");
     }
 
     std::vector<std::wstring> NewTraceStems(const RunFiles& files) {
-        std::vector<std::wstring> made;
-
-        for (const std::wstring& stem : TraceStems(files)) {
-            if (!IsSeeded(stem, L"trace")) {
-                made.push_back(stem);
-            }
-        }
-
-        return made;
+        return StemsOf(NewFiles(files.traces, TimedFiles(files.traces, L"trace", L".csv")), L"trace");
     }
 
     // The lines of the new trace's file with the ending `ending`. None without a new trace.
@@ -94,79 +72,6 @@ namespace {
         }
 
         return stems;
-    }
-
-    std::vector<std::wstring> FullTelemetryFiles(const RunFiles& files) {
-        return TimedFiles(files.traces, L"full_telemetry", L".csv");
-    }
-
-    std::vector<std::wstring> NewFullTelemetryFiles(const RunFiles& files) {
-        std::vector<std::wstring> made;
-
-        for (const std::wstring& file : FullTelemetryFiles(files)) {
-            if (!IsSeeded(file, L"full_telemetry")) {
-                made.push_back(file);
-            }
-        }
-
-        return made;
-    }
-
-    // The values of one line of the full telemetry. A comma always separates two values here: the fake LMU
-    // writes no text with a comma.
-    std::vector<std::string> Values(const std::string& line) {
-        std::vector<std::string> values;
-        size_t start = 0;
-
-        for (size_t comma = line.find(','); comma != std::string::npos; comma = line.find(',', start)) {
-            values.push_back(line.substr(start, comma - start));
-            start = comma + 1;
-        }
-
-        values.push_back(line.substr(start));
-
-        return values;
-    }
-
-    // The values of each line of the new full telemetry file, the column header first. None without a new
-    // file.
-    std::vector<std::vector<std::string>> NewFullTelemetryLines(const RunFiles& files) {
-        const std::vector<std::wstring> made = NewFullTelemetryFiles(files);
-        std::vector<std::vector<std::string>> lines;
-
-        if (made.empty()) {
-            return lines;
-        }
-
-        for (const std::string& line : Lines(files.traces / made.back())) {
-            lines.push_back(Values(line));
-        }
-
-        return lines;
-    }
-
-    // The value of the column `name` in each row of the new full telemetry file. Empty without the column.
-    // A row that is too short gives an empty value.
-    std::vector<std::string> FullTelemetryColumn(const RunFiles& files, const char* name) {
-        const std::vector<std::vector<std::string>> lines = NewFullTelemetryLines(files);
-        std::vector<std::string> values;
-
-        if (lines.empty()) {
-            return values;
-        }
-
-        const std::vector<std::string>& header = lines[0];
-        const size_t column = std::find(header.begin(), header.end(), name) - header.begin();
-
-        if (column == header.size()) {
-            return values;
-        }
-
-        for (size_t i = 1; i < lines.size(); i++) {
-            values.push_back(column < lines[i].size() ? lines[i][column] : "");
-        }
-
-        return values;
     }
 
     // The files in `folder`. An error isn't reported: the checks then find no recording, and fail.
@@ -194,34 +99,18 @@ namespace {
     }
 
     std::vector<std::wstring> LayerLogs(const RunFiles& files) {
-        return TimedFiles(files.simoptix, L"openxr_frame_source", L".log");
+        return TimedFiles(files.simoptix, kLayerLogName, L".log");
     }
 
-    // The layer logs that the test didn't make before the run. Their text shows it, because an older log
-    // can have the time of the run (SeedLayerLogsOfNextSeconds).
     std::vector<std::wstring> NewLayerLogs(const RunFiles& files) {
-        std::vector<std::wstring> made;
-
-        for (const std::wstring& file : LayerLogs(files)) {
-            if (!HasOlderText(files.simoptix / file)) {
-                made.push_back(file);
-            }
-        }
-
-        return made;
+        return NewFiles(files.simoptix, LayerLogs(files));
     }
 
-    // The lines of the newest layer log that the test didn't make before the run.
+    // The lines of the newest of the run's layer logs. None without one.
     std::vector<std::string> NewestLayerLog(const RunFiles& files) {
         const std::vector<std::wstring> made = NewLayerLogs(files);
 
         return made.empty() ? std::vector<std::string>() : Lines(files.simoptix / made.back());
-    }
-
-    void ExpectFilesExist(const fs::path& folder, const std::vector<const wchar_t*>& names) {
-        for (const wchar_t* name : names) {
-            EXPECT_TRUE(Exists(folder / name)) << "a file with a name of another form was deleted";
-        }
     }
 
 }
@@ -363,94 +252,8 @@ void ExpectNewestTracesKept(const RunFiles& files, int seeded) {
 }
 
 void ExpectOtherTraceFilesStay(const RunFiles& files) {
-    ExpectFilesExist(files.traces, kOtherTraceFiles);
-}
-
-void ExpectLmuConnected(const RunFiles& files) {
-    EXPECT_TRUE(Contains(files.obsLog, kLmuConnected))
-        << "OBS's log has no line of the telemetry reader's connection to LMU";
-}
-
-void ExpectNoFullTelemetry(const RunFiles& files) {
-    EXPECT_TRUE(FullTelemetryFiles(files).empty()) << "a full telemetry file was written";
-    EXPECT_FALSE(Contains(files.obsLog, kFullTelemetryLogged)) << "OBS's log has a full telemetry file";
-}
-
-void ExpectOneNewFullTelemetry(const RunFiles& files) {
-    EXPECT_EQ(NewFullTelemetryFiles(files).size(), 1u) << "new full telemetry files, where one was expected";
-}
-
-void ExpectFullTelemetryLogged(const RunFiles& files) {
-    const std::vector<std::wstring> made = NewFullTelemetryFiles(files);
-    ASSERT_FALSE(made.empty()) << "no new full telemetry file";
-
-    const size_t start = files.obsLog.find(kFullTelemetryLogged);
-    ASSERT_NE(start, std::string::npos) << "OBS's log has no line of the full telemetry file's start";
-    const std::string line = files.obsLog.substr(start, files.obsLog.find('\n', start) - start);
-
-    EXPECT_TRUE(Contains(line, fs::path(made.back()).string()))
-        << "OBS's log has another file than the new one: " << line;
-
-    EXPECT_TRUE(Contains(files.obsLog, "full telemetry closed: "))
-        << "OBS's log has no line of the full telemetry file's end";
-
-    EXPECT_FALSE(Contains(files.obsLog, "fields that it doesn't write"))
-        << "LMU's headers have fields that the full telemetry leaves out";
-}
-
-void ExpectFullTelemetryHasRows(const RunFiles& files) {
-    const std::vector<std::vector<std::string>> lines = NewFullTelemetryLines(files);
-    ASSERT_GT(lines.size(), 50u) << "lines in the new full telemetry file, too few";
-
-    const std::vector<std::string>& header = lines[0];
-    ASSERT_GT(header.size(), 300u) << "columns in the full telemetry, too few";
-    EXPECT_EQ(header[0], "t") << "the first line of the full telemetry is not the column header";
-    EXPECT_EQ(header[1], "telemetry.mID") << "the first field of LMU's is not the first column after t";
-
-    const auto otherLength = std::count_if(lines.begin(), lines.end(), [&](const auto& values) {
-        return values.size() != header.size();
-    });
-
-    EXPECT_EQ(otherLength, 0) << "rows of the full telemetry without exactly one value for each column";
-}
-
-void ExpectFullTelemetryStepsInOrder(const RunFiles& files) {
-    std::vector<double> steps;
-
-    for (const std::string& value : FullTelemetryColumn(files, "telemetry.mElapsedTime")) {
-        steps.push_back(atof(value.c_str()));
-    }
-
-    ASSERT_FALSE(steps.empty()) << "the full telemetry has no telemetry steps";
-
-    EXPECT_TRUE(std::is_sorted(steps.begin(), steps.end()))
-        << "a telemetry step in the full telemetry goes back";
-}
-
-void ExpectFullTelemetryHasPlayersScoring(const RunFiles& files) {
-    const std::vector<std::string> isPlayer = FullTelemetryColumn(files, "scoring.mIsPlayer");
-    ASSERT_FALSE(isPlayer.empty()) << "the full telemetry has no scoring";
-
-    EXPECT_EQ(std::count(isPlayer.begin(), isPlayer.end(), "1"), static_cast<ptrdiff_t>(isPlayer.size()))
-        << "rows of the full telemetry with the player's scoring, not all of them";
-}
-
-void ExpectNewestFullTelemetryKept(const RunFiles& files, int seeded) {
-    EXPECT_EQ(FullTelemetryFiles(files).size(), static_cast<size_t>(kKept))
-        << "full telemetry files left, not the newest ones alone";
-
-    const int firstKept = seeded + 1 - kKept;
-
-    for (int i = 0; i < seeded; i++) {
-        const std::wstring file = SeedStem(L"full_telemetry", i) + L"_lmu.csv";
-
-        EXPECT_EQ(Exists(files.traces / file), i >= firstKept)
-            << "older full telemetry file " << i << " of " << seeded;
-    }
-}
-
-void ExpectOtherFullTelemetryFilesStay(const RunFiles& files) {
-    ExpectFilesExist(files.traces, kOtherFullTelemetryFiles);
+    EXPECT_EQ(MissingFiles(files.traces, kOtherTraceFiles), "")
+        << "files with names of another form, deleted";
 }
 
 void ExpectOneRecordingWithNotes(const RunFiles& files, const char* frameSource) {
@@ -493,7 +296,8 @@ void ExpectNewestCrashDumpsKept(const RunFiles& files, int seeded) {
 }
 
 void ExpectOtherCrashDumpsStay(const RunFiles& files) {
-    ExpectFilesExist(files.simoptix, kOtherCrashDumps);
+    EXPECT_EQ(MissingFiles(files.simoptix, kOtherCrashDumps), "")
+        << "files with names of another form, deleted";
 }
 
 void ExpectBothSourcesReadTheLayer(const RunFiles& files) {
@@ -574,23 +378,28 @@ void ExpectNewestLayerLogsKept(const RunFiles& files, int seeded) {
         << "layer logs left, not the newest ones alone";
 
     const int firstKept = seeded + 1 - kKept;
-    const std::wstring newestDeleted = SeedStem(L"openxr_frame_source", firstKept - 1) + L".log";
-    const std::wstring oldestKept = SeedStem(L"openxr_frame_source", firstKept) + L".log";
+    const std::wstring newestDeleted = SeedStem(kLayerLogName, firstKept - 1) + L".log";
+    const std::wstring oldestKept = SeedStem(kLayerLogName, firstKept) + L".log";
     EXPECT_FALSE(Exists(files.simoptix / newestDeleted)) << "a layer log older than the 10 newest is left";
     EXPECT_TRUE(Exists(files.simoptix / oldestKept)) << "a layer log of the 10 newest was deleted";
 }
 
 void ExpectOtherLayerLogsStay(const RunFiles& files) {
-    ExpectFilesExist(files.simoptix, kOtherLayerLogs);
+    EXPECT_EQ(MissingFiles(files.simoptix, kOtherLayerLogs), "")
+        << "files with names of another form, deleted";
 }
 
 void ExpectLayerLogHasNumberTwo(const RunFiles& files) {
     const std::vector<std::wstring> made = NewLayerLogs(files);
     ASSERT_EQ(made.size(), 1u) << "new layer logs, where one was expected";
 
-    const std::wstring second = made[0].substr(0, SeedStem(L"openxr_frame_source", 0).size());
-    EXPECT_TRUE(Exists(files.simoptix / (second + L".log"))) << "no older layer log has the new log's time";
-    EXPECT_EQ(made[0], second + L"-2.log") << "the new layer log's name";
+    const std::wstring stemWithoutNumber = made[0].substr(0, SeedStem(kLayerLogName, 0).size());
+
+    EXPECT_TRUE(Exists(files.simoptix / (stemWithoutNumber + L".log")))
+        << "no older layer log has the new log's time";
+
+    EXPECT_EQ(made[0], stemWithoutNumber + L"-2.log") << "the new layer log's name";
+    EXPECT_FALSE(NewestLayerLog(files).empty()) << "the new layer log is empty";
 }
 
 void ExpectOlderLayerLogsUnchanged(const RunFiles& files, int seeded) {
