@@ -47,7 +47,8 @@ public:
     }
 
     // On `device` (every 2 s): maps the layer's memory if it is there, and opens the textures of eye `eye`
-    // (openxr_share::kEyes; again when the layer made new ones, on another device, or for another eye).
+    // (openxr_share::kEyes; again when the layer made new ones, in a new game session, on another device, or
+    // for another eye).
     void Open(ID3D11Device* device, int eye);
     // Copies frame `layerFrame`'s image (`width` x `height` at 0, 0 of texture `texture`) into `into`;
     // false if it is gone (the layer wrote another frame into the texture) or can't be opened.
@@ -72,6 +73,8 @@ public:
 private:
     bool MakeShaders(ID3D11Device* device);
     void CloseTextures();
+    // Whether the textures opened are the ones the layer copies into now.
+    bool TexturesCurrent() const;
 
     std::atomic<float> needWidth_{0};
     std::atomic<double> maxBytes_{0};
@@ -81,7 +84,8 @@ private:
     MappedView<openxr_share::Header> header_;
     ID3D11Device* device_ = nullptr;   // the device the below were made on (not held)
     int eye_ = 0;                      // the eye whose textures are opened
-    uint32_t generation_ = 0;          // of the textures opened
+    uint32_t session_ = 0;             // the game session that made the textures opened
+    uint32_t generation_ = 0;          // of the textures opened, counted anew in each session
     uint32_t width_ = 0, height_ = 0;  // the textures' size
     Microsoft::WRL::ComPtr<ID3D11Texture2D> textures_[openxr_share::kTextures];
     Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> views_[openxr_share::kTextures];  // in linear light
