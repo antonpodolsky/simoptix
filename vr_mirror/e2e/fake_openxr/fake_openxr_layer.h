@@ -36,14 +36,23 @@ public:
 
     ~FakeOpenXrLayer() { Stop(); }
 
-    // Starts the layer's own log in %LOCALAPPDATA%\simoptix, as the layer starts it in LMU
+    // Starts the layer's own log in %LOCALAPPDATA%\simoptix, as the layer starts it in a game
     // (openxr_layer_entry.cpp). The layer writes its log while a reader of the frames or of the frame times
     // has Debug on (openxr_layer_log.h). If `burstLines` is above 0, kBurstThreads threads each log that
     // many lines at the same moment, the first time that VR Mirror connects with Debug on. The local files
-    // test checks that the layer writes every one of them. Call it once, before Start. Returns false if
-    // the log couldn't start.
+    // test checks that the layer writes every one of them. Call it once, before Start.
     static constexpr int kBurstThreads = 4;
-    static bool StartLog(int burstLines);
+    static void StartLog(int burstLines);
+
+    // The swapchains that a game makes beside the one of its left eye, for menus or hands for example.
+    struct OtherSwapchains {
+        int perSession = 0;       // made before the left eye's
+        int earlierSessions = 0;  // sessions that end, with their swapchains, before the one that Start
+                                  // leaves
+    };
+
+    // Sets what Start makes. Call it before Start.
+    void SetOtherSwapchains(const OtherSwapchains& other) { other_ = other; }
 
     // The game's session begins: the layer starts publishing. `clock` converts a performance-counter
     // value to XrTime, as the runtime's xrConvertWin32PerformanceCounterToTimeKHR does.
@@ -76,10 +85,14 @@ public:
     OpenXrFrameTimingStats TakeTimingStats();
 
 private:
+    void MakeOtherSwapchains();
+
     Microsoft::WRL::ComPtr<ID3D11Texture2D> images_[kImages];
     Microsoft::WRL::ComPtr<ID3D11RenderTargetView> targets_[kImages];
     int width_ = 0, height_ = 0;
     int64_t displayPeriodNs_ = 0;
-    int nextImage_ = 0;  // the image the next acquire hands out
+    OtherSwapchains other_;
+    uintptr_t otherSwapchain_ = 0x100;  // the next one's handle: no two have the same
+    int nextImage_ = 0;                 // the image the next acquire hands out
     bool started_ = false;
 };

@@ -20,10 +20,10 @@
 #include <memory>
 #include <string>
 #include <type_traits>
-#include <vector>
 
 #include "audio_sync.h"
 #include "common/settings.h"
+#include "empty_state_steps.h"
 #include "mirror_view.h"
 #include "race_auto_record/auto_record.h"
 #include "recording_notes.h"
@@ -124,24 +124,6 @@ namespace {
 
     const char* GetLightIcon(void*) {
         return Guarded("light icon", [] { return FindSourceIcon("vr_headset_light.svg"); });
-    }
-
-    // What the empty state asks for when the source on frame source `Frames` can't read the headset
-    // (MirrorView's `headsetSteps`).
-    template <class Frames>
-    std::vector<std::wstring> HeadsetSteps();
-
-    // Pimax Mirror reads the headset through Pimax Play.
-    template <>
-    std::vector<std::wstring> HeadsetSteps<PimaxSource>() {
-        return {L"Turn the headset on", L"Start Pimax Play"};
-    }
-
-    // OpenXR Mirror reads it through whichever VR software is the active OpenXR runtime. Meta's runs the
-    // headset test only while the headset is worn (findings\obs_plugin.md, "The empty state's facts").
-    template <>
-    std::vector<std::wstring> HeadsetSteps<OpenXrSource>() {
-        return {L"Turn the headset on and start its VR software", L"Put the headset on"};
     }
 
     void GetDefaults(obs_data_t* s) {
@@ -492,7 +474,14 @@ namespace {
                 s->openxr = frames.get();
             }
 
-            s->view = std::make_unique<MirrorView>(std::move(frames), HeadsetSteps<Frames>(), st, debug);
+            s->view = std::make_unique<MirrorView>(
+                std::move(frames),
+                HeadsetSteps<Frames>(),
+                GameStep<Frames>(),
+                st,
+                debug
+            );
+
             const ScopedLogGate gate(s->view->DebugFlag());
             FollowAutoRecord(s.get(), obs_data_get_bool(settings, "auto_record"));
             return s.release();  // OBS keeps the pointer as a void* until it passes it to Destroy

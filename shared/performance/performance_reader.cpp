@@ -89,7 +89,7 @@ bool PerformanceReader::Open(double now) {
         return false;
     }
 
-    CoreLog("performance: reading the game's frame times (game process %u)", header->processId);
+    CoreLog("performance: reading the game's frame times (game process %u)", header->processId.load());
     mapping_ = std::move(mapping);
     header_ = std::move(header);
     nextReading_ = now + kReadingEveryS;  // the layer starts timing at this sign

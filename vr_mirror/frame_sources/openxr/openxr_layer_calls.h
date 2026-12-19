@@ -7,7 +7,7 @@
 // runtime returned, and hands it to the frame source (openxr_layer_frames.h), which copies the image of
 // each eye that VR Mirror reads, and to the frame timing (openxr_layer_timing.h), which times the game's
 // frames for the performance overlay, both without ever making the game wait. It doesn't know how the layer
-// was loaded, or whether this game is the one to look at (openxr_layer_entry.cpp decides that).
+// was loaded.
 #pragma once
 
 #define XR_NO_PROTOTYPES

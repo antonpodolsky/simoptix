@@ -25,10 +25,11 @@ constexpr const char* kTraceLogged = "frame trace: ";
 constexpr const char* kFullTelemetryLogged = "full telemetry: ";
 constexpr const char* kLmuConnected = "telemetry: connected to Le Mans Ultimate";
 
-constexpr int kKept = 10;  // files of each kind, as shared\local_files.cpp keeps
+constexpr int kKept = 10;  // files of each kind that this test checks, as shared\local_files.cpp keeps
 
 // The kinds of files, as the start of their names.
 constexpr const wchar_t* kTraceName = L"trace";
+constexpr const wchar_t* kCrashDumpName = L"obs";
 constexpr const wchar_t* kFullTelemetryName = L"full_telemetry";
 constexpr const wchar_t* kLayerLogName = L"openxr_frame_source";
 
@@ -72,6 +73,8 @@ struct RunFiles {
     fs::path traces;
     fs::path references;
     fs::path recordings;
+    // The names of the layer logs that the test made for this second and the next ones.
+    std::vector<std::wstring> logsOfNextSeconds;
     std::string obsLog;
     std::string error;  // why the run failed, or empty
 };

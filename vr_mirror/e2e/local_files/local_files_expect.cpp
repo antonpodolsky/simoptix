@@ -4,6 +4,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cstdio>
 #include <cstring>
 
@@ -48,7 +49,7 @@ namespace {
     }
 
     std::vector<std::wstring> NewTraceStems(const RunFiles& files) {
-        return StemsOf(NewFiles(files.traces, TimedFiles(files.traces, kTraceName, L".csv")), kTraceName);
+        return NotSeeded(TraceStems(files), kTraceName);
     }
 
     // The lines of the new trace's file with the ending `ending`. None without a new trace.
@@ -103,11 +104,21 @@ namespace {
         return TimedFiles(files.simoptix, kLayerLogName, L".log");
     }
 
+    // The layer logs that the test didn't make before the run.
     std::vector<std::wstring> NewLayerLogs(const RunFiles& files) {
-        return NewFiles(files.simoptix, LayerLogs(files));
+        const std::vector<std::wstring>& seeded = files.logsOfNextSeconds;
+        std::vector<std::wstring> made;
+
+        for (const std::wstring& log : NotSeeded(LayerLogs(files), kLayerLogName)) {
+            if (std::find(seeded.begin(), seeded.end(), log) == seeded.end()) {
+                made.push_back(log);
+            }
+        }
+
+        return made;
     }
 
-    // The lines of the newest of the run's layer logs. None without one.
+    // The lines of the newest layer log that the test didn't make before the run.
     std::vector<std::string> NewestLayerLog(const RunFiles& files) {
         const std::vector<std::wstring> made = NewLayerLogs(files);
 
@@ -285,14 +296,14 @@ void ExpectOneRecordingWithoutNotes(const RunFiles& files) {
 
 void ExpectNewestCrashDumpsKept(const RunFiles& files, int seeded) {
     constexpr int kKeptAtLoad = kKept - 2;
-    const std::vector<std::wstring> dumps = TimedFiles(files.simoptix, L"obs", L".dmp");
+    const std::vector<std::wstring> dumps = TimedFiles(files.simoptix, kCrashDumpName, L".dmp");
 
     ASSERT_EQ(dumps.size(), static_cast<size_t>(kKeptAtLoad))
         << "crash dumps left, not the newest ones alone";
 
-    const std::wstring oldestKept = SeedStem(L"obs", seeded - kKeptAtLoad);
+    const std::wstring oldestKept = SeedStem(kCrashDumpName, seeded - kKeptAtLoad);
 
-    EXPECT_EQ(StemsOf(dumps, L"obs").front(), oldestKept)
+    EXPECT_EQ(StemsOf(dumps, kCrashDumpName).front(), oldestKept)
         << "the oldest crash dump left is not the oldest one to keep";
 }
 
@@ -349,6 +360,21 @@ void ExpectLayerLogHasOverlay(const RunFiles& files) {
         << "the layer's log has no line of the performance overlay reading the frame times";
 }
 
+void ExpectGpuTimesKnown(const RunFiles& files) {
+    EXPECT_TRUE(HasLine(NewestLayerLog(files), "frame timing: the game draws with Direct3D 11"))
+        << "the layer's log has no line that the GPU times are known, with a game that draws a scene";
+}
+
+void ExpectGpuTimesUnknown(const RunFiles& files) {
+    const std::vector<std::string> lines = NewestLayerLog(files);
+
+    EXPECT_TRUE(HasLine(lines, "frame timing: GPU times unknown until a frame draws"))
+        << "the layer's log has no line that the GPU times are unknown";
+
+    EXPECT_FALSE(HasLine(lines, "frame timing: the game draws with Direct3D 11"))
+        << "the layer's log has the GPU times as known, with a game that draws no scene";
+}
+
 void ExpectLayerLogHasEveryBurstLine(const RunFiles& files) {
     const std::vector<std::string> lines = NewestLayerLog(files);
 
@@ -374,6 +400,36 @@ void ExpectLayerLogHasOnlyTheRefusal(const RunFiles& files) {
         << "the layer's log has the lines that it writes only for a reader with Debug on";
 }
 
+void ExpectNewLayerLogHasNumberTwo(const RunFiles& files) {
+    const std::vector<std::wstring> made = NewLayerLogs(files);
+    ASSERT_EQ(made.size(), 1u) << "new layer logs, where one was expected";
+
+    const std::vector<std::wstring>& seeded = files.logsOfNextSeconds;
+    const std::wstring second = made[0].substr(0, SeedStem(kLayerLogName, 0).size());
+
+    EXPECT_NE(std::find(seeded.begin(), seeded.end(), second + L".log"), seeded.end())
+        << "no older log has the second of the new one: " << fs::path(made[0]).string();
+
+    EXPECT_EQ(made[0], second + L"-2.log") << "the new log's name";
+}
+
+void ExpectLogsOfNextSecondsUntouched(const RunFiles& files) {
+    for (const std::wstring& log : files.logsOfNextSeconds) {
+        EXPECT_EQ(Lines(files.simoptix / log), std::vector<std::string>{"older"})
+            << "the layer changed the older log " << fs::path(log).string();
+    }
+}
+
+void ExpectOneRefusalInEachLayerLog(const RunFiles& files, int programs) {
+    const std::vector<std::wstring> made = NewLayerLogs(files);
+    EXPECT_EQ(made.size(), static_cast<size_t>(programs)) << "new layer logs, not one for each program";
+
+    for (const std::wstring& log : made) {
+        EXPECT_EQ(LinesWith(Lines(files.simoptix / log), "handshake refused"), 1u)
+            << "refusals in " << fs::path(log).string();
+    }
+}
+
 void ExpectNewestLayerLogsKept(const RunFiles& files, int seeded) {
     EXPECT_EQ(LayerLogs(files).size(), static_cast<size_t>(kKept))
         << "layer logs left, not the newest ones alone";
@@ -388,22 +444,4 @@ void ExpectNewestLayerLogsKept(const RunFiles& files, int seeded) {
 void ExpectOtherLayerLogsStay(const RunFiles& files) {
     EXPECT_EQ(MissingFiles(files.simoptix, kOtherLayerLogs), "")
         << "files with names of another form, deleted";
-}
-
-void ExpectLayerLogHasNumberTwo(const RunFiles& files) {
-    const std::vector<std::wstring> made = NewLayerLogs(files);
-    ASSERT_EQ(made.size(), 1u) << "new layer logs, where one was expected";
-
-    const std::wstring stemWithoutNumber = made[0].substr(0, SeedStem(kLayerLogName, 0).size());
-
-    EXPECT_TRUE(Exists(files.simoptix / (stemWithoutNumber + L".log")))
-        << "no older layer log has the new log's time";
-
-    EXPECT_EQ(made[0], stemWithoutNumber + L"-2.log") << "the new layer log's name";
-    EXPECT_FALSE(NewestLayerLog(files).empty()) << "the new layer log is empty";
-}
-
-void ExpectOlderLayerLogsUnchanged(const RunFiles& files, int seeded) {
-    EXPECT_EQ(LayerLogs(files).size() - NewLayerLogs(files).size(), static_cast<size_t>(seeded))
-        << "older layer logs with their text, not all of them";
 }

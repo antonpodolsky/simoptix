@@ -34,7 +34,7 @@ details. The paths below are relative to this skill's folder, `.agents\skills\de
 |---|---|
 | `reference\terms.md` | The terms of this repo, general and coined, and the names that older builds used, which their findings, traces, logs and e2e results keep |
 | `reference\build.md` | What you need to build, what to build and test for each changed folder, and how to run the builds |
-| `reference\e2e.md` | The tests in CTest and how to write a test, how to run the e2e suite and `pipeline_replay`, their options, how to add a replay of a real session, how to tune the fake, how to measure angles |
+| `reference\e2e.md` | The tests in CTest and how to write a test, how to run the e2e suite, `pipeline_replay`, the local files test and the performance overlay test, their options, how to add a replay of a real session, how to tune the fake, how to measure angles |
 | `reference\e2e_results.md` | The numbers to compare an e2e run with |
 | `reference\recording_analysis.md` | How to analyse a recording frame by frame, how to measure by hand, and how to read the traces of older builds |
 | `reference\pipeline.md` | How to add an implementation of a pipeline stage |
@@ -71,15 +71,17 @@ hooks in `hooks\` adjacent to this file. The hooks block the commands that break
   - the OpenVR mirror
   - Windows capture
   - the OpenXR mechanism for API layers, for one layer only: `vr_mirror\frame_sources\openxr\`
-    - The layer is registered with the OpenXR loader, and it starts only in LMU. It is not in the
-      game folder.
+    - The layer is registered with the OpenXR loader, which puts it into every OpenXR program. It is
+      not in the game folder.
     - It passes each call on with no change, with one exception. The layer needs the time conversion
       extension (`XR_KHR_win32_convert_performance_counter_time`). When the game creates its OpenXR
       instance without this extension, the layer adds it, if the runtime supports it.
     - It reads only what the game sends to the headset, and when the game makes its frame calls. It
       copies an eye's image only while VR Mirror reads that eye. It measures the game's frames only
       while the performance overlay reads them. For this measurement, it puts two GPU timestamps for
-      each frame in the game's immediate context, on the thread that its copies use.
+      each frame in the game's immediate context, on the thread that its copies use. Until a frame
+      shows that the game draws in that context, it also puts in a query that counts the frame's
+      primitives.
     - It never makes the game wait. The footprint rules below apply to the layer even more strictly.
     - Nothing else goes into the game process.
     - Sign each build of the layer that goes into the game with a code signing certificate that
@@ -171,11 +173,11 @@ The code is C++17 on MSVC 2019 or newer, with no warnings at `/W3`.
 The tests and what each checks are in `vr_mirror\e2e\README.md` and `overlays\e2e\README.md`.
 `reference\e2e.md` describes how to run and write them.
 
-- **End-to-end tests.** The repo has end-to-end tests, and no unit-test layer. Each plugin has its
-  tests in its own `e2e\` folder: VR Mirror's in `vr_mirror\e2e\`, the Overlays plugin's in
-  `overlays\e2e\`. A new test goes in the folder of the plugin that it tests. `shared\e2e\` has the
-  code that the tests of both plugins use, for example the code that makes and runs the private copy
-  of OBS.
+- **End-to-end tests, not unit tests.** The automated tests are end-to-end tests, with no
+  unit-test layer. Each plugin has its tests in its own `e2e\` folder: VR Mirror's in
+  `vr_mirror\e2e\`, the Overlays plugin's in `overlays\e2e\`. A new test goes in the folder of the
+  plugin that it tests. `shared\e2e\` has the code that the tests of both plugins use, for example
+  the private copy of OBS.
 - **How a test looks.** The code-style skill ("Tests") has the rules for a test's name, its body and
   its files.
 - **GoogleTest and CTest.** Each C++ test is a GoogleTest test. CTest runs the tests, and selects
@@ -190,12 +192,12 @@ The tests and what each checks are in `vr_mirror\e2e\README.md` and `overlays\e2
     build needs LMU's headers to make the fake LMU)
   - the layout check, without Pimax's SDK
 - **The e2e suite** (label `e2e`, `vr_mirror\e2e\bin\e2e_runner.exe`) runs the real
-  `simoptix_vr_mirror.exe`, with no changes. It runs against the fake PVR runtime, or against a fake
-  game with the OpenXR layer in it. The suite covers the `vr_mirror\core\` pipeline. New tests of
-  the pipeline are scenarios in this suite.
+  `simoptix_vr_mirror.exe`, with no changes, against the fake PVR runtime, or against a fake game with
+  the OpenXR layer in it. It covers the `vr_mirror\core\` pipeline.
   - Run it one time, at the end of a change to `vr_mirror\core\` or `vr_mirror\mirror_app\`.
-  - Its 40 runs take about 10 minutes. LMU and the mirror app must be closed, and nobody may use the
-    PC during the runs, so ask the user before you start it.
+  - Its 44 runs take about 11 minutes. Before the runs, close LMU, the other VR games and apps that
+    use OpenXR, and the mirror app. Nobody may use the PC during the runs, so ask the user before you
+    start the suite.
   - Only one OpenXR test may run on the PC at a time, across all sessions and worktrees, because
     their programs use the OpenXR layer's shared memory. A second one fails at once, before it
     starts a program.
@@ -212,6 +214,14 @@ The tests and what each checks are in `vr_mirror\e2e\README.md` and `overlays\e2
     - the lines that log a source's settings and the game's eye
     - the file adjacent to a recording
     - `shared\e2e\`
+  - For such a change, add a test or an expectation.
+- **The performance overlay test** (label `performance`, `overlays\e2e\bin\performance_e2e.exe`) checks
+  the numbers that the Performance Overlay shows in OBS, with fake OpenXR games.
+  - Run it at the end of a change to one of these items:
+    - `overlays\performance\`, `shared\performance\` or `shared\text_raster.*`
+    - the layer's timing (`openxr_layer_timing.*`, `openxr_frame_timing.*`, `openxr_scene_check.*` and
+      `openxr_session_device.*`)
+    - the code that the test uses: `overlays\e2e\`, `shared\e2e\` and `vr_mirror\e2e\fake_openxr\`
   - For such a change, add a test or an expectation.
 - **The auto sync test** (label `auto_sync`, `vr_mirror\e2e\bin\auto_sync_e2e.exe`) checks the
   value that auto sync settles at, on a clip of a real recording of LMU's menus.
@@ -239,10 +249,10 @@ The tests and what each checks are in `vr_mirror\e2e\README.md` and `overlays\e2
   - A pipeline bug gets a scenario that reproduces it before the fix, if the fake runtime can make
     its conditions. If it cannot, extend the fake: fake the boundary. Do not add test hooks to the
     mirror app.
-- **What e2e does not cover:** real hardware timing, and most of the OBS plugins: their sources,
-  what the overlays draw, and LMU's telemetry. The tests check only the files and the log lines that
-  the plugins write, among them the Coach Overlay's verdicts, zone passes and voice lines. To check
-  the rest, build, install, read the logs and measure. Then tell the user exactly what to look at.
+- **What e2e does not cover:** real hardware timing, and the OBS plugins (their sources, the G-meter,
+  what the Coach Overlay draws, LMU's telemetry), except the files that they write, auto sync, the
+  Performance Overlay's numbers and the Coach Overlay's log lines. To check what e2e does not cover,
+  build, install, read the logs and measure. Then tell the user exactly what to look at.
 - **Visual output** (overlays, labels, layout): check it as step 5 describes ("Visual changes").
 - **Copies that change together.**
   - `vr_mirror\recording_analysis\replica.py` is a Python copy of the slot check's helpers
@@ -348,8 +358,9 @@ older name.
 - Decide where the change goes (code-practices skill, "Code structure"):
   - Logic goes in its own module, and gets the time and the inputs as parameters.
   - Adapters (OBS, D3D, PVR, shared memory, GDI+) stay thin.
-- If the file has more than about 500 lines, or mixes responsibilities, first split out the part
-  that you change, in a separate commit (code-practices skill, "One responsibility per file").
+- When your change adds a function to a file that mixes responsibilities or has more than about 500
+  lines, first split out the part that the function belongs to, in a separate commit
+  (code-practices skill, "One responsibility per file").
 - If the change affects a stage of the pipeline, check it against the code-practices skill's "Keep
   every stage swappable".
 
@@ -481,8 +492,9 @@ of the game showed in `findings\openxr.md`.
 2. If the analysis reads a field that the telemetry model does not have, add the field to the model
    (`shared\telemetry\README.md`, "The telemetry model").
 3. Add the kind's analysis in `shared\telemetry\analyses\`: a class that gets the car's samples one
-   at a time, in sequence, and returns the values. It contains only logic (code-practices skill). Add
-   its `.cpp` file to `shared\telemetry\CMakeLists.txt` and, for the coach scripts test, to
+   at a time, in sequence, and returns the values. It contains only logic (code-practices skill). It
+   is plain data that starts as all zeros, because the shared block holds it. Add its `.cpp` file to
+   `shared\telemetry\CMakeLists.txt` and, for the coach scripts test, to
    `overlays\e2e\CMakeLists.txt`.
 4. In `CarAnalyses` (`car_analyses.*`), add a member for the analysis. In `Step`, when `needs`
    contains the kind's bit, run the analysis and add the bit to `data.computed`.
@@ -556,7 +568,8 @@ after the merge.
   sign. Do these items by hand, as steps 3 to 5 describe:
   - the builds with LMU's headers, the fake LMU and the PVR layout check
   - the signature
-  - the e2e suite, the local files test, the coach test and the coach scripts test
+  - the e2e suite, the local files test, the performance overlay test, the auto sync test, the coach
+    test and the coach scripts test
   - the checks in OBS and in the headset
 - **After the merge, the AI agent that opened the pull request cleans up.** It removes the worktree
   and the branch, prunes the remote-tracking branch, and updates the local `main`

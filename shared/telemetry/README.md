@@ -14,7 +14,7 @@ full telemetry). Both plugins compile this folder in.
 | Term | Meaning |
 |---|---|
 | computed data | Data that the telemetry reader computes from the car's samples, one time for all the users that read it, for example the G-force ("The data that each user reads", below) |
-| full telemetry | Every field that the game publishes for the player's car, written to a CSV file with one row for each update of the game, while a VR Mirror source is shown with Debug on |
+| full telemetry | Every field that the game publishes for the player's car, written to a CSV file with one row each time the game publishes new data for the car, while a VR Mirror source is shown with Debug on |
 | auto sync | How a VR Mirror source puts the game's sound in step with its view by itself. It times the ticks of LMU's menus against the items that light up under the pointer |
 | output delay | How far VR Mirror's view runs behind the game: about 0.5 s with Look-ahead, none with Instant, and 0 while the source is hidden. The G-meter, the Coach Overlay, race auto-record and OBS's audio follow it |
 | telemetry model | The one description of the car and the session that every game is turned into (`telemetry_model.h`) |
@@ -47,8 +47,9 @@ are.
   recording while that source has Debug on, a VR Mirror source that is shown with Debug on, and race
   auto-record while a source that has it ticked has Debug on. Each user calls `Telemetry::SetDebug`
   before `Telemetry::Acquire`, so that the reader knows on its first pass whether to log. The reader
-  writes its lines to the OBS log only while at least one user has Debug on. A failure, such as
-  "telemetry: the other plugin is a different build", is always written.
+  writes its lines to the OBS log only while at least one user has Debug on. Two kinds of line are
+  always written: a failure, such as "telemetry: the other plugin is a different build", and the end
+  of a full telemetry file.
 - **When the reader moves to the other plugin.** The reader stops when no user in the two plugins
   reads the telemetry, or when its plugin unloads before the other plugin (OBS closing). Then the
   next user that reads the telemetry starts the reader again, in that user's plugin. Thus the reader

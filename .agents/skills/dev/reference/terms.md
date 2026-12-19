@@ -46,7 +46,7 @@ each.
 | observer | The debugging code beside the pipeline. It numbers the stamp and writes the frame trace |
 | stamp | The frame number that VR Mirror draws as 15 small squares in the top-left corner of the view, when its Debug setting is on |
 | frame trace | The CSV file that the Debug setting (or the mirror app's `SIMOPTIX_VR_MIRROR_TRACE`) writes, with one row per drawn frame: its poses and timing. With the Pimax source, Debug also writes a second file of head poses, predictions and arrivals. With the OpenXR source, the second file holds the frames the layer published and how the game handed their images over |
-| full telemetry | Every field that the game publishes for the player's car, written to a CSV file with one row for each update of the game, while a VR Mirror source is shown with Debug on (`shared\telemetry\README.md`, "The full telemetry") |
+| full telemetry | Every field that the game publishes for the player's car, written to a CSV file with one row each time the game publishes new data for the car, while a VR Mirror source is shown with Debug on (`shared\telemetry\README.md`, "The full telemetry") |
 | computed data | Data that the telemetry reader computes from the car's samples, one time for all the users that read it, for example the G-force (`shared\telemetry\README.md`, "The data that each user reads") |
 | grip use | The car's G as a share of its grip limit at its speed. The limit is an ellipse of the car's lateral and braking limits, which increase with the square of the speed. 100 % is the limit (`shared\telemetry\analyses\corner_analysis.h`) |
 | under, over | Under: a moment of a corner in which the car uses less grip than it has. Over: a moment in which a tyre slides more than the analysis allows, or a wheel is off the road (`overlays\README.md`, "What it shows") |
@@ -73,6 +73,9 @@ each.
 | client mirror | A feature of the Pimax runtime. It shares a half-size copy of the left eye image the game draws, and a signal for each new frame, with other programs |
 | pi_server | The Pimax runtime's compositor process (`pi_server.exe`). Every call through PVR goes to it |
 | API layer | A DLL that the OpenXR loader puts between a game and the runtime. It sees every OpenXR call the game makes |
+| projection layer | A layer of an OpenXR frame, not an API layer, that holds the scene's image for each eye |
+| quad layer | A layer of an OpenXR frame, not an API layer, that is a flat panel. Some games use it for their menus |
+| OpenComposite | A replacement for SteamVR's client library. It passes a game's OpenVR calls to OpenXR |
 | performance counter | The Windows high-resolution clock (`QueryPerformanceCounter`). All times in the code are seconds on it |
 | headroom | The part of a frame's time budget left on the CPU or the GPU: 100 × (budget − time) / budget, in percent, where the budget is one frame's time at the target rate. Negative when a frame takes longer than its budget |
 | sRGB encoding | The usual way images store brightness, with a curve that uses more of the values for dark tones. Maths on encoded values without undoing the curve produces wrong results. Pimax's client mirror encodes the eye image twice |
@@ -95,7 +98,7 @@ each.
 | frame picker | Stage 3. It picks which stored frame the host shows next, and when |
 | smoothing | Stage 4, which decides how the view follows the head. The Stabilization Method setting selects its method, Instant or Look-ahead, and Off skips the stage |
 | warp | Stage 5. It re-projects the eye image to the view, on the GPU |
-| e2e, scenario | The end-to-end tests in `vr_mirror\e2e\` and `overlays\e2e\`. A scenario is one test of VR Mirror's e2e suite: a motion or a replay, with the limits it is graded on |
+| e2e, scenario | The end-to-end tests, in `vr_mirror\e2e\` and `overlays\e2e\`. A scenario is one of the e2e suite's tests: a motion or a replay, with the limits it is graded on |
 | telemetry | The readings a game publishes about the car (G-forces, speed, pedals, ABS, TC) and the session (practice or race, the start lights, the finish) |
 | source time | The frame source's clock, which the pipeline runs on |
 

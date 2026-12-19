@@ -103,8 +103,10 @@ unsigned. The e2e suite is not one of the checks, because on the runners the mir
 frame rates that are much lower than its scenarios' frame rates (`findings\e2e.md`, "The tests on
 GitHub's runners"). The local files test is also not one of the checks, because its test
 `ShouldWriteLogsAndTrace_WithOpenXrGame_WhenDebugIsOn` got almost no game frames there (#41). The
-coach test needs the fake LMU, which the runners cannot build. The coach scripts test is not one of
-the checks: run it on the PC.
+performance overlay test and the auto sync test are not among the checks either, because they also run
+OBS with a fake OpenXR game. The auto sync test also needs its recording and a sound output device.
+The coach test needs the fake LMU, which the runners cannot build. The coach scripts test is not one
+of the checks: run it on the PC.
 
 ## After the merge
 

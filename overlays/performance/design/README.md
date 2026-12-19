@@ -3,7 +3,8 @@
 `perf.html` is the source of the performance overlay's three image layers. Open it with
 `#chrono-base`, `#chrono-glass` or `#oled-base` to see each, add `-preview` to see it over a backdrop,
 and add `-text` for sample readings. The OBS plugin embeds the PNGs (`overlays\performance\performance.rc`)
-and draws the live parts from the tables below (`overlays\performance\performance_theme.cpp`).
+and draws the live parts from the tables below (`performance_theme.cpp` and `performance_layout.h` in
+`overlays\performance\`).
 
 | File | What it holds |
 |---|---|
@@ -36,7 +37,7 @@ boxes are. Its ink's middle is at the "middle" value in the table below, measure
 | Part | Spec |
 |---|---|
 | Label | FPS, GPU HR, CPU HR. Bahnschrift Regular 9 px, letter spacing 0.1 em. White at 85 % in both themes. Ink 55.5 to 62.0, middle 58.75 |
-| Reading | Bahnschrift SemiBold 20 px, white, tabular figures, whole numbers. The critical red when critical. Digits' ink 67.0 to 81.0, middle 74.0 |
+| Reading | Bahnschrift SemiBold 20 px, white, tabular figures, whole numbers. The critical red when critical. `--` in white when the reading isn't known, with no % and, for GPU HR and CPU HR, an empty bar. Digits' ink 67.0 to 81.0, middle 74.0 |
 | % | After GPU HR and CPU HR, 1 px after the reading's advance. Bahnschrift Regular 11 px, the label's colour. Ink 73.0 to 81.0, middle 77.0 |
 | Bar fill | Over the track, the headroom over 100, clamped 0 to 1. Good `#3ddc84` from 10 %, warning `#ffb020` from 5 %, critical `#ff5a4e` below 5 %. OLED's is cut into the track's segments |
 

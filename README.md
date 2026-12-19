@@ -3,7 +3,8 @@
 [SimOptix](https://simoptix.com/) is a suite of sim racing tools for capturing stabilized VR footage (plus some overlays).
 
 - The tools are available as OBS Studio plugins: `VR Mirror` and `Overlays`.
-- Both currently work with `Le Mans Ultimate`, `Pimax` headsets and the `Meta Quest 3`.
+- Both currently work with `Le Mans Ultimate`, `Pimax` headsets and the `Meta Quest 3`. VR Mirror's
+  OpenXR Mirror source and the Performance Overlay also work with `RaceRoom Racing Experience`.
 
 ## What's included
 
@@ -35,9 +36,9 @@
 ## Installation
 
 1. Download the [latest release](https://github.com/antonpodolsky/simoptix/releases/latest) (this includes the signed OpenXR layer).
-2. Close OBS and LMU, and run the installer.
+2. Close OBS and the VR games and apps that use OpenXR, and run the installer.
 3. Click **Install all** or install individual parts. Note that the OpenXR layer is required for 
-   OpenXR Mirror to work.
+   OpenXR Mirror and the Performance Overlay to work.
 
 To uninstall SimOptix, run the installer and click **Uninstall all**.
 
@@ -47,7 +48,13 @@ To uninstall SimOptix, run the installer and click **Uninstall all**.
 | Game | VR Mirror | Overlays and race auto-record |
 |---|---|---|
 | Le Mans Ultimate | Supported, with both sources | Supported |
-| Other games | Pimax Mirror should work, not tested. OpenXR Mirror's API layer currently loads only in LMU by design. | Not supported |
+| RaceRoom Racing Experience | OpenXR Mirror is supported. Pimax Mirror should work, not tested. | The Performance Overlay is supported. The G-Meter Overlay and race auto-record are not supported. |
+| Other games | Both sources should work, not tested. | The Performance Overlay should work, not tested. The G-Meter Overlay and race auto-record are not supported. |
+
+- In RaceRoom, OpenXR Mirror shows the car and the track, but not the game's menus. The Performance Overlay
+  can't read the GPU headroom there, so its GPU HR cell shows `--`.
+- OpenXR Mirror and the Performance Overlay need an OpenXR game that uses Direct3D 11 (DX11). They don't
+  work with DX12 or Vulkan.
 
 ### Headsets
 | Headset | Sources | Status |
@@ -76,15 +83,17 @@ native resolution") has more canvases and zooms.
 
 ## SimOptix and EAC
 
-- **Pimax Mirror, the overlays and race auto-record** run in OBS, outside the game, and are unaffected by EAC.
-  Pimax Mirror asks Pimax Play for its copy of the game's left eye, a signal for each new frame, and the head
-  poses. The overlays and race auto-record read the telemetry that LMU publishes for outside tools.
-- **OpenXR Mirror** needs an API layer that OpenXR loads into LMU when the game starts. The layer
-  copies the image of the eye that each OpenXR Mirror source shows. The source's Headset Eye setting
-  selects the left eye or the right eye. The layer makes the copy after each frame goes to the
-  headset, and only while OBS shows the source. While a Performance Overlay source is shown, it also
-  times the game's frames on the CPU and the GPU. It passes every OpenXR call on unchanged, except
-  that it asks the runtime for one time-conversion extension. More details in the README (`vr_mirror\frame_sources\openxr\README.md`).
+- **Pimax Mirror, the G-Meter Overlay and race auto-record** run in OBS, outside the game, and are
+  unaffected by EAC. Pimax Mirror asks Pimax Play for its copy of the game's left eye, a signal for each new
+  frame, and the head poses. The G-Meter Overlay, race auto-record and, with Debug on, VR Mirror itself read
+  the telemetry that LMU publishes for outside tools.
+- **OpenXR Mirror and the Performance Overlay** need an API layer that OpenXR loads into each OpenXR game as
+  it starts. The layer copies the image of the eye that each OpenXR Mirror source shows. The source's
+  Headset Eye setting selects the left eye or the right eye. The layer makes the copy after each frame goes
+  to the headset, and only while OBS shows the source. While a Performance Overlay source is shown, the
+  layer also times the game's frames on the CPU and the GPU. It passes every OpenXR call on unchanged,
+  except that it asks the runtime for one time-conversion extension. The layer's README
+  (`vr_mirror\frame_sources\openxr\README.md`) has more details.
 
 **The unsigned OpenXR layer is blocked by EAC.**
 - **Unsigned,** the layer is refused by EAC, and online play is disabled as a result.

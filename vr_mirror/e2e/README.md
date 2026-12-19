@@ -9,10 +9,10 @@ core and the mirror app, not the OBS plugins.
 Two tests are separate. Each runs the real OBS plugins in a private copy of OBS (`shared\e2e\`):
 - `local_files_e2e.exe` also runs the real OpenXR layer in a fake game. It checks the files that they
   write under `%LOCALAPPDATA%\simoptix` ("The local files test", below).
-- `auto_sync_e2e.exe` has a fake game that plays a real recording of LMU's menus. It checks how VR
-  Mirror puts the game's sound in step with the view by itself (below).
+- `auto_sync_e2e.exe` runs a fake game that plays a real recording of LMU's menus. It checks how VR Mirror
+  puts the game's sound in step with its view by itself (below).
 
-The Coach Overlay's tests are in `overlays\e2e\` (`overlays\e2e\README.md`).
+The Overlays plugin's tests are in `overlays\e2e\` (`overlays\e2e\README.md`).
 
 Each test is a GoogleTest test. CTest runs them, and selects them by their program's label: `e2e`,
 `local_files`, `auto_sync` and `pipeline_output`. `.agents\skills\dev\reference\e2e.md` describes how
@@ -39,7 +39,7 @@ to run and write them.
 | patch | A small square (32×32 texels) cut from an eye image. The cockpit correction measures how patches move, and the e2e runner reads them from the captured window |
 | slot lead | The runtime's next display slot minus the moment a frame arrived. It shifts when the game queues frames |
 | observer | The debugging code beside the pipeline. It numbers the stamp and writes the frame trace |
-| full telemetry | Every field that the game publishes for the player's car, written to a CSV file with one row for each update of the game, while a VR Mirror source is shown with Debug on |
+| full telemetry | Every field that the game publishes for the player's car, written to a CSV file with one row each time the game publishes new data for the car, while a VR Mirror source is shown with Debug on |
 | frame trace | The CSV file that the Debug setting (or the mirror app's `SIMOPTIX_VR_MIRROR_TRACE`) writes, with one row per drawn frame: its poses and timing. With the Pimax source, Debug also writes a second file of head poses, predictions and arrivals. With the OpenXR source, the second file holds the frames the layer published and how the game handed their images over |
 | output delay | How far VR Mirror's view runs behind the game: about 0.5 s with Look-ahead, none with Instant, and 0 while the source is hidden. The G-meter, the Coach Overlay, race auto-record and OBS's audio follow it |
 | fake runtime | The stand-in for Pimax's client library (`vr_mirror\e2e\fake_pvr\`) that the e2e tests use in place of a headset and a game |
@@ -66,7 +66,7 @@ Nine synthetic tests check what synthetic motion tests best:
   comparison
 - what the mirror app does while no game runs
 
-Six more tests run on the OpenXR layer's frames (below). Every other edge case is a **replay of real
+Eight more tests run on the OpenXR layer's frames (below). Every other edge case is a **replay of real
 footage** (five of them). A replay holds the real head poses and frame timing of a session, and the
 game's real thumbnails as the slot check saw them. `.agents\skills\dev\reference\e2e_results.md`
 ("Proven to fail") lists the tests that have been shown to fail when what they check is broken.
@@ -236,6 +236,8 @@ The files of a scenario's runs are in `out\<scenario>\` (Instant) and `out\<scen
 | `openxr_black_borders` | `ShouldShowNoBlackBorders_InFastTurns` | `black_borders`' motion in the layer's field of view | As `black_borders`, and no frame from the wrong pose |
 | `openxr_game_starts_late` | `ShouldShowFirstFrames_WhenGameStartsLate` | The layer's memory appears 5 s after the mirror app starts (`game_start_s=5`) | At most 1 of the game's first frames missed (the first, because the layer learns the image's size from it), at most 1% of its later frames missed, and no frame from the wrong pose. Compared with Instant: its frame measures only |
 | `openxr_stall` | `ShouldShowEachFramesOwnImage_WhenGameStalls` | `stabilization`'s motion from a game with a render thread (`render_thread=1`), and a 64 ms stall every 3 s. Each frame's image is released before the frame it follows has left xrEndFrame | Each frame shows its own image: image/pose mismatch at most 0.2° rms and 0.5° in the worst frame, mirror app at least 80 fps |
+| `openxr_many_swapchains` | `ShouldShowFrames_WhenGameMakesManySwapchains` | A game that makes ten swapchains (the scene's and nine others, `other_swapchains=9`) in its session, after four earlier sessions with nine each (`earlier_sessions=4`): 46 in all, and the layer tracks at most 32 at a time | At most 1% of the game's frames missed, and no frame from the wrong pose |
+| `openxr_two_games` | `ShouldShowOnlyNewerGame_WhenTwoGamesRun` | `stabilization`'s motion from a game that starts while an older game with the layer runs. The older game's head is still, its image is a quarter as wide and as high, and it closes halfway through the run | Only the newer game's frames are shown, also after the older game closes: no frame from the wrong pose, image/pose mismatch at most 0.2° rms and 0.5° in the worst frame, mirror app at least 85 fps, at most 1% of the game's frames missed |
 
 ## Smoothing compared with Instant
 
@@ -309,11 +311,11 @@ sound is checked by how much it moves between `sound_0` and `sound_60`.
 
 The cut shows LMU's menus, with cars and tracks, so it stays in the data folder: in the folder set in
 `AUTO_SYNC_MENU_CUT`, else `auto_sync_menu_cut` in `SIMOPTIX_DATA`. Without it, both tests show as not
-run, and their output says why. They need OBS installed and a sound output device. Close OBS and LMU
-first, and play no other sound: Desktop Audio captures every sound on the PC, and other sound drowns the
-menus' ticks. You hear the menus' sound during the tests. Each run takes about 10 s, plus the start of
-OBS. Each run's files, OBS's log among them, are in `out\auto_sync\<test>\<run>\`, where `<test>` is the
-test's name without `AutoSyncTest.`.
+run, and their output says why. They need OBS installed and a sound output device. First close OBS, LMU,
+and the other VR games and apps that use OpenXR. Play no other sound: Desktop Audio captures every sound
+on the PC, and other sound drowns the menus' ticks. You hear the menus' sound during the tests. Each run
+takes about 10 s, plus the start of OBS. Each run's files, OBS's log among them, are in
+`out\auto_sync\<test>\<run>\`, where `<test>` is the test's name without `AutoSyncTest.`.
 
 ## The local files test
 
@@ -324,15 +326,15 @@ Debug off, and the file beside a recording. It runs the plugins and the layer as
 `%LOCALAPPDATA%` pointed at a test folder. Where a test checks which older files stay, the folder
 already holds older files of that kind.
 - **The plugins** run in OBS 32.2.2, in a copy of the installed OBS in `shared\e2e\out\obs_portable\`,
-  made on the first run of any test that runs OBS (`shared\e2e\private_obs.*`). The copy runs in OBS's
-  portable mode, with settings of its own made fresh for each run. It loads the plugins from this build
-  and no installed plugin, so the user's own OBS stays as it was.
-  The Pimax source reads the fake runtime, which sits beside the copy's `obs64.exe`.
-- **The layer** runs in `bin\fake_layer_game\Le Mans Ultimate.exe`. The fake game loads the layer's DLL
-  and, except in one test, makes the OpenXR loader's first call to it (the handshake), without a runtime
-  or a headset. Nothing reads the layer's frames, so no reader with Debug on connects to the layer.
+  which the first test that runs OBS makes (`shared\e2e\private_obs.*`). The copy runs in
+  OBS's portable mode, with settings of its own made fresh for each run. It loads the plugins from
+  this build and no installed plugin, so the user's own OBS stays as it was. The Pimax source reads
+  the fake runtime, which sits beside the copy's `obs64.exe`.
+- **The layer** runs in `bin\fake_layer_game.exe`. The fake game loads the layer's DLL and, except in
+  one test, makes the OpenXR loader's first call to it (the handshake), without a runtime or a headset.
+  Nothing reads the layer's frames, so no reader with Debug on connects to the layer.
 - **The layer's log with readers** runs in `fake_openxr.exe`, which runs the layer's frame code and
-  starts the layer's own log as the layer does in LMU (`layer_log=1`). The fake game's own log shows
+  starts the layer's own log as the layer does in a game (`layer_log=1`). The fake game's own log shows
   that VR Mirror copied the frames and that the layer timed them for the performance overlay, so the
   test knows that both sources read the layer even when neither of them logged anything.
 - **The game's telemetry** comes from the fake LMU (`shared\telemetry\games\lmu\fake\lmu_fake.exe`),
@@ -352,23 +354,29 @@ already holds older files of that kind.
 | `FullTelemetryTest.ShouldWriteAndLogNoTelemetry_WhenDebugIsOff` | As in `ShouldWriteFullTelemetry_WhenDebugIsOn`, with Debug off in the Pimax source and the G-meter | No full telemetry is written, and the OBS log has no telemetry line |
 | `FullTelemetryTest.ShouldWriteNoFullTelemetry_WhenOnlyGMeterDebugIsOn` | As in `ShouldWriteFullTelemetry_WhenDebugIsOn`, with only the G-meter's Debug on | The telemetry reader connects to the fake LMU, and no full telemetry is written |
 | `CornerReferenceTest.ShouldSaveReference_AfterFirstLap` | The Coach Overlay with Debug on, and the fake LMU, which starts 14 s before lap 1 of its laps. The run ends when the overlay logs 3 zone passes | The OBS log says that the corner reference of the fake LMU's car and track is new (`telemetry: corner reference for lmu_fake car at lmu_fake: new`). At the start of lap 2, its file is written in the test `%LOCALAPPDATA%\simoptix\references`. An older file, with the corner reference of another car and track, stays |
-| `LocalFilesTest.ShouldWriteLogsAndTrace_WithOpenXrGame_WhenDebugIsOn` | The OpenXR source set to the right eye and a performance overlay with `fake_openxr.exe`, both with Debug on | The OBS log has the settings, the eye and the performance overlay's lines. It also has `OpenXR: the layer runs in the game (process <n>); reading its right eye`. One new trace is written as with the Pimax source. Of the new trace and 10 older traces, the newest 10 are left. One layer log is written, which starts with the load line and has both readers' lines. The layer log has `frame source: VR Mirror reads the right eye`. It also has all 48 lines that four threads of the fake game log at the same moment, and no line that says that lines were skipped |
+| `LocalFilesTest.ShouldWriteLogsAndTrace_WithOpenXrGame_WhenDebugIsOn` | The OpenXR source set to the right eye and a performance overlay with `fake_openxr.exe`, both with Debug on | The OBS log has the settings, the eye and the performance overlay's lines. It also has `OpenXR: the layer runs in the game (process <n>); reading its right eye`. One new trace is written as with the Pimax source. Of the new trace and 10 older traces, the newest 10 are left. One layer log is written, which starts with the load line and has both readers' lines. The layer log has `frame source: VR Mirror reads the right eye`. It says that the GPU times are known, because the fake game draws a scene in each frame. It also has all 48 lines that four threads of the fake game log at the same moment, and no line that says that lines were skipped |
 | `LocalFilesTest.ShouldLogOnlyVersions_WithOpenXrGame_WhenDebugIsOff` | The OpenXR source set to the left eye and a performance overlay with `fake_openxr.exe`, both with Debug off | No frame trace and no layer log are written. The OBS log has no line of either plugin except its version |
-| `LocalFilesTest.ShouldLogOnlyOverlay_WhenOnlyOverlayDebugIsOn` | The same, with only the performance overlay's Debug on | No frame trace is written, and the OBS log has no VR Mirror line except its version. The OBS log has the performance overlay's lines. One layer log is written, with the overlay's line |
+| `LocalFilesTest.ShouldLogOnlyOverlay_WhenOnlyOverlayDebugIsOn` | The same, with only the performance overlay's Debug on | No frame trace is written, and the OBS log has no VR Mirror line except its version. The OBS log has the performance overlay's lines. One layer log is written, with the overlay's line. The log says that the GPU times are unknown |
 | `LocalFilesTest.ShouldLogOnlyVrMirror_WhenOnlyVrMirrorDebugIsOn` | The same, with only VR Mirror's Debug on | VR Mirror logs and writes its trace as in `ShouldWriteLogsAndTrace_WithOpenXrGame_WhenDebugIsOn`, but the OBS log and the layer log say that it reads the left eye. The OBS log has no Overlays line except its version. One layer log is written, with VR Mirror's line and the 48 lines of the fake game's four threads |
 | `LayerLogTest.ShouldWriteNoLog_AfterHandshake_WhenDebugIsOff` | The fake layer game, with the handshake | No log is written, and the 12 older logs stay |
 | `LayerLogTest.ShouldWriteNoLog_WithoutHandshake_WhenDebugIsOff` | The fake layer game, without the handshake | No log is written, and the 12 older logs stay |
 | `LayerLogTest.ShouldLogRefusedHandshake_WhenDebugIsOff` | The fake layer game, with a handshake that asks for another layer. The OpenXR layer refuses it | The refusal is a failure, so a log is written. It starts with the failure, and does not have the lines that the layer buffers while no reader has Debug on. Of 12 older logs and the new one, the newest 10 are left |
-| `LayerLogTest.ShouldAddNumberToLogName_WhenOlderLogHasSameSecond` | The fake layer game, with a handshake that asks for another layer. Just before the game starts, the test puts 8 older logs in the folder. Their names have the current time and the times of the next 7 seconds, so one of them has the time at which the layer starts its log | The new log's name has the same time as one of the older logs, with `-2` after it (`openxr_frame_source_<date>_<time>-2.log`). The 8 older logs stay as they were |
+| `LayerLogTest.ShouldNumberNewLog_WhenOlderLogHasSameSecond` | The fake layer game, with the refused handshake. The folder already has a log for the current second and for each of the next 7 seconds | The new log has the same second in its name as one of the older logs, followed by the number 2 (`openxr_frame_source_<date>_<time>-2.log`). It starts with the failure. The older logs stay as they were |
+| `LayerLogTest.ShouldWriteOneLogForEachProgram_WhenTwoStartAtOnce` | Two fake layer games at the same moment, each with the refused handshake | Each game has a log of its own, with its failure |
 
-The tests that check which older files are left also check that the plugins and the layer don't delete
-files whose names have another pattern, for example `openxr_frame_source.log`, the name that the log of
-older layers always had. Only `ShouldAddNumberToLogName_WhenOlderLogHasSameSecond` doesn't check this.
+In the tests that run `fake_openxr.exe`, the fake game draws one triangle in each frame, except in
+`ShouldWriteLogsAndTrace_WithOpenXrGame_WhenDebugIsOn`, where it draws a scene. One triangle is not a
+scene, so in the other tests the layer's GPU times are unknown.
 
-OBS and LMU must be closed. All the tests together take about 160 s, and the first test that runs OBS
-takes longer while it copies OBS.
-Each test's files, OBS's log among them, are in `out\local_files\<test>\`, where `<test>` is the test's
-name without `LocalFilesTest.`, `FullTelemetryTest.`, `CornerReferenceTest.` or `LayerLogTest.`.
+Each test that checks which older files stay also checks that the plugins and the layer don't delete files
+whose names have another pattern. An example is `openxr_frame_source.log`, the name that the log of older
+layers always had.
+
+OBS, LMU, and the other VR games and apps that use OpenXR must be closed. All the tests together take about
+2 minutes. The first time that a test runs OBS, the test takes longer, because it copies OBS (466 MB). Later
+tests and runs use the same copy. Each test's files, OBS's log among them, are in
+`out\local_files\<test>\`, where `<test>` is the test's name without `LocalFilesTest.`,
+`FullTelemetryTest.`, `CornerReferenceTest.` or `LayerLogTest.`.
 
 ## Files
 
@@ -376,15 +384,23 @@ name without `LocalFilesTest.`, `FullTelemetryTest.`, `CornerReferenceTest.` or 
 |---|---|
 | `CMakeLists.txt` | Builds the fake runtime, the fake OpenXR game, the runner, the local files test with its fake game, the auto sync test, `pipeline_replay` and the Pipeline output test into `bin\`, and adds each test to CTest, with its label |
 | `fake_game\` | What `fake_pvr\` and `fake_openxr\` share: the head motion (`fake_game_motion.h`) and the game's image (`fake_game_image.*`: the direction codes or the cockpit, stored as the faked source stores it) |
-| `fake_game\openxr_test_lock.*` | The OpenXR test lock, which lets only one OpenXR test run on the PC at a time |
-| `fake_layer_game\` | `Le Mans Ultimate.exe`: the fake game that loads the real OpenXR layer's DLL, for the local files test |
-| `fake_openxr\` | `fake_openxr.exe`: the fake game with the OpenXR layer's frames, through the layer's own frame code (`fake_openxr_layer.*` makes the game's calls into it). Without its render thread, the layer also times its frames for the performance overlay while the overlay reads. For the local files test, it starts the layer's own log, and four of its threads log 12 lines each at the same moment when VR Mirror connects with Debug on (`log_burst`). For the auto sync test, it plays a cut of a real recording (`fake_openxr_recording.*`) and its sound (`fake_openxr_sound.*`) |
+| `fake_layer_game\` | `fake_layer_game.exe`: the fake game that loads the real OpenXR layer's DLL, for the local files test |
+| `fake_openxr\` | `fake_openxr.exe`: the fake game with the OpenXR layer's frames, through the layer's own frame code (`fake_openxr_layer.*` makes the game's calls into it). What it does for the tests that run OBS is below the table |
 | `local_files\` | `local_files_e2e.exe`: the local files test (the table below) |
-| `fake_pvr\` | `libPVRClient64.dll`: the fake PVR runtime and game, with replays of real sessions (`fake_pvr_replay.h`) and their real thumbnails (`fake_pvr_thumbs.h`) |
+| `fake_pvr\` | `libPVRClient64.dll`: the fake PVR runtime and game, with replays of real sessions (`fake_pvr_replay.h`) and their real thumbnails (`fake_pvr_thumbs.h`). `fake_pvr_scenario.*` writes its settings for the tests that run OBS |
 | `runner\` | `e2e_runner.exe`: the scenarios' tests, and the code that runs, measures and grades the scenarios (the table below) |
 | `auto_sync_e2e\` | `auto_sync_e2e.exe`: the auto sync test (`auto_sync_test.cpp`). It reads the cut (`auto_sync_menu_cut.*`), writes the fake game's plan and runs OBS with the fake game (`auto_sync_fixture.*`), reads what auto sync logged (`auto_sync_log.*`), and grades what auto sync settled at (`auto_sync_expect.*`) |
 | `pipeline_replay\` | `pipeline_replay.exe`: one run per stage (`runs_*.cpp`), the whole pipeline (`runs_pipeline.cpp`), its scores (`scores.*`), the golden file (`golden.*`), `golden_compare.py`, which compares two golden files run by run, and `golden_expected.txt`, the SHA-256 of each run of the expected golden file. `pipeline_output.exe` (`pipeline_output_test.cpp`, `pipeline_output_fixture.*`, `pipeline_output_expect.*`) is the Pipeline output test, which compares the golden file with `golden_expected.txt` |
 | `replay\` | The replays of real sessions (`<name>.csv`, each a scenario `replay_<name>`) and their real thumbnails (`<name>.thumbs.png`) |
+
+What `fake_openxr.exe` does for the tests that run OBS:
+- When the fake game has no render thread, the layer also times the game's frames while the performance
+  overlay reads. With `scene=1`, the fake game also draws a scene in each frame, so that the layer knows the
+  GPU time. `cpu_ms` sets the CPU time of a frame.
+- For the local files test, the fake game starts the layer's own log. Four of the game's threads log 12 lines
+  each at the same moment when VR Mirror connects with Debug on (`log_burst`).
+- For the auto sync test, the fake game plays a cut of a real recording (`fake_openxr_recording.*`) and its sound
+  (`fake_openxr_sound.*`).
 
 The files in `local_files\`:
 
@@ -396,18 +412,24 @@ The files in `local_files\`:
 | `local_files_expect.*` | The `Expect` functions that check a run, except those in the two files below |
 | `full_telemetry_expect.*` | The `Expect` functions that check a run's full telemetry |
 | `corner_reference_expect.*` | The `Expect` functions that check a run's corner reference |
-| `fake_pvr_obs.*` | For the copy of OBS: the path of the fake runtime's DLL, the fake runtime's settings, and the environment in which the Pimax source loads it. The auto sync test also uses it |
 | `local_files_folder.*` | Makes the older files, and reads the files that a run left |
 
-The files in `shared\e2e\`, which the tests of both plugins use:
+The code that the tests of both plugins use is in `shared\e2e\`:
 
 | File | What |
 |---|---|
 | `private_obs.*` | Makes and runs the copy of OBS, with its settings |
 | `obs_names.h` | The sources' ids in OBS, and the log texts that the tests of both plugins use |
 | `fake_lmu.*` | Runs the fake LMU |
-| `test_processes.*` | Finds out whether a program runs, and ends a test's programs when the test ends |
+| `obs_test_setup.*` | Prepares a test that runs OBS with a fake OpenXR game: the test's folder and its OBS |
+| `test_files.*` | Finds the repo's folder, and makes a test's folder and files |
+| `test_environment.*` | Makes the environment of a program that a test starts |
+| `test_requirements.*` | Checks, before a test, that the programs that would disturb it are closed |
+| `openxr_test_lock.*` | The OpenXR test lock, which lets only one OpenXR test run on the PC at a time |
+| `fake_game_process.*` | Starts and ends the fake OpenXR game |
+| `background_step.*` | Runs a step of a test beside the rest of the test |
 | `obs_test_main.cpp` | `main` of the tests that run OBS |
+| `child_processes.*` | Ends the programs that a test started, when the test itself ends |
 
 The files in `runner\`:
 
@@ -418,7 +440,7 @@ The files in `runner\`:
 | `scenario_fixture.*`, `replay_fixture.*` | Runs a scenario, or a replay, at both smoothings |
 | `scenario_expect.*` | Checks the runs: the `Expect` functions |
 | `compare.*` | Compares Look-ahead with Instant |
-| `tool_process.*` | Starts and ends the mirror app and the fake OpenXR game |
+| `tool_process.*` | Starts and ends the mirror app |
 | `capture.h`, `patches.h` | Captures the mirror app's window, and reads the image's patches |
 | `measures.*`, `analysis.*`, `fake_log.h` | Measures a run, from the captures and the files that it left |
 | `runner.cpp` | `main` |

@@ -10,6 +10,22 @@ today's Look-ahead. A row may say otherwise.
 
 ## The latest runs
 
+**Run 19: the OpenXR layer in every game (#120), with `openxr_many_swapchains` and `openxr_two_games`.**
+LMU, OBS, the mirror app and Pimax Play were closed. The 44 runs took 654 s. All 44 passed, and 21 of 22
+comparisons with Instant.
+- `openxr_black_borders` failed its comparison on the worst horizon tilt, as in #3: 0.180° at Instant,
+  0.247° with Look-ahead (allowed 0.233°). A rerun measured 0.172 / 0.247° (allowed 0.225°) and failed too.
+  Look-ahead's worst tilt stays near 0.25° on every build (run 17).
+- Recorded view jitter: `stabilization` 0.209 / 0.204°, `dropped_frames` 0.249 / 0.227°. That is the
+  baseline's, and more than in runs 1 to 18 (0.130 / 0.116° and 0.178 / 0.159° in run 18). Not explained.
+  The pipeline and the mirror app are the same as on `main` at fdfce14.
+- `stabilization` 0.41 / 0.013 of the head's shake, `dropped_frames` 0.51 / 0.026,
+  `replay_queued_late_frames` 8.5 / 5.3% from the wrong pose, the featureless replay 1.59 / 0.32%,
+  and `game_starts_late` 4.8 runtime calls/s idle.
+- Worst horizon tilt: `openxr_stabilization` 0.195 / 0.176°, `openxr_dropped_frames` 0.176 / 0.178°,
+  `openxr_game_behind` 0.169 / 0.219°, `stabilization` 0.125 / 0.087°, `no_smoothing` 0.090 / 0.098°.
+- `openxr_stall`: image/pose mismatch 0.054 / 0.052° rms.
+
 **Run 18: the core's angles from before #54 (#62), and the horizon comparison with 2% of Instant's
 tilt.** The build was `main` at a9c36f6. LMU, OBS, the mirror app and Pimax Play were closed. The 40 runs
 took 594 s. All 40 passed, and 18 of 20 comparisons with Instant. `stage_replay --golden` produces the
@@ -270,6 +286,8 @@ through the layer's frame code** (issue 12). LMU, OBS and Pimax Play were closed
 | openxr_black_borders | pass: 0% black, no stall, jitter 1.6 / 0.20 / 0.20 of the head's |
 | openxr_game_starts_late | pass: the game's first frame missed at all three (the limit: the layer learns the image's size from it), none after, no frame from the wrong pose |
 | openxr_stall | pass (run 7's rerun): image/pose mismatch 0.053–0.054° rms at all three, worst frame 0.147–0.149°, no game frame missed, 88.6–88.7 fps. With the image looked up after xrEndFrame, as the layer did before: 0.73–0.75° rms, worst 2.8–4.5° |
+| openxr_two_games (run 19, Instant / Look-ahead) | pass: no frame from the wrong pose and no game frame missed at both, image/pose mismatch 0.053 / 0.055° rms, worst frame 0.140 / 0.146° |
+| openxr_many_swapchains (run 19, Instant / Look-ahead) | pass: no frame from the wrong pose and no game frame missed at both, every captured frame with an image |
 
 **Compared with Instant, four fail in run 1, all on the horizon's worst tilt.** The limit: Smooth and
 Smoothest at most 0.05° worse than Instant.
@@ -398,6 +416,9 @@ that draws less, or the build that had the bug, made from its commit and run wit
 | openxr_stabilization (view width and direction) | the same build | width 40.04° against 43.47° asked: 3.43° off: fails. Image/pose mismatch 2.02° rms (limit 1.5°): fails | 0.08° off, 0.05° rms |
 | black_borders (tilt looking up or down) | the same build | 1.21° (limit 0.5°): fails | 0.31° |
 | openxr_black_borders (the same) | the same build | 0.64°: fails. With the aim at the image's middle and the camera not levelled: 2.01° (Smooth 2.10°) | 0.11° |
+| openxr_two_games | the build before the layer checked which session owns the shared memory, so both fake games wrote to it | 43.8% of frames from the wrong pose, image/pose mismatch 15.2° rms (limit 0.2°): fails | 0%, 0.054° rms |
+| openxr_two_games, _lookahead | the build before the mirror app checked which session the layer's textures belong to, so it kept the older game's | no frame shown after the newer game started, no trace: fails at both | 0% missed |
+| openxr_many_swapchains, _lookahead | the build whose layer had 8 entries for swapchains and kept them after their session ended | no frame shown, no trace: fails at both | 0% missed |
 
 `head_still` first passed broken too. Its head's tremor was all at 5–8 Hz, which the jitter measure
 barely sees: a quadratic fit over ±50 ms takes up 90% of 8 Hz and more below, 61% of 12 Hz and 29% of

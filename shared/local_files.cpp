@@ -14,6 +14,32 @@
 
 namespace {
 
+    // The files that match a pattern, one at a time. Closes the search at its end.
+    class FileSearch {
+    public:
+        explicit FileSearch(const wchar_t* pattern)
+            : search_(FindFirstFileW(pattern, &file_)),
+              hasFile_(search_ != INVALID_HANDLE_VALUE) {}
+
+        FileSearch(const FileSearch&) = delete;
+        FileSearch& operator=(const FileSearch&) = delete;
+
+        ~FileSearch() {
+            if (search_ != INVALID_HANDLE_VALUE) {
+                FindClose(search_);
+            }
+        }
+
+        bool HasFile() const { return hasFile_; }
+        const WIN32_FIND_DATAW& File() const { return file_; }
+        void Next() { hasFile_ = FindNextFileW(search_, &file_) != FALSE; }
+
+    private:
+        WIN32_FIND_DATAW file_ = {};  // before search_, whose start fills it
+        HANDLE search_;               // not a UniqueHandle: FindClose closes it, not CloseHandle
+        bool hasFile_;
+    };
+
     struct Kind {
         const wchar_t* folder;  // under %LOCALAPPDATA%\simoptix, or empty
         const wchar_t* name;
@@ -123,7 +149,7 @@ namespace {
 
     // Whether `a` is older than `b`, both files of `kind`: by their second, then by their number. The
     // files of one stem keep the order of their names.
-    bool Older(const Kind& kind, const std::wstring& a, const std::wstring& b) {
+    bool IsOlder(const Kind& kind, const std::wstring& a, const std::wstring& b) {
         const size_t time = wcslen(kind.name) + 1;
         const int bySecond = a.compare(time, kTimeChars, b, time, kTimeChars);
 
@@ -145,51 +171,36 @@ namespace {
             return 0;  // never: the caller's path is shorter
         }
 
-        WIN32_FIND_DATAW found;
-        const HANDLE find = FindFirstFileW(pattern, &found);
-
-        if (find == INVALID_HANDLE_VALUE) {
-            return 0;
-        }
-
         const size_t secondChars = wcslen(second);
         long last = 0;
 
         // The pattern also matches the files' short names: the long name decides.
-        do {
-            const bool ofSecond = StemLength(kind, found.cFileName) != 0
-                                  && wcsncmp(found.cFileName, second, secondChars) == 0;
+        for (FileSearch search(pattern); search.HasFile(); search.Next()) {
+            const wchar_t* name = search.File().cFileName;
 
-            if (ofSecond) {
-                last = std::max(last, StemNumber(kind, found.cFileName));
+            if (StemLength(kind, name) != 0 && wcsncmp(name, second, secondChars) == 0) {
+                last = std::max(last, StemNumber(kind, name));
             }
-        } while (FindNextFileW(find, &found));
-
-        FindClose(find);
+        }
 
         return last;
     }
 
-    // Every file of `kind` in `folder`, by name.
+    // Every file of `kind` in `folder`, oldest first.
     std::vector<std::wstring> FilesOf(const Kind& kind, const std::wstring& folder) {
+        const std::wstring pattern = folder + L"\\" + kind.name + L"_*";
         std::vector<std::wstring> files;
-        WIN32_FIND_DATAW found;
-        const HANDLE find = FindFirstFileW((folder + L"\\" + kind.name + L"_*").c_str(), &found);
 
-        if (find == INVALID_HANDLE_VALUE) {
-            return files;
+        for (FileSearch search(pattern.c_str()); search.HasFile(); search.Next()) {
+            const WIN32_FIND_DATAW& file = search.File();
+
+            if (!(file.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) && StemLength(kind, file.cFileName)) {
+                files.push_back(file.cFileName);
+            }
         }
 
-        do {
-            if (!(found.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) && StemLength(kind, found.cFileName)) {
-                files.push_back(found.cFileName);
-            }
-        } while (FindNextFileW(find, &found));
-
-        FindClose(find);
-
         std::sort(files.begin(), files.end(), [&kind](const std::wstring& a, const std::wstring& b) {
-            return Older(kind, a, b);
+            return IsOlder(kind, a, b);
         });
 
         return files;

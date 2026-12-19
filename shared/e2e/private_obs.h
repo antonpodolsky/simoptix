@@ -17,17 +17,6 @@
 
 namespace fs = std::filesystem;
 
-// The repo's folder, four above this test program in vr_mirror\e2e\bin\ or overlays\e2e\bin\. Empty when
-// Windows doesn't return the program's path.
-fs::path RepoFolder();
-
-// Whether a test that runs OBS, or a fake game with LMU's file name, can run on this PC now: OBS and LMU are
-// closed, and the repo's folder is known. False, with the reason.
-bool IsReadyForObs(std::string* error);
-
-// Makes `folder`, empty: what an earlier run left in it is deleted. False, with the reason, when it can't.
-bool MakeEmptyFolder(const fs::path& folder, std::string* error);
-
 struct ObsCopy {
     fs::path dir;         // the portable OBS: bin\64bit\obs64.exe and its config folder
     fs::path plugins;     // the plugins of this build, copied for the run
@@ -51,6 +40,7 @@ struct ObsRun {
     std::vector<std::string> debugOff;  // the source ids that have Debug off even when `debug` is true
     int openXrEye = 0;                  // the OpenXR Mirror source's Headset Eye setting: 0 left, 1 right
     bool coachVoice = false;            // the Coach Overlay's Voice setting
+    double scale = 1;  // the size of each source in the scene, of its own. An overlay draws itself at it
     // Also a Desktop Audio source (the default output device's sound), which logs no start.
     bool desktopAudio = false;
     int64_t desktopAudioSyncNs = 0;
@@ -84,6 +74,3 @@ void KeepObsLog(const fs::path& dir, const std::string& log);
 
 // Returns the scene collection JSON that OBS saved at exit, after RunObs closed it.
 std::string SavedSceneCollection(const ObsCopy& obs);
-
-// The program's environment with `set` (NAME=value) in place of the same names, as CreateProcessW takes it.
-std::wstring EnvironmentWith(const std::vector<std::wstring>& set);

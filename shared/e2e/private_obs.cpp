@@ -4,13 +4,11 @@
 
 #include <algorithm>
 #include <cstdio>
-#include <cwctype>
 #include <fstream>
-#include <map>
 #include <sstream>
 
 #include "shared/e2e/obs_names.h"
-#include "shared/e2e/test_processes.h"
+#include "shared/e2e/test_environment.h"
 #include "shared/unique_handle.h"
 
 namespace {
@@ -79,11 +77,14 @@ namespace {
     };
 
     // One source in the scene's list of items, and in the collection's list of sources.
-    void AddSource(int id, const SceneSource& source, std::string* items, std::string* list) {
+    void AddSource(int id, const SceneSource& source, double scale, std::string* items, std::string* list) {
         const std::string& name = source.name;
+
         *items += std::string(id > 1 ? "," : "") + "{\"name\":\"" + name + "\",\"source_uuid\":\"" + Uuid(id)
                   + "\",\"visible\":true,\"locked\":false,\"id\":" + std::to_string(id)
-                  + ",\"pos\":{\"x\":0.0,\"y\":0.0},\"scale\":{\"x\":1.0,\"y\":1.0},\"rot\":0.0,\"align\":5}";
+                  + ",\"pos\":{\"x\":0.0,\"y\":0.0},\"scale\":{\"x\":" + std::to_string(scale)
+                  + ",\"y\":" + std::to_string(scale) + "},\"rot\":0.0,\"align\":5}";
+
         *list += ",{\"name\":\"" + name + "\",\"uuid\":\"" + Uuid(id) + "\",\"id\":\"" + source.type
                  + "\",\"versioned_id\":\"" + source.type + "\",\"enabled\":true,\"sync\":"
                  + std::to_string(source.syncNs) + ",\"settings\":" + source.settings + "}";
@@ -91,8 +92,8 @@ namespace {
 
     // Returns a scene collection that shows each source of `run` at the canvas's top left, with Debug on or
     // off as `run` says, Instant smoothing (no output delay), race auto-record off, the OpenXR source on
-    // the eye `run` says, and the Coach Overlay's Voice as `run` says. It adds Desktop Audio if `run` asks
-    // for it.
+    // the eye `run` says, and the Coach Overlay's Voice as `run` says, all at `run`'s scale. It adds
+    // Desktop Audio if `run` asks for it.
     std::string SceneCollection(const ObsRun& run) {
         std::string items, list;
         int id = 0;
@@ -110,7 +111,7 @@ namespace {
                     + ",\"stabilization_method\":1,\"auto_record\":false" + eye + voice + "}"
             };
 
-            AddSource(++id, shown, &items, &list);
+            AddSource(++id, shown, run.scale, &items, &list);
         }
 
         if (run.desktopAudio) {
@@ -120,6 +121,7 @@ namespace {
                  "wasapi_output_capture",
                  "{\"device_id\":\"default\"}",
                  run.desktopAudioSyncNs},
+                1,
                 &items,
                 &list
             );
@@ -250,78 +252,6 @@ namespace {
 
 }
 
-std::wstring EnvironmentWith(const std::vector<std::wstring>& set) {
-    std::map<std::wstring, std::wstring> variables;  // by upper-case name, as Windows compares them
-
-    auto add = [&](const std::wstring& entry) {
-        const size_t equals = entry.find(L'=', 1);  // names like "=C:" start with '='
-        std::wstring key = entry.substr(0, equals);
-        std::transform(key.begin(), key.end(), key.begin(), towupper);
-        variables[key] = entry;
-    };
-
-    wchar_t* const block = GetEnvironmentStringsW();
-
-    for (const wchar_t* e = block; *e; e += wcslen(e) + 1) {
-        add(e);
-    }
-
-    FreeEnvironmentStringsW(block);
-
-    for (const std::wstring& entry : set) {
-        add(entry);
-    }
-
-    std::wstring environment;
-
-    for (const auto& variable : variables) {
-        environment += variable.second + L'\0';
-    }
-
-    return environment + L'\0';
-}
-
-fs::path RepoFolder() {
-    wchar_t self[MAX_PATH];
-    const DWORD length = GetModuleFileNameW(nullptr, self, MAX_PATH);
-
-    if (length == 0 || length == MAX_PATH) {
-        return {};
-    }
-
-    return fs::path(self).parent_path().parent_path().parent_path().parent_path();
-}
-
-bool IsReadyForObs(std::string* error) {
-    if (RepoFolder().empty()) {
-        *error = "Windows did not return this program's path";
-        return false;
-    }
-
-    if (IsRunning(L"obs64.exe") || IsRunning(L"Le Mans Ultimate.exe")) {
-        *error = "close OBS and LMU first";
-        return false;
-    }
-
-    return true;
-}
-
-bool MakeEmptyFolder(const fs::path& folder, std::string* error) {
-    std::error_code ec;
-    fs::remove_all(folder, ec);
-
-    if (!ec) {
-        fs::create_directories(folder, ec);
-    }
-
-    if (ec) {
-        *error = "could not empty " + folder.string() + ": " + ec.message();
-        return false;
-    }
-
-    return true;
-}
-
 bool PrepareObs(
     const fs::path& repo,
     const fs::path& out,
@@ -404,7 +334,6 @@ bool RunObs(const ObsCopy& obs, const ObsRun& run, std::string* log, std::string
 
     const fs::path bin = obs.dir / "bin" / "64bit";
     const fs::path exe = bin / "obs64.exe";
-
     std::vector<std::wstring> set = {
         L"LOCALAPPDATA=" + run.localAppData.wstring(),
         L"OBS_PLUGINS_PATH=" + obs.plugins.wstring(),
@@ -421,6 +350,7 @@ bool RunObs(const ObsCopy& obs, const ObsRun& run, std::string* log, std::string
     if (!run.recordTo.empty()) {
         command += L" --startrecording";
     }
+
     STARTUPINFOW startup = {sizeof(startup)};
     PROCESS_INFORMATION process = {};
 

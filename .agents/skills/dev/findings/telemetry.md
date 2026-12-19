@@ -61,9 +61,10 @@ Checked with the fake LMU and no headset.
 
 ## The full telemetry
 
-Checked with the fake LMU (`lmu_fake --race`) in the local files test's case `pimax_game`, and with a
-separate program that formats rows. LMU itself wasn't running. The local files test no longer has the
-case `pimax_game`. Its tests whose names start with `FullTelemetryTest.` check the full telemetry now.
+Build: 8f328dd. Checked with the fake LMU (`lmu_fake --race`) in the local files test's case
+`pimax_game`, and with a separate program that formats rows. LMU itself wasn't running. The local
+files test no longer has the case `pimax_game`. Its tests whose names start with
+`FullTelemetryTest.` check the full telemetry now.
 
 - **Rows.** In 14.2 s the file got 1,418 rows, 100.0 a second: one for each of the fake's updates. The
   telemetry steps were 9.0 to 10.9 ms apart, and no step was written twice.
@@ -91,7 +92,7 @@ case `pimax_game`. Its tests whose names start with `FullTelemetryTest.` check t
   a file that starts in the same second as an earlier file has a number after the time
   (`shared\local_files.h`), and the trace writer never opens a file that exists. The local files test
   checks the numbered name only on the layer's logs
-  (`LayerLogTest.ShouldAddNumberToLogName_WhenOlderLogHasSameSecond`), not on the full telemetry files.
+  (`LayerLogTest.ShouldNumberNewLog_WhenOlderLogHasSameSecond`), not on the full telemetry files.
 - Not checked: LMU's own update rate and the size of its rows.
 
 ## The computed data
@@ -101,19 +102,19 @@ analysis (`shared\telemetry\analyses\g_force_analysis.*`). Build: pull request #
 separate program ran the G-meter's earlier code and the analysis on the same samples, and compared the
 values bit for bit:
 
-| Samples | Samples compared | Different values, other than +0 and -0 |
+| Source | Samples compared | Different values (+0 and -0 count as equal) |
 |---|---|---|
-| The demo lap, 120 s at 100 samples a second | 12,001 | 0 |
+| The 12 s demo lap, repeated for 120 s, at 100 samples a second | 12,001 | 0 |
 | Recording A, with 2 driving sessions | 37,511 | 0 |
 | Recording B, with 3 driving sessions | 62,914 | 0 |
 
-- In each recording, the first sample had a lateral G of 0. The earlier code gave +0 and the analysis
-  gave -0. These are equal as numbers, but not bit for bit. All other values were the same, bit for
-  bit.
-- **Cost in OBS.** With the fake LMU, a G-meter shown and a VR Mirror source shown with Debug on, the
-  reader's footprint was 0.24% of one core, at 96 wake-ups a second. In a run with screenshots, it
-  was 0.36 to 0.47%. That is the same as with the full telemetry before the analysis (0.34% and
-  0.51%, "The full telemetry", above). The full telemetry got 100.1 rows a second. During the
+- In each recording, the first sample had a lateral G of 0. The earlier code gave +0. The analysis's
+  value, with its sign changed for the G-meter's axis, gave -0. These are equal as numbers, but not
+  bit for bit. All other values were the same, bit for bit.
+- **Cost in OBS.** With the fake LMU, a G-meter shown and a VR Mirror source shown with Debug on,
+  the reader's footprint was 0.24% of one core, at 96 wake-ups a second. In a run with screenshots,
+  it was 0.36 to 0.47%. Before the analysis, it was 0.34% and 0.51% with the full telemetry (two
+  runs, "The full telemetry", above). The full telemetry got 100.1 rows a second. During the
   screenshots, the fake LMU published only 64 updates a second.
 - The local files test passed. It covers the full telemetry file and the reader's connection to the
   fake LMU.

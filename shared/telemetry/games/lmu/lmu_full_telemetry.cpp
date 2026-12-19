@@ -141,6 +141,10 @@ void LmuFullTelemetry::CloseFile() {
     }
 
     const uint64_t rows = file_.Close();
+
+    // Always logged, as the file's start was: the file closes when the last source with Debug on goes away,
+    // and the reader's flag is off by then.
+    const ScopedLogGate always(nullptr);
     CoreLog("full telemetry closed: %llu rows", static_cast<unsigned long long>(rows));
 }
 

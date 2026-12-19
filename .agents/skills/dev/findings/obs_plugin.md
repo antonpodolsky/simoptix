@@ -268,7 +268,7 @@ This file holds what was measured on the plugin, and what was tried.
 
 ## Native canvases on a Pimax Dream Air in LMU
 
-The root `README.md` ("Headsets and games") suggests one canvas per source from these.
+The root `README.md` ("Recording in OBS") suggests canvases for each source from these.
 - **Source pixels per unit of view tangent:** the Pimax game eye about 1059 at Render Quality 1.0
   (2508×2084) and 1323 at 1.25 (3134×2604). The OpenXR source's image about 2115 at 1.0 (5084×4168).
 - **The highest zoom at which a 16:9 canvas is native,** and the room at that zoom, worked out from

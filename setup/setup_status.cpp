@@ -50,8 +50,9 @@ namespace {
             status.action = PartAction::kRepair;
         }
 
-        if (system.lmuRunning) {
-            status.installBlockedBy = L"Close LMU to change the OpenXR layer.";
+        if (system.layerInUse) {
+            status.installBlockedBy = L"Close the VR games and apps that use OpenXR to change the OpenXR "
+                                      L"layer.";
             status.removeBlockedBy = status.installBlockedBy;
         }
 

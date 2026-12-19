@@ -9,8 +9,8 @@
 #include "openxr_check_game.h"
 #include "openxr_check_log.h"
 #include "openxr_check_options.h"
+#include "shared/e2e/openxr_test_lock.h"
 #include "shared/performance/performance_reader.h"
-#include "vr_mirror/e2e/fake_game/openxr_test_lock.h"
 #include "vr_mirror/frame_sources/openxr/openxr_d3d11.h"
 
 namespace {
@@ -195,6 +195,7 @@ namespace {
         };
 
         DrawEyes(run, i, located, projectionViews);
+        run.scene.Draw(run.context.Get());
 
         XrCompositionLayerProjection layer = {XR_TYPE_COMPOSITION_LAYER_PROJECTION};
         layer.space = run.space;

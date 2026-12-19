@@ -3,7 +3,7 @@
 // SimOptix: Performance Overlay: an OBS source that shows the game's frame rate and how much of each
 // frame's time is left on the GPU and on the CPU (shared\performance\performance_reading.h). The OpenXR layer
 // times the game's frames while this source is shown, and the source reads them once a second
-// (shared\performance\performance_reader.h). Without the layer in the game, the readings are left out.
+// (shared\performance\performance_reader.h). A reading that isn't known shows as "--".
 //
 // Its properties hold the theme: Chrono or OLED (performance_theme.h). Always drawn at the size it is shown
 // on the canvas (overlay_box.h). In OBS it is 208 x 109, its size on a 1080-pixel canvas: two thirds of the
@@ -20,6 +20,7 @@
 
 #include "meter_draw.h"
 #include "overlay_box.h"
+#include "performance_layout.h"
 #include "performance_theme.h"
 #include "performance_view.h"
 #include "shared/guarded.h"
@@ -32,12 +33,12 @@ namespace {
 
     // Its size on a 1080-pixel canvas: two thirds of the design's box (whose design pixels are canvas pixels
     // there), 208 x 109.33, its height rounded down to OBS's whole pixels.
-    constexpr float kSize = 2.0f / 3;
     constexpr uint32_t kLayoutWidth = 208, kLayoutHeight = 109;
 
     // Its place on a 1080-pixel canvas: the bezel (at (40, 40) in the design's box, 232 wide) 47 px from the
     // right edge and 42 from the top, the G-meter's rim's distance from the right edge. Pixels.
-    constexpr float kBezelRight = 272 * kSize, kBezelTop = 40 * kSize;
+    constexpr float kBezelRight = 272 * performance_layout::kCanvasScale;
+    constexpr float kBezelTop = 40 * performance_layout::kCanvasScale;
     constexpr float kRimFromRight = 47, kRimFromTop = 42;
 
     struct PerformanceOverlay {
@@ -70,10 +71,10 @@ namespace {
         return pos;
     }
 
-    // Screen pixels per design pixel, at the height it is drawn at: its 109 px in OBS hold 109 / kSize
+    // Screen pixels per design pixel, at the height it is drawn at: its 109 px in OBS hold 109 / kCanvasScale
     // design pixels.
     float DesignScale(int drawHeight) {
-        return drawHeight * kSize / kLayoutHeight;
+        return drawHeight * performance_layout::kCanvasScale / kLayoutHeight;
     }
 
     const char* GetName(void*) {

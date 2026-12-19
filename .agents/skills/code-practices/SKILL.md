@@ -102,8 +102,9 @@ game. The examples are from this repo.
 - **One responsibility per file.**
   - A header's first comment describes what the file is, and what it does not know about, by design
     (code-style skill, "Comments").
-  - Split a file when it mixes responsibilities, or when it becomes longer than about 500 lines.
-    First split out the part that you change, in a separate commit.
+  - A file that mixes responsibilities, or that is longer than about 500 lines, needs a split. Split
+    it when a change adds a function to it: first split out the part that the function belongs to, in
+    a separate commit. A change that adds no function needs no split.
 - **Small interfaces.** Use plain structs for data. Use classes only where they hold state with
   rules.
 - **Settings.**
@@ -162,14 +163,15 @@ Check each change against these rules.
   examine the function. This number is not a rule. The paragraphs of a long function show where to
   split it. A paragraph that starts with a comment is the first paragraph to examine for a new
   function.
-- **Code that two places need is one function.** When you need code that another file already has, move
-  it to the place that both can include, and call it from both. Two copies become different when only
-  one of them changes. For example, the fixtures of all the tests that run OBS call `IsReadyForObs`
-  (`shared\e2e\private_obs.h`), which checks that OBS and LMU are closed.
 - **A split changes no output.** This rule applies to a split and to all other changes that must not
   change the behavior. Build all targets. The build must show no new warnings. Compare the output of
   `pipeline_replay --golden` byte for byte before and after the change. "Keep every stage
   swappable" (above) instructs this for a refactor.
+- **Code that two files need is one function.** Put the function in the file that both already use,
+  or in a new file of the same part. Do not copy the code: two copies become different when only
+  one of them changes. For example, the auto sync test and the performance overlay test both call
+  `SetUpObsTest` (`shared\e2e\obs_test_setup.*`). It checks that no program that would disturb the
+  test runs, and makes the test's folder and its OBS.
 - **Guard clauses first.** Use an early return for each case that stops the function. Then the main
   path is not nested. Do not write `else` after a `return`.
 
@@ -268,11 +270,11 @@ Check each change against these rules.
 - **A Win32 call that writes a handle** (`DuplicateHandle`) writes it into
   `UniqueHandle::Receive()`.
 - **These handles do not use `UniqueHandle`, on purpose, and a comment in the code explains this:**
-  - The mutex of the OpenXR test lock (`vr_mirror\e2e\fake_game\openxr_test_lock.cpp`). It stays open
+  - The mutex of the OpenXR test lock (`shared\e2e\openxr_test_lock.cpp`). It stays open
     for the lifetime of the process. The function that opens it closes it only when another program
     holds the lock.
   - The job object that ends the programs that a test started when the test itself ends
-    (`shared\e2e\test_processes.cpp`). It also stays open for the lifetime of the process.
+    (`shared\e2e\child_processes.cpp`). It also stays open for the lifetime of the process.
   - The file mapping that stays open for the lifetime of the process (`shared\shared_memory.cpp`).
 - **A class with RAII members declares no copy operations, no move operations and no destructor**
   (the rule of zero). A class that owns a thread or a handle and declares a destructor deletes its
@@ -289,6 +291,10 @@ Check each change against these rules.
   reason.
 - **Log a failure one time,** where the code first finds it. Include the name of the call and its
   error code. Do not log it again on each frame (refer to "Logging").
+- **A message states only the cause that the code checked.** For each other cause, the message shows
+  the error's own text. For example, when Windows reports a sharing violation, `installed_layer.ps1`
+  (`vr_mirror\frame_sources\openxr\`) says that a program has the layer loaded. For all other errors,
+  it shows Windows' own message.
 - **Report a failure to the caller with a return value:** a `bool` with `std::string* error`, or a
   struct. The code does not use exceptions for control flow.
 - **No exception goes across a C API or a thread.** The outermost function of each of these catches

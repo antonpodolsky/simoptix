@@ -63,9 +63,10 @@ The formatter cannot see which statements belong together. Write code in paragra
   early. Its braces and its body are on their own lines, with a blank line after them. The next
   step starts its own paragraph.
 - **A comment that starts a paragraph** is immediately above the first statement of the paragraph.
-  The blank line is above the comment.
+  The blank line is above the comment. In a list of declarations, a comment on one declaration
+  needs no blank line above it. Put the blank line between the groups of declarations.
 - **A `return` after other steps** is its own paragraph.
-- The same rules apply to Python and to CMake files.
+- The same rules apply to Python, CMake, batch and PowerShell.
 
 Good (`PimaxSource::Start`):
 
@@ -443,4 +444,5 @@ other tools. The scripts run as `python -I script.py`.
   shorter than 110 columns.
 - **PowerShell scripts** start with the copyright lines as `#` comments, and a comment that describes
   the script. A script that changes a system sets `$ErrorActionPreference = 'Stop'`. Variables are
-  `camelCase`.
+  `camelCase`. Put the body of `if`, `foreach`, `try` and `catch` on its own lines, indented by four
+  spaces. Keep each line shorter than 110 columns.

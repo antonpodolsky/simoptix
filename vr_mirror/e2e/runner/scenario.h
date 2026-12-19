@@ -70,7 +70,11 @@ struct Scenario {
     std::string output = "320x180";
     std::map<std::string, std::string> fake;      // extra fake runtime settings
     std::map<std::string, std::string> settings;  // simoptix_vr_mirror.ini overrides
-    Limits limits;                                // of this smoothing (ScenarioTest sets it)
+    // The motion and the settings of a second fake OpenXR game, which runs when the scenario's game starts
+    // and closes halfway through the captures. Without a motion there is no second game.
+    std::string olderGameMotion;
+    std::map<std::string, std::string> olderGameSettings;
+    Limits limits;  // of this smoothing (ScenarioTest sets it)
     // patches (Bit(Patch)) where no direction code counts as black; 0: unchecked
     int borderPatches = kEdgePatches;
     // The view's direction can be read on screen (the center patches show direction codes); not

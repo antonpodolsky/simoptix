@@ -31,7 +31,7 @@ namespace {
     XrResult CreateGameInstance(PFN_xrCreateInstance createInstance, XrInstance* instance) {
         const char* const extensions[] = {"XR_KHR_D3D11_enable"};
         XrInstanceCreateInfo createInfo = {XR_TYPE_INSTANCE_CREATE_INFO};
-        strcpy_s(createInfo.applicationInfo.applicationName, "LeMansUltimate");
+        strcpy_s(createInfo.applicationInfo.applicationName, "simoptix_openxr_check");
         createInfo.applicationInfo.apiVersion = XR_MAKE_VERSION(1, 0, 0);
         createInfo.enabledExtensionCount = 1;
         createInfo.enabledExtensionNames = extensions;
@@ -111,6 +111,11 @@ namespace {
             snprintf(code, sizeof(code), "0x%08lx", hr);
             run.errors->push_back(std::string("D3D11CreateDevice failed (") + code + ")");
 
+            return false;
+        }
+
+        if (!run.scene.Init(run.device.Get())) {
+            run.errors->push_back("the scene's shader was not made");
             return false;
         }
 

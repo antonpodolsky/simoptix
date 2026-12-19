@@ -8,6 +8,8 @@
 
 #include "shared/e2e/fake_lmu.h"
 #include "shared/e2e/obs_names.h"
+#include "shared/e2e/test_files.h"
+#include "shared/e2e/test_requirements.h"
 #include "shared/telemetry/games/lmu/fake/corner_scripts.h"
 #include "shared/telemetry/reference_file.h"
 
@@ -49,10 +51,12 @@ void CoachOverlayTest::SetUp() {
         GTEST_SKIP() << kFakeLmuNotBuilt;
     }
 
-    std::string error;
-    ASSERT_TRUE(IsReadyForObs(&error)) << error;
-
     const fs::path repo = RepoFolder();
+    ASSERT_FALSE(repo.empty()) << "Windows did not return this program's path";
+
+    std::string error;
+    ASSERT_TRUE(AreObsAndLmuClosed(&error)) << error;
+
     files_.dir = repo / "overlays" / "e2e" / "out" / "coach";
     files_.appData = files_.dir / "appdata";  // the reader makes only its own folder in it
 

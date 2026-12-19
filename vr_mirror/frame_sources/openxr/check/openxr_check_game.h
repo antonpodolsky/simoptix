@@ -1,8 +1,8 @@
 // Copyright (C) 2026 Anton Podolsky
 // SPDX-License-Identifier: GPL-2.0-or-later
-// The OpenXR game that the check program imitates, up to its first frame: the calls of OpenXR, the instance
-// with LMU's name, the headset, the D3D11 device, the session and the eyes' swapchains. A step that fails
-// is an error of the run. Knows nothing about the layer, the frames or the reader.
+// The OpenXR game that the check program imitates, up to its first frame: the calls of OpenXR, the instance,
+// the headset, the D3D11 device, the scene, the session and the eyes' swapchains. A step that fails is an
+// error of the run. Knows nothing about the layer, the frames or the reader.
 #pragma once
 
 #include <windows.h>
@@ -13,6 +13,7 @@
 #include <string>
 #include <vector>
 
+#include "openxr_check_scene.h"
 #include "vr_mirror/frame_sources/openxr/openxr_d3d11.h"
 
 // The OpenXR game that the check program is: its calls, and what it made. Destroying it destroys each
@@ -62,6 +63,7 @@ struct GameRun {
     XrD3d11Requirements requirements = {XR_TYPE_GRAPHICS_REQUIREMENTS_D3D11_KHR};
     Microsoft::WRL::ComPtr<ID3D11Device> device;
     Microsoft::WRL::ComPtr<ID3D11DeviceContext> context;
+    OpenXrCheckScene scene;
     XrSession session = XR_NULL_HANDLE;
     int64_t format = 0;
     XrSwapchain chains[2] = {};
@@ -73,7 +75,8 @@ struct GameRun {
 // kFailed: a step failed. kRan: it came to its end, or its first step (StartGame) did.
 enum class RunOutcome { kNotReady, kFailed, kRan };
 
-// Creates the game's instance, finds the headset, and makes the D3D11 device that the runtime requires.
+// Creates the game's instance, finds the headset, and makes the D3D11 device that the runtime requires, and
+// the scene on it.
 // The reason for kNotReady goes into `skipReason`.
 RunOutcome StartGame(GameRun& run, std::string* skipReason);
 

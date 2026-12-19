@@ -3,9 +3,12 @@
 #include "scenario_fixture.h"
 
 #include "capture.h"
+#include "fake_pvr_scenario.h"
 #include "measures.h"
 #include "runner_options.h"
-#include "vr_mirror/e2e/fake_game/openxr_test_lock.h"
+#include "shared/e2e/openxr_test_lock.h"
+#include "shared/e2e/test_files.h"
+#include "shared/e2e/test_requirements.h"
 
 namespace {
 
@@ -227,11 +230,10 @@ Result ScenarioTest::Run(const Scenario& sc) {
     const Options& options = RunnerOptions();
     const std::string size = options.outputSize.empty() ? sc.output : options.outputSize;
     const fs::path dir = Root() / "e2e" / "out" / sc.name;
-    const fs::path fakeRuntime = Root() / "e2e" / "bin" / "libPVRClient64.dll";
     const std::string ini = MirrorIni(sc, options.settings, size);
     std::string error;
 
-    if (!PrepareFolder(dir, AppExe(Root(), options.tool), fakeRuntime, ini, &error)) {
+    if (!PrepareFolder(dir, AppExe(Root(), options.tool), FakePvrRuntime(RepoFolder()), ini, &error)) {
         AddError(r, error);
         return r;
     }
@@ -265,10 +267,15 @@ bool ScenarioTest::Record(const Scenario& sc, const fs::path& dir, std::vector<V
         return false;
     }
 
-    const fs::path fakeGame = Root() / "e2e" / "bin" / "fake_openxr.exe";
+    std::string error;
 
-    if (openxr && !game_.Launch(dir, fakeGame, scenarioFile, stopEvent)) {
-        AddError(r, "the fake game (fake_openxr.exe) did not start");
+    if (!sc.olderGameMotion.empty() && !LaunchOlderGame(sc, dir, &error)) {
+        AddError(r, error);
+        return false;
+    }
+
+    if (openxr && !game_.Launch(dir, scenarioFile, stopEvent, {}, &error)) {
+        AddError(r, error);
         return false;
     }
 
@@ -300,7 +307,9 @@ bool ScenarioTest::Record(const Scenario& sc, const fs::path& dir, std::vector<V
         return false;
     }
 
-    Sleep(static_cast<DWORD>(sc.seconds * 1000));
+    Sleep(static_cast<DWORD>(sc.seconds * 500));
+    olderGame_.Stop();  // nothing without one
+    Sleep(static_cast<DWORD>(sc.seconds * 500));
     cap.Stop();
     StopProcesses();
     *caps = cap.Samples();
@@ -308,7 +317,45 @@ bool ScenarioTest::Record(const Scenario& sc, const fs::path& dir, std::vector<V
     return true;
 }
 
+bool ScenarioTest::LaunchOlderGame(const Scenario& scenario, const fs::path& dir, std::string* error) {
+    Scenario older;
+    older.motion = scenario.olderGameMotion;
+    older.fake = scenario.olderGameSettings;
+
+    const fs::path folder = dir / "older_game";
+    const fs::path scenarioFile = folder / "scenario.cfg";
+
+    const std::wstring stopEvent = L"Local\\simoptix_older_fake_openxr_stop_"
+                                   + std::to_wstring(GetCurrentProcessId());
+
+    std::error_code ec;
+    fs::create_directories(folder, ec);
+
+    if (ec || !WriteScenarioFile(scenarioFile, older, {}, Narrow(stopEvent))) {
+        *error = "the older fake game's settings were not written (" + scenarioFile.string() + ")";
+        return false;
+    }
+
+    if (!olderGame_.Launch(folder, scenarioFile, stopEvent, {}, error)) {
+        return false;
+    }
+
+    for (int i = 0; i < 100 && !LayerMemoryExists(); i++) {
+        Sleep(100);
+    }
+
+    if (!LayerMemoryExists()) {
+        *error = "the older fake game (fake_openxr.exe) did not share its frames: " + FakeGameOutput(folder);
+        return false;
+    }
+
+    Sleep(1000);
+
+    return true;
+}
+
 void ScenarioTest::StopProcesses() {
     tool_.Close();
     game_.Stop();
+    olderGame_.Stop();
 }

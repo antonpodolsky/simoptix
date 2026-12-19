@@ -55,13 +55,15 @@ namespace {
 MirrorView::MirrorView(
     std::unique_ptr<FrameSource> game,
     std::vector<std::wstring> headsetSteps,
+    std::wstring gameStep,
     const MirrorSettings& settings,
     bool debug
 )
     : gameSource_(std::move(game)),
       demoSource_(std::make_unique<DemoSource>()),
       frameSource_(gameSource_.get()),
-      headsetSteps_(std::move(headsetSteps)) {
+      headsetSteps_(std::move(headsetSteps)),
+      gameStep_(std::move(gameStep)) {
     const ScopedLogGate gate(&debug_);  // the view's Debug setting gates the constructor's lines too
     SetSettings(settings, debug);       // first, because it sets debug_, which gates the lines below
     FollowVideoSettings();
@@ -188,6 +190,7 @@ bool MirrorView::WaitsForGame() const {
 EmptyText MirrorView::EmptyTextNow() {
     EmptyStateTextInput in;
     in.headsetSteps = &headsetSteps_;
+    in.gameStep = &gameStep_;
     in.lapWanted = lapWanted_;
     in.lapRecorded = lapRecorded_;
     in.lapFailed = recorder_.Get() == LapRecorder::State::kFailed;
