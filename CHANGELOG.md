@@ -11,7 +11,7 @@ new minor version, such as 0.2.0, may also change how you set SimOptix up or wha
 
 ### Changed
 
-- OpenXR Mirror and the Performance Overlay now work in OpenXR games that use Direct3D 11 (DX11), not only in Le Mans Ultimate.
+- OpenXR Mirror and the Performance Overlay now work with any DX11 OpenXR game, not only Le Mans Ultimate.
 - The Performance Overlay shows `--` when a reading isn't available, for example when no game runs. Before, it showed no number.
 - If a program uses the OpenXR layer when you install, update or uninstall the layer, SimOptix Setup asks you to close the VR games and apps that use OpenXR. Before, it mentioned only Le Mans Ultimate.
 - With no game running, the properties of Pimax Mirror and OpenXR Mirror show "Start a game in VR". Before, they showed "Start LMU in VR".
