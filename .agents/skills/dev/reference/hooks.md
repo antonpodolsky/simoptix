@@ -37,7 +37,8 @@ the hook lets it run. For that case the rule is in the skill alone.
 ## Adding a rule
 
 A rule belongs in a hook when every command that breaks it is wrong, and a script can see the break in
-the command alone, such as a command that writes a file with `Set-Content`. A rule that needs judgment stays in the skills only.
+the command alone, such as a command that writes a file with `Set-Content`. A rule that needs judgment
+stays in the skills only.
 
 1. Write the rule in the skills first. The hook enforces a rule the skills state, and its message
    states the skill and the section that contain the rule.
@@ -47,12 +48,19 @@ the command alone, such as a command that writes a file with `Set-Content`. A ru
 3. Match the command as it is run, not a mention of it. `git grep "Set-Content"` mentions the cmdlet and
    runs `git`, so the pattern for `Set-Content` matches it only at the start of a statement or a
    pipeline stage.
-4. Add cases to `hooks\test_hooks.py`: commands the rule blocks, and commands close to them that it
-   lets run. Run it from the repo's root:
+4. Add the rule's tests in `hooks\test_hooks.py`. pytest runs each command in these lists as a test:
+   - `BLOCKED_COMMANDS`: commands that the rule blocks
+   - `ALLOWED_COMMANDS`: similar commands that the rule lets run
+
+   `reference\build.md`, "What you need", describes how to install pytest. Run the tests from the
+   repo's root:
 
    ```
-   python -I .agents\skills\dev\hooks\test_hooks.py
+   python -m pytest .agents\skills\dev\hooks -p no:cacheprovider
    ```
+
+   `-p no:cacheprovider` keeps pytest from writing its cache folder into the repo. Each test's
+   name shows the hook, the tool, the decision and the command.
 
 5. Check one command by hand:
 
@@ -61,7 +69,7 @@ the command alone, such as a command that writes a file with `Set-Content`. A ru
    ```
 
 6. A hook for another tool or another moment is a script of its own in `hooks\`, with its own entry
-   in `.claude\settings.json` and its cases in `test_hooks.py`. Add its row to the table above.
+   in `.claude\settings.json` and its tests in `test_hooks.py`. Add its row to the table above.
 
-The Hooks check on GitHub runs `test_hooks.py` on each pull request (`reference\github.md`, "The
-checks on GitHub").
+The Hooks check on GitHub runs the tests of `test_hooks.py` on each pull request, and shows each
+test's result (`reference\github.md`, "The checks on GitHub").

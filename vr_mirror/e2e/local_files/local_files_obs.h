@@ -18,6 +18,13 @@
 
 namespace fs = std::filesystem;
 
+// The repo's folder, four above this test program in vr_mirror\e2e\bin\. Empty when Windows doesn't return
+// the program's path.
+fs::path RepoFolder();
+
+// Makes `folder`, empty: what an earlier run left in it is deleted. False, with the reason, when it can't.
+bool MakeEmptyFolder(const fs::path& folder, std::string* error);
+
 struct ObsCopy {
     fs::path dir;         // the portable OBS: bin\64bit\obs64.exe and its config folder
     fs::path plugins;     // the plugins of this build, copied for the run
@@ -54,6 +61,12 @@ struct ObsRun {
     // When set, OBS records into this folder from its start (--startrecording) until it closes.
     fs::path recordTo;
 };
+
+constexpr double kNever = 1e6;  // s: a start of the fake PVR runtime's game later than any run lasts
+
+// Writes the fake PVR runtime's settings into `file`: its log beside the file, and its game starting after
+// `gameStartS`.
+bool WriteFakePvrScenario(const fs::path& file, double gameStartS);
 
 // Runs OBS once with fresh settings and a scene that shows `run.sources`, then closes it as its close
 // button does. `log` gets OBS's log. False, with the reason, if OBS didn't start, the sources didn't start

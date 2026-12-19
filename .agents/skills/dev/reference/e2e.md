@@ -4,6 +4,117 @@ Terms: `reference\terms.md`. What the suite is, its scenarios and what it checks
 `vr_mirror\e2e\README.md`. The numbers to compare a run with: `reference\e2e_results.md`. What was found
 with it: `findings\e2e.md`.
 
+## The tests in CTest
+
+Each C++ test is a GoogleTest test (`third_party\googletest\`), and CTest runs them. CTest comes with
+CMake (`reference\build.md`, "What you need"). The hooks' tests are pytest tests
+(`reference\hooks.md`).
+
+After the build links a test program, it runs the program with `--gtest_list_tests`, and adds each
+test that the program lists to CTest's files in `build\` (`gtest_discover_tests`). When the program no
+longer has a test that CTest still lists, that test fails. Each test has its program's label:
+
+| Label | Program | Tests | What the tests need |
+|---|---|---|---|
+| `e2e` | `e2e_runner` | One for each scenario | An idle PC for about 10 minutes ("Running the suite", below) |
+| `local_files` | `local_files_e2e` | Eleven | OBS and LMU closed ("The local files test", below) |
+| `auto_sync` | `auto_sync_e2e` | Two | The menu cut and the speakers (`vr_mirror\e2e\README.md`, "The auto sync test") |
+| `openxr_check` | `openxr_check` | One | A headset and its OpenXR runtime (`reference\openxr.md`) |
+| `pipeline_output` | `pipeline_output` | One | Nothing. The Pipeline output check on GitHub runs it ("Every output: `--golden` and the refactor guard", below) |
+| `layout_check` | `pvr_layout_check` | One | Pimax's SDK on the PC that builds the program (`reference\build.md`, "What to build, and the tests at the end") |
+
+Run these commands from the repo's root. To list the tests that have a label:
+
+```
+ctest --test-dir build -N -L e2e
+```
+
+To run the tests that have a label, and see each failed test's output:
+
+```
+ctest --test-dir build -L local_files --output-on-failure
+```
+
+- `-R` with a part of a name, in place of `-L`, selects the tests whose names contain it. `-V` shows
+  each test's output.
+- `ctest` without `-L` or `-R` runs every test, also the e2e suite's tests and the OpenXR check
+  program's test.
+- The OpenXR check program's test (without an OpenXR loader, a runtime or a headset), the auto
+  sync tests (without the menu cut) and the layout check (without Pimax's SDK) show as not run
+  ("Skipped"), and their output states what is missing. The other tests fail when the PC does
+  not have what they need, for example OBS or the built mirror app.
+- Each test writes its result as JUnit XML into `build\test_results\<label>\`: a file for each test,
+  with each failure and its message. The e2e suite's tests also write each measure into it
+  ("Running the suite", below).
+- While one of the e2e suite's tests, one of the auto sync tests or the OpenXR check program's test
+  runs, CTest runs no other test, because these tests measure timing, play sound or use the headset.
+- Of the OpenXR tests, CTest starts only one at a time (below).
+
+**One OpenXR test at a time on the PC.** An OpenXR test is a test that runs a fake OpenXR game, the
+OpenXR check program, or OBS with an OpenXR Mirror source. All of these use the OpenXR layer's shared
+memory. So two OpenXR tests that run at the same time, for example in two worktrees, would break each
+other's frames (`reference\e2e_results.md`, run 7).
+
+CTest knows only the tests of its own build. So each OpenXR test first takes the OpenXR test lock, a
+named Windows mutex (`vr_mirror\e2e\fake_game\openxr_test_lock.*`). It takes the lock before it starts
+a program (the mirror app, OBS or a fake OpenXR game) and before its first OpenXR call. A fake OpenXR
+game that the test starts does not take the lock again: it finds that its test holds the lock. The
+lock is in the Windows session's `Local` namespace, so all of the user's worktrees in that session
+share it.
+
+When a second OpenXR test starts while another test holds the lock, the second test starts no
+program, writes this line and fails:
+
+```
+another OpenXR test (with a fake OpenXR game, the OpenXR check program or an OpenXR Mirror source) runs on this PC: only one at a time
+```
+
+The local files test and the auto sync test first check that OBS and LMU are closed. When the test
+that holds the lock runs OBS, these two fail with `close OBS and LMU first` instead.
+
+**A test program without CTest.** You can also run a test program without CTest, for example
+`vr_mirror\e2e\bin\local_files_e2e.exe`. GoogleTest's options select the tests: `--gtest_list_tests`
+lists them, `--gtest_filter=<pattern>` runs only those that match, and `--gtest_output=xml:<file>`
+writes the JUnit XML. A program's own options, for example the e2e runner's (below), work only
+this way. CTest starts the programs without them.
+
+### Writing a test
+
+The tests of the pipeline are end-to-end tests (`SKILL.md`, "Tests"). The code-style skill ("Tests")
+describes how a test looks: its name, its body, the files and the `Expect` functions.
+
+- A new test is a `TEST`, `TEST_F` or `TEST_P` of GoogleTest, in a `_test.cpp` file of its part's
+  program.
+- A new scenario of the e2e suite is a test in `pimax_scenarios_test.cpp` or
+  `openxr_scenarios_test.cpp` (`vr_mirror\e2e\runner\`). Its body has the scenario's settings and all
+  of its limits. A measure without a limit cannot fail a run by itself: the test only reports it, or
+  compares its value at Look-ahead with its value at Instant. The runs' files go into
+  `out\<name>\` and `out\<name>_lookahead\`, where `<name>` is the scenario's `name`. Add the scenario to
+  the table in `vr_mirror\e2e\README.md` ("Scenarios").
+- The `CMakeLists.txt` of a new test program calls
+  `simoptix_gtest(<target> LABEL <label> TIMEOUT <seconds>)` (`shared\build\simoptix.cmake`). Add
+  `PROPERTIES RUN_SERIAL TRUE` to the call when the test measures timing, and
+  `RESOURCE_LOCK simoptix_openxr_test_lock` when it is an OpenXR test.
+- The program's `main` calls `testing::InitGoogleTest`, reads the program's own options, and
+  returns `RUN_ALL_TESTS()`. While GoogleTest lists the tests, `main` starts nothing else. A program
+  without options of its own compiles GoogleTest's `main` instead
+  (`third_party\googletest\googletest\src\gtest_main.cc`).
+- Check with GoogleTest's assertions: `EXPECT_*` when the test can go on after a failure, `ASSERT_*`
+  when it cannot. Each message states what failed, with the values. A test has no failure counter, no
+  PASS or FAIL lines and no exit code of its own.
+- Record each measured value with `RecordProperty`, so that the JUnit XML keeps it.
+- A test that needs a headset, a recording or an SDK that most contributors don't have calls
+  `GTEST_SKIP()` with the reason when it is missing. When something else is missing, for example the
+  built mirror app or OBS, the test fails. Make this check in the test or in `SetUp`, not in
+  `SetUpTestSuite`. GoogleTest marks the tests as skipped after a failure in `SetUpTestSuite`, so
+  CTest shows a real failure as not run.
+- An OpenXR test calls `TakeOpenXrTestLock()` before it starts its first program (the mirror app,
+  OBS or a fake OpenXR game) or makes its first OpenXR call ("One OpenXR test at a time on the PC",
+  above). When the function returns `false`, the test fails with the reason that the function gives.
+- A fake OpenXR game calls the same function at its start. When a test started the game, the
+  function finds that the test already holds the lock. When you start the game by hand, the function
+  takes the lock.
+
 ## Running the suite
 
 The runner tests whatever `vr_mirror\mirror_app\simoptix_vr_mirror.exe` currently is. A build of
@@ -18,12 +129,22 @@ The `e2e_runner` target also builds the mirror app, the fake runtime (`libPVRCli
 fake OpenXR game (`fake_openxr.exe`). They go to `vr_mirror\e2e\bin\`, with `e2e_runner.exe` and
 `pipeline_replay.exe`. The mirror app stays in `vr_mirror\mirror_app\`.
 
+To run the suite, from the repo's root:
+
 ```
-vr_mirror\e2e\bin\e2e_runner.exe
+ctest --test-dir build -L e2e --output-on-failure
 ```
 
-It runs every scenario. Name some to run only those (`e2e_runner.exe stabilization black_borders`), or
-list them with `--list`. A name that matches no scenario stops the run with exit code 2.
+Each scenario is one test. The table in `vr_mirror\e2e\README.md` ("Scenarios") lists the scenarios
+and their tests. The test runs the scenario at Instant, then at Look-ahead, and then compares
+Look-ahead with Instant. It fails in these cases:
+- A run could not start or measure.
+- A measure is outside the scenario's limits.
+- Look-ahead makes a measure worse than Instant by more than the comparison allows
+  (`vr_mirror\e2e\README.md`, "Smoothing compared with Instant").
+
+The test's JUnit XML holds each measure of each run, as `<smoothing>: <measure>`, and the allowed value of
+each compared measure, as `Look-ahead compared with Instant: <measure>: allowed`.
 
 - Each scenario opens a small window (320×180) on top of everything, for about 15 s.
 - With every scenario at both smoothings, that is 40 runs. They took 594 s (about 10 minutes) in
@@ -34,13 +155,21 @@ list them with `--list`. A name that matches no scenario stops the run with exit
   too. The local files test ends its OBS and fake games the same way.
 - Never leave a shell's working directory in `vr_mirror\e2e\out\<scenario>\`. The runner deletes
   this folder before the scenario runs. Windows cannot delete a shell's working directory, so the
-  runner stops.
-- Run one test of the OpenXR layer at a time on the PC. The fake OpenXR games of two runs, from two
-  worktrees say, write the same shared memory, and each breaks the other's frames
-  (`reference\e2e_results.md`, run 7).
+  scenario's test fails.
+- Run one OpenXR test at a time on the PC ("One OpenXR test at a time on the PC", above).
 - The runner warns, at the start, if OBS or the mirror app is running: either one's OpenXR source
   would read the OpenXR scenarios' fake frames too and miss some (`reference\e2e_results.md`, run
   10). Close them if it does, before running the OpenXR scenarios.
+
+Without CTest, the runner runs all the scenarios in one program:
+
+```
+vr_mirror\e2e\bin\e2e_runner.exe
+```
+
+To run some scenarios only, use `--gtest_filter` with patterns of their tests' names. A `:` separates two
+patterns. For example, `--gtest_filter=*HeadIsStill:*BlackBorders*` runs `head_still` and the three black
+borders scenarios. The options in this table also work only without CTest:
 
 | Option | What it does |
 |---|---|
@@ -49,7 +178,7 @@ list them with `--list`. A name that matches no scenario stops the run with exit
 | `--fake key=value` | Sets a fake runtime setting for every scenario (`--fake drawn_fov=0.96`, "Tuning the fake", below). It takes precedence over the scenario's own |
 | `--output WxH` | Sets the window size for every scenario. The default is 320x180: small, and it reads the same as larger windows (`reference\e2e_results.md`, "Window size") |
 | `--background` | Stops keeping the window on top |
-| `--list` | Lists the scenarios |
+| `--gtest_list_tests` | Lists the scenarios' tests |
 
 For each scenario, `out\<scenario>\` keeps:
 - `track.csv` (synthetic scenarios: the seen, intended and eye direction per frame)
@@ -66,16 +195,23 @@ What it runs and checks: `vr_mirror\e2e\README.md`, "The local files test".
 1. Build all parts (`shared\build\build.ps1`), or only `local_files_e2e`. Its target also builds
    the programs that the test runs: both plugins, the OpenXR layer and the e2e fakes. The test runs
    the DLLs that the build wrote into their `bin\` folders.
-2. Close OBS, LMU, and the other VR games and apps that use OpenXR. The test refuses to start while
-   OBS or LMU runs, or while a game in VR publishes the layer's frames. Its OBS would share the
-   plugins' memory with OBS and LMU, and its fake game would share the layer's memory with the game.
-3. Run `vr_mirror\e2e\bin\local_files_e2e.exe`. The first run copies the installed OBS into
-   `vr_mirror\e2e\out\obs_portable\` (466 MB). To copy another OBS folder, set `OBS_DIR` to it.
-4. Each case's files are in `vr_mirror\e2e\out\local_files\<case>\`: the test `%LOCALAPPDATA%` (the
+2. Close OBS, LMU, and the other VR games and apps that use OpenXR. Each test fails while OBS or LMU
+   runs, because it would share the plugins' memory with the OBS that the test starts. Each test with
+   an OpenXR source also fails while a game in VR publishes the layer's frames, because the source
+   would read them.
+3. Run the tests:
+
+   ```
+   ctest --test-dir build -L local_files --output-on-failure
+   ```
+
+   The first test that runs OBS copies the installed OBS into `vr_mirror\e2e\out\obs_portable\`
+   (466 MB). To copy another OBS folder, set `OBS_DIR` to it.
+4. Each test's files are in `vr_mirror\e2e\out\local_files\<test>\`: the test `%LOCALAPPDATA%` (the
    folder `appdata`), OBS's log (`obs.log`) and the fakes' logs.
 
-A change to a kind of file, or a new kind, gets a case or a check in `local_files_e2e.cpp` that fails
-on the build before the change.
+A change to a kind of file, or a new kind, gets a test (`local_files_test.cpp`) or an expectation
+(`local_files_expect.*`) that fails on the build before the change.
 
 ## The pipeline replay
 
@@ -162,7 +298,7 @@ It scores each input from the pipeline's numbers alone (`scores.*`). Lower is be
 | planned | Outputs where the planning pulled the path in |
 | wrong pose | Outputs warped from a pose more than 0.01° off the one the frame was really drawn with (the replays' true lags, and the motions' exact predictions) |
 
-The baseline of these scores is in `reference\e2e_results.md`, "Pipeline replay baseline". The whole run
+The baseline of these scores is in `reference\e2e_results.md`, "Stage replay baseline". The whole run
 takes about 10 seconds.
 
 ### Every output: `--golden` and the refactor guard
@@ -196,23 +332,33 @@ It lists each run that changed, is new or is gone, and exits with 1 when the fil
 is a behaviour change until shown otherwise. The e2e suite still decides at the end.
 
 **The expected output.** `vr_mirror\e2e\pipeline_replay\golden_expected.txt` holds the SHA-256 of each run
-of the golden file, as GitHub's runners build `pipeline_replay`. The Pipeline output check on GitHub
-compares with it:
+of the golden file, as GitHub's runners build `pipeline_replay`. The Pipeline output test (label
+`pipeline_output`, "The tests in CTest", above) compares the build's golden file with it. The
+Pipeline output check on GitHub runs this test:
 
 ```
-python -I vr_mirror\e2e\pipeline_replay\golden_compare.py --expected <golden file>
+ctest --test-dir build -L pipeline_output --output-on-failure
 ```
 
-A golden file that a different compiler builds can differ from it in the last bits of some values,
-with no change in the code. Visual Studio 2019's build was different in 18 of the 52 runs that
-the file had then, and the largest difference was 8.6e-7. So locally, compare with the build before
-instead, as above. When to change the file: `SKILL.md`, "Tests", "The pipeline's expected output".
+- The test writes the golden file into `vr_mirror\e2e\out\pipeline_output\golden.txt`, the same
+  file that `pipeline_replay --golden` writes.
+- It fails on each run whose SHA-256 differs from `golden_expected.txt`, and on each run that is new
+  or gone.
+- When it fails, it also writes the `golden_expected.txt` of this output into the same folder.
 
-When Pipeline output fails, its run uploads the golden file it wrote and the `golden_expected.txt` of
-that output (`--write-expected`). When the change is meant, commit that `golden_expected.txt` with it.
-To read what changed, compare a local build's golden file with the build before it's, as above. The
-uploaded golden file comes from another compiler than a local one, so a comparison of the two also
-shows the rounding.
+A golden file that a different compiler builds can differ from `golden_expected.txt` in the last
+bits of some values, with no change in the code. Visual Studio 2019's build was different in 18 of
+52 runs at `75fa29e`, and the largest difference was 8.6e-7. At `14b5bcd`, it was different in 22
+of 60 runs. So the test can fail on a local
+build. Locally, compare with the build before instead, as above. When to change the file:
+`SKILL.md`, "Tests", "The pipeline's expected output".
+
+When the Pipeline output check fails on GitHub, its run uploads
+`vr_mirror\e2e\out\pipeline_output\`: the golden file, and the `golden_expected.txt` of that output.
+When the change is meant, commit that `golden_expected.txt` with it. To read what changed, compare a
+local build's golden file with the golden file of the build before it, as above. The uploaded
+golden file comes from another compiler than a local one, so a comparison of the two also shows the
+rounding.
 
 ### Stage 1 and stage 3 over OBS traces
 
@@ -280,9 +426,9 @@ contains:
 - the runtime's real pose predictions and display slots
 - each game frame at its real arrival time, and the slot that the game really rendered it for
 
-Every CSV in `vr_mirror\e2e\replay` becomes a scenario `replay_<name>`. Make a replay each time that a
-problem shows in a real recording: make the replay, see it fail on the current build, and then fix
-the problem.
+Each CSV file in `vr_mirror\e2e\replay` is a scenario `replay_<name>`, and CTest lists a test for it.
+Each time that a real recording shows a problem, make a replay of it, see the replay fail on the current
+build, and then fix the problem.
 
 The scripts in `vr_mirror\recording_analysis\` do most of these steps (`reference\recording_analysis.md`).
 `episodes.py` lists the frames that the plugin re-timed in a recording, from OBS's log and the trace,

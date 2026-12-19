@@ -33,7 +33,7 @@ details. The paths below are relative to this skill's folder, `.agents\skills\de
 |---|---|
 | `reference\terms.md` | The terms of this repo, general and coined, and the names that older builds used, which their findings, traces, logs and e2e results keep |
 | `reference\build.md` | What you need to build, what to build and test for each changed folder, and how to run the builds |
-| `reference\e2e.md` | How to run the e2e suite and `pipeline_replay`, their options, how to add a replay of a real session, how to tune the fake, how to measure angles |
+| `reference\e2e.md` | The tests in CTest and how to write a test, how to run the e2e suite and `pipeline_replay`, their options, how to add a replay of a real session, how to tune the fake, how to measure angles |
 | `reference\e2e_results.md` | The numbers to compare an e2e run with |
 | `reference\recording_analysis.md` | How to analyse a recording frame by frame, how to measure by hand, and how to read the traces of older builds |
 | `reference\pipeline.md` | How to add an implementation of a pipeline stage |
@@ -48,7 +48,8 @@ details. The paths below are relative to this skill's folder, `.agents\skills\de
 
 The other skills in `.agents\skills\` hold the rules for each kind of work: thorough-work (how to
 complete a task fully the first time), writing and docs (the docs), docs-review (the review of the
-docs before a push), code-style and code-practices (the code), pull-requests and issues (GitHub),
+docs before a push), code-style and code-practices (the code), code-review (the review of the code
+before a push, and the changes to the rules that it proposes), pull-requests and issues (GitHub),
 and public-text (what stays out of all public text). `AGENTS.md` lists when to read each of them.
 
 The skills in `.agents\skills\` are the instructions for all coding agents. `AGENTS.md`,
@@ -160,38 +161,51 @@ The code-practices skill has the rules for how the code is built: the two indepe
 layers and the direction of their dependencies, logic apart from I/O, one responsibility for each
 file, the settings, how to keep each stage of the pipeline swappable, the logging and libobs's
 pitfalls. The code-style skill has the rules for the names of the parts, the files and the
-programs. Read both before you
-write, change or review code. The code is C++17 on MSVC 2019 or newer, with no warnings at `/W3`.
+programs, and for how the code and the tests look. Read both before you write, change or review code.
+The code is C++17 on MSVC 2019 or newer, with no warnings at `/W3`.
 
 ### Tests
 
 The tests and what each checks are in `vr_mirror\e2e\README.md`. `reference\e2e.md` describes how to
-run them.
+run and write them.
 
-- **End-to-end tests, not unit tests.** The automated tests are the end-to-end suite in
-  `vr_mirror\e2e\`. New tests are scenarios in this suite, not a unit-test layer. The suite runs the
-  real `simoptix_vr_mirror.exe`, with no changes, against the fake PVR runtime, or against a fake
-  game with the OpenXR layer in it, and covers the `vr_mirror\core\` pipeline.
-- **The e2e suite** (`vr_mirror\e2e\bin\e2e_runner.exe`):
+- **End-to-end tests, not unit tests.** The automated tests of the pipeline are the end-to-end
+  suite in `vr_mirror\e2e\`. New tests are scenarios in this suite, not a unit-test layer. The suite
+  runs the real `simoptix_vr_mirror.exe`, with no changes, against the fake PVR runtime, or against
+  a fake game with the OpenXR layer in it, and covers the `vr_mirror\core\` pipeline.
+- **How a test looks.** The code-style skill ("Tests") has the rules for a test's name, its body and
+  its files.
+- **GoogleTest and CTest.** Each C++ test is a GoogleTest test. CTest runs the tests, and selects
+  them by their program's label, for example `ctest --test-dir build -L local_files`. A test checks
+  with GoogleTest's assertions, and has no failure counter, PASS or FAIL lines or exit code of its own.
+  The hooks' tests are pytest tests (`reference\hooks.md`).
+- **Skipped tests.** When the PC does not have what a test needs, the test fails. Only these tests are
+  skipped instead, and their output states the reason (`reference\e2e.md`, "The tests in CTest"):
+  - the OpenXR check, without an OpenXR runtime or a headset
+  - the auto sync tests, without the menu cut
+  - the layout check, without Pimax's SDK
+- **The e2e suite** (label `e2e`, `vr_mirror\e2e\bin\e2e_runner.exe`):
   - Run it one time, at the end of a change to `vr_mirror\core\` or `vr_mirror\mirror_app\`.
   - Its 40 runs take about 10 minutes. LMU, the other VR games and apps that use OpenXR, and the
     mirror app must be closed, and nobody may use the PC during the runs, so ask the user before you
     start it.
-  - Only one test of the OpenXR layer may run on the PC at a time, across all sessions and
-    worktrees, because two fake OpenXR games write to the same shared memory.
+  - Only one OpenXR test may run on the PC at a time, across all sessions and worktrees, because
+    their programs use the OpenXR layer's shared memory. A second one fails at once, before it
+    starts a program.
   - For runs whose numbers you compare, also close Pimax Play. Its compositor changes the timing.
   - Compare the results with the numbers in `reference\e2e_results.md`. When the numbers change for
     a known cause, update them in that file.
-- **The local files test** (`vr_mirror\e2e\bin\local_files_e2e.exe`) checks the files that the
-  plugins and the OpenXR layer write in `%LOCALAPPDATA%\simoptix`, and the lines that they log.
+- **The local files test** (label `local_files`, `vr_mirror\e2e\bin\local_files_e2e.exe`) checks
+  the files that the plugins and the OpenXR layer write in `%LOCALAPPDATA%\simoptix`, and the lines
+  that they log.
   - Run it at the end of a change to one of these items:
     - `shared\local_files.*`, the crash dump, the frame trace's files or the layer's log
     - the lines that a plugin logs with Debug on or off
     - the lines that log a source's settings and the game's eye
     - the file adjacent to a recording
-  - For such a change, add a case or a check to the test.
-- **The auto sync test** (`vr_mirror\e2e\bin\auto_sync_e2e.exe`) checks the value that auto sync
-  settles at, on a clip of a real recording of LMU's menus.
+  - For such a change, add a test or an expectation.
+- **The auto sync test** (label `auto_sync`, `vr_mirror\e2e\bin\auto_sync_e2e.exe`) checks the
+  value that auto sync settles at, on a clip of a real recording of LMU's menus.
   - Run it at the end of a change to `vr_mirror\obs_plugin\auto_sync\`, or to the fakes that it uses.
   - The speakers play its sound, no other sound may play, and nobody may use the PC, so ask the user
     before you start it.
@@ -215,16 +229,17 @@ run them.
   ask the user before you remove a scenario to get a pass. Report each failure with its numbers.
 - **The pipeline's expected output.** `vr_mirror\e2e\pipeline_replay\golden_expected.txt` contains
   the SHA-256 of each run's output from `pipeline_replay --golden`, from the build on GitHub's
-  runners. The Pipeline output check fails on each run whose output differs from this file, so each
-  change in the pipeline's output shows as a failed check.
+  runners. The Pipeline output test (label `pipeline_output`) fails on each run whose output
+  differs from this file. The Pipeline output check on GitHub runs it, so each change in the
+  pipeline's output shows as a failed check.
   - A different compiler rounds some values differently in the last bits. So compare a local build
     with the build before it, as the refactor guard does, not with this file (`reference\e2e.md`,
     "Every output: `--golden` and the refactor guard").
   - When the output is meant to change, take the `golden_expected.txt` that the failed Pipeline
-    output run uploads. Commit it in the same pull request. The commit message and the pull request
+    output check uploads. Commit it in the same pull request. The commit message and the pull request
     list the runs that changed, and state the reason.
-  - When GitHub's compiler changes, Pipeline output fails with no change in the code. Commit the new
-    file in a separate commit, and state the reason in its message.
+  - When GitHub's compiler changes, the Pipeline output check fails with no change in the code.
+    Commit the new file in a separate commit, and state the reason in its message.
   - When the output is not meant to change, do not change the file.
 
 ## Correct, never easiest
@@ -366,9 +381,9 @@ README the same.
 
 ## 5. Verify
 
-- **Behaviour in `vr_mirror\core\` or `vr_mirror\mirror_app\`:** run
-  `vr_mirror\e2e\bin\e2e_runner.exe` one time, at the end (Tests, "The e2e suite").
-  `reference\e2e.md` describes how to run it, its options and `pipeline_replay`.
+- **Behaviour in `vr_mirror\core\` or `vr_mirror\mirror_app\`:** run the e2e suite one time, at
+  the end (Tests, "The e2e suite"). `reference\e2e.md` describes how to run it, its options and
+  `pipeline_replay`.
 - **Visual changes (overlays, layout):**
   - Take a screenshot of the OBS preview with .NET `Graphics.CopyFromScreen`.
   - Crop it, and measure the positions and the gaps with a script, so that you know where the items
@@ -464,6 +479,15 @@ after the merge.
   directly.
   Write the pull request by the pull-requests skill: its title, its description, its type label, and
   the issues that it closes or works on.
+- **The code review, before each push.** Before you push changes to code, two separate AI agents
+  review them, one against the rules and one for correctness
+  (`.agents\skills\code-review\SKILL.md`). One review covers all the changes to code since the last
+  push, so do not start one for each commit. Start it before you merge GitHub's `main` into the
+  branch (step 0), so that the agents review only the branch's changes. Start it also before the docs
+  review, so that the docs review covers the accepted changes to the rules. Answer the findings in
+  order of rank (code-review skill), and show the user the findings and your answers. The user
+  accepts or rejects each proposed change to the rules. A push that only answers Copilot's review,
+  and a push of the AI agent after Auto-fix starts it again, need no code review.
 - **The docs review, before each push.** Before you push changes to docs, two separate AI agents
   review all the changes to docs since the last push, one for the facts and one for the language
   (`.agents\skills\docs-review\SKILL.md`). They also review the Changelog section of a pull request
