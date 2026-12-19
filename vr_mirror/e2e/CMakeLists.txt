@@ -121,7 +121,10 @@ add_executable(
     runner/analysis.cpp
     runner/compare.cpp
     runner/tool_process.cpp
+    fake_pvr/fake_pvr_scenario.cpp
     "${SIMOPTIX_ROOT}/shared/e2e/fake_game_process.cpp"
+    "${SIMOPTIX_ROOT}/shared/e2e/test_environment.cpp"
+    "${SIMOPTIX_ROOT}/shared/e2e/test_files.cpp"
     "${SIMOPTIX_ROOT}/shared/e2e/test_requirements.cpp"
     "${SIMOPTIX_ROOT}/shared/e2e/openxr_test_lock.cpp"
     "${SIMOPTIX_ROOT}/shared/e2e/child_processes.cpp"
@@ -129,7 +132,11 @@ add_executable(
 
 target_compile_options(e2e_runner PRIVATE ${runner_std} /EHsc /O2 /Zi /W3)
 target_compile_definitions(e2e_runner PRIVATE NOMINMAX UNICODE _UNICODE)
-target_include_directories(e2e_runner PRIVATE "${SIMOPTIX_ROOT}" "${core}")
+
+target_include_directories(
+    e2e_runner
+    PRIVATE "${SIMOPTIX_ROOT}" "${core}" "${CMAKE_CURRENT_SOURCE_DIR}/fake_pvr"
+)
 
 target_link_options(
     e2e_runner
@@ -166,6 +173,8 @@ add_executable(
     fake_pvr/fake_pvr_scenario.cpp
     "${SIMOPTIX_ROOT}/shared/e2e/fake_game_process.cpp"
     "${SIMOPTIX_ROOT}/shared/e2e/background_step.cpp"
+    "${SIMOPTIX_ROOT}/shared/e2e/test_environment.cpp"
+    "${SIMOPTIX_ROOT}/shared/e2e/test_files.cpp"
     "${SIMOPTIX_ROOT}/shared/e2e/test_requirements.cpp"
     "${SIMOPTIX_ROOT}/shared/e2e/openxr_test_lock.cpp"
     "${SIMOPTIX_ROOT}/shared/e2e/obs_test_main.cpp"
@@ -203,6 +212,8 @@ add_executable(
     local_files/local_files_folder.cpp
     fake_pvr/fake_pvr_scenario.cpp
     "${SIMOPTIX_ROOT}/shared/e2e/fake_game_process.cpp"
+    "${SIMOPTIX_ROOT}/shared/e2e/test_environment.cpp"
+    "${SIMOPTIX_ROOT}/shared/e2e/test_files.cpp"
     "${SIMOPTIX_ROOT}/shared/e2e/test_requirements.cpp"
     "${SIMOPTIX_ROOT}/shared/e2e/openxr_test_lock.cpp"
     "${SIMOPTIX_ROOT}/shared/e2e/obs_test_main.cpp"

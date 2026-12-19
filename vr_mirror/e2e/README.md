@@ -401,6 +401,8 @@ The code that the tests of both plugins use is in `shared\e2e\`:
 |---|---|
 | `private_obs.*` | Makes and runs the copy of OBS, with its settings |
 | `obs_test_setup.*` | Prepares a test that runs OBS with a fake OpenXR game: the test's folder and its OBS |
+| `test_files.*` | Finds the repo's folder, and makes a test's folder and files |
+| `test_environment.*` | Makes the environment of a program that a test starts |
 | `test_requirements.*` | Checks, before a test, that the programs that would disturb it are closed |
 | `openxr_test_lock.*` | The OpenXR test lock, which lets only one OpenXR test run on the PC at a time |
 | `fake_game_process.*` | Starts and ends the fake OpenXR game |

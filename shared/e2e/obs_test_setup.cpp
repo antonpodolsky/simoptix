@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "shared/e2e/obs_test_setup.h"
 
+#include "shared/e2e/test_files.h"
 #include "shared/e2e/test_requirements.h"
 
 bool SetUpObsTest(

@@ -4,7 +4,7 @@
 
 #include <windows.h>
 
-// after windows.h, which it needs
+// This header needs windows.h before it.
 #include <tlhelp32.h>
 
 #include "shared/e2e/openxr_test_lock.h"
@@ -39,6 +39,7 @@ bool AreObsAndLmuClosed(std::string* error) {
 
 bool LayerMemoryExists() {
     const UniqueHandle mapping(OpenFileMappingW(FILE_MAP_READ, FALSE, performance_share::kMappingName));
+
     return static_cast<bool>(mapping);
 }
 

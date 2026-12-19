@@ -3,9 +3,11 @@
 #include "scenario_fixture.h"
 
 #include "capture.h"
+#include "fake_pvr_scenario.h"
 #include "measures.h"
 #include "runner_options.h"
 #include "shared/e2e/openxr_test_lock.h"
+#include "shared/e2e/test_files.h"
 #include "shared/e2e/test_requirements.h"
 
 namespace {
@@ -16,10 +18,6 @@ namespace {
     // The mirror app to test: `tool` (--tool), else the one that the build made.
     fs::path AppExe(const fs::path& root, const fs::path& tool) {
         return tool.empty() ? root / "mirror_app" / "simoptix_vr_mirror.exe" : tool;
-    }
-
-    fs::path FakeGameExe() {
-        return Root() / "e2e" / "bin" / "fake_openxr.exe";
     }
 
     // The width / height of a window of `size` (WxH).
@@ -232,11 +230,10 @@ Result ScenarioTest::Run(const Scenario& sc) {
     const Options& options = RunnerOptions();
     const std::string size = options.outputSize.empty() ? sc.output : options.outputSize;
     const fs::path dir = Root() / "e2e" / "out" / sc.name;
-    const fs::path fakeRuntime = Root() / "e2e" / "bin" / "libPVRClient64.dll";
     const std::string ini = MirrorIni(sc, options.settings, size);
     std::string error;
 
-    if (!PrepareFolder(dir, AppExe(Root(), options.tool), fakeRuntime, ini, &error)) {
+    if (!PrepareFolder(dir, AppExe(Root(), options.tool), FakePvrRuntime(RepoFolder()), ini, &error)) {
         AddError(r, error);
         return r;
     }
@@ -277,8 +274,8 @@ bool ScenarioTest::Record(const Scenario& sc, const fs::path& dir, std::vector<V
         return false;
     }
 
-    if (openxr && !game_.Launch(dir, FakeGameExe(), scenarioFile, stopEvent)) {
-        AddError(r, "the fake game (fake_openxr.exe) did not start");
+    if (openxr && !game_.Launch(dir, scenarioFile, stopEvent, {}, &error)) {
+        AddError(r, error);
         return false;
     }
 
@@ -339,8 +336,7 @@ bool ScenarioTest::LaunchOlderGame(const Scenario& scenario, const fs::path& dir
         return false;
     }
 
-    if (!olderGame_.Launch(folder, FakeGameExe(), scenarioFile, stopEvent)) {
-        *error = "the older fake game (fake_openxr.exe) did not start";
+    if (!olderGame_.Launch(folder, scenarioFile, stopEvent, {}, error)) {
         return false;
     }
 

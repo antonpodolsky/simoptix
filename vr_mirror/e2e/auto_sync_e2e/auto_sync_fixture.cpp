@@ -6,9 +6,9 @@
 #include <cstdio>
 
 #include "fake_pvr_scenario.h"
-#include "local_files_folder.h"
 #include "shared/e2e/fake_game_process.h"
 #include "shared/e2e/obs_test_setup.h"
+#include "shared/e2e/test_files.h"
 #include "shared/unique_handle.h"
 
 namespace {
@@ -66,16 +66,12 @@ namespace {
             return false;
         }
 
-        // A quarter of the default image's sides, as the local files test: auto sync looks at grey copies
-        // far smaller than that.
         snprintf(
             text,
             sizeof(text),
-            "log=%s\nstop_event=%s\nwidth=1271\nheight=1042\nplan=%s\nstart_event=%s\nmenu_cut=%s\n"
+            "plan=%s\nstart_event=%s\nmenu_cut=%s\n"
             "menu_sound=%s\nmenu_sound_rate=%.0f\nmenu_sound_after=%.6f\nmenu_sound_lag_ms=%.1f\n"
             "restart_event=%s\nrestart_s=%.1f\n",
-            (dir / "fake_openxr.log").string().c_str(),
-            fs::path(events.stop).string().c_str(),
             plan.string().c_str(),
             events.start.Name().c_str(),
             cut.folder.string().c_str(),
@@ -87,7 +83,7 @@ namespace {
             kRestartS
         );
 
-        return Touch(scenario, text);
+        return Touch(scenario, (FakeGameSettingsBesideObs(dir, events.stop) + text).c_str());
     }
 
     // OBS with the OpenXR source and Desktop Audio, until auto sync is done (twice when the game restarts).
@@ -164,11 +160,9 @@ MenuRunResult AutoSyncTest::PlayMenus(const MenuRun& run) const {
         return result;
     }
 
-    const fs::path exe = RepoFolder() / "vr_mirror" / "e2e" / "bin" / "fake_openxr.exe";
     FakeGameProcess game;
 
-    if (!game.Launch(dir, exe, scenario, events.stop)) {
-        result.error = "the fake game (fake_openxr.exe) didn't start";
+    if (!game.Launch(dir, scenario, events.stop, {}, &result.error)) {
         return result;
     }
 

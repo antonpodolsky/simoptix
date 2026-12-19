@@ -71,8 +71,8 @@ test's files are in `out\performance\<test>\`: OBS's recording, OBS's log and th
 | `performance_e2e\performance_fixture.*` | Runs OBS and the games for a test |
 | `performance_e2e\performance_run.h` | A game's settings, and what a run leaves |
 | `performance_e2e\performance_expect.*` | Checks a run: the `Expect` functions |
-| `performance_e2e\drawn_readings.*` | Reads the overlay's numbers from the images of the recording |
-| `performance_e2e\overlay_recording.*` | Decodes the recording |
+| `performance_e2e\performance_readings.*` | Reads the overlay's numbers from the images of the recording |
+| `performance_e2e\performance_recording.*` | Decodes the recording |
 
 The test program's `main`, and the code that runs the private copy of OBS and the fake games, are in
 `shared\e2e\`, because VR Mirror's tests use them too (`vr_mirror\e2e\README.md`, "Files").

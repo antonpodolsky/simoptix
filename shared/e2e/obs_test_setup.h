@@ -4,6 +4,7 @@
 // folder and its OBS (private_obs.h). Knows nothing about what the test runs or checks.
 #pragma once
 
+#include <filesystem>
 #include <string>
 #include <vector>
 

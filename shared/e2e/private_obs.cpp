@@ -4,11 +4,10 @@
 
 #include <algorithm>
 #include <cstdio>
-#include <cwctype>
 #include <fstream>
-#include <map>
 #include <sstream>
 
+#include "shared/e2e/test_environment.h"
 #include "shared/unique_handle.h"
 
 namespace {
@@ -244,64 +243,6 @@ namespace {
         return true;
     }
 
-}
-
-std::wstring EnvironmentWith(const std::vector<std::wstring>& set) {
-    std::map<std::wstring, std::wstring> variables;  // by upper-case name, as Windows compares them
-
-    auto add = [&](const std::wstring& entry) {
-        const size_t equals = entry.find(L'=', 1);  // names like "=C:" start with '='
-        std::wstring key = entry.substr(0, equals);
-        std::transform(key.begin(), key.end(), key.begin(), towupper);
-        variables[key] = entry;
-    };
-
-    wchar_t* const block = GetEnvironmentStringsW();
-
-    for (const wchar_t* e = block; *e; e += wcslen(e) + 1) {
-        add(e);
-    }
-
-    FreeEnvironmentStringsW(block);
-
-    for (const std::wstring& entry : set) {
-        add(entry);
-    }
-
-    std::wstring environment;
-
-    for (const auto& variable : variables) {
-        environment += variable.second + L'\0';
-    }
-
-    return environment + L'\0';
-}
-
-fs::path RepoFolder() {
-    wchar_t self[MAX_PATH];
-    const DWORD length = GetModuleFileNameW(nullptr, self, MAX_PATH);
-
-    if (length == 0 || length == MAX_PATH) {
-        return {};
-    }
-
-    return fs::path(self).parent_path().parent_path().parent_path().parent_path();
-}
-
-bool MakeEmptyFolder(const fs::path& folder, std::string* error) {
-    std::error_code ec;
-    fs::remove_all(folder, ec);
-
-    if (!ec) {
-        fs::create_directories(folder, ec);
-    }
-
-    if (ec) {
-        *error = "could not empty " + folder.string() + ": " + ec.message();
-        return false;
-    }
-
-    return true;
 }
 
 bool PrepareObs(

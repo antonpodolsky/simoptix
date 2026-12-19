@@ -1,6 +1,6 @@
 // Copyright (C) 2026 Anton Podolsky
 // SPDX-License-Identifier: GPL-2.0-or-later
-#include "overlay_recording.h"
+#include "performance_recording.h"
 
 #include <mfapi.h>
 #include <mfidl.h>
@@ -37,7 +37,7 @@ namespace {
 
         ~MediaFoundation() {
             if (started_) {
-                MFShutdown();
+                (void)MFShutdown();  // nothing left to do if it fails: the recording is read
             }
         }
 
@@ -59,7 +59,7 @@ namespace {
 
         ~LockedSample() {
             if (pixels_) {
-                buffer_->Unlock();
+                (void)buffer_->Unlock();  // nothing left to do if it fails: the image is read
             }
         }
 

@@ -33,12 +33,12 @@ namespace {
 
     // Its size on a 1080-pixel canvas: two thirds of the design's box (whose design pixels are canvas pixels
     // there), 208 x 109.33, its height rounded down to OBS's whole pixels.
-    constexpr float kSize = performance_layout::kCanvasScale;
     constexpr uint32_t kLayoutWidth = 208, kLayoutHeight = 109;
 
     // Its place on a 1080-pixel canvas: the bezel (at (40, 40) in the design's box, 232 wide) 47 px from the
     // right edge and 42 from the top, the G-meter's rim's distance from the right edge. Pixels.
-    constexpr float kBezelRight = 272 * kSize, kBezelTop = 40 * kSize;
+    constexpr float kBezelRight = 272 * performance_layout::kCanvasScale;
+    constexpr float kBezelTop = 40 * performance_layout::kCanvasScale;
     constexpr float kRimFromRight = 47, kRimFromTop = 42;
 
     struct PerformanceOverlay {
@@ -71,10 +71,10 @@ namespace {
         return pos;
     }
 
-    // Screen pixels per design pixel, at the height it is drawn at: its 109 px in OBS hold 109 / kSize
+    // Screen pixels per design pixel, at the height it is drawn at: its 109 px in OBS hold 109 / kCanvasScale
     // design pixels.
     float DesignScale(int drawHeight) {
-        return drawHeight * kSize / kLayoutHeight;
+        return drawHeight * performance_layout::kCanvasScale / kLayoutHeight;
     }
 
     const char* GetName(void*) {

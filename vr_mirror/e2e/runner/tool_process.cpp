@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "tool_process.h"
 
+#include "shared/e2e/test_environment.h"
+
 namespace {
 
     HWND FindToolWindow(DWORD pid) {
@@ -34,17 +36,11 @@ namespace {
 }
 
 bool ToolProcess::Launch(const fs::path& dir, const fs::path& exe, const fs::path& scenarioFile) {
-    // Environment: inherit, plus the fake runtime's settings and the test hook.
-    std::wstring env;
-
-    for (wchar_t* e = GetEnvironmentStringsW(); *e; e += wcslen(e) + 1) {
-        env += std::wstring(e) + L'\0';
-    }
-
-    env += L"SIMOPTIX_FAKE_PVR_SCENARIO=" + scenarioFile.wstring() + L'\0';
-    env += L"SIMOPTIX_VR_MIRROR_SERVER_EXE=" + exe.filename().wstring() + L'\0';
-    env += L"SIMOPTIX_VR_MIRROR_TRACE=" + (dir / L"tool_frames.csv").wstring() + L'\0';
-    env += L'\0';
+    std::wstring environment = EnvironmentWith({
+        L"SIMOPTIX_FAKE_PVR_SCENARIO=" + scenarioFile.wstring(),
+        L"SIMOPTIX_VR_MIRROR_SERVER_EXE=" + exe.filename().wstring(),
+        L"SIMOPTIX_VR_MIRROR_TRACE=" + (dir / L"tool_frames.csv").wstring(),
+    });
 
     SECURITY_ATTRIBUTES sa = {sizeof(sa), nullptr, TRUE};
 
@@ -71,7 +67,7 @@ bool ToolProcess::Launch(const fs::path& dir, const fs::path& exe, const fs::pat
         nullptr,
         TRUE,
         CREATE_NO_WINDOW | CREATE_UNICODE_ENVIRONMENT,
-        env.data(),
+        environment.data(),
         dir.c_str(),
         &si,
         &started

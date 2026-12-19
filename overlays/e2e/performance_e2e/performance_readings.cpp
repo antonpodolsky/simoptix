@@ -1,22 +1,22 @@
 // Copyright (C) 2026 Anton Podolsky
 // SPDX-License-Identifier: GPL-2.0-or-later
-#include "drawn_readings.h"
+#include "performance_readings.h"
 
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
 
-#include "overlay_recording.h"
 #include "overlays/performance/performance_layout.h"
+#include "performance_recording.h"
 #include "shared/text_raster.h"
-
-using namespace performance_layout;
 
 namespace {
 
-    constexpr double kScale = kDrawnScale * kCanvasScale;  // the recording's pixels per design pixel
-    constexpr double kMargin = 1.5;                        // around the digits' ink, design pixels
+    namespace layout = performance_layout;
+
+    constexpr double kScale = kDrawnScale * layout::kCanvasScale;  // the recording's pixels per design pixel
+    constexpr double kMargin = 1.5;                                // around the digits' ink, design pixels
     constexpr int kSemiBold = 600;
 
     // The ink is white or red on a dark face: its brightest channel is above this.
@@ -32,7 +32,10 @@ namespace {
         int width = 0, height = 0;
         std::vector<uint8_t> on;
 
-        Ink(int w, int h) : width(w), height(h), on(static_cast<size_t>(w) * h, 0) {}
+        Ink(int width, int height)
+            : width(width),
+              height(height),
+              on(static_cast<size_t>(width) * height, 0) {}
 
         bool At(int x, int y) const {
             return x >= 0 && y >= 0 && x < width && y < height && on[static_cast<size_t>(y) * width + x];
@@ -121,7 +124,7 @@ namespace {
         Digits() {
             TextStyle style;
             style.weight = kSemiBold;
-            style.size = static_cast<float>(std::round(kValueSize * kScale));  // as the theme
+            style.size = static_cast<float>(std::round(layout::kValueSize * kScale));  // as the theme
             style.tabular = true;
 
             for (wchar_t digit = L'0'; digit <= L'9'; digit++) {
@@ -166,10 +169,16 @@ namespace {
     };
 
     std::string ReadCell(const RecordedImage& image, const Digits& digits, int cell) {
-        const int left = static_cast<int>((kFaceX + cell * kCellWidth + kCellPad - kMargin) * kScale);
-        const int right = static_cast<int>((kFaceX + (cell + 1) * kCellWidth - kMargin) * kScale);
-        const int top = static_cast<int>((kValueInkTop - kMargin) * kScale);
-        const int bottom = static_cast<int>((kValueInkBottom + kMargin) * kScale);
+        const int left = static_cast<int>(
+            (layout::kFaceX + cell * layout::kCellWidth + layout::kCellPad - kMargin) * kScale
+        );
+
+        const int right = static_cast<int>(
+            (layout::kFaceX + (cell + 1) * layout::kCellWidth - kMargin) * kScale
+        );
+
+        const int top = static_cast<int>((layout::kValueInkTop - kMargin) * kScale);
+        const int bottom = static_cast<int>((layout::kValueInkBottom + kMargin) * kScale);
 
         if (right > image.width || bottom > image.height) {
             return {};
@@ -185,7 +194,7 @@ namespace {
             }
         }
 
-        const double digitHeight = (kValueInkBottom - kValueInkTop) * kScale;
+        const double digitHeight = (layout::kValueInkBottom - layout::kValueInkTop) * kScale;
         std::string text;
 
         for (const Box& box : GlyphsOf(ink)) {
@@ -199,6 +208,20 @@ namespace {
         }
 
         return text;
+    }
+
+    // What the overlay shows in `image`, `t` seconds into the recording.
+    DrawnReading ReadCells(const RecordedImage& image, double t, const Digits& digits) {
+        DrawnReading reading;
+        reading.t = t;
+        reading.drawn = true;
+
+        for (int i = 0; i < DrawnReading::kCells; i++) {
+            reading.text[i] = ReadCell(image, digits, i);
+            reading.drawn = reading.drawn && !reading.text[i].empty();
+        }
+
+        return reading;
     }
 
 }
@@ -223,22 +246,10 @@ bool ReadDrawn(
     return ForEachImage(
         recording,
         [&](const RecordedImage& image, double t) {
-            if (t < next) {
-                return;
+            if (t >= next) {
+                next += 1 / perSecond;
+                readings->push_back(ReadCells(image, t, digits));
             }
-
-            next += 1 / perSecond;
-
-            DrawnReading reading;
-            reading.t = t;
-            reading.drawn = true;
-
-            for (int i = 0; i < DrawnReading::kCells; i++) {
-                reading.text[i] = ReadCell(image, digits, i);
-                reading.drawn = reading.drawn && !reading.text[i].empty();
-            }
-
-            readings->push_back(reading);
         },
         error
     );

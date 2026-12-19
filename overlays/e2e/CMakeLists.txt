@@ -11,13 +11,15 @@ add_executable(
     performance_e2e/performance_test.cpp
     performance_e2e/performance_fixture.cpp
     performance_e2e/performance_expect.cpp
-    performance_e2e/drawn_readings.cpp
-    performance_e2e/overlay_recording.cpp
+    performance_e2e/performance_readings.cpp
+    performance_e2e/performance_recording.cpp
     "${SIMOPTIX_ROOT}/shared/e2e/obs_test_main.cpp"
     "${SIMOPTIX_ROOT}/shared/e2e/obs_test_setup.cpp"
     "${SIMOPTIX_ROOT}/shared/e2e/private_obs.cpp"
     "${SIMOPTIX_ROOT}/shared/e2e/fake_game_process.cpp"
     "${SIMOPTIX_ROOT}/shared/e2e/background_step.cpp"
+    "${SIMOPTIX_ROOT}/shared/e2e/test_environment.cpp"
+    "${SIMOPTIX_ROOT}/shared/e2e/test_files.cpp"
     "${SIMOPTIX_ROOT}/shared/e2e/test_requirements.cpp"
     "${SIMOPTIX_ROOT}/shared/e2e/openxr_test_lock.cpp"
     "${SIMOPTIX_ROOT}/shared/e2e/child_processes.cpp"

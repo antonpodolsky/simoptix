@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 
-#include "drawn_readings.h"
+#include "performance_readings.h"
 
 struct PerformanceGame {
     double refreshHz = 0;

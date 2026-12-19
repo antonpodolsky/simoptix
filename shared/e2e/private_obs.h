@@ -17,13 +17,6 @@
 
 namespace fs = std::filesystem;
 
-// The repo's folder, four above this test program in vr_mirror\e2e\bin\ or overlays\e2e\bin\. Empty when
-// Windows doesn't return the program's path.
-fs::path RepoFolder();
-
-// Makes `folder`, empty: what an earlier run left in it is deleted. False, with the reason, when it can't.
-bool MakeEmptyFolder(const fs::path& folder, std::string* error);
-
 struct ObsCopy {
     fs::path dir;         // the portable OBS: bin\64bit\obs64.exe and its config folder
     fs::path plugins;     // the plugins of this build, copied for the run
@@ -76,6 +69,3 @@ bool RunObs(const ObsCopy& obs, const ObsRun& run, std::string* log, std::string
 
 // Returns the scene collection JSON that OBS saved at exit, after RunObs closed it.
 std::string SavedSceneCollection(const ObsCopy& obs);
-
-// The program's environment with `set` (NAME=value) in place of the same names, as CreateProcessW takes it.
-std::wstring EnvironmentWith(const std::vector<std::wstring>& set);

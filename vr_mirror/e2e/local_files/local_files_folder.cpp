@@ -97,12 +97,6 @@ std::wstring StemFromNow(const wchar_t* name, int offsetS) {
     return stem;
 }
 
-bool Touch(const fs::path& path, const char* text) {
-    std::ofstream file(path, std::ios::binary);
-    file << text;
-    return file.good();
-}
-
 std::vector<std::wstring> TimedFiles(const fs::path& dir, const wchar_t* name, const wchar_t* extension) {
     std::vector<std::wstring> files;
     std::error_code ec;

@@ -2,98 +2,106 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "shared/e2e/fake_game_process.h"
 
-#include <cwchar>
 #include <fstream>
 #include <sstream>
 
+#include "shared/e2e/test_environment.h"
+#include "shared/e2e/test_files.h"
+
+namespace {
+
+    constexpr const wchar_t* kOutputName = L"fake_openxr.out";
+
+    // Why the fake game in `dir` didn't start: `call` failed just before, with Windows' last error.
+    std::string StartError(const fs::path& dir, const char* call) {
+        const DWORD code = GetLastError();
+
+        return "the fake game (fake_openxr.exe) in " + dir.string() + " did not start: " + call + " failed ("
+               + std::to_string(code) + ")";
+    }
+
+    // Makes the file for the fake game's output, with a handle that the fake game inherits.
+    UniqueHandle MakeOutputFile(const fs::path& file) {
+        SECURITY_ATTRIBUTES inherited = {sizeof(inherited), nullptr, TRUE};
+
+        return UniqueHandle(CreateFileW(
+            file.c_str(),
+            GENERIC_WRITE,
+            FILE_SHARE_READ,
+            &inherited,
+            CREATE_ALWAYS,
+            FILE_ATTRIBUTE_NORMAL,
+            nullptr
+        ));
+    }
+
+}
+
 bool FakeGameProcess::Launch(
     const fs::path& dir,
-    const fs::path& exe,
-    const fs::path& scenarioFile,
+    const fs::path& settingsFile,
     const std::wstring& stopEvent,
-    const std::vector<std::wstring>& set
+    const std::vector<std::wstring>& set,
+    std::string* error
 ) {
     stop_.Reset(CreateEventW(nullptr, TRUE, FALSE, stopEvent.c_str()));
 
     if (!stop_) {
+        *error = StartError(dir, "CreateEventW");
         return false;
     }
 
-    // Builds this program's environment, where each NAME=value in `set` replaces the variable of that name.
-    auto isSet = [&](const std::wstring& entry) {
-        for (const std::wstring& s : set) {
-            const size_t name = s.find(L'=') + 1;
+    const UniqueHandle output = MakeOutputFile(dir / kOutputName);
 
-            if (_wcsnicmp(entry.c_str(), s.c_str(), name) == 0) {
-                return true;
-            }
-        }
-
+    if (!output) {
+        *error = StartError(dir, "CreateFileW");
         return false;
-    };
-
-    std::wstring env;
-
-    for (wchar_t* e = GetEnvironmentStringsW(); *e; e += wcslen(e) + 1) {
-        if (!isSet(e)) {
-            env += std::wstring(e) + L'\0';
-        }
     }
 
-    for (const std::wstring& s : set) {
-        env += s + L'\0';
-    }
+    std::vector<std::wstring> variables = set;
+    variables.push_back(L"SIMOPTIX_FAKE_OPENXR_SCENARIO=" + settingsFile.wstring());
+    std::wstring environment = EnvironmentWith(variables);
 
-    env += L"SIMOPTIX_FAKE_OPENXR_SCENARIO=" + scenarioFile.wstring() + L'\0';
-    env += L'\0';
-    SECURITY_ATTRIBUTES sa = {sizeof(sa), nullptr, TRUE};
+    const fs::path exe = RepoFolder() / "vr_mirror" / "e2e" / "bin" / "fake_openxr.exe";
+    std::wstring command = L"\"" + exe.wstring() + L"\"";
 
-    UniqueHandle logFile(CreateFileW(
-        (dir / L"fake_openxr.out").c_str(),
-        GENERIC_WRITE,
-        FILE_SHARE_READ,
-        &sa,
-        CREATE_ALWAYS,
-        FILE_ATTRIBUTE_NORMAL,
-        nullptr
-    ));
+    STARTUPINFOW startup = {sizeof(startup)};
+    startup.dwFlags = STARTF_USESTDHANDLES;
+    startup.hStdOutput = startup.hStdError = output.Get();
+    PROCESS_INFORMATION process = {};
 
-    STARTUPINFOW si = {sizeof(si)};
-    si.dwFlags = STARTF_USESTDHANDLES;
-    si.hStdOutput = si.hStdError = logFile.Get();
-    std::wstring cmd = L"\"" + exe.wstring() + L"\"";
-    PROCESS_INFORMATION started = {};
-
-    const BOOL ok = CreateProcessW(
+    const BOOL started = CreateProcessW(
         exe.c_str(),
-        cmd.data(),
+        command.data(),
         nullptr,
         nullptr,
         TRUE,
         CREATE_NO_WINDOW | CREATE_UNICODE_ENVIRONMENT,
-        env.data(),
+        environment.data(),
         dir.c_str(),
-        &si,
-        &started
+        &startup,
+        &process
     );
 
-    if (!ok) {
+    if (!started) {
+        *error = StartError(dir, "CreateProcessW");
         return false;
     }
 
-    process_.Reset(started.hProcess);
-    const UniqueHandle thread(started.hThread);
+    process_.Reset(process.hProcess);
+    const UniqueHandle thread(process.hThread);
 
     return true;
 }
 
 void FakeGameProcess::Stop() {
     if (stop_) {
-        SetEvent(stop_.Get());
+        (void)SetEvent(stop_.Get());  // a fake game that doesn't get it is ended below
     }
 
     if (process_ && WaitForSingleObject(process_.Get(), 10000) != WAIT_OBJECT_0) {
-        TerminateProcess(process_.Get(), 1);
+        // Not checked: Windows ends a fake game that still runs with the test program (child_processes.h).
+        (void)TerminateProcess(process_.Get(), 1);
     }
 
     process_.Reset();
@@ -104,8 +112,13 @@ bool FakeGameProcess::HasEnded() const {
     return process_ && WaitForSingleObject(process_.Get(), 0) == WAIT_OBJECT_0;
 }
 
+std::string FakeGameSettingsBesideObs(const fs::path& dir, const std::wstring& stopEvent) {
+    return "log=" + (dir / "fake_openxr.log").string() + "\nstop_event=" + fs::path(stopEvent).string()
+           + "\nwidth=1271\nheight=1042\n";
+}
+
 std::string FakeGameOutput(const fs::path& dir) {
-    std::ifstream file(dir / "fake_openxr.out");
+    std::ifstream file(dir / kOutputName);
     std::ostringstream text;
     text << file.rdbuf();
 

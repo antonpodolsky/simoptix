@@ -9,6 +9,8 @@
 #include "shared/e2e/background_step.h"
 #include "shared/e2e/fake_game_process.h"
 #include "shared/e2e/openxr_test_lock.h"
+#include "shared/e2e/test_environment.h"
+#include "shared/e2e/test_files.h"
 #include "shared/e2e/test_requirements.h"
 #include "shared/unique_handle.h"
 
@@ -24,12 +26,8 @@ namespace {
         GameDraws draws,
         const std::wstring& stopEvent
     ) {
-        // A quarter of the default image's sides: the test checks files, not speed, and on a machine
-        // with no graphics card the full-size image left the layer's copies pending (at about 4 fps).
-        const std::string text = "log=" + (files.dir / "fake_openxr.log").string()
-                                 + "\nstop_event=" + fs::path(stopEvent).string()
-                                 + "\nwidth=1271\nheight=1042\nlayer_log=1\nlog_burst="
-                                 + std::to_string(kBurstLines)
+        const std::string text = FakeGameSettingsBesideObs(files.dir, stopEvent)
+                                 + "layer_log=1\nlog_burst=" + std::to_string(kBurstLines)
                                  + "\nscene=" + (draws == GameDraws::kScene ? "1" : "0") + "\n";
 
         return Touch(file, text.c_str());
@@ -205,7 +203,6 @@ RunFiles LocalFilesTest::RunObsWithOpenXrGame(const ObsRun& setup, GameDraws dra
                                    + std::to_wstring(GetCurrentProcessId()) + L"_"
                                    + files.dir.filename().wstring();
 
-    const fs::path exe = RepoFolder() / "vr_mirror" / "e2e" / "bin" / "fake_openxr.exe";
     const fs::path scenario = files.dir / "fake_openxr.cfg";
 
     if (!WriteFakeOpenXrScenario(scenario, files, draws, stopEvent)) {
@@ -214,9 +211,9 @@ RunFiles LocalFilesTest::RunObsWithOpenXrGame(const ObsRun& setup, GameDraws dra
     }
 
     FakeGameProcess game;
+    const std::vector<std::wstring> set = {L"LOCALAPPDATA=" + files.appData.wstring()};
 
-    if (!game.Launch(files.dir, exe, scenario, stopEvent, {L"LOCALAPPDATA=" + files.appData.wstring()})) {
-        files.error = "the fake game (fake_openxr.exe) didn't start";
+    if (!game.Launch(files.dir, scenario, stopEvent, set, &files.error)) {
         return files;
     }
 
