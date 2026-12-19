@@ -47,11 +47,7 @@ To uninstall SimOptix, run the installer and click **Uninstall all**.
 | Any DX11 OpenXR game | OpenXR Mirror and the Performance Overlay |
 | Le Mans Ultimate | Also the G-Meter Overlay and race auto-record |
 
-- Pimax Mirror is tested only in Le Mans Ultimate. OpenXR Mirror and the Performance Overlay are tested in
-  two games.
-- In some games, OpenXR Mirror shows the car and the track, but not the game's menus.
-- In some games, the Performance Overlay can't read the GPU headroom, so its GPU HR cell shows `--`.
-- OpenXR Mirror and the Performance Overlay don't work with DX12 or Vulkan games.
+OpenXR Mirror and the Performance Overlay don't work with DX12 or Vulkan games.
 
 ### Headsets
 | Headset | Sources | Status |
