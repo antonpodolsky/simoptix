@@ -1,7 +1,7 @@
 // Copyright (C) 2026 Anton Podolsky
 // SPDX-License-Identifier: GPL-2.0-or-later
-// What a test that runs OBS with a fake OpenXR game does before its run: checks the PC, and makes the test's
-// folder and its OBS (private_obs.h). Knows nothing about what the test runs or checks.
+// What the auto sync, performance overlay and coach tests do before their runs: checks the PC, and makes the
+// test's folder and its OBS (private_obs.h). Knows nothing about what the test runs or checks.
 #pragma once
 
 #include <filesystem>

@@ -44,7 +44,7 @@ namespace {
         const wchar_t* folder;  // under %LOCALAPPDATA%\simoptix, or empty
         const wchar_t* name;
         const wchar_t* extension;  // empty: any
-        int kept;                  // 0: one for each name (NamedLocalFilePath), all kept
+        int kept;                  // or kKeepAllFiles
     };
 
     // In LocalFileKind's order. Most kinds keep 10, as OBS keeps 10 of its own logs. A trace is 100-300 MB
@@ -57,7 +57,7 @@ namespace {
         {L"", L"openxr_frame_source", L".log", 10},
         {L"recorded_laps", L"recorded_lap", L"", 1},
         {L"traces", L"full_telemetry", L".csv", 10},
-        {L"references", L"corner_reference", L".bin", 0},
+        {L"references", L"corner_reference", L".bin", kKeepAllFiles},
     };
 
     constexpr size_t kTimeChars = 15;  // yyyymmdd_hhmmss
@@ -228,9 +228,9 @@ int LocalFilesKept(LocalFileKind kind) {
 }
 
 bool NewLocalFilePath(LocalFileKind kind, wchar_t* path, size_t size) {
-    const Kind& k = KindOf(kind);
+    const Kind& kindInfo = KindOf(kind);
 
-    if (!Folder(k, path, size)) {
+    if (!Folder(kindInfo, path, size)) {
         return false;
     }
 
@@ -242,7 +242,7 @@ bool NewLocalFilePath(LocalFileKind kind, wchar_t* path, size_t size) {
         path + folderChars,
         size - folderChars,
         L"\\%s_%04d%02d%02d_%02d%02d%02d",
-        k.name,
+        kindInfo.name,
         t.wYear,
         t.wMonth,
         t.wDay,
@@ -257,7 +257,7 @@ bool NewLocalFilePath(LocalFileKind kind, wchar_t* path, size_t size) {
 
     // A later stem of the second adds its number: one more than the highest so far.
     path[folderChars] = 0;
-    const long last = LastNumber(k, path, path + folderChars + 1);
+    const long last = LastNumber(kindInfo, path, path + folderChars + 1);
     path[folderChars] = L'\\';
 
     if (last == 0) {
@@ -270,16 +270,16 @@ bool NewLocalFilePath(LocalFileKind kind, wchar_t* path, size_t size) {
 }
 
 int PruneLocalFiles(LocalFileKind kind, int room) {
-    const Kind& k = KindOf(kind);
+    const Kind& kindInfo = KindOf(kind);
     wchar_t folder[MAX_PATH];
 
-    if (!Folder(k, folder, MAX_PATH)) {
+    if (!Folder(kindInfo, folder, MAX_PATH)) {
         return 0;
     }
 
-    const std::vector<std::wstring> files = FilesOf(k, folder);
-    const std::vector<std::wstring> stems = StemsOf(k, files);
-    const int excess = static_cast<int>(stems.size()) + room - k.kept;
+    const std::vector<std::wstring> files = FilesOf(kindInfo, folder);
+    const std::vector<std::wstring> stems = StemsOf(kindInfo, files);
+    const int excess = static_cast<int>(stems.size()) + room - kindInfo.kept;
 
     if (excess <= 0) {
         return 0;
@@ -295,7 +295,8 @@ int PruneLocalFiles(LocalFileKind kind, int room) {
         bool all = true;
 
         for (const std::wstring& file : files) {
-            if (file.compare(0, stem.size(), stem) == 0 && StemLength(k, file.c_str()) == stem.size()) {
+            if (file.compare(0, stem.size(), stem) == 0
+                && StemLength(kindInfo, file.c_str()) == stem.size()) {
                 all = DeleteFileW((std::wstring(folder) + L"\\" + file).c_str()) && all;  // in use: stays
             }
         }
@@ -307,9 +308,9 @@ int PruneLocalFiles(LocalFileKind kind, int room) {
 }
 
 bool NamedLocalFilePath(LocalFileKind kind, const char* name, wchar_t* path, size_t size) {
-    const Kind& ofKind = KindOf(kind);
+    const Kind& kindInfo = KindOf(kind);
 
-    if (!Folder(ofKind, path, size)) {
+    if (!Folder(kindInfo, path, size)) {
         return false;
     }
 
@@ -329,18 +330,18 @@ bool NamedLocalFilePath(LocalFileKind kind, const char* name, wchar_t* path, siz
 
     const size_t used = wcslen(path);
 
-    return swprintf(path + used, size - used, L"\\%s_%s%s", ofKind.name, wide, ofKind.extension) > 0;
+    return swprintf(path + used, size - used, L"\\%s_%s%s", kindInfo.name, wide, kindInfo.extension) > 0;
 }
 
 bool NewestLocalFile(LocalFileKind kind, wchar_t* path, size_t size) {
-    const Kind& k = KindOf(kind);
+    const Kind& kindInfo = KindOf(kind);
     wchar_t folder[MAX_PATH];
 
-    if (!Folder(k, folder, MAX_PATH)) {
+    if (!Folder(kindInfo, folder, MAX_PATH)) {
         return false;
     }
 
-    const std::vector<std::wstring> files = FilesOf(k, folder);
+    const std::vector<std::wstring> files = FilesOf(kindInfo, folder);
 
     if (files.empty()) {
         return false;

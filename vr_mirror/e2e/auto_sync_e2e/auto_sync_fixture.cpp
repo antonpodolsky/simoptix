@@ -95,6 +95,7 @@ namespace {
         obs.desktopAudio = true;
         obs.desktopAudioSyncNs = run.userOffsetMs * 1000000;
         obs.localAppData = dir / "appdata";
+        obs.logFolder = dir;
         obs.holdUntilLogged = kDone;
         obs.holdUntilTimes = run.gameRestarts ? 2 : 1;
 
@@ -170,10 +171,8 @@ MenuRunResult AutoSyncTest::PlayMenus(const MenuRun& run) const {
 
     const bool ran = RunObs(obs_, setup, &result.log, &result.error);
     game.Stop();
-    KeepObsLog(dir, result.log);
 
     if (!ran) {
-        result.error = "OBS did not run: " + result.error;
         return result;
     }
 

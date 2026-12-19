@@ -373,7 +373,7 @@ whose names have another pattern. An example is `openxr_frame_source.log`, the n
 layers always had.
 
 OBS, LMU, and the other VR games and apps that use OpenXR must be closed. All the tests together take about
-2 minutes. The first time that a test runs OBS, the test takes longer, because it copies OBS (466 MB). Later
+2.5 minutes. The first time that a test runs OBS, the test takes longer, because it copies OBS (466 MB). Later
 tests and runs use the same copy. Each test's files, OBS's log among them, are in
 `out\local_files\<test>\`, where `<test>` is the test's name without `LocalFilesTest.`,
 `FullTelemetryTest.`, `CornerReferenceTest.` or `LayerLogTest.`.
@@ -420,8 +420,8 @@ The code that the tests of both plugins use is in `shared\e2e\`:
 |---|---|
 | `private_obs.*` | Makes and runs the copy of OBS, with its settings |
 | `obs_names.h` | The sources' ids in OBS, and the log texts that the tests of both plugins use |
-| `fake_lmu.*` | Runs the fake LMU |
-| `obs_test_setup.*` | Prepares a test that runs OBS with a fake OpenXR game: the test's folder and its OBS |
+| `fake_lmu_process.*` | Starts and ends the fake LMU |
+| `obs_test_setup.*` | Prepares the auto sync test, the performance overlay test and the coach test: the test's folder and its OBS |
 | `test_files.*` | Finds the repo's folder, and makes a test's folder and files |
 | `test_environment.*` | Makes the environment of a program that a test starts |
 | `test_requirements.*` | Checks, before a test, that the programs that would disturb it are closed |

@@ -12,7 +12,7 @@ int wmain(int argc, wchar_t** argv) {
     testing::InitGoogleTest(&argc, argv);
 
     if (!GTEST_FLAG_GET(list_tests) && !EndChildrenWithThisProcess()) {
-        printf("warning: a run stopped midway may leave OBS or the fake game running\n");
+        printf("warning: a run stopped midway may leave OBS or a fake running\n");
     }
 
     return RUN_ALL_TESTS();

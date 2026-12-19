@@ -163,11 +163,12 @@ A new verdict, or a new rule of the corner analysis, gets a script in one file a
   scripts test checks that the table has a row for each script, in the scripts' order.
 
 The test needs the fake LMU. The build makes the fake LMU only when it finds LMU's headers. Without the
-fake LMU, the test shows as not run, and its output says why. The test needs OBS installed, and OBS and
-LMU closed. A run takes about four minutes, and speaks the voice line one time, on Windows' default
-audio device. The first run of any test that runs OBS takes longer, because it copies OBS (466 MB) into
-`shared\e2e\out\obs_portable\`. The coach test's files are in `out\coach\`: the test `%LOCALAPPDATA%`
-(the folder `appdata`, with the reference file) and OBS's log.
+fake LMU, the test shows as not run, and its output says why. The test needs OBS installed. Close OBS,
+LMU, and the other VR games and apps that use OpenXR. A run takes about four minutes, and speaks the
+voice line one time, on Windows' default audio device. The first time that a test runs OBS, the test
+takes longer, because it copies OBS (466 MB) into `shared\e2e\out\obs_portable\`. The coach test's files
+are in `out\coach\`: the test `%LOCALAPPDATA%` (the folder `appdata`, with the reference file) and OBS's
+log.
 
 ## The coach scripts test
 

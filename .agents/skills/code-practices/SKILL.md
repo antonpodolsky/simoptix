@@ -169,9 +169,9 @@ Check each change against these rules.
   swappable" (above) instructs this for a refactor.
 - **Code that two files need is one function.** Put the function in the file that both already use,
   or in a new file of the same part. Do not copy the code: two copies become different when only
-  one of them changes. For example, the auto sync test and the performance overlay test both call
-  `SetUpObsTest` (`shared\e2e\obs_test_setup.*`). It checks that no program that would disturb the
-  test runs, and makes the test's folder and its OBS.
+  one of them changes. For example, the auto sync test, the performance overlay test and the coach test
+  all call `SetUpObsTest` (`shared\e2e\obs_test_setup.*`). It checks that no program that would
+  disturb the test runs, and makes the test's folder and its OBS.
 - **Guard clauses first.** Use an early return for each case that stops the function. Then the main
   path is not nested. Do not write `else` after a `return`.
 

@@ -215,6 +215,7 @@ bool PerformanceOverlayTest::ReadOverlay(
     setup.sources = {kPerformanceOverlay};
     setup.scale = kDrawnScale;
     setup.localAppData = dir_ / "appdata";
+    setup.logFolder = dir_;
     setup.recordTo = dir_ / "recording";
     setup.holdMs = holdMs;
 
@@ -223,11 +224,7 @@ bool PerformanceOverlayTest::ReadOverlay(
     }
 
     std::string log;
-    const bool ran = RunObs(obs_, setup, &log, error);
-    KeepObsLog(dir_, log);
-
-    if (!ran) {
-        *error = "OBS did not run: " + *error;
+    if (!RunObs(obs_, setup, &log, error)) {
         return false;
     }
 

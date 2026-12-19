@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 
-// How all the lines start, and how each kind of line starts. A zone pass's line starts with kZonePassLogged
+// How all the lines start, and how each kind of line starts. A zone pass's line starts with kZonePassLine
 // (shared\e2e\obs_names.h).
 constexpr const char* kOverlayLine = "Coach Overlay: ";
 constexpr const char* kCornerLine = "Coach Overlay: corner ";

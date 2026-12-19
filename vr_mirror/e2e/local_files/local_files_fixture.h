@@ -56,8 +56,8 @@ private:
     ObsCopy obs_;
 };
 
-// Runs the plugins while the fake LMU (shared\e2e\fake_lmu.h) publishes. Skips the test without the fake
-// LMU: a build without LMU's headers has none, and its plugins read no game.
+// Runs the plugins while the fake LMU (shared\e2e\fake_lmu_process.h) publishes. Skips the test without the
+// fake LMU: a build without LMU's headers has none, and its plugins read no game.
 class LmuTest : public LocalFilesTest {
 protected:
     void SetUp() override;

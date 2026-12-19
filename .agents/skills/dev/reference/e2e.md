@@ -20,7 +20,7 @@ longer has a test that CTest still lists, that test fails. Each test has its pro
 | `local_files` | `local_files_e2e` | Eighteen | OBS, LMU, and the VR games and apps that use OpenXR closed ("The local files test", below). The four full telemetry tests and the corner reference test also need LMU's headers on the PC that builds the fake LMU |
 | `performance` | `performance_e2e` | Two | OBS, LMU, and the VR games and apps that use OpenXR closed ("The performance overlay test", below) |
 | `auto_sync` | `auto_sync_e2e` | Two | The menu cut and the speakers (`vr_mirror\e2e\README.md`, "The auto sync test") |
-| `coach_obs` | `coach_e2e` | One | OBS and LMU closed, and the speakers ("The coach test", below). It also needs LMU's headers on the PC that builds the fake LMU |
+| `coach_obs` | `coach_e2e` | One | OBS, LMU, and the VR games and apps that use OpenXR closed, and the speakers ("The coach test", below). It also needs LMU's headers on the PC that builds the fake LMU |
 | `coach_scripts` | `coach_scripts` | Seven | Nothing ("The coach test", below) |
 | `openxr_check` | `openxr_check` | One | A headset and its OpenXR runtime (`reference\openxr.md`) |
 | `pipeline_output` | `pipeline_output` | One | Nothing. The Pipeline output check on GitHub runs it ("Every output: `--golden` and the refactor guard", below) |
@@ -69,8 +69,8 @@ CTest knows only the tests of its own build. So each OpenXR test first takes the
 named Windows mutex (`shared\e2e\openxr_test_lock.*`). It takes the lock before it starts
 a program (the mirror app, OBS or a fake OpenXR game) and before its first OpenXR call. A fake OpenXR
 game that the test starts does not take the lock again: it finds that its test holds the lock. The
-lock is in the Windows session's `Local` namespace, so all of the user's worktrees in that session
-share it.
+coach test takes the lock too, because only one test may run OBS at a time. The lock is in the
+Windows session's `Local` namespace, so all of the user's worktrees in that session share it.
 
 When a second OpenXR test starts while another test holds the lock, the second test starts no
 program, writes this line and fails:
@@ -237,7 +237,7 @@ What it runs and checks: `overlays\e2e\README.md`, "The coach test".
 
 1. Build all parts (`shared\build\build.ps1`), or only `coach_e2e`. Its target also builds both
    plugins and, when the build finds LMU's headers, the fake LMU.
-2. Close OBS and LMU, as for the local files test.
+2. Close OBS, LMU, and the other VR games and apps that use OpenXR, as for the local files test.
 3. Run the test. It takes about four minutes, and the speakers play one voice line:
 
    ```

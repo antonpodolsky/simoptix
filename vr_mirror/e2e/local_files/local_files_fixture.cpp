@@ -8,7 +8,7 @@
 #include "local_files_folder.h"
 #include "shared/e2e/background_step.h"
 #include "shared/e2e/fake_game_process.h"
-#include "shared/e2e/fake_lmu.h"
+#include "shared/e2e/fake_lmu_process.h"
 #include "shared/e2e/obs_names.h"
 #include "shared/e2e/openxr_test_lock.h"
 #include "shared/e2e/test_environment.h"
@@ -252,6 +252,7 @@ RunFiles LocalFilesTest::Run(ObsRun setup, double gameStartS) const {
 
     const fs::path pvrScenario = files.dir / "fake_pvr.cfg";
     setup.localAppData = files.appData;
+    setup.logFolder = files.dir;
     setup.environment = FakePvrEnvironment(pvrScenario);
 
     if (!WriteFakePvrScenario(pvrScenario, gameStartS)) {
@@ -259,11 +260,7 @@ RunFiles LocalFilesTest::Run(ObsRun setup, double gameStartS) const {
         return files;
     }
 
-    const bool ran = RunObs(obs_, setup, &files.obsLog, &files.error);
-    KeepObsLog(files.dir, files.obsLog);
-
-    if (!ran) {
-        files.error = "OBS did not run: " + files.error;
+    if (!RunObs(obs_, setup, &files.obsLog, &files.error)) {
         return files;
     }
 
@@ -308,10 +305,7 @@ RunFiles FullTelemetryTest::RunObsWithRace(const ObsRun& setup) const {
 }
 
 void CornerReferenceTest::SeedOtherReferences() {
-    std::string error;
-
-    if (!MakeEmptyFolder(files_.references, &error)) {
-        files_.error = error;
+    if (!MakeEmptyFolder(files_.references, &files_.error)) {
         return;
     }
 

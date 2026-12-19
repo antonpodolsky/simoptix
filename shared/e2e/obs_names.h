@@ -1,7 +1,7 @@
 // Copyright (C) 2026 Anton Podolsky
 // SPDX-License-Identifier: GPL-2.0-or-later
-// The plugins' names in OBS, and the log texts, that the tests of both plugins use. Knows nothing about
-// running OBS (private_obs.h) or what a test checks.
+// The ids of the plugins' sources in OBS, and the log texts, that the tests of both plugins use. Knows
+// nothing about running OBS (private_obs.h) or what a test checks.
 #pragma once
 
 // The source ids, as OBS knows them.
@@ -15,4 +15,4 @@ constexpr const char* kCoachOverlay = "simoptix_coach_overlay";
 constexpr const char* kWaitingForGame = "telemetry: waiting for a game";
 
 // How the Coach Overlay's line of a zone pass starts: the car has left a zone.
-constexpr const char* kZonePassLogged = "Coach Overlay: zone ";
+constexpr const char* kZonePassLine = "Coach Overlay: zone ";

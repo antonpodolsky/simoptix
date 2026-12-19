@@ -154,7 +154,7 @@ namespace {
 
         ObsRun setup;
         setup.sources = {kCoachOverlay};
-        setup.holdUntilLogged = kZonePassLogged;
+        setup.holdUntilLogged = kZonePassLine;
         setup.holdUntilTimes = kScriptZones;  // the last pass ends at the start of lap 2, which saves the
                                               // reference
         setup.holdUntilMs = 75000;

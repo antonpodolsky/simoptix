@@ -176,7 +176,7 @@ add_executable(
     local_files/local_files_folder.cpp
     fake_pvr/fake_pvr_scenario.cpp
     "${SIMOPTIX_ROOT}/shared/e2e/fake_game_process.cpp"
-    "${SIMOPTIX_ROOT}/shared/e2e/fake_lmu.cpp"
+    "${SIMOPTIX_ROOT}/shared/e2e/fake_lmu_process.cpp"
     "${SIMOPTIX_ROOT}/shared/e2e/background_step.cpp"
     "${SIMOPTIX_ROOT}/shared/e2e/test_environment.cpp"
     "${SIMOPTIX_ROOT}/shared/e2e/test_files.cpp"

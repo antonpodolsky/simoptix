@@ -6,10 +6,10 @@
 
 #include <memory>
 
-#include "shared/e2e/fake_lmu.h"
+#include "shared/e2e/fake_lmu_process.h"
 #include "shared/e2e/obs_names.h"
+#include "shared/e2e/obs_test_setup.h"
 #include "shared/e2e/test_files.h"
-#include "shared/e2e/test_requirements.h"
 #include "shared/telemetry/games/lmu/fake/corner_scripts.h"
 #include "shared/telemetry/reference_file.h"
 
@@ -24,24 +24,30 @@ namespace {
     // Long enough for the first zone of the lap after the last, whose pass must not come.
     constexpr DWORD kNextLapMs = 10000;
 
-    // Reads the reference file that the run left in `files.appData`, with the product's own code, which looks
-    // in %LOCALAPPDATA%.
-    void ReadReference(CoachFiles* files) {
-        if (!SetEnvironmentVariableW(L"LOCALAPPDATA", files->appData.c_str())) {
-            files->error = "the test %LOCALAPPDATA% was not set (error " + std::to_string(GetLastError())
-                           + ")";
-            return;
+    fs::path OutFolder() {
+        return RepoFolder() / "overlays" / "e2e" / "out" / "coach";
+    }
+
+    // Reads whether each zone has a best pass from the reference file that the run left in `appData`, with
+    // the plugin's own code, which looks in %LOCALAPPDATA%. `hasBest` stays empty without a file that this
+    // build can read.
+    bool ReadReference(const fs::path& appData, std::vector<bool>* hasBest, std::string* error) {
+        if (!SetEnvironmentVariableW(L"LOCALAPPDATA", appData.c_str())) {
+            *error = "%LOCALAPPDATA% was not set (error " + std::to_string(GetLastError()) + ")";
+            return false;
         }
 
-        const auto track = std::make_unique<CornerReference::Track>();  // about 160 kB: not on the stack
+        const auto track = std::make_unique<CornerReference::Track>();  // about 160 KB: not on the stack
 
         if (!LoadReference(kScriptCar, kScriptTrack, track.get())) {
-            return;
+            return true;
         }
 
         for (uint32_t i = 0; i < track->zoneCount; i++) {
-            files->referenceHasBest.push_back(track->zones[i].hasBest);
+            hasBest->push_back(track->zones[i].hasBest);
         }
+
+        return true;
     }
 
 }
@@ -51,17 +57,12 @@ void CoachOverlayTest::SetUp() {
         GTEST_SKIP() << kFakeLmuNotBuilt;
     }
 
-    const fs::path repo = RepoFolder();
-    ASSERT_FALSE(repo.empty()) << "Windows did not return this program's path";
-
-    std::string error;
-    ASSERT_TRUE(AreObsAndLmuClosed(&error)) << error;
-
-    files_.dir = repo / "overlays" / "e2e" / "out" / "coach";
+    files_.dir = OutFolder();
     files_.appData = files_.dir / "appdata";  // the reader makes only its own folder in it
 
-    ASSERT_TRUE(MakeEmptyFolder(files_.dir, &error) && MakeEmptyFolder(files_.appData, &error)) << error;
-    ASSERT_TRUE(PrepareObs(repo, files_.dir, {}, &obs_, &error)) << error;
+    std::string error;
+    ASSERT_TRUE(SetUpObsTest(files_.dir, files_.dir, {}, &obs_, &error)) << error;
+    ASSERT_TRUE(MakeEmptyFolder(files_.appData, &error)) << error;
 }
 
 CoachFiles CoachOverlayTest::RunObsWithCornerScripts(ObsRun setup) const {
@@ -78,17 +79,14 @@ CoachFiles CoachOverlayTest::RunObsWithCornerScripts(ObsRun setup) const {
                           }});
 
     // The last zone pass ends at the line after the last corner.
-    setup.holdUntilLogged = kZonePassLogged;
+    setup.holdUntilLogged = kZonePassLine;
     setup.holdUntilTimes = kScriptZones * kScriptLaps;
     setup.holdUntilMs = static_cast<DWORD>(runS * 1000);
     setup.holdMs = kNextLapMs;
     setup.localAppData = files.appData;
+    setup.logFolder = files.dir;
 
-    const bool ran = RunObs(obs_, setup, &files.obsLog, &files.error);
-    KeepObsLog(files.dir, files.obsLog);
-
-    if (!ran) {
-        files.error = "OBS did not run: " + files.error;
+    if (!RunObs(obs_, setup, &files.obsLog, &files.error)) {
         return files;
     }
 
@@ -98,7 +96,7 @@ CoachFiles CoachOverlayTest::RunObsWithCornerScripts(ObsRun setup) const {
     }
 
     files.log = ReadCoachLog(files.obsLog);
-    ReadReference(&files);
+    (void)ReadReference(files.appData, &files.referenceHasBest, &files.error);  // a failure is in `files`
 
     return files;
 }

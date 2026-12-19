@@ -14,7 +14,8 @@
 set(bin "${CMAKE_CURRENT_SOURCE_DIR}/bin")
 set(telemetry "${SIMOPTIX_ROOT}/shared/telemetry")
 
-# What both programs expect of the overlay's lines, and the scripts that they compare them with.
+# What the coach test and the coach scripts test expect of the overlay's lines, and the scripts that they
+# compare them with.
 set(
     coach_expectations
     coach_e2e/coach_expect.cpp
@@ -33,8 +34,9 @@ add_executable(
     "${telemetry}/reference_file.cpp"
     "${SIMOPTIX_ROOT}/shared/local_files.cpp"
     "${SIMOPTIX_ROOT}/shared/e2e/obs_test_main.cpp"
+    "${SIMOPTIX_ROOT}/shared/e2e/obs_test_setup.cpp"
     "${SIMOPTIX_ROOT}/shared/e2e/private_obs.cpp"
-    "${SIMOPTIX_ROOT}/shared/e2e/fake_lmu.cpp"
+    "${SIMOPTIX_ROOT}/shared/e2e/fake_lmu_process.cpp"
     "${SIMOPTIX_ROOT}/shared/e2e/test_environment.cpp"
     "${SIMOPTIX_ROOT}/shared/e2e/test_files.cpp"
     "${SIMOPTIX_ROOT}/shared/e2e/test_requirements.cpp"
@@ -49,14 +51,23 @@ target_link_options(coach_e2e PRIVATE /MANIFEST:NO)
 target_link_libraries(coach_e2e PRIVATE user32.lib)
 set_target_properties(coach_e2e PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${bin}")
 
-# The test runs OBS, as the tests with the OpenXR test lock do, and only one test may run OBS at a time. Its
-# label is not coach_e2e, because `ctest -L e2e`, which runs the e2e suite, would also select it.
+# The test takes the OpenXR test lock, because only one test may run OBS at a time. Its label is not
+# coach_e2e, because `ctest -L e2e`, which runs the e2e suite, would also select it.
 simoptix_gtest(
     coach_e2e
     LABEL coach_obs
     TIMEOUT 600
     PROPERTIES RESOURCE_LOCK simoptix_openxr_test_lock
 )
+
+# The coach test runs the built Overlays plugin in OBS, with the VR Mirror plugin beside it, and the fake
+# LMU when it is built.
+add_dependencies(coach_e2e overlays_obs_plugin vr_mirror_obs_plugin)
+
+if(TARGET lmu_fake)
+    add_dependencies(coach_e2e lmu_fake)
+    target_compile_definitions(coach_e2e PRIVATE HAVE_LMU_FAKE)
+endif()
 
 add_executable(
     coach_scripts
@@ -77,15 +88,6 @@ target_include_directories(coach_scripts PRIVATE "${SIMOPTIX_ROOT}")
 target_link_options(coach_scripts PRIVATE /MANIFEST:NO)
 set_target_properties(coach_scripts PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${bin}")
 simoptix_gtest(coach_scripts LABEL coach_scripts TIMEOUT 60)
-
-# The coach test runs the built Overlays plugin in OBS, with the VR Mirror plugin beside it, and the fake
-# LMU when it is built.
-add_dependencies(coach_e2e overlays_obs_plugin vr_mirror_obs_plugin)
-
-if(TARGET lmu_fake)
-    add_dependencies(coach_e2e lmu_fake)
-    target_compile_definitions(coach_e2e PRIVATE HAVE_LMU_FAKE)
-endif()
 
 add_executable(
     performance_e2e

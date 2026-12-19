@@ -36,7 +36,7 @@ namespace {
     CoachPass ReadPass(const std::string& line) {
         CoachPass pass;
         pass.line = line;
-        pass.zone = static_cast<unsigned>(strtoul(line.c_str() + strlen(kZonePassLogged), nullptr, 10));
+        pass.zone = static_cast<unsigned>(strtoul(line.c_str() + strlen(kZonePassLine), nullptr, 10));
         pass.compared = line.find("the first pass") == std::string::npos;
         pass.best = line.find("the best pass") != std::string::npos;
 
@@ -75,7 +75,7 @@ CoachLog ReadCoachLog(const std::string& log) {
 
         if (text.rfind(kCornerLine, 0) == 0) {
             out.corners.push_back(ReadCorner(text));
-        } else if (text.rfind(kZonePassLogged, 0) == 0) {
+        } else if (text.rfind(kZonePassLine, 0) == 0) {
             out.passes.push_back(ReadPass(text));
         } else if (text.rfind(kSpokenLine, 0) == 0 && text.rfind(kSpeakerReady, 0) != 0) {
             out.voiceLines.push_back({static_cast<unsigned>(out.passes.size()), text});

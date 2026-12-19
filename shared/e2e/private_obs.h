@@ -45,6 +45,7 @@ struct ObsRun {
     bool desktopAudio = false;
     int64_t desktopAudioSyncNs = 0;
     fs::path localAppData;                  // %LOCALAPPDATA% for OBS and the plugins
+    fs::path logFolder;                     // where the run leaves OBS's log, as obs.log
     std::vector<std::wstring> environment;  // more NAME=value for OBS and the plugins
     DWORD holdMs = 5000;                    // how long OBS runs once every source has started
     // When set, OBS first runs until its log has this text (holdUntilMs at most), then holdMs more: the
@@ -67,10 +68,6 @@ struct ObsRun {
 // within 30 s, or OBS didn't close within 30 s, in which case the test ends OBS. With Debug off, the sources
 // log nothing, so "didn't start" then means that OBS's window didn't appear.
 bool RunObs(const ObsCopy& obs, const ObsRun& run, std::string* log, std::string* error);
-
-// Writes `log`, OBS's log of a run, into `dir`, as obs.log. It is for a person to read: the tests read the
-// log that RunObs returns, so a file that can't be written fails no test.
-void KeepObsLog(const fs::path& dir, const std::string& log);
 
 // Returns the scene collection JSON that OBS saved at exit, after RunObs closed it.
 std::string SavedSceneCollection(const ObsCopy& obs);

@@ -176,7 +176,7 @@ headers.
 
 Build all parts first, or only the `local_files_e2e` target, which also builds both plugins, the layer
 and the fakes. Close OBS, LMU, and the other VR games and apps that use OpenXR, and run
-`ctest --test-dir build -L local_files --output-on-failure`. The tests take about 2 minutes together.
+`ctest --test-dir build -L local_files --output-on-failure`. The tests take about 2.5 minutes together.
 The first time that a test runs OBS, the test takes longer, because it copies OBS (466 MB). Later tests
 and runs use the same copy.
 
@@ -198,7 +198,7 @@ with the fake LMU's made-up corners and laps. It checks what the Coach Overlay s
 and each zone pass, what it speaks, and the corner reference's file. Run it after a change to the
 corner analysis, the lap distance, the corner reference, the Coach Overlay or the fake LMU. Build all
 parts first, or only `coach_e2e`, whose target also builds both plugins and, when the build finds LMU's
-headers, the fake LMU. Close OBS and LMU, and run
+headers, the fake LMU. Close the same programs as for the local files test, and run
 `ctest --test-dir build -L coach_obs --output-on-failure`. It takes about four minutes, and the Coach
 Overlay speaks one line on Windows' default audio device.
 

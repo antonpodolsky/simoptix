@@ -432,9 +432,10 @@ bool RunObs(const ObsCopy& obs, const ObsRun& run, std::string* log, std::string
     }
 
     *log = NewestLog(obs.dir);
+    (void)Write(run.logFolder / "obs.log", *log);  // for a person to read: no test reads the file
 
     if (!sourcesStarted) {
-        *error = "the sources didn't start within 30 s";
+        *error = "OBS's sources didn't start within 30 s";
         return false;
     }
 
@@ -444,10 +445,6 @@ bool RunObs(const ObsCopy& obs, const ObsRun& run, std::string* log, std::string
     }
 
     return true;
-}
-
-void KeepObsLog(const fs::path& dir, const std::string& log) {
-    (void)Write(dir / "obs.log", log);  // no test reads the file
 }
 
 std::string SavedSceneCollection(const ObsCopy& obs) {
