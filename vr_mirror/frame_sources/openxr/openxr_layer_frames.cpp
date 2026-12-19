@@ -4,6 +4,7 @@
 
 #include <atomic>
 
+#include "openxr_session_device.h"
 #include "shared/log.h"
 
 namespace {

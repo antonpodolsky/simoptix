@@ -74,7 +74,7 @@ private:
     bool MakeShaders(ID3D11Device* device);
     void CloseTextures();
     // Whether the textures opened are the ones the layer copies into now.
-    bool TexturesCurrent() const;
+    bool AreTexturesCurrent() const;
 
     std::atomic<float> needWidth_{0};
     std::atomic<double> maxBytes_{0};
@@ -85,7 +85,7 @@ private:
     ID3D11Device* device_ = nullptr;   // the device the below were made on (not held)
     int eye_ = 0;                      // the eye whose textures are opened
     uint32_t session_ = 0;             // the game session that made the textures opened
-    uint32_t generation_ = 0;          // of the textures opened, counted anew in each session
+    uint32_t generation_ = 0;          // of the textures opened
     uint32_t width_ = 0, height_ = 0;  // the textures' size
     Microsoft::WRL::ComPtr<ID3D11Texture2D> textures_[openxr_share::kTextures];
     Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> views_[openxr_share::kTextures];  // in linear light

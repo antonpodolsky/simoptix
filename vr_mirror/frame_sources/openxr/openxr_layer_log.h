@@ -1,9 +1,10 @@
 // Copyright (C) 2026 Anton Podolsky
 // SPDX-License-Identifier: GPL-2.0-or-later
 // The layer's log: %LOCALAPPDATA%\simoptix\openxr_frame_source_<date>_<time>.log, one per program start,
-// named by LocalFiles (shared\local_files.h), which keeps the newest. When two programs start in the same
-// second, the second log's name ends with the number 2. Like all of SimOptix's logs, it is
-// written only while Debug is on. Here that is the Debug setting of the sources that read the layer: VR
+// named by LocalFiles (shared\local_files.h), which keeps the newest. The time in its name is the program's
+// start. If another program that started in the same second has made its log first, the time is the one when
+// this log is made, with the number 2 after it if that second has a log too. Like all of SimOptix's logs, it
+// is written only while Debug is on. Here that is the Debug setting of the sources that read the layer: VR
 // Mirror's OpenXR source, which reads the frames, and the performance overlay, which reads the frame times.
 //
 // Until a reader connects, the lines are buffered in memory. While at least one connected reader has Debug

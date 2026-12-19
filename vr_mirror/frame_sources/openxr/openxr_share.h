@@ -9,7 +9,7 @@
 // session (kMappingName), and sets the event kNewImageEvent each time a copy of an image is finished;
 // a reader sets kReaderEvent when it starts, and the layer sets a waiting reader's kSessionEvent.
 // Only plain data and fixed sizes: no pointers, no OpenXR or D3D types, so both sides (64-bit) agree by
-// construction; kVersion changes with every change of layout or meaning.
+// construction. kVersion changes with each change that an older build of either side would read incorrectly.
 //
 // Two games can have a session at the same time, for example while one closes and the next one starts.
 // The memory then belongs to the session that started last (Header::session). The layer in the other game

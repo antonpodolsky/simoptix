@@ -8,8 +8,9 @@
 //
 // The layer makes it when the game's D3D11 session starts, as a named file mapping in this Windows
 // session (kMappingName). Only plain data and fixed sizes, so both sides (64-bit) agree by
-// construction; kVersion changes with every change of layout or meaning. While two games have a session, the
-// memory belongs to the one whose session started last (Header::processId), and only its layer writes.
+// construction. kVersion changes with each change that an older build of either side would read incorrectly.
+// While two games have a session, the memory belongs to the one whose session started last
+// (Header::processId), and only its layer writes.
 //
 // The frames, in the order the layer finishes timing them (a frame's GPU time is known a few frames
 // after it ended): record k holds the frame written k-th, under a sequence count (odd while it is

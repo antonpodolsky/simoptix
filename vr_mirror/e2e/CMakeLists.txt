@@ -58,6 +58,7 @@ add_executable(
     "${openxr}/openxr_layer_log.cpp"
     "${openxr}/openxr_program_path.cpp"
     "${openxr}/openxr_scene_check.cpp"
+    "${openxr}/openxr_session_device.cpp"
     "${openxr}/check/openxr_check_scene.cpp"
     "${SIMOPTIX_ROOT}/shared/local_files.cpp"
     "${SIMOPTIX_ROOT}/shared/log.cpp"

@@ -191,7 +191,7 @@ void OpenXrImages::CloseTextures() {
     width_ = height_ = 0;
 }
 
-bool OpenXrImages::TexturesCurrent() const {
+bool OpenXrImages::AreTexturesCurrent() const {
     return header_ && header_->session.load() == session_
            && header_->copies[eye_].generation.load() == generation_;
 }
@@ -308,13 +308,13 @@ bool OpenXrImages::Copy(
 ) {
     // The layer makes its textures when a reader first signs, a moment before its first frames: open them
     // now rather than at the host's next call to Open (every 2 s), or those frames would be gone.
-    if (!TexturesCurrent()) {
+    if (!AreTexturesCurrent()) {
         Open(device, eye_);
     }
 
-    if (!TexturesCurrent() || texture < 0 || texture >= openxr_share::kTextures || !views_[texture]
-        || reading_[texture] || width <= 0 || height <= 0 || uint32_t(width) > width_
-        || uint32_t(height) > height_) {
+    if (!AreTexturesCurrent() || texture < 0 || texture >= openxr_share::kTextures || !views_[texture]
+        || reading_[texture] || width <= 0 || height <= 0 || static_cast<uint32_t>(width) > width_
+        || static_cast<uint32_t>(height) > height_) {
         gone_++;
         return false;
     }

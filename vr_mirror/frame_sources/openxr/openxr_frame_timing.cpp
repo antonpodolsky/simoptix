@@ -241,7 +241,7 @@ void OpenXrFrameTiming::FrameBegun() {
         context_->End(s.begin.Get());
         s.timed = true;
 
-        if (!scene_.SceneDrawn()) {
+        if (!scene_.HasDrawnScene()) {
             context_->Begin(s.primitives.Get());
             s.counted = true;
         }
@@ -346,7 +346,7 @@ bool OpenXrFrameTiming::GpuTime(Slot& s, int64_t* gpuUs, bool* resolved) {
 
     *resolved = true;
 
-    if (!scene_.SceneDrawn()) {
+    if (!scene_.HasDrawnScene()) {
         return false;
     }
 

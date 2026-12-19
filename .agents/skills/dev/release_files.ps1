@@ -69,6 +69,7 @@ New-Item -ItemType Directory -Force (Join-Path $layerFolder 'bin') | Out-Null
 foreach ($file in "$layerName.dll", "$layerName.json") {
     Copy-Item (Join-Path $layerBin $file) (Join-Path $layerFolder 'bin')
 }
+
 foreach ($script in 'install.ps1', 'uninstall.ps1', 'uninstall.bat', 'installed_layer.ps1') {
     Copy-Item (Join-Path $root "vr_mirror\frame_sources\openxr\$script") $layerFolder
 }

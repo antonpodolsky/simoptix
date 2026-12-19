@@ -28,7 +28,7 @@ public:
     // A new session begins.
     void Reset() { *this = OpenXrSceneCheck(); }
     Change Judge(uint64_t primitives);
-    bool SceneDrawn() const { return sceneDrawn_; }
+    bool HasDrawnScene() const { return sceneDrawn_; }
 
 private:
     bool sceneDrawn_ = false;

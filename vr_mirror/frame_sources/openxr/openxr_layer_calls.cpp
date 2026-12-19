@@ -12,6 +12,7 @@
 #include "openxr_layer_frames.h"
 #include "openxr_layer_log.h"
 #include "openxr_layer_timing.h"
+#include "openxr_session_device.h"
 #include "shared/log.h"
 
 // No locks: the game's threads must never wait here. What crosses threads is atomic; logging copies the

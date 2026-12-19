@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "openxr_layer_timing.h"
 
+#include "openxr_session_device.h"
+
 namespace {
 
     OpenXrFrameTiming g_timing;

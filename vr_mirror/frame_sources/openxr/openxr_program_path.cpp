@@ -17,6 +17,7 @@ bool ProgramPath(char (&path)[kProgramPathBytes]) {
     }
 
     strcpy_s(path, "(unknown program)");
+
     return false;
 }
 

@@ -267,6 +267,35 @@ namespace {
         return 0;
     }
 
+    // Starts the writer thread, which runs until the program exits, so the DLL must stay loaded that long,
+    // even if the OpenXR loader lets go of it when the program destroys its instance.
+    bool MakeWriterThread() {
+        HMODULE self = nullptr;
+
+        const BOOL pinned = GetModuleHandleExW(
+            GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_PIN,
+            reinterpret_cast<LPCWSTR>(&StartLogWriter),
+            &self
+        );
+
+        if (!pinned) {
+            return false;
+        }
+
+        // An auto-reset event, set from the start for the lines that wait already. Never closed: the writer
+        // thread waits on it until the program exits.
+        g_wake = CreateEventW(nullptr, FALSE, TRUE, nullptr);
+
+        if (!g_wake.load()) {
+            return false;
+        }
+
+        // The handle is closed at the end of this function, and the thread keeps running.
+        const UniqueHandle thread(CreateThread(nullptr, 0, WriterThread, nullptr, 0, nullptr));
+
+        return static_cast<bool>(thread);
+    }
+
 }
 
 void NoteDllLoaded() {
@@ -295,6 +324,7 @@ void NoteDllLoaded() {
     );
 
     const std::lock_guard<std::mutex> lock(g_pendingMutex);
+
     if (g_pending.count < kMaxLines) {
         Push(false, line);
     }
@@ -306,39 +336,16 @@ void StartLayerLog() {
     SetCoreLogError(AddFailure);
 }
 
-// The writer runs until the program exits, so the DLL must stay loaded that long, even if the OpenXR loader
-// lets go of it when the program destroys its instance.
 void StartLogWriter() {
     if (!g_started || g_writerStartTried.exchange(true)) {
         return;
     }
 
-    HMODULE self = nullptr;
-
-    const BOOL pinned = GetModuleHandleExW(
-        GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_PIN,
-        reinterpret_cast<LPCWSTR>(&StartLogWriter),
-        &self
-    );
-
-    if (pinned) {
-        // An auto-reset event, set from the start for the lines that wait already. Never closed: the writer
-        // thread waits on it until the program exits.
-        g_wake = CreateEventW(nullptr, FALSE, TRUE, nullptr);
+    // Without the thread nothing can write the lines, and there is no other log to report it in.
+    if (!MakeWriterThread()) {
+        SetCoreLog(Discard);
+        SetCoreLogError(Discard);
     }
-
-    if (g_wake.load()) {
-        // The handle is closed at the end of this block, and the thread keeps running.
-        const UniqueHandle thread(CreateThread(nullptr, 0, WriterThread, nullptr, 0, nullptr));
-
-        if (thread) {
-            return;
-        }
-    }
-
-    // Nothing can write the lines, and there is no other log to report it in.
-    SetCoreLog(Discard);
-    SetCoreLogError(Discard);
 }
 
 void SetLogReader(LayerLogReader reader, bool connected, bool debug) {

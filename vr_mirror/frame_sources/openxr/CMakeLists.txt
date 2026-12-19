@@ -35,6 +35,7 @@ add_library(
     openxr_layer_log.cpp
     openxr_program_path.cpp
     openxr_scene_check.cpp
+    openxr_session_device.cpp
     openxr_frame_layout.cpp
     "${SIMOPTIX_ROOT}/shared/log.cpp"
     "${SIMOPTIX_ROOT}/shared/local_files.cpp"

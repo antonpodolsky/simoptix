@@ -38,17 +38,6 @@ struct XrD3d11Requirements {
     D3D_FEATURE_LEVEL minFeatureLevel;
 };
 
-// The device of the D3D11 session that `info` asks for, or nullptr for a session with another graphics API.
-inline ID3D11Device* D3d11DeviceOf(const XrSessionCreateInfo& info) {
-    for (auto* s = static_cast<const XrBaseInStructure*>(info.next); s; s = s->next) {
-        if (s->type == XR_TYPE_GRAPHICS_BINDING_D3D11_KHR) {
-            return reinterpret_cast<const XrD3d11Binding*>(s)->device;
-        }
-    }
-
-    return nullptr;
-}
-
 using PFN_XrGetD3d11Requirements = XrResult(XRAPI_PTR*)(XrInstance, XrSystemId, XrD3d11Requirements*);
 // xrConvertWin32PerformanceCounterToTimeKHR, xrConvertTimeToWin32PerformanceCounterKHR
 using PFN_XrCounterToTime = XrResult(XRAPI_PTR*)(XrInstance, const LARGE_INTEGER*, XrTime*);
