@@ -270,6 +270,7 @@ through the layer's frame code** (issue 12). LMU, OBS and Pimax Play were closed
 | openxr_black_borders | pass: 0% black, no stall, jitter 1.6 / 0.20 / 0.20 of the head's |
 | openxr_game_starts_late | pass: the game's first frame missed at all three (the limit: the layer learns the image's size from it), none after, no frame from the wrong pose |
 | openxr_stall | pass (run 7's rerun): image/pose mismatch 0.053–0.054° rms at all three, worst frame 0.147–0.149°, no game frame missed, 88.6–88.7 fps. With the image looked up after xrEndFrame, as the layer did before: 0.73–0.75° rms, worst 2.8–4.5° |
+| openxr_two_games (Instant / Look-ahead) | pass: no frame from the wrong pose and no game frame missed at both, image/pose mismatch 0.054 / 0.053° rms, worst frame 0.141 / 0.145° |
 
 **Compared with Instant, four fail in run 1, all on the horizon's worst tilt.** The limit: Smooth and
 Smoothest at most 0.05° worse than Instant.
@@ -398,6 +399,8 @@ that draws less, or the build that had the bug, made from its commit and run wit
 | openxr_stabilization (view width and direction) | the same build | width 40.04° against 43.47° asked: 3.43° off: fails. Image/pose mismatch 2.02° rms (limit 1.5°): fails | 0.08° off, 0.05° rms |
 | black_borders (tilt looking up or down) | the same build | 1.21° (limit 0.5°): fails | 0.31° |
 | openxr_black_borders (the same) | the same build | 0.64°: fails. With the aim at the image's middle and the camera not levelled: 2.01° (Smooth 2.10°) | 0.11° |
+| openxr_two_games | the layer before only the session that started last wrote to the shared memory, in both fake games | 43.8% of frames from the wrong pose, image/pose mismatch 15.2° rms (limit 0.2°): fails | 0%, 0.054° rms |
+| openxr_two_games, _lookahead | the mirror app before it compared the session of the layer's textures, so it kept the older game's | no frame shown after the newer game started, no trace: fails at both | 0% missed |
 
 `head_still` first passed broken too. Its head's tremor was all at 5–8 Hz, which the jitter measure
 barely sees: a quadratic fit over ±50 ms takes up 90% of 8 Hz and more below, 61% of 12 Hz and 29% of

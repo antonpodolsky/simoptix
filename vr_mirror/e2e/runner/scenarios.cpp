@@ -345,6 +345,24 @@ namespace {
             c.compareView = false;
             AddEverySmoothing(OnOpenXr(c), out);
         }
+
+        {
+            // Both games have the layer, which shares the frames of one only: the game that started last. The
+            // older game's head doesn't move and its image is smaller, so a frame of it that the tool shows
+            // looks the wrong way.
+            Scenario c{
+                "openxr_two_games",
+                "an older game runs as the game starts, and closes halfway: only the newer game shown",
+                "racing+heartbeat"
+            };
+
+            c.olderGame = {{"motion", "still"}, {"width", "1271"}, {"height", "1042"}};
+            c.seconds = 15;
+            c.limits.maxMismatchDeg = 0.2;  // as in openxr_stall
+            c.limits.maxWorstMismatchDeg = 0.5;
+            c.compareView = false;
+            AddEverySmoothing(OnOpenXr(c), out);
+        }
     }
 
     double LastArrival(const fs::path& replay) {

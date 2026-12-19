@@ -27,6 +27,8 @@
 //    `queue_lag` don't apply, and the frames aren't timed for the performance overlay.
 //  - Without the render thread, the frames are timed for the performance overlay while it reads, as the
 //    layer times the game's: each frame waits for its beginning in xrWaitFrame and begins right after.
+//  - CPU time (`cpu_ms`, without the render thread): xrWaitFrame returns that long before the frame ends,
+//    so the CPU time that the layer reports is known.
 //  - Stalls (`stall_every_s`, `stall_ms`, with the render thread): that often, a frame takes that much
 //    longer to draw. It ends late for the slot it was drawn for, the frames due meanwhile never come,
 //    and the next frame follows it at once.
@@ -133,6 +135,7 @@ namespace {
         double drawnFov = 1;
         bool cockpit = false;
         bool renderThread = false;
+        double cpuMs = 1.5;      // long enough to draw the frame
         double stallEveryS = 0;  // 0: no stalls
         double stallMs = 64;
         int width = 5084, height = 4168;
@@ -196,6 +199,7 @@ namespace {
             drawnFov = num("drawn_fov", 1);
             cockpit = num("cockpit", 0) != 0;
             renderThread = num("render_thread", 0) != 0;
+            cpuMs = num("cpu_ms", cpuMs);
             stallEveryS = num("stall_every_s", stallEveryS);
             stallMs = num("stall_ms", stallMs);
             width = int(num("width", width));
@@ -554,6 +558,7 @@ namespace {
             std::uniform_real_distribution<double> uniform(0, 1);
 
             const double lead = config_.slotStepLeadMs / 1000;
+            const double cpuTime = config_.cpuMs / 1000;
             long long k = static_cast<long long>(std::ceil((Now() - start_) / period_)) + 1;
             int lag = 0;
             double lastStats = Now();
@@ -567,13 +572,13 @@ namespace {
 
                 FollowEvents();
                 // A frame drawn is held in xrWaitFrame until it is drawn, as a runtime holds a game, so its
-                // CPU time is the drawing's. A restart of a recording: the game's frames stop for a while.
+                // CPU time is cpu_ms. A restart of a recording: the game's frames stop for a while.
                 const bool drop = uniform(rng) < config_.dropRate || (playing_ && playback_.Paused(target));
-                layer_.WaitFrame([begin, end, drop] {
+                layer_.WaitFrame([begin, end, drop, cpuTime] {
                     WaitUntil(begin);
 
                     if (!drop) {
-                        WaitUntil(end - 0.0015);
+                        WaitUntil(end - cpuTime);
                     }
                 });
 

@@ -1,11 +1,10 @@
 // Copyright (C) 2026 Anton Podolsky
 // SPDX-License-Identifier: GPL-2.0-or-later
-// The local files test's own OBS: a copy of the installed OBS in vr_mirror\e2e\out\obs_portable\, run in
-// OBS's portable mode. Its settings live beside it, made fresh for each run, so the user's own OBS settings
-// and scenes stay untouched. Portable mode also skips the plugins installed in C:\ProgramData. OBS loads the
-// two plugins from this build instead (OBS_PLUGINS_PATH), and the Pimax source finds the fake runtime
-// (fake_pvr) beside obs64.exe and its frame signal in OBS's own process (SIMOPTIX_VR_MIRROR_SERVER_EXE).
-// Knows nothing about the files the plugins write.
+// A test's own OBS, for the e2e tests that run the OBS plugins (vr_mirror\e2e\, overlays\e2e\): a copy of
+// the installed OBS in shared\e2e\out\obs_portable\, run in OBS's portable mode. Its settings live beside
+// it, made fresh for each run, so the user's own OBS settings and scenes stay untouched. Portable mode
+// also skips the plugins installed in C:\ProgramData. OBS loads the two plugins from this build instead
+// (OBS_PLUGINS_PATH). Knows nothing about what a test checks.
 #pragma once
 
 #include <windows.h>
@@ -25,21 +24,28 @@ struct ObsCopy {
 };
 
 // Copies the installed OBS (OBS_DIR, else C:\Program Files\obs-studio) into `repo`'s
-// vr_mirror\e2e\out\obs_portable\ if it isn't there yet, the fake runtime beside its obs64.exe, and the two
-// plugins into `out`. False, with the reason, if one is missing.
-bool PrepareObs(const fs::path& repo, const fs::path& out, ObsCopy* obs, std::string* error);
+// shared\e2e\out\obs_portable\ if it isn't there yet, the files in `besideObs` beside its obs64.exe (for
+// example a fake runtime), and the two plugins into `out`. False, with the reason, if one is missing.
+bool PrepareObs(
+    const fs::path& repo,
+    const fs::path& out,
+    const std::vector<fs::path>& besideObs,
+    ObsCopy* obs,
+    std::string* error
+);
 
 struct ObsRun {
     std::vector<std::string> sources;   // the source ids the scene shows
     bool debug = true;                  // whether the sources have Debug on, apart from those in debugOff
     std::vector<std::string> debugOff;  // the source ids that have Debug off even when `debug` is true
     int openXrEye = 0;                  // the OpenXR Mirror source's Headset Eye setting: 0 left, 1 right
+    double scale = 1;  // the size of each source in the scene, of its own. An overlay draws itself at it
     // Also a Desktop Audio source (the default output device's sound), which logs no start.
     bool desktopAudio = false;
     int64_t desktopAudioSyncNs = 0;
-    fs::path localAppData;     // %LOCALAPPDATA% for OBS and the plugins
-    fs::path fakePvrScenario;  // the fake runtime's settings (SIMOPTIX_FAKE_PVR_SCENARIO)
-    DWORD holdMs = 5000;       // how long OBS runs once every source has started
+    fs::path localAppData;                  // %LOCALAPPDATA% for OBS and the plugins
+    std::vector<std::wstring> environment;  // more NAME=value for OBS and the plugins
+    DWORD holdMs = 5000;                    // how long OBS runs once every source has started
     // When set, OBS first runs until its log has this text (holdUntilMs at most), then holdMs more: the
     // time a frame takes to arrive is the machine's, and isn't what the test checks.
     std::string holdUntilLogged;

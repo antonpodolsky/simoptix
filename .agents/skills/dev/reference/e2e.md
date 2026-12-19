@@ -26,8 +26,7 @@ It runs every scenario. Name some to run only those (`e2e_runner.exe stabilizati
 list them with `--list`. A name that matches no scenario stops the run with exit code 2.
 
 - Each scenario opens a small window (320×180) on top of everything, for about 15 s.
-- With every scenario at both smoothings, that is 40 runs. They took 594 s (about 10 minutes) in
-  run 17 (`reference\e2e_results.md`).
+- With every scenario at both smoothings, that is 42 runs, which take about 10 minutes.
 - Before the runs, close LMU, the other VR games and apps that use OpenXR, and the mirror app. For
   consistent timing, also close Pimax Play and other heavy apps. Don't use the PC meanwhile.
 - A run stopped midway (Ctrl+C, or its window closed) ends the mirror app and the fake game it started
@@ -65,19 +64,34 @@ earlier slot ..., Y frames judged by image".
 
 What it runs and checks: `vr_mirror\e2e\README.md`, "The local files test".
 
-1. Build all parts (`shared\build\build.ps1`), or only `local_files_e2e`. Its target also builds
-   the programs that the test runs: both plugins, the OpenXR layer and the e2e fakes. The test runs
-   the DLLs that the build wrote into their `bin\` folders.
+1. Build all parts (`shared\build\build.ps1`), or only the `local_files_e2e` target, which also
+   builds the programs that the test runs: both plugins, the OpenXR layer and the e2e fakes. The test
+   runs the DLLs that the build wrote into their `bin\` folders.
 2. Close OBS, LMU, and the other VR games and apps that use OpenXR. The test refuses to start while
    OBS or LMU runs, or while the layer publishes the frames of a game in VR. Its OBS would share the
    plugins' memory with OBS and LMU, and its fake game would share the layer's memory with the game.
-3. Run `vr_mirror\e2e\bin\local_files_e2e.exe`. The first run copies the installed OBS into
-   `vr_mirror\e2e\out\obs_portable\` (466 MB). To copy another OBS folder, set `OBS_DIR` to it.
+3. Run `vr_mirror\e2e\bin\local_files_e2e.exe`. The first run of any test that runs OBS copies the
+   installed OBS into `shared\e2e\out\obs_portable\` (466 MB). To copy another OBS folder, set
+   `OBS_DIR` to it.
 4. Each case's files are in `vr_mirror\e2e\out\local_files\<case>\`: the test `%LOCALAPPDATA%` (the
    folder `appdata`), OBS's log (`obs.log`) and the fakes' logs.
 
 A change to a kind of file, or a new kind, gets a case or a check in `local_files_e2e.cpp` that fails
 on the build before the change.
+
+## The performance overlay test
+
+What it runs and checks: `overlays\e2e\README.md`, "The performance overlay test".
+
+1. Build all parts (`shared\build\build.ps1`), or only the `performance_e2e` target, which also builds
+   both plugins and the fake OpenXR game.
+2. Close OBS, LMU, and the other VR games and apps that use OpenXR, as for the local files test.
+3. Run `overlays\e2e\bin\performance_e2e.exe`. It prints each change of the overlay's numbers, with the
+   time in the recording.
+4. The run's files are in `overlays\e2e\out\performance\`: OBS's recording of the overlay (the folder
+   `recording`), OBS's log (`obs.log`) and the fake games' logs (the folders `older` and `newer`).
+
+A `?` in a printed number is a digit that the test could not read. Open the recording to see it.
 
 ## The pipeline replay
 

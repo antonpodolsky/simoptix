@@ -153,18 +153,22 @@ namespace {
             }
         }
 
+        const fs::path fakeGame = root / "e2e" / "bin" / "fake_openxr.exe";
+        FakeGameProcess older;
+
+        if (!sc.olderGame.empty() && !LaunchOlderFakeGame(dir, fakeGame, sc.olderGame, &older)) {
+            r.pass = false;
+            r.lines.push_back("  the older fake game (fake_openxr.exe) did not start");
+            StopFakeGame(older);
+            return false;
+        }
+
         FakeGameProcess game;
-        if (openxr
-            && !LaunchFakeGame(
-                dir,
-                root / "e2e" / "bin" / "fake_openxr.exe",
-                scenarioFile,
-                stopEvent,
-                &game
-            )) {
+        if (openxr && !LaunchFakeGame(dir, fakeGame, scenarioFile, stopEvent, &game)) {
             r.pass = false;
             r.lines.push_back("  the fake game (fake_openxr.exe) did not start");
             StopFakeGame(game);
+            StopFakeGame(older);
             return false;
         }
 
@@ -176,6 +180,7 @@ namespace {
                 Close(proc);
             }
             StopFakeGame(game);
+            StopFakeGame(older);
             return false;
         }
 
@@ -193,10 +198,13 @@ namespace {
             r.lines.push_back("  window capture failed to start");
             Close(proc);
             StopFakeGame(game);
+            StopFakeGame(older);
             return false;
         }
 
-        Sleep(DWORD(sc.seconds * 1000));
+        Sleep(static_cast<DWORD>(sc.seconds * 500));
+        StopFakeGame(older);  // nothing without one
+        Sleep(static_cast<DWORD>(sc.seconds * 500));
         cap.Stop();
         Close(proc);
         StopFakeGame(game);

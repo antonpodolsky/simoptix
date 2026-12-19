@@ -63,6 +63,9 @@ struct Scenario {
     std::string output = "320x180";
     std::map<std::string, std::string> fake;      // extra fake runtime settings
     std::map<std::string, std::string> settings;  // simoptix_vr_mirror.ini overrides
+    // The settings of a second fake OpenXR game, which runs when the scenario's game starts and closes
+    // halfway through the captures. Empty: no second game.
+    std::map<std::string, std::string> olderGame;
     Limits limits;
     // patches (Bit(Patch)) where no direction code counts as black; 0: unchecked
     int borderPatches = kEdgePatches;

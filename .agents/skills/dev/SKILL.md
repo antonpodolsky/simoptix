@@ -16,7 +16,8 @@ The rules apply to the whole repo:
 - `vr_mirror\`: VR Mirror with race auto-record, its frame sources, its core, the mirror app, e2e and
   the recording analysis
 - `overlays\`: the G-meter and the performance overlay
-- `shared\`: the code that both plugins use, with the telemetry and the fake LMU
+- `shared\`: the code that both plugins use, with the telemetry and the fake LMU, and the code that
+  the tests of both plugins use (`shared\e2e\`)
 
 `CONTRIBUTING.md` in the repo's root is a short version of this workflow, for human contributors.
 It has a short version of these items, from the files in parentheses: the prerequisites and the
@@ -33,7 +34,7 @@ details. The paths below are relative to this skill's folder, `.agents\skills\de
 |---|---|
 | `reference\terms.md` | The terms of this repo, general and coined, and the names that older builds used, which their findings, traces, logs and e2e results keep |
 | `reference\build.md` | What you need to build, what to build and test for each changed folder, and how to run the builds |
-| `reference\e2e.md` | How to run the e2e suite and `pipeline_replay`, their options, how to add a replay of a real session, how to tune the fake, how to measure angles |
+| `reference\e2e.md` | How to run the e2e suite, `pipeline_replay`, the local files test and the performance overlay test, their options, how to add a replay of a real session, how to tune the fake, how to measure angles |
 | `reference\e2e_results.md` | The numbers to compare an e2e run with |
 | `reference\recording_analysis.md` | How to analyse a recording frame by frame, how to measure by hand, and how to read the traces of older builds |
 | `reference\pipeline.md` | How to add an implementation of a pipeline stage |
@@ -168,16 +169,19 @@ write, change or review code. The code is C++17 on MSVC 2019 or newer, with no w
 
 ### Tests
 
-The tests and what each checks are in `vr_mirror\e2e\README.md`. `reference\e2e.md` describes how to
-run them.
+The tests and what each checks are in `vr_mirror\e2e\README.md` and `overlays\e2e\README.md`.
+`reference\e2e.md` describes how to run them.
 
-- **End-to-end tests, not unit tests.** The automated tests are the end-to-end suite in
-  `vr_mirror\e2e\`. New tests are scenarios in this suite, not a unit-test layer. The suite runs the
-  real `simoptix_vr_mirror.exe`, with no changes, against the fake PVR runtime, or against a fake
-  game with the OpenXR layer in it, and covers the `vr_mirror\core\` pipeline.
-- **The e2e suite** (`vr_mirror\e2e\bin\e2e_runner.exe`):
+- **End-to-end tests, not unit tests.** The automated tests are end-to-end tests, with no
+  unit-test layer. Each plugin has its tests in its own `e2e\` folder: VR Mirror's in
+  `vr_mirror\e2e\`, the Overlays plugin's in `overlays\e2e\`. A new test goes in the folder of the
+  plugin that it tests. `shared\e2e\` has the code that the tests of both plugins use, for example
+  the private copy of OBS.
+- **The e2e suite** (`vr_mirror\e2e\bin\e2e_runner.exe`) runs the real `simoptix_vr_mirror.exe`,
+  with no changes, against the fake PVR runtime, or against a fake game with the OpenXR layer in it. It
+  covers the `vr_mirror\core\` pipeline.
   - Run it one time, at the end of a change to `vr_mirror\core\` or `vr_mirror\mirror_app\`.
-  - Its 40 runs take about 10 minutes. Before the runs, close LMU, the other VR games and apps that
+  - Its 42 runs take about 10 minutes. Before the runs, close LMU, the other VR games and apps that
     use OpenXR, and the mirror app. Nobody may use the PC during the runs, so ask the user before you
     start it.
   - Only one test of the OpenXR layer may run on the PC at a time, across all sessions and
@@ -194,6 +198,11 @@ run them.
     - the lines that log a source's settings and the game's eye
     - the file adjacent to a recording
   - For such a change, add a case or a check to the test.
+- **The performance overlay test** (`overlays\e2e\bin\performance_e2e.exe`) checks the numbers that the
+  Performance Overlay shows in OBS, with two fake OpenXR games.
+  - Run it at the end of a change to `overlays\performance\`, `shared\performance\`, the layer's frame
+    timing (`openxr_frame_timing.*`), or `shared\text_raster.*`.
+  - For such a change, add a check to the test.
 - **The auto sync test** (`vr_mirror\e2e\bin\auto_sync_e2e.exe`) checks the value that auto sync
   settles at, on a clip of a real recording of LMU's menus.
   - Run it at the end of a change to `vr_mirror\obs_plugin\auto_sync\`, or to the fakes that it uses.
@@ -204,9 +213,9 @@ run them.
   - A pipeline bug gets a scenario that reproduces it before the fix, if the fake runtime can make
     its conditions. If it cannot, extend the fake: fake the boundary. Do not add test hooks to the
     mirror app.
-- **What e2e does not cover:** the OBS plugins (their sources, the G-meter, LMU's telemetry), except
-  the files that they write, and real hardware timing. To check these, build, install, read
-  the logs and measure. Then tell the user exactly what to look at.
+- **What e2e does not cover:** real hardware timing, and the OBS plugins (their sources, the G-meter,
+  LMU's telemetry), except the files that they write and the Performance Overlay's numbers. To check
+  these, build, install, read the logs and measure. Then tell the user exactly what to look at.
 - **Visual output** (overlays, labels, layout): check it as step 5 describes ("Visual changes").
 - **Copies that change together.**
   - `vr_mirror\recording_analysis\replica.py` is a Python copy of the slot check's helpers

@@ -2,17 +2,12 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Starting a private copy of simoptix_vr_mirror.exe against the fake runtime, finding its window, and
 // closing it; and the fake game with the OpenXR layer's frames (fake_openxr.exe), which runs beside it.
-// Also ending every process a test starts when the test ends, however it ends, and whether the programs that
-// disturb a test are closed.
+// Also whether the programs that disturb a test are closed.
 #pragma once
 
 #include "common.h"
+#include "shared/e2e/child_processes.h"
 #include "shared/unique_handle.h"
-
-// Puts this process in a job that Windows ends, with every process it starts afterwards, when this
-// process ends: a test stopped midway (Ctrl+C, or a cancelled run on GitHub) leaves no mirror app, fake
-// game or OBS running, holding its files. Call it first in wmain. False if Windows refused.
-bool EndChildrenWithThisProcess();
 
 struct ToolProcess {
     PROCESS_INFORMATION pi = {};
@@ -42,6 +37,15 @@ bool LaunchFakeGame(
 );
 
 void StopFakeGame(FakeGameProcess& p);
+
+// Starts a fake game with `settings` in a folder of its own in `dir`, and waits until the layer in it has
+// shared its frames for 1 s: the older game of two. False if it didn't share them within 10 s.
+bool LaunchOlderFakeGame(
+    const fs::path& dir,
+    const fs::path& exe,
+    const std::map<std::string, std::string>& settings,
+    FakeGameProcess* out
+);
 
 // Whether the OpenXR layer's shared memory (openxr_share::kMappingName) exists: a game in VR with the
 // installed layer publishes its frames there, and the fake game with the layer's frames writes the same

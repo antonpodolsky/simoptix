@@ -173,6 +173,38 @@ void StopFakeGame(FakeGameProcess& p) {
     p = {};
 }
 
+bool LaunchOlderFakeGame(
+    const fs::path& dir,
+    const fs::path& exe,
+    const std::map<std::string, std::string>& settings,
+    FakeGameProcess* out
+) {
+    const fs::path own = dir / "older_game", file = own / "scenario.cfg";
+    const std::string stopEvent = "Local\\SimOptix.OlderFakeOpenXR.Stop."
+                                  + std::to_string(GetCurrentProcessId());
+    std::error_code ec;
+    fs::create_directories(own, ec);
+    {
+        std::ofstream text(file);
+        text << "log=" << (own / "fake.log").string() << "\nstop_event=" << stopEvent << "\n";
+
+        for (const auto& kv : settings) {
+            text << kv.first << "=" << kv.second << "\n";
+        }
+    }
+
+    if (!LaunchFakeGame(own, exe, file, std::wstring(stopEvent.begin(), stopEvent.end()), out)) {
+        return false;
+    }
+
+    for (int i = 0; i < 100 && !LayerMemoryExists(); i++) {
+        Sleep(100);
+    }
+
+    Sleep(1000);
+    return LayerMemoryExists();
+}
+
 void Close(ToolProcess& p) {
     if (p.hwnd) {
         PostMessageW(p.hwnd, WM_CLOSE, 0, 0);
@@ -182,27 +214,6 @@ void Close(ToolProcess& p) {
     }
     CloseHandle(p.pi.hProcess);
     CloseHandle(p.pi.hThread);
-}
-
-bool EndChildrenWithThisProcess() {
-    // Never closed: this process is in the job too, so closing it would end this process with
-    // another exit code. Windows closes it after this process has exited, and then ends the rest.
-    const HANDLE job = CreateJobObjectW(nullptr, nullptr);
-
-    if (!job) {
-        return false;
-    }
-
-    JOBOBJECT_EXTENDED_LIMIT_INFORMATION limits = {};
-    limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
-
-    if (!SetInformationJobObject(job, JobObjectExtendedLimitInformation, &limits, sizeof(limits))
-        || !AssignProcessToJobObject(job, GetCurrentProcess())) {
-        CloseHandle(job);  // this process isn't in it yet
-        return false;
-    }
-
-    return true;
 }
 
 bool LayerMemoryExists() {
