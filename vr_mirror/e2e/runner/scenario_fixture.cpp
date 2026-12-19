@@ -270,8 +270,10 @@ bool ScenarioTest::Record(const Scenario& sc, const fs::path& dir, std::vector<V
         return false;
     }
 
-    if (!sc.olderGameMotion.empty() && !LaunchOlderGame(sc, dir)) {
-        AddError(r, "the older fake game (fake_openxr.exe) did not start or share its frames");
+    std::string error;
+
+    if (!sc.olderGameMotion.empty() && !LaunchOlderGame(sc, dir, &error)) {
+        AddError(r, error);
         return false;
     }
 
@@ -318,10 +320,10 @@ bool ScenarioTest::Record(const Scenario& sc, const fs::path& dir, std::vector<V
     return true;
 }
 
-bool ScenarioTest::LaunchOlderGame(const Scenario& sc, const fs::path& dir) {
+bool ScenarioTest::LaunchOlderGame(const Scenario& scenario, const fs::path& dir, std::string* error) {
     Scenario older;
-    older.motion = sc.olderGameMotion;
-    older.fake = sc.olderGame;
+    older.motion = scenario.olderGameMotion;
+    older.fake = scenario.olderGameSettings;
 
     const fs::path folder = dir / "older_game";
     const fs::path scenarioFile = folder / "scenario.cfg";
@@ -333,10 +335,12 @@ bool ScenarioTest::LaunchOlderGame(const Scenario& sc, const fs::path& dir) {
     fs::create_directories(folder, ec);
 
     if (ec || !WriteScenarioFile(scenarioFile, older, {}, Narrow(stopEvent))) {
+        *error = "the older fake game's settings were not written (" + scenarioFile.string() + ")";
         return false;
     }
 
     if (!olderGame_.Launch(folder, FakeGameExe(), scenarioFile, stopEvent)) {
+        *error = "the older fake game (fake_openxr.exe) did not start";
         return false;
     }
 
@@ -344,9 +348,14 @@ bool ScenarioTest::LaunchOlderGame(const Scenario& sc, const fs::path& dir) {
         Sleep(100);
     }
 
+    if (!LayerMemoryExists()) {
+        *error = "the older fake game (fake_openxr.exe) did not share its frames: " + FakeGameOutput(folder);
+        return false;
+    }
+
     Sleep(1000);
 
-    return LayerMemoryExists();
+    return true;
 }
 
 void ScenarioTest::StopProcesses() {

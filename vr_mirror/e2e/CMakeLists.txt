@@ -165,6 +165,7 @@ add_executable(
     local_files/local_files_folder.cpp
     fake_pvr/fake_pvr_scenario.cpp
     "${SIMOPTIX_ROOT}/shared/e2e/fake_game_process.cpp"
+    "${SIMOPTIX_ROOT}/shared/e2e/background_step.cpp"
     "${SIMOPTIX_ROOT}/shared/e2e/test_requirements.cpp"
     "${SIMOPTIX_ROOT}/shared/e2e/openxr_test_lock.cpp"
     "${SIMOPTIX_ROOT}/shared/e2e/obs_test_main.cpp"

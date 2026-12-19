@@ -22,6 +22,20 @@ namespace {
                                                             : 1;
     }
 
+    // Whether `a` is older than `b`: by their second, then by their number, then by the rest of their names.
+    bool IsOlder(const std::wstring& a, const std::wstring& b, const wchar_t* name) {
+        const size_t time = wcslen(name) + 1;
+        const int bySecond = a.compare(time, kTimeChars, b, time, kTimeChars);
+
+        if (bySecond != 0) {
+            return bySecond < 0;
+        }
+
+        const long numberA = StemNumber(a, name), numberB = StemNumber(b, name);
+
+        return numberA != numberB ? numberA < numberB : a < b;
+    }
+
     // The length of a timed file's stem.
     size_t StemLength(const std::wstring& file, const wchar_t* name) {
         size_t stem = wcslen(name) + 1 + kTimeChars;
@@ -49,7 +63,10 @@ std::wstring StemFromNow(const wchar_t* name, int offsetS) {
     SYSTEMTIME local;
     GetLocalTime(&local);
     FILETIME time;
-    SystemTimeToFileTime(&local, &time);
+
+    if (!SystemTimeToFileTime(&local, &time)) {
+        return {};
+    }
 
     ULARGE_INTEGER ticks;
     ticks.LowPart = time.dwLowDateTime;
@@ -57,9 +74,13 @@ std::wstring StemFromNow(const wchar_t* name, int offsetS) {
     ticks.QuadPart += static_cast<uint64_t>(offsetS) * 10000000;  // 100 ns ticks
     time.dwLowDateTime = ticks.LowPart;
     time.dwHighDateTime = ticks.HighPart;
-    FileTimeToSystemTime(&time, &local);
+
+    if (!FileTimeToSystemTime(&time, &local)) {
+        return {};
+    }
 
     wchar_t stem[128];
+
     swprintf(
         stem,
         128,
@@ -95,6 +116,7 @@ std::vector<std::wstring> TimedFiles(const fs::path& dir, const wchar_t* name, c
     for (const fs::directory_entry& entry : fs::directory_iterator(dir, ec)) {
         const std::wstring file = entry.path().filename().wstring();
         const size_t extensionChars = wcslen(extension);
+
         const bool endsRight = file.size() > extensionChars
                                && _wcsicmp(file.c_str() + file.size() - extensionChars, extension) == 0;
 
@@ -103,12 +125,8 @@ std::vector<std::wstring> TimedFiles(const fs::path& dir, const wchar_t* name, c
         }
     }
 
-    const size_t time = wcslen(name) + 1;
-
-    std::sort(files.begin(), files.end(), [name, time](const std::wstring& a, const std::wstring& b) {
-        const int bySecond = a.compare(time, kTimeChars, b, time, kTimeChars);
-        const long numberA = StemNumber(a, name), numberB = StemNumber(b, name);
-        return bySecond != 0 ? bySecond < 0 : numberA != numberB ? numberA < numberB : a < b;
+    std::sort(files.begin(), files.end(), [name](const std::wstring& a, const std::wstring& b) {
+        return IsOlder(a, b, name);
     });
 
     return files;

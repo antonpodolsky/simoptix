@@ -213,8 +213,8 @@ namespace {
         // The older game's head doesn't move and its image is smaller, so a frame of it that the mirror app
         // shows looks the wrong way.
         scenario.olderGameMotion = "still";
-        scenario.olderGame["width"] = "1271";
-        scenario.olderGame["height"] = "1042";
+        scenario.olderGameSettings["width"] = "1271";
+        scenario.olderGameSettings["height"] = "1042";
         scenario.settings["frame_source"] = "openxr";
         scenario.posesExact = true;
         scenario.compareView = false;

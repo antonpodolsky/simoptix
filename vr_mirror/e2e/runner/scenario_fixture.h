@@ -49,7 +49,7 @@ private:
     bool Record(const Scenario& sc, const fs::path& dir, std::vector<ViewSample>* caps, Result& r);
     // Starts the scenario's older game in a folder of its own in `dir`, and waits until the layer in it has
     // shared its frames for 1 s. False if it didn't share them within 10 s.
-    bool LaunchOlderGame(const Scenario& sc, const fs::path& dir);
+    bool LaunchOlderGame(const Scenario& scenario, const fs::path& dir, std::string* error);
     // Closes the mirror app, then stops the fake games; each only if it runs.
     void StopProcesses();
 

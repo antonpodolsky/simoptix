@@ -73,7 +73,7 @@ struct Scenario {
     // The motion and the settings of a second fake OpenXR game, which runs when the scenario's game starts
     // and closes halfway through the captures. Without a motion there is no second game.
     std::string olderGameMotion;
-    std::map<std::string, std::string> olderGame;
+    std::map<std::string, std::string> olderGameSettings;
     Limits limits;  // of this smoothing (ScenarioTest sets it)
     // patches (Bit(Patch)) where no direction code counts as black; 0: unchecked
     int borderPatches = kEdgePatches;

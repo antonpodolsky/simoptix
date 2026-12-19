@@ -3,10 +3,10 @@
 #include "local_files_fixture.h"
 
 #include <algorithm>
-#include <thread>
 
 #include "fake_pvr_scenario.h"
 #include "local_files_folder.h"
+#include "shared/e2e/background_step.h"
 #include "shared/e2e/fake_game_process.h"
 #include "shared/e2e/openxr_test_lock.h"
 #include "shared/e2e/test_requirements.h"
@@ -63,9 +63,8 @@ namespace {
         }
     }
 
-    // Runs the fake game that loads the built layer's DLL, with `appData` as its %LOCALAPPDATA%. Returns why
-    // it failed, or an empty text.
-    std::string RunLayerGame(const fs::path& appData, Handshake handshake) {
+    // Runs the fake game that loads the built layer's DLL, with `appData` as its %LOCALAPPDATA%.
+    bool RunLayerGame(const fs::path& appData, Handshake handshake, std::string* error) {
         const fs::path exe = RepoFolder() / "vr_mirror" / "e2e" / "bin" / "fake_layer_game.exe";
 
         const fs::path layer = RepoFolder() / "vr_mirror" / "frame_sources" / "openxr" / "bin"
@@ -93,7 +92,8 @@ namespace {
         );
 
         if (!started) {
-            return "the fake game that loads the layer didn't start";
+            *error = "the fake game that loads the layer didn't start: " + std::to_string(GetLastError());
+            return false;
         }
 
         const UniqueHandle processHandle(process.hProcess);
@@ -104,16 +104,19 @@ namespace {
             // this test fails in any case.
             (void)TerminateProcess(processHandle.Get(), 1);
             (void)WaitForSingleObject(processHandle.Get(), 5000);
-            return "the fake game that loads the layer didn't end within 10 s";
+            *error = "the fake game that loads the layer didn't end within 10 s";
+
+            return false;
         }
 
         DWORD code = 1;
 
         if (!GetExitCodeProcess(processHandle.Get(), &code) || code != 0) {
-            return "the layer did not load, or did not answer the handshake as it must";
+            *error = "the layer did not load, or did not answer the handshake as it must";
+            return false;
         }
 
-        return "";
+        return true;
     }
 
 }
@@ -271,7 +274,14 @@ void LayerLogTest::SeedOlderLayerLogs(int count) {
 
 void LayerLogTest::SeedLayerLogsOfNextSeconds(int seconds) {
     for (int i = 0; i < seconds; i++) {
-        files_.logsOfNextSeconds.push_back(StemFromNow(L"openxr_frame_source", i) + L".log");
+        const std::wstring stem = StemFromNow(L"openxr_frame_source", i);
+
+        if (stem.empty()) {
+            files_.error = "Windows did not convert the time for an older log's name";
+            return;
+        }
+
+        files_.logsOfNextSeconds.push_back(stem + L".log");
         MakeFile(files_.simoptix / files_.logsOfNextSeconds.back());
     }
 }
@@ -280,7 +290,7 @@ RunFiles LayerLogTest::RunGameWithLayer(Handshake handshake) const {
     RunFiles files = files_;
 
     if (files.error.empty() && TakeOpenXrTestLock(&files.error)) {
-        files.error = RunLayerGame(files.appData, handshake);
+        (void)RunLayerGame(files.appData, handshake, &files.error);  // a failure is in `files`
     }
 
     return files;
@@ -293,12 +303,11 @@ RunFiles LayerLogTest::RunTwoGamesWithLayerAtOnce(Handshake handshake) const {
         return files;
     }
 
+    BackgroundStep second([&](std::string* error) { return RunLayerGame(files.appData, handshake, error); });
+    const bool firstRan = RunLayerGame(files.appData, handshake, &files.error);
     std::string secondError;
-    std::thread second([&] { secondError = RunLayerGame(files.appData, handshake); });
-    files.error = RunLayerGame(files.appData, handshake);
-    second.join();
 
-    if (files.error.empty()) {
+    if (!second.Finish(&secondError) && firstRan) {
         files.error = secondError;
     }
 

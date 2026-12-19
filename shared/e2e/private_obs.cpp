@@ -75,10 +75,12 @@ namespace {
     // One source in the scene's list of items, and in the collection's list of sources.
     void AddSource(int id, const SceneSource& source, double scale, std::string* items, std::string* list) {
         const std::string& name = source.name;
+
         *items += std::string(id > 1 ? "," : "") + "{\"name\":\"" + name + "\",\"source_uuid\":\"" + Uuid(id)
                   + "\",\"visible\":true,\"locked\":false,\"id\":" + std::to_string(id)
                   + ",\"pos\":{\"x\":0.0,\"y\":0.0},\"scale\":{\"x\":" + std::to_string(scale)
                   + ",\"y\":" + std::to_string(scale) + "},\"rot\":0.0,\"align\":5}";
+
         *list += ",{\"name\":\"" + name + "\",\"uuid\":\"" + Uuid(id) + "\",\"id\":\"" + source.type
                  + "\",\"versioned_id\":\"" + source.type + "\",\"enabled\":true,\"sync\":"
                  + std::to_string(source.syncNs) + ",\"settings\":" + source.settings + "}";
@@ -95,12 +97,14 @@ namespace {
             const std::string eye = source == "simoptix_openxr_mirror"
                                         ? ",\"eye\":" + std::to_string(run.openXrEye)
                                         : "";
+
             const SceneSource mirror = {
                 DisplayName(source),
                 source,
                 std::string("{\"debug\":") + (DebugOf(run, source) ? "true" : "false")
                     + ",\"stabilization_method\":1,\"auto_record\":false" + eye + "}"
             };
+
             AddSource(++id, mirror, run.scale, &items, &list);
         }
 
@@ -387,8 +391,10 @@ bool RunObs(const ObsCopy& obs, const ObsRun& run, std::string* log, std::string
         L"OBS_PLUGINS_PATH=" + obs.plugins.wstring(),
         L"OBS_PLUGINS_DATA_PATH=" + obs.pluginData.wstring(),
     };
+
     set.insert(set.end(), run.environment.begin(), run.environment.end());
     std::wstring environment = EnvironmentWith(set);
+
     std::wstring
         command = L"\"" + exe.wstring()
                   + L"\" --portable --disable-shutdown-check --disable-updater --disable-missing-files-check";
@@ -396,6 +402,7 @@ bool RunObs(const ObsCopy& obs, const ObsRun& run, std::string* log, std::string
     if (!run.recordTo.empty()) {
         command += L" --startrecording";
     }
+
     STARTUPINFOW startup = {sizeof(startup)};
     PROCESS_INFORMATION process = {};
 

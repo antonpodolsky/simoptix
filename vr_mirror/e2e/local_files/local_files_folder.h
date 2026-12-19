@@ -3,8 +3,8 @@
 // The local files test's view of a test %LOCALAPPDATA%: making files that stand in for older ones, and
 // reading what is left. A name made here has the form the plugins and the layer give their files
 // (<name>_<yyyymmdd>_<hhmmss>..., or <name>_<yyyymmdd>_<hhmmss>-<number>... for a later one of the same
-// second), with times on 2026-01-01 that sort by their number. Knows nothing about which program writes
-// what.
+// second), with times on 2026-01-01 that sort by their number. It reads those names with code of its own,
+// not with the code that it checks (shared\local_files.cpp). Knows nothing about which program writes what.
 #pragma once
 
 #include <filesystem>
@@ -19,7 +19,8 @@ std::wstring SeedStem(const wchar_t* name, int i);
 // Makes `path` with `text`.
 bool Touch(const fs::path& path, const char* text = "older\n");
 
-// "<name>_<yyyymmdd>_<hhmmss>" of the local time `offsetS` seconds from now.
+// "<name>_<yyyymmdd>_<hhmmss>" of the local time `offsetS` seconds from now. Empty if Windows can't convert
+// the time.
 std::wstring StemFromNow(const wchar_t* name, int offsetS);
 
 // The file names in `dir` that start with `name`, a '_', a time, perhaps '-' and a number, and then '_' or

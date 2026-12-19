@@ -47,9 +47,10 @@
 //    reads the frames or the frame times has Debug on. Without `layer_log=1`, the layer's lines go to the
 //    console. With `log_burst=N` as well, four threads each log N lines at the same moment when VR
 //    Mirror first connects with Debug on, so that the test can check that the layer loses none of them.
-//  - With `scene=1`, for the local files test, each frame also draws as many triangles as a game's scene,
-//    none of them visible (openxr_check_scene.h), so the layer reports the frame's GPU time. Without it, a
-//    frame draws one triangle, as a game that only hands its images over with Direct3D 11 does.
+//  - With `scene=1`, for the local files test and the performance overlay test, each frame also draws as
+//    many triangles as a game's scene, none of them visible (openxr_check_scene.h), so the layer reports the
+//    frame's GPU time. Without it, a frame draws one triangle, as a game that only hands its images over with
+//    Direct3D 11 does.
 //
 // Configuration: the file specified by SIMOPTIX_FAKE_OPENXR_SCENARIO (key=value lines). Its log (key `log`)
 // has the true head motion and every frame drawn, in fake_pvr's format, so the runner measures both fakes
@@ -494,6 +495,7 @@ namespace {
             look.encodedTwice = false;  // as the game draws it: the layer copies it so
 
             scene_.Draw(context_.Get());  // nothing without `scene`
+
             image_.Draw(
                 context_.Get(),
                 target,
@@ -580,9 +582,11 @@ namespace {
                 end = std::clamp(end, vsync - 0.95 * lead, vsync + 0.4 * period_);
 
                 FollowEvents();
+
                 // A frame drawn is held in xrWaitFrame until it is drawn, as a runtime holds a game, so its
                 // CPU time is cpu_ms. A restart of a recording: the game's frames stop for a while.
                 const bool drop = uniform(rng) < config_.dropRate || (playing_ && playback_.Paused(target));
+
                 layer_.WaitFrame([begin, end, drop, cpuTime] {
                     WaitUntil(begin);
 
