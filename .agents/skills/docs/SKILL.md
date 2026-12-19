@@ -209,11 +209,11 @@ Some facts change with the headset, the Render Quality and the game:
 - How a game operates, for example the time interval between its image and its sound, or when it
   selects its render size.
 
-The section "Headsets and games" of the root README contains these facts in short tables:
+Two sections of the root README contain these facts in short tables:
 
-- The games
-- The headsets
-- For each measured headset, the dimensions of its eye image and its recommended canvases.
+- "Supported VR headsets and games": the games and the headsets
+- "Recording in OBS": for each measured headset, the dimensions of its eye image and its recommended
+  canvases.
 
 Each headset and each game is a row in these tables, not a section. The tables contain only the
 measured facts.
@@ -225,7 +225,7 @@ maximum of two frames in the game" and "the refresh rate of the headset".
 
 These docs contain no number of one headset or one game. They also contain no number with the
 name of its headset, for example "on a Pimax Dream Air in LMU". Where the reader must have the
-numbers, these docs refer to the section "Headsets and games".
+numbers, these docs refer to these two sections.
 
 The measurements for these tables, and all the other numbers of one headset or one game, go in the
 findings files (`findings\<part>.md`). The findings files state the conditions of each number.
@@ -301,14 +301,34 @@ the build and findings.
 
 Each pull request has one to three changelog lines. Each line is a bullet (`- `) with one change.
 
-A line describes the change for the user, with its numbers and its conditions. It uses the names that
-the user sees: the sources, the settings, and the files that the user runs or opens.
+A line describes the change for the user, with its numbers and their conditions. It also states where
+the change applies, for example "in OpenXR games that use Direct3D 11 (DX11)", and what the user needs
+for it, for example "It needs the OpenXR layer from the same release". The line uses the names that the
+user sees: the sources, the settings, and the files that the user runs or opens.
 
-The other rules of this skill are also for the changelog lines, with three differences:
+The other rules of this skill are also for the changelog lines, with four differences:
 
 - A line describes the new item or the changed item to the user, because that is its function.
 - A line does not explain how the code made the change.
 - A line contains no pull request numbers and no commit names.
+- A line does not state what you tested or did not test, or the limits that remain, for example a menu
+  that a source does not show. These facts are not changes. The section "What was verified" of the pull
+  request's description lists what you tested and what you did not test. The root README lists the
+  supported games and headsets, and the limits that are important to users.
+
+Bad: only the first sentence describes a change. The second states a test result, and the third states
+a limit.
+
+```markdown
+- OpenXR Mirror now works in OpenXR games that use Direct3D 11 (DX11), not only in Le Mans Ultimate.
+  Tested in Le Mans Ultimate and RaceRoom Racing Experience. In RaceRoom, it doesn't show the menus.
+```
+
+Good:
+
+```markdown
+- OpenXR Mirror now works in OpenXR games that use Direct3D 11 (DX11), not only in Le Mans Ultimate.
+```
 
 ## Findings files and reference files
 
@@ -386,11 +406,12 @@ Before you commit a doc, also make sure that:
   and read its lines (public-text skill).
 - Each new term is in `reference\terms.md`, and in the terms table of each README that uses it.
 - A fact that is correct for more than one variation is in the doc of each variation.
-- Only the section "Headsets and games" of the root README contains numbers of one headset or one
-  game. The findings contain the measurements.
+- Only the sections "Supported VR headsets and games" and "Recording in OBS" of the root README contain
+  numbers of one headset or one game. The findings contain the measurements.
 - The README, `CONTRIBUTING.md` and the dev skill changed at the same time (dev skill, "Docs move
   with the code").
 - A change for users has one to three changelog lines in its pull request and one type label.
 - A different pull request has the label `documentation` or `maintenance`.
+- No changelog line states a test result or a limit that remains ("The changelog").
 - The commit subject is `docs(<scope>): summary`, with the summary in the imperative mood
   (pull-requests skill, "The title").
