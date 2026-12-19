@@ -197,7 +197,8 @@ It also checks these cases that the coach test does not cover:
   (`coach_reports_test.cpp`). Each corner must be reported one time, also when the overlay reads it again
   after the demo lap, or after the analysis dropped the next corner. A verdict must have the time of the
   zone pass that its corner ended in, also when the corner's end is known only after the car left the zone.
-  It must not have the time of an earlier driving session or of an earlier zone.
+  It must not have the time of an earlier driving session or of an earlier zone. After OBS shows the
+  overlay again, the first zone pass that ends must be reported with its corner.
 
 Run the coach scripts test after a change to the Coach Overlay, and while you write a corner script:
 

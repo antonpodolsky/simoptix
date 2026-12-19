@@ -54,6 +54,20 @@ namespace {
         EXPECT_TRUE(reports.Read(100, 2, ClosedCorner(5, 98, 1)).cornerClosed);
     }
 
+    TEST(CoachReportsTest, ShouldReportOnlyPassAfterShownMoment_WhenShownAgain) {
+        CoachReports reports;
+        (void)reports.Read(5, 1, OpenCorner(5, 0));
+
+        // With an output delay, OBS shows the overlay again at a moment of the game that is before now.
+        reports.StartAt(19.5);
+        (void)reports.Read(9, 1, OpenCorner(5, 0));
+        EXPECT_FALSE(reports.Read(10, 1, ClosedCorner(5, 8, 1)).passEnded);
+
+        const CoachReport next = reports.Read(19.6, 1, ClosedCorner(6, 18, 2));
+        EXPECT_TRUE(next.passEnded);
+        EXPECT_TRUE(next.passHasCorner);
+    }
+
     TEST(CoachReportsTest, ShouldForgetPass_WhenSessionRestartsWhileHidden) {
         CoachReports reports;
         (void)reports.Read(5, 1, OpenCorner(5, 0));  // before the pass, so that the pass is new
