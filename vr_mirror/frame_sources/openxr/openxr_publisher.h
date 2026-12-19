@@ -116,6 +116,8 @@ private:
         std::atomic<int> state{kNone};
         // game's thread
         std::atomic<uint32_t> wantedWidth{0}, wantedHeight{0}, wantedFormat{0}, gameFormat{0};
+
+        // The thread that makes the textures.
         uint16_t timesMade = 0;  // how often the textures were made, for EyeCopies::generation
 
         // The publisher's thread.

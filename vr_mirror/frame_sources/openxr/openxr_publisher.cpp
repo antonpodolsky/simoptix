@@ -270,6 +270,11 @@ void OpenXrPublisher::Run() {
 
         if (OwnsMemory()) {
             header_->layerSigned.store(now);
+
+            // A game that ends while this session starts can write its end over this session's state, because
+            // it checked just before that the memory was its own. This session still runs.
+            uint32_t ended = openxr_share::kEnded;
+            header_->state.compare_exchange_strong(ended, openxr_share::kRunning);
         }
 
         bool there[kEyes] = {};
@@ -446,6 +451,7 @@ bool OpenXrPublisher::MakeTextures(int eye) {
         s.timesMade = 1;  // generation 0 means none
     }
 
+    // The session's number is in the upper half, so that no two sessions have the same generation.
     c.generation.store(session_ << 16 | s.timesMade);
 
     CoreLog(
@@ -467,6 +473,7 @@ void OpenXrPublisher::ReleaseTextures(int eye) {
     if (!s.textures.texture[0]) {
         return;
     }
+
     if (header_ && OwnsMemory()) {
         openxr_share::EyeCopies& c = header_->copies[eye];
         c.generation.store(0);
