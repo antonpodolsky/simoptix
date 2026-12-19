@@ -7,21 +7,11 @@
 #include <map>
 #include <string>
 
+#include "replay_fixture.h"
 #include "replays.h"
 #include "scenario_expect.h"
-#include "scenario_fixture.h"
 
 namespace {
-
-    class ReplayTest : public ScenarioTest, public testing::WithParamInterface<std::string> {
-    protected:
-        void SetUp() override {
-            ASSERT_NO_FATAL_FAILURE(ScenarioTest::SetUp());
-
-            ASSERT_TRUE(fs::exists(ReplayScenario(GetParam()).fake.at("thumbs")))
-                << "no real thumbnails (vr_mirror\\recording_analysis\\export_thumbs.py)";
-        }
-    };
 
     // The share of frames from the wrong pose that a replay may have at each smoothing (percent).
     struct WrongPoseLimits {

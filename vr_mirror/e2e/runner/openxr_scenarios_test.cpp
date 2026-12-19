@@ -12,7 +12,7 @@ namespace {
 
     class OpenXrScenarioTest : public ScenarioTest {};
 
-    TEST_F(OpenXrScenarioTest, ShouldSmoothRacingShake_WithoutStalls) {
+    TEST_F(OpenXrScenarioTest, ShouldSmoothRacingShake_AndNotStall) {
         Scenario scenario;
         scenario.name = "openxr_stabilization";
         scenario.motion = "racing+heartbeat";

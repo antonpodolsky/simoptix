@@ -126,7 +126,7 @@ way OBS does and measures what a viewer would see.
 Each C++ test is a GoogleTest test (`third_party\googletest\`). CTest runs the tests, and selects them
 by their program's label: `e2e`, `local_files`, `auto_sync`, `openxr_check`, `pipeline_output` and
 `layout_check`. `ctest --test-dir build -N -L <label>` lists a label's tests. The OpenXR layer's
-check program without a headset, the auto sync test without its recording and the layout check
+check program without a headset, the auto sync tests without their recording and the layout check
 without Pimax's SDK show as not run. How to write a test:
 `.agents\skills\dev\reference\e2e.md`, "The tests in CTest".
 
@@ -158,13 +158,14 @@ OBS's log has with Debug on and with Debug off, and the file beside a recording.
 plugins in a private copy of OBS, and the built layer in a fake game.
 Build all parts first, or only `local_files_e2e`, whose target builds both plugins, the layer and the
 fakes. Close OBS and LMU, and run `ctest --test-dir build -L local_files --output-on-failure`. The
-tests take about a minute together, and the first one that runs OBS copies it (466 MB).
+tests take about 80 s together, and the first one that runs OBS copies it (466 MB).
 
 The auto sync test (`vr_mirror\e2e\bin\auto_sync_e2e.exe`) checks auto sync in the built plugin, in a
 private copy of OBS, with a fake game that plays a cut of a real recording of LMU's menus. The cut
-stays in the data folder, so it runs only where it is. After a change to
-`vr_mirror\obs_plugin\auto_sync\`, run it with `ctest --test-dir build -L auto_sync --output-on-failure`.
-It takes less than a minute, and its sound is heard. Play no other sound meanwhile: it drowns the ticks.
+stays in the data folder, so the test runs only on a PC that has it. After a change to
+`vr_mirror\obs_plugin\auto_sync\`, run the test with
+`ctest --test-dir build -L auto_sync --output-on-failure`. It starts OBS three times, for about 10 s each,
+and you hear its sound. Play no other sound meanwhile, because other sound drowns the menus' ticks.
 
 The pipeline replay (`vr_mirror\e2e\bin\pipeline_replay.exe`) runs in about a second. Use it to find out why
 a scenario fails, to check that a refactor changes nothing, and to see what another setting would have
@@ -215,9 +216,9 @@ and `.agents\skills\code-style\SKILL.md` (how it reads). The rules for the whole
   default (`.agents\skills\dev\reference\pipeline.md`).
 - **One responsibility per file.** Each header starts with a comment that says what the file is and
   what it deliberately doesn't know. Split files past about 500 lines.
-- **Tests.** A test's name states what must be true (`ShouldWriteNoLog_WhenDebugIsOff`), and its body
-  shows the settings, the run and each check. Don't add a comment that describes what the test checks
-  (`.agents\skills\code-style\SKILL.md`, "Tests").
+- **Tests.** A test's name starts with `Should` and states what must be true
+  (`ShouldLogRefusedHandshake_WhenDebugIsOff`). Its body shows the settings, the run and each check. Don't
+  add a comment that describes what the test checks (`.agents\skills\code-style\SKILL.md`, "Tests").
 - **Threads.** Comment which thread owns each member. Share only through `std::atomic` or a briefly
   held mutex. Threads catch everything, log it and stop cleanly.
 - **Consistency comes first.** One thing has one name everywhere: in the code, the comments, the docs

@@ -46,8 +46,8 @@ ctest --test-dir build -L local_files --output-on-failure
 - Each test writes its result as JUnit XML into `build\test_results\<label>\`: a file for each test,
   with each failure and its message. The e2e suite's tests also write each measure into it
   ("Running the suite", below).
-- While an e2e suite's test, the auto sync test or the OpenXR check program's test runs, CTest
-  runs no other test, because these tests measure timing, play sound or use the headset.
+- While one of the e2e suite's tests, one of the auto sync tests or the OpenXR check program's test
+  runs, CTest runs no other test, because these tests measure timing, play sound or use the headset.
 - Of the OpenXR tests, CTest starts only one at a time (below).
 
 **One OpenXR test at a time on the PC.** An OpenXR test is a test that runs a fake OpenXR game, the

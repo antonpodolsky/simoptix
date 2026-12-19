@@ -10,7 +10,7 @@ namespace {
 
     class PimaxScenarioTest : public ScenarioTest {};
 
-    TEST_F(PimaxScenarioTest, ShouldSmoothRacingShake_WithoutStalls) {
+    TEST_F(PimaxScenarioTest, ShouldSmoothRacingShake_AndNotStall) {
         Scenario scenario;
         scenario.name = "stabilization";
         scenario.motion = "racing+heartbeat";
@@ -90,7 +90,7 @@ namespace {
         ExpectLookaheadNoWorseThanInstant(runs);
     }
 
-    TEST_F(PimaxScenarioTest, ShouldFollowHead_WithLevelHorizon_AtStrengthZero) {
+    TEST_F(PimaxScenarioTest, ShouldFollowHead_AndKeepHorizonLevel_AtStrengthZero) {
         Scenario scenario;
         scenario.name = "no_smoothing";
         scenario.motion = "racing+heartbeat";
@@ -203,7 +203,7 @@ namespace {
         ExpectLookaheadNoWorseThanInstant(runs);
     }
 
-    TEST_F(PimaxScenarioTest, ShouldNotStall_WhenFramesAreLate_WithSlotCheckOnly) {
+    TEST_F(PimaxScenarioTest, ShouldNotStall_WithSlotCheckOnly_WhenFramesAreLate) {
         Scenario scenario;
         scenario.name = "queued_cockpit_slot_check";
         scenario.motion = "glances+head_tremor+heartbeat";

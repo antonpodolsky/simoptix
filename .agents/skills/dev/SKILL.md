@@ -178,10 +178,12 @@ run and write them.
 - **GoogleTest and CTest.** Each C++ test is a GoogleTest test. CTest runs the tests, and selects
   them by their program's label, for example `ctest --test-dir build -L local_files`. A test checks
   with GoogleTest's assertions, and has no failure counter, PASS or FAIL lines or exit code of its own.
-  These tests are skipped, with the reason, when the PC does not have what they need: the OpenXR check
-  without an OpenXR runtime or a headset, the auto sync tests without the menu cut, and the layout check
-  without Pimax's SDK. The other tests fail (`reference\e2e.md`, "The tests in CTest"). The hooks' tests are pytest tests
-  (`reference\hooks.md`).
+  The hooks' tests are pytest tests (`reference\hooks.md`).
+- **Skipped tests.** When the PC does not have what a test needs, the test fails. Only these tests are
+  skipped instead, and their output states the reason (`reference\e2e.md`, "The tests in CTest"):
+  - the OpenXR check, without an OpenXR runtime or a headset
+  - the auto sync tests, without the menu cut
+  - the layout check, without Pimax's SDK
 - **The e2e suite** (label `e2e`, `vr_mirror\e2e\bin\e2e_runner.exe`):
   - Run it one time, at the end of a change to `vr_mirror\core\` or `vr_mirror\mirror_app\`.
   - Its 40 runs take about 10 minutes. LMU and the mirror app must be closed, and nobody may use the

@@ -108,6 +108,7 @@ add_executable(
     runner/pimax_scenarios_test.cpp
     runner/openxr_scenarios_test.cpp
     runner/replay_test.cpp
+    runner/replay_fixture.cpp
     runner/replays.cpp
     runner/scenario.cpp
     runner/scenario_fixture.cpp

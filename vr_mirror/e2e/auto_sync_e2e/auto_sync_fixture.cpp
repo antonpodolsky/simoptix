@@ -132,8 +132,10 @@ void AutoSyncTest::SetUp() {
     std::string error;
     ASSERT_TRUE(TakeOpenXrTestLock(&error)) << error;
     ASSERT_FALSE(RepoFolder().empty()) << "Windows did not return this program's path";
+
     dir_ = OutFolder() / testing::UnitTest::GetInstance()->current_test_info()->name();
     ASSERT_TRUE(MakeEmptyFolder(dir_, &error)) << error;
+
     ASSERT_TRUE(PrepareObs(RepoFolder(), OutFolder(), &obs_, &error)) << error;
 }
 

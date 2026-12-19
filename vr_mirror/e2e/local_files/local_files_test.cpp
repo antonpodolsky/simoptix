@@ -12,7 +12,7 @@ namespace {
 
     constexpr int kLeftEye = 0, kRightEye = 1;
 
-    TEST_F(LocalFilesTest, ShouldLogOnlySettings_WithoutGame) {
+    TEST_F(LocalFilesTest, ShouldLogSettings_AndNoGameEye_WithoutGame) {
         ObsRun setup;
         setup.sources = {kPimaxMirror, kOpenXrMirror};
 
@@ -129,7 +129,7 @@ namespace {
         ExpectNoLayerLog(files);
     }
 
-    TEST_F(LocalFilesTest, ShouldKeepVrMirrorQuiet_WhenOnlyOverlayDebugIsOn) {
+    TEST_F(LocalFilesTest, ShouldLogOnlyOverlay_WhenOnlyOverlayDebugIsOn) {
         ObsRun setup;
         setup.sources = {kOpenXrMirror, kPerformanceOverlay};
         setup.debugOff = {kOpenXrMirror};
@@ -146,7 +146,7 @@ namespace {
         ExpectLayerLogHasOverlay(files);
     }
 
-    TEST_F(LocalFilesTest, ShouldKeepOverlayQuiet_WhenOnlyVrMirrorDebugIsOn) {
+    TEST_F(LocalFilesTest, ShouldLogOnlyVrMirror_WhenOnlyVrMirrorDebugIsOn) {
         SeedOlderTraces(10);
 
         ObsRun setup;
@@ -173,7 +173,7 @@ namespace {
         ExpectLayerLogHasEveryBurstLine(files);
     }
 
-    TEST_F(LayerLogTest, ShouldWriteNoLog_WhenDebugIsOff) {
+    TEST_F(LayerLogTest, ShouldWriteNoLog_AfterHandshake_WhenDebugIsOff) {
         SeedOlderLayerLogs(12);
 
         const RunFiles files = RunGameWithLayer(Handshake::kRight);
@@ -193,7 +193,7 @@ namespace {
         ExpectOtherLayerLogsStay(files);
     }
 
-    TEST_F(LayerLogTest, ShouldLogRefusedHandshake_EvenWhenDebugIsOff) {
+    TEST_F(LayerLogTest, ShouldLogRefusedHandshake_WhenDebugIsOff) {
         SeedOlderLayerLogs(12);
 
         const RunFiles files = RunGameWithLayer(Handshake::kOfAnotherLayer);

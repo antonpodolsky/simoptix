@@ -4,7 +4,8 @@
 // menus. Needs OBS installed, a sound output device and the menu cut (auto_sync_menu_cut.h), OBS and LMU
 // closed, and no other sound playing. The menus' sound is heard.
 //
-// Usage: auto_sync_e2e.exe [GoogleTest's options], from anywhere. It works in vr_mirror\e2e\out\auto_sync\.
+// Usage: auto_sync_e2e.exe [GoogleTest's options], from anywhere. Each test works in its own folder,
+// vr_mirror\e2e\out\auto_sync\<test>\.
 #include "auto_sync_expect.h"
 #include "auto_sync_fixture.h"
 
@@ -34,7 +35,7 @@ namespace {
         ExpectUserSyncOffsetKept(lateResult);
     }
 
-    TEST_F(AutoSyncTest, ShouldFindSameLag_AfterGameRestart) {
+    TEST_F(AutoSyncTest, ShouldCorrectSoundLagAgain_AfterGameRestart) {
         MenuRun run;
         run.folder = "sound_60_again";
         run.soundLagMs = 60;
