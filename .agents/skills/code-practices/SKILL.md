@@ -191,7 +191,8 @@ Check each change against these rules.
   - If the function does not keep a `std::string` or a `std::vector`, do not pass it by value. If
     the function keeps it, pass it by value. Then move it.
 - **A function that can fail returns `bool`.** If the caller can use the reason for the failure, the
-  function writes the reason into `std::string* error`.
+  function writes the reason into `std::string* error`. When a Win32 or COM call failed, the reason
+  contains its error code (`"... didn't start (error 2)"`).
 - **Put short bodies in the header** (accessors, wrappers of one line). Put all other bodies in the
   `.cpp` file, in the sequence of the declarations.
 - **Put file-local helpers in the anonymous namespace.** Do not make them `static` functions.
@@ -220,6 +221,13 @@ Check each change against these rules.
   caller.
 - **Use `constexpr` for values that are known at build time,** and `static constexpr` for the
   constants of a class.
+- **A value that two places must agree on has one definition.** Make it a constant in the header that
+  both include. This applies to file names, log texts, sizes and limits.
+
+  ```cpp
+  // local_files_run.h: the fixtures make files with this name, and the Expect functions look for it
+  constexpr const wchar_t* kFullTelemetryName = L"full_telemetry";
+  ```
 - **Use `mutable` only for a lock or a cache,** and state which of the two in a comment.
 - **Do not use `const_cast`.** Correct the type. Then `const_cast` is not necessary.
 - **A variable that an API changes through a reference is not `const`.**
@@ -311,7 +319,9 @@ Check each change against these rules.
   ```
 - **Release the resources that the failed step acquired.** With owners (refer to "Ownership and
   RAII"), a failure path has no cleanup code.
-- **Write text with `snprintf` and the `sizeof` of the buffer.** Do not use `sprintf` or `strcpy`.
+- **Write text with `snprintf` and the `sizeof` of the buffer.** For wide text, use `swprintf` and
+  `std::size(buffer)`, because `swprintf` counts characters and not bytes. Do not write the buffer's
+  size a second time (`swprintf(stem, 128, ...)`). Do not use `sprintf` or `strcpy`.
   Use `CoreLog` for log messages. Use `CoreLogError` for failures (refer to "Logging").
 - **Sizes and counts are `size_t` or `uint64_t`.** Use an explicit cast for a comparison between
   signed and unsigned values, because `/W3` warns about it.

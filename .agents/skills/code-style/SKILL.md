@@ -65,7 +65,7 @@ The formatter cannot see which statements belong together. Write code in paragra
 - **A comment that starts a paragraph** is immediately above the first statement of the paragraph.
   The blank line is above the comment.
 - **A `return` after other steps** is its own paragraph.
-- The same rules apply to Python.
+- The same rules apply to Python and to CMake files.
 
 Good (`PimaxSource::Start`):
 
@@ -186,6 +186,7 @@ Names in the code have these forms.
   - `q` for a quaternion, `v` and `w` for vectors, and `x`, `y` and `z`
   - `i`, `j`, `k` and `n` for loops and indexes
   - `hr` for an `HRESULT`, and `r` for an `XrResult`
+  - `a` and `b` for the two operands of a symmetric function or of a sort's comparison
   - other short names that are a convention
 - **Do not use other short names, or abbreviations that a new contributor does not know.** Use a
   readable name. For example, two keys are `fromKey` and `toKey`, not `a` and `b`. A
@@ -414,6 +415,8 @@ other tools. The scripts run as `python -I script.py`.
     part. Only the root `CMakeLists.txt` sets flags for all targets.
   - Indent by four spaces. When a call does not fit on one line, put its arguments on the next
     lines. Put the `)` on a line of its own. Keep each line shorter than 110 columns.
+  - The rules in "Paragraphs" apply: a blank line before and after each call that takes more than
+    one line.
 - **Batch files** (`install.bat`) start with `@echo off`, the copyright lines as `rem`, and a `rem`
   paragraph that describes what the file does. A command that can fail ends with `|| exit /b 1`.
   Break a long command with `^`. Indent each continuation line by three spaces. Keep each line
