@@ -53,9 +53,11 @@ class MirrorView {
 public:
     // `game`: the game's frames (the Pimax session or the OpenXR layer's reader). `headsetSteps`: what the
     // empty state asks for when that source can't read the headset (EmptyStateTextInput::headsetSteps).
+    // `gameStep`: what it asks for to start the game (EmptyStateTextInput::gameStep).
     MirrorView(
         std::unique_ptr<FrameSource> game,
         std::vector<std::wstring> headsetSteps,
+        std::wstring gameStep,
         const MirrorSettings& settings,
         bool debug
     );
@@ -166,6 +168,7 @@ private:
     std::atomic<bool> lapRecorded_{false};          // a lap is recorded (FindLap)
     EmptyState emptyState_;                         // graphics thread
     const std::vector<std::wstring> headsetSteps_;  // the constructor's
+    const std::wstring gameStep_;                   // the constructor's
     std::shared_ptr<std::atomic<int>> emptyViewers_ = std::make_shared<std::atomic<int>>(0);
     std::atomic<bool> dialogOpened_{false};  // DialogOpened
     std::atomic<bool> gameRestart_{false};   // RestartGameSource

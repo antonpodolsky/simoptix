@@ -1,12 +1,13 @@
 // Copyright (C) 2026 Anton Podolsky
 // SPDX-License-Identifier: GPL-2.0-or-later
-// The fixture of the OpenXR check: runs the OpenXR layer the way the game will, before it goes anywhere near
-// the game. It loads a real OpenXR loader (SteamVR's, or the one given), turns the freshly built layer on for
-// itself only (environment variables, no registry), and acts like Le Mans Ultimate: the same application
-// name and extensions, a D3D11 session, one swapchain per eye in the game's format and usage, and frames
-// whose eyes are each cleared to a colour that encodes the frame's number and the eye. Meanwhile it reads
-// what the layer publishes, as two VR Mirror sources and the performance overlay do. Knows nothing about
-// what the results must be (openxr_check_expect.h).
+// The fixture of the OpenXR check: runs the OpenXR layer the way a game will, before it goes anywhere near
+// a game. It loads a real OpenXR loader (SteamVR's, or the one given), turns the freshly built layer on for
+// itself only (environment variables, no registry), and acts like Le Mans Ultimate: the same extensions, a
+// D3D11 session, one swapchain per eye in the game's format and usage, and frames whose eyes are each
+// cleared to a colour that encodes the frame's number and the eye. Each frame also draws as many
+// triangles as a game's scene, none of them visible (openxr_check_scene.h), so the layer knows its GPU time.
+// Meanwhile it reads what the layer publishes, as two VR Mirror sources and the performance overlay do.
+// Knows nothing about what the results must be (openxr_check_expect.h).
 #pragma once
 
 #include <gtest/gtest.h>

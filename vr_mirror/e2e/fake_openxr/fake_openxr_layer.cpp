@@ -80,13 +80,9 @@ namespace {
 
 }
 
-bool FakeOpenXrLayer::StartLog(int burstLines) {
+void FakeOpenXrLayer::StartLog(int burstLines) {
     NoteDllLoaded();
-
-    if (!StartLayerLog()) {
-        return false;
-    }
-
+    StartLayerLog();
     g_burstLines = burstLines;
     FramesSetReaderCallback([](bool connected, bool debug) {
         SetLogReader(kFramesReader, connected, debug);
@@ -98,7 +94,6 @@ bool FakeOpenXrLayer::StartLog(int burstLines) {
     TimingSetReaderCallback([](bool connected, bool debug) {
         SetLogReader(kTimingReader, connected, debug);
     });
-    return true;
 }
 
 bool FakeOpenXrLayer::Start(
@@ -133,8 +128,18 @@ bool FakeOpenXrLayer::Start(
     XrD3d11Binding binding = {XR_TYPE_GRAPHICS_BINDING_D3D11_KHR, nullptr, device};
     XrSessionCreateInfo session = {XR_TYPE_SESSION_CREATE_INFO};
     session.next = &binding;
+    StartLogWriter();  // nothing without StartLog
+
+    // As OpenXR allows: the game destroys only the session, and its swapchains go with it.
+    for (int i = 0; i < other_.earlierSessions; i++) {
+        FramesSessionCreated(kInstance, session, CounterToTime);
+        MakeOtherSwapchains();
+        FramesSessionDestroyed();
+    }
+
     FramesSessionCreated(kInstance, session, CounterToTime);
     TimingSessionCreated(session);
+    MakeOtherSwapchains();
 
     XrSwapchainCreateInfo swapchain = {XR_TYPE_SWAPCHAIN_CREATE_INFO};
     swapchain.format = DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;
@@ -153,6 +158,7 @@ bool FakeOpenXrLayer::Start(
     displayPeriodNs_ = displayPeriodNs;
     nextImage_ = 0;
     started_ = true;
+
     return true;
 }
 
@@ -229,4 +235,15 @@ OpenXrFrameTimingStats FakeOpenXrLayer::TakeTimingStats() {
     OpenXrFrameTimingStats stats;
     TimingTakeStats(&stats);  // leaves `stats` at zero while the frame timing isn't running
     return stats;
+}
+
+void FakeOpenXrLayer::MakeOtherSwapchains() {
+    XrSwapchainCreateInfo info = {XR_TYPE_SWAPCHAIN_CREATE_INFO};
+    info.format = DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;
+    info.width = info.height = 256;
+    info.sampleCount = info.faceCount = info.arraySize = info.mipCount = 1;
+
+    for (int i = 0; i < other_.perSession; i++) {
+        FramesSwapchainCreated(reinterpret_cast<XrSwapchain>(otherSwapchain_++), info);
+    }
 }

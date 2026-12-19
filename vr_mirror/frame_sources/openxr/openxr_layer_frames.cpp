@@ -4,11 +4,14 @@
 
 #include <atomic>
 
+#include "openxr_session_device.h"
 #include "shared/log.h"
 
 namespace {
 
-    constexpr int kMaxChains = 8;  // swapchains tracked; LMU makes two (OpenXR Toolkit adds one)
+    // Swapchains tracked at a time: LMU makes two (OpenXR Toolkit adds one), RaceRoom four. A game can make
+    // more, for its depth images, menus and hands.
+    constexpr int kMaxChains = 32;
     constexpr int kMaxImages = 8;  // images per swapchain; runtimes make three
 
     // One of the game's swapchains. `handle` 0: a free entry. Written when the game makes it or asks for its
@@ -42,6 +45,12 @@ namespace {
         }
 
         return nullptr;
+    }
+
+    void Forget(Chain& chain) {
+        chain.imageCount = 0;
+        chain.released = -1;
+        chain.handle.store(0);
     }
 
     bool Clock(void*, int64_t counter, int64_t* time) {
@@ -127,15 +136,12 @@ void FramesSessionCreated(
     const XrSessionCreateInfo& info,
     PFN_XrCounterToTime counterToTime
 ) {
-    ID3D11Device* device = nullptr;
-    for (auto* s = static_cast<const XrBaseInStructure*>(info.next); s; s = s->next) {
-        if (s->type == XR_TYPE_GRAPHICS_BINDING_D3D11_KHR) {
-            device = reinterpret_cast<const XrD3d11Binding*>(s)->device;
-        }
-    }
+    ID3D11Device* const device = D3d11DeviceOf(info);
 
+    // A program that draws with another API is no failure of the layer, so the line is written only for a
+    // reader with Debug on.
     if (!device) {
-        CoreLogError("frame source: not a D3D11 session: no frames for VR Mirror");
+        CoreLog("frame source: not a D3D11 session: no frames for VR Mirror");
         return;
     }
 
@@ -158,9 +164,18 @@ void FramesSetReaderCallback(OpenXrPublisher::ReaderCallback callback) {
 
 void FramesSessionDestroyed() {
     g_publisher.Stop();
+
+    // A session's swapchains go with it, so the game need not destroy them itself.
+    for (Chain& chain : g_chains) {
+        Forget(chain);
+    }
 }
 
 void FramesSwapchainCreated(XrSwapchain swapchain, const XrSwapchainCreateInfo& info) {
+    if (!g_publisher.Started()) {
+        return;
+    }
+
     for (Chain& c : g_chains) {
         if (c.handle.load() != 0) {
             continue;
@@ -184,10 +199,8 @@ void FramesSwapchainCreated(XrSwapchain swapchain, const XrSwapchainCreateInfo& 
 }
 
 void FramesSwapchainDestroyed(XrSwapchain swapchain) {
-    if (Chain* c = Find(swapchain)) {
-        c->imageCount = 0;
-        c->released = -1;
-        c->handle.store(0);
+    if (Chain* chain = Find(swapchain)) {
+        Forget(*chain);
     }
 }
 

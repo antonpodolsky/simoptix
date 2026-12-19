@@ -4,7 +4,7 @@
 
 #include <windows.h>
 
-#include "local_files_obs.h"
+#include "shared/e2e/test_files.h"
 
 namespace {
 

@@ -13,6 +13,7 @@
 #include "analysis.h"
 #include "capture.h"
 #include "scenario.h"
+#include "shared/e2e/fake_game_process.h"
 #include "tool_process.h"
 
 // A scenario's two runs: at Instant (0) and at Look-ahead (1).
@@ -46,9 +47,14 @@ private:
     // Runs the mirror app (and, for OpenXR, the fake game) for the scenario's time while its window is
     // captured. False, with the reason in the result, when something didn't start.
     bool Record(const Scenario& sc, const fs::path& dir, std::vector<ViewSample>* caps, Result& r);
-    // Closes the mirror app, then stops the fake game; each only if it runs.
+    // Starts the scenario's older game in a folder of its own in `dir`, and waits until the layer in it has
+    // shared its frames for 1 s. False, with the reason in `error`, if the game didn't start or didn't share
+    // its frames within 10 s.
+    bool LaunchOlderGame(const Scenario& scenario, const fs::path& dir, std::string* error);
+    // Closes the mirror app, then stops the fake games; each only if it runs.
     void StopProcesses();
 
+    FakeGameProcess olderGame_;
     FakeGameProcess game_;
     ToolProcess tool_;
 };

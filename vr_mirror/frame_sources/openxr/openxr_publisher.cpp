@@ -96,8 +96,7 @@ bool OpenXrPublisher::Start(ID3D11Device* device, ClockReading clock, void* cloc
     clock_ = clock;
     clockContext_ = clockContext;
 
-    const uint32_t session = ResetHeader();
-
+    ResetHeader();
     ResetCounters();
 
     // A reader waiting for the game opens the memory now.
@@ -107,7 +106,7 @@ bool OpenXrPublisher::Start(ID3D11Device* device, ClockReading clock, void* cloc
 
     CoreLog(
         "frame source: shared memory ready (session %u%s; the game's device is %s)",
-        session,
+        session_,
         existed ? ", kept by a reader since the last one" : "",
         multithreaded_ ? "multithreaded" : "single-threaded"
     );
@@ -157,11 +156,12 @@ bool OpenXrPublisher::OpenSharedMemory(bool* existed) {
     return true;
 }
 
-uint32_t OpenXrPublisher::ResetHeader() {
+void OpenXrPublisher::ResetHeader() {
     openxr_share::Header& h = *header_;
-    const uint32_t session = h.session.load() + 1;
 
+    // The memory is this session's from here: another game's layer stops writing to it.
     h.state.store(0);
+    session_ = h.session.fetch_add(1) + 1;
     h.frames.store(0);
     for (openxr_share::EyeCopies& c : h.copies) {
         c.generation.store(0);
@@ -192,9 +192,7 @@ uint32_t OpenXrPublisher::ResetHeader() {
     h.adapterHigh = desc.AdapterLuid.HighPart;
 
     h.layerSigned.store(Counter());
-    h.session.store(session);
     h.state.store(openxr_share::kRunning);
-    return session;
 }
 
 void OpenXrPublisher::ResetCounters() {
@@ -225,7 +223,7 @@ void OpenXrPublisher::Stop() {
         readerCallback_(false, false);  // the session ended, so VR Mirror no longer reads its frames
     }
 
-    if (header_) {
+    if (header_ && OwnsMemory()) {
         header_->state.store(openxr_share::kEnded);
         for (openxr_share::EyeCopies& c : header_->copies) {
             c.generation.store(0);
@@ -252,6 +250,10 @@ void OpenXrPublisher::Stop() {
 }
 
 bool OpenXrPublisher::ReaderThere(int eye, int64_t now) const {
+    if (!OwnsMemory()) {
+        return false;  // it reads the other game's frames
+    }
+
     const int64_t signed_ = header_->copies[eye].readerSigned.load();
     return signed_ != 0 && now - signed_ < static_cast<int64_t>(openxr_share::kReaderTimeoutS * frequency_);
 }
@@ -261,9 +263,19 @@ bool OpenXrPublisher::ReaderThere(int eye, int64_t now) const {
 void OpenXrPublisher::Run() {
     bool readerWas = false, debugWas = false;
     const HANDLE wake[2] = {stop_.Get(), reader_.Get()};
-    while (WaitForMultipleObjects(2, wake, FALSE, 500) != WAIT_OBJECT_0) {
+
+    // A reader's event wakes one thread, so it is left to the game that the memory belongs to.
+    while (WaitForMultipleObjects(OwnsMemory() ? 2 : 1, wake, FALSE, 500) != WAIT_OBJECT_0) {
         const int64_t now = Counter();
-        header_->layerSigned.store(now);
+
+        if (OwnsMemory()) {
+            header_->layerSigned.store(now);
+
+            // A game that ends while this session starts can write its end over this session's state, because
+            // it checked just before that the memory was its own. This session still runs.
+            uint32_t ended = openxr_share::kEnded;
+            header_->state.compare_exchange_strong(ended, openxr_share::kRunning);
+        }
 
         bool there[kEyes] = {};
         bool anyThere = false;
@@ -419,6 +431,11 @@ bool OpenXrPublisher::MakeTextures(int eye) {
         handles[k] = reinterpret_cast<uint64_t>(shared);
     }
 
+    // Making the textures takes a few milliseconds, in which another game's session can have started.
+    if (!OwnsMemory()) {
+        return false;
+    }
+
     s.textures = t;
     openxr_share::EyeCopies& c = header_->copies[eye];
     c.width = w;
@@ -430,10 +447,13 @@ bool OpenXrPublisher::MakeTextures(int eye) {
         c.frame[k].store(0);
     }
 
-    if (++s.generation == 0) {
-        s.generation = 1;  // 0 means none
+    if (++s.timesMade == 0) {
+        s.timesMade = 1;  // generation 0 means none
     }
-    c.generation.store(s.generation);
+
+    // The session's number is in the upper half, so that no two sessions have the same generation.
+    c.generation.store(session_ << 16 | s.timesMade);
+
     CoreLog(
         "frame source: 3 shared textures of the %s eye %ux%u, format %u, %.0f MB, made in %.1f ms",
         EyeName(eye),
@@ -453,7 +473,8 @@ void OpenXrPublisher::ReleaseTextures(int eye) {
     if (!s.textures.texture[0]) {
         return;
     }
-    if (header_) {
+
+    if (header_ && OwnsMemory()) {
         openxr_share::EyeCopies& c = header_->copies[eye];
         c.generation.store(0);
         for (auto& t : c.frame) {
@@ -478,7 +499,10 @@ void OpenXrPublisher::CheckCopies(int eye) {
             continue;
         }
 
-        header_->copies[eye].frame[k].store(s.pending[k]);
+        if (OwnsMemory()) {
+            header_->copies[eye].frame[k].store(s.pending[k]);
+        }
+
         s.held[k] = s.pending[k];
         s.pending[k] = 0;
         finished = true;
@@ -510,6 +534,10 @@ void OpenXrPublisher::Publish(const OpenXrPublishedFrame& f) {
     int texture[kEyes];
     for (int e = 0; e < kEyes; e++) {
         texture[e] = PrepareCopy(e, f.image[e], now);
+    }
+
+    if (!OwnsMemory()) {
+        return;
     }
 
     const uint64_t n = ++frame_;

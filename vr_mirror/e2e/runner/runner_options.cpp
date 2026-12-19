@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "runner_options.h"
 
+#include "shared/e2e/test_files.h"
+
 namespace {
 
     Options g_options;
@@ -23,14 +25,9 @@ std::string Narrow(const std::wstring& text) {
 }
 
 fs::path Root() {
-    wchar_t path[MAX_PATH];
-    const DWORD length = GetModuleFileNameW(nullptr, path, MAX_PATH);
+    const fs::path repo = RepoFolder();
 
-    if (length == 0 || length == MAX_PATH) {
-        return {};
-    }
-
-    return fs::path(path).parent_path().parent_path().parent_path();
+    return repo.empty() ? repo : repo / "vr_mirror";
 }
 
 bool ParseArguments(int argc, wchar_t** argv) {

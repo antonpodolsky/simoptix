@@ -5,10 +5,11 @@
 #include <algorithm>
 #include <cstdio>
 
-#include "local_files_folder.h"
+#include "fake_pvr_scenario.h"
+#include "shared/e2e/fake_game_process.h"
+#include "shared/e2e/obs_test_setup.h"
+#include "shared/e2e/test_files.h"
 #include "shared/unique_handle.h"
-#include "tool_process.h"
-#include "vr_mirror/e2e/fake_game/openxr_test_lock.h"
 
 namespace {
 
@@ -65,16 +66,12 @@ namespace {
             return false;
         }
 
-        // A quarter of the default image's sides, as the local files test: auto sync looks at grey copies
-        // far smaller than that.
         snprintf(
             text,
             sizeof(text),
-            "log=%s\nstop_event=%s\nwidth=1271\nheight=1042\nplan=%s\nstart_event=%s\nmenu_cut=%s\n"
+            "plan=%s\nstart_event=%s\nmenu_cut=%s\n"
             "menu_sound=%s\nmenu_sound_rate=%.0f\nmenu_sound_after=%.6f\nmenu_sound_lag_ms=%.1f\n"
             "restart_event=%s\nrestart_s=%.1f\n",
-            (dir / "fake_openxr.log").string().c_str(),
-            fs::path(events.stop).string().c_str(),
             plan.string().c_str(),
             events.start.Name().c_str(),
             cut.folder.string().c_str(),
@@ -86,7 +83,7 @@ namespace {
             kRestartS
         );
 
-        return Touch(scenario, text);
+        return Touch(scenario, (FakeGameSettingsBesideObs(dir, events.stop) + text).c_str());
     }
 
     // OBS with the OpenXR source and Desktop Audio, until auto sync is done (twice when the game restarts).
@@ -97,7 +94,6 @@ namespace {
         obs.desktopAudio = true;
         obs.desktopAudioSyncNs = run.userOffsetMs * 1000000;
         obs.localAppData = dir / "appdata";
-        obs.fakePvrScenario = dir / "fake_pvr.cfg";
         obs.holdUntilLogged = kDone;
         obs.holdUntilTimes = run.gameRestarts ? 2 : 1;
 
@@ -127,16 +123,10 @@ void AutoSyncTest::SetUp() {
             << "no menu cut: set SIMOPTIX_DATA, or AUTO_SYNC_MENU_CUT (export_menu_cut.py makes one)";
     }
 
-    ASSERT_FALSE(IsRunning(L"obs64.exe") || IsRunning(L"Le Mans Ultimate.exe")) << "close OBS and LMU first";
-
-    std::string error;
-    ASSERT_TRUE(TakeOpenXrTestLock(&error)) << error;
-    ASSERT_FALSE(RepoFolder().empty()) << "Windows did not return this program's path";
-
     dir_ = OutFolder() / testing::UnitTest::GetInstance()->current_test_info()->name();
-    ASSERT_TRUE(MakeEmptyFolder(dir_, &error)) << error;
-
-    ASSERT_TRUE(PrepareObs(RepoFolder(), OutFolder(), &obs_, &error)) << error;
+    const std::vector<fs::path> besideObs = {FakePvrRuntime(RepoFolder())};
+    std::string error;
+    ASSERT_TRUE(SetUpObsTest(OutFolder(), dir_, besideObs, &obs_, &error)) << error;
 }
 
 MenuRunResult AutoSyncTest::PlayMenus(const MenuRun& run) const {
@@ -157,22 +147,22 @@ MenuRunResult AutoSyncTest::PlayMenus(const MenuRun& run) const {
     }
 
     const fs::path scenario = dir / "fake_openxr.cfg";
-    const ObsRun setup = ObsWithDesktopAudio(dir, run, menuS, events);
+    const fs::path pvrScenario = dir / "fake_pvr.cfg";
+    ObsRun setup = ObsWithDesktopAudio(dir, run, menuS, events);
+    setup.environment = FakePvrEnvironment(pvrScenario);
 
     // The fake runtime, which only the Pimax source loads, has no game.
     const bool written = WriteFakeOpenXrScenario(scenario, run, cut_, menuS, events)
-                         && WriteFakePvrScenario(setup.fakePvrScenario, kNever);
+                         && WriteFakePvrScenario(pvrScenario, kNever);
 
     if (!written) {
         result.error = "the fakes' settings were not written into " + dir.string();
         return result;
     }
 
-    const fs::path exe = RepoFolder() / "vr_mirror" / "e2e" / "bin" / "fake_openxr.exe";
     FakeGameProcess game;
 
-    if (!game.Launch(dir, exe, scenario, events.stop)) {
-        result.error = "the fake game (fake_openxr.exe) didn't start";
+    if (!game.Launch(dir, scenario, events.stop, {}, &result.error)) {
         return result;
     }
 

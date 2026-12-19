@@ -4,6 +4,8 @@
 
 #include <d3d11_4.h>
 
+#include <algorithm>
+
 #include "shared/log.h"
 
 using Microsoft::WRL::ComPtr;
@@ -67,12 +69,14 @@ bool OpenXrFrameTiming::Start(ID3D11Device* device) {
     protected_ = IsProtected(context_.Get());
     const D3D11_QUERY_DESC disjoint = {D3D11_QUERY_TIMESTAMP_DISJOINT, 0};
     const D3D11_QUERY_DESC stamp = {D3D11_QUERY_TIMESTAMP, 0};
+    const D3D11_QUERY_DESC primitives = {D3D11_QUERY_PIPELINE_STATISTICS, 0};
     bool queries = true;
 
     for (Slot& s : slots_) {
         queries = queries && SUCCEEDED(device_->CreateQuery(&disjoint, &s.disjoint))
                   && SUCCEEDED(device_->CreateQuery(&stamp, &s.begin))
-                  && SUCCEEDED(device_->CreateQuery(&stamp, &s.end));
+                  && SUCCEEDED(device_->CreateQuery(&stamp, &s.end))
+                  && SUCCEEDED(device_->CreateQuery(&primitives, &s.primitives));
     }
 
     if (!queries) {
@@ -84,7 +88,7 @@ bool OpenXrFrameTiming::Start(ID3D11Device* device) {
     ResetHeader();
     CoreLog(
         "frame timing: shared memory ready; GPU times %s",
-        !queries     ? "unknown (no timestamp queries)"
+        !queries     ? "unknown (the GPU queries weren't made)"
         : protected_ ? "on any thread (the game's context is protected)"
                      : "where the game begins and ends its frames on one thread"
     );
@@ -94,6 +98,7 @@ bool OpenXrFrameTiming::Start(ID3D11Device* device) {
 
 void OpenXrFrameTiming::ResetHeader() {
     performance_share::Header& h = *header_;
+    h.processId.store(GetCurrentProcessId());  // from here, another game's layer stops writing to it
     h.written.store(0);
 
     for (performance_share::Record& r : h.records) {
@@ -103,7 +108,6 @@ void OpenXrFrameTiming::ResetHeader() {
     h.magic = performance_share::kMagic;
     h.version = performance_share::kVersion;
     h.size = sizeof(performance_share::Header);
-    h.processId = GetCurrentProcessId();
     h.counterFrequency = frequency_;
 
     active_ = false;
@@ -116,12 +120,13 @@ void OpenXrFrameTiming::ResetHeader() {
     }
 
     for (Slot& s : slots_) {
-        s.begun = s.ended = s.timed = false;
+        s.begun = s.ended = s.timed = s.counted = false;
     }
 
     current_ = -1;
     next_ = 0;
     written_ = 0;
+    scene_.Reset();
     stats_ = {};
     cpuSumMs_ = gpuSumMs_ = 0;
 }
@@ -150,6 +155,10 @@ void OpenXrFrameTiming::Stop() {
 }
 
 bool OpenXrFrameTiming::ReaderThere(int64_t now) const {
+    if (!OwnsMemory()) {
+        return false;  // it reads the other game's times
+    }
+
     const int64_t signedAt = header_->readerSigned.load();
     return signedAt != 0
            && now - signedAt < static_cast<int64_t>(performance_share::kReaderTimeoutS * frequency_);
@@ -212,6 +221,7 @@ void OpenXrFrameTiming::FrameBegun() {
         CpuTime(s.frame, &cpuUs, &pipelined);
         int64_t gpuUs = performance_share::kUnknown;
         bool resolved = false;
+        JudgeCountedFrame(s);
         GpuTime(s, &gpuUs, &resolved);
         Write(s, cpuUs, gpuUs, pipelined);
     }
@@ -222,6 +232,7 @@ void OpenXrFrameTiming::FrameBegun() {
     s.begun = true;
     s.ended = false;
     s.timed = false;
+    s.counted = false;
 
     const bool sameThread = GetCurrentThreadId() == endThread_.load();
 
@@ -229,14 +240,25 @@ void OpenXrFrameTiming::FrameBegun() {
         context_->Begin(s.disjoint.Get());
         context_->End(s.begin.Get());
         s.timed = true;
+
+        if (!scene_.HasDrawnScene()) {
+            context_->Begin(s.primitives.Get());
+            s.counted = true;
+        }
     }
 }
 
 void OpenXrFrameTiming::EndQueries(Slot& s) {
-    if (s.timed && s.begun) {
-        context_->End(s.end.Get());
-        context_->End(s.disjoint.Get());
+    if (!s.timed || !s.begun) {
+        return;
     }
+
+    if (s.counted) {
+        context_->End(s.primitives.Get());
+    }
+
+    context_->End(s.end.Get());
+    context_->End(s.disjoint.Get());
 }
 
 void OpenXrFrameTiming::FrameEnding() {
@@ -306,6 +328,11 @@ bool OpenXrFrameTiming::GpuTime(Slot& s, int64_t* gpuUs, bool* resolved) {
         return false;
     }
 
+    if (s.counted) {
+        *resolved = false;  // whether the game draws a scene here isn't known yet
+        return false;
+    }
+
     D3D11_QUERY_DATA_TIMESTAMP_DISJOINT dj = {};
     UINT64 begin = 0, end = 0;
     const UINT flags = D3D11_ASYNC_GETDATA_DONOTFLUSH;
@@ -319,12 +346,58 @@ bool OpenXrFrameTiming::GpuTime(Slot& s, int64_t* gpuUs, bool* resolved) {
 
     *resolved = true;
 
+    if (!scene_.HasDrawnScene()) {
+        return false;
+    }
+
     if (dj.Disjoint || dj.Frequency == 0 || end < begin) {
         return false;
     }
 
     *gpuUs = static_cast<int64_t>((end - begin) * 1000000 / dj.Frequency);
     return true;
+}
+
+// Judges a counted frame once its count is in. Until then, s.counted stays true.
+void OpenXrFrameTiming::JudgeCountedFrame(Slot& s) {
+    if (!s.counted) {
+        return;
+    }
+
+    D3D11_QUERY_DATA_PIPELINE_STATISTICS drawn = {};
+    const HRESULT
+        hr = context_->GetData(s.primitives.Get(), &drawn, sizeof(drawn), D3D11_ASYNC_GETDATA_DONOTFLUSH);
+
+    if (hr != S_OK) {
+        return;
+    }
+
+    s.counted = false;
+    stats_.countedFrames++;
+    stats_.mostPrimitives = std::max<uint64_t>(stats_.mostPrimitives, drawn.IAPrimitives);
+
+    switch (scene_.Judge(drawn.IAPrimitives)) {
+        case OpenXrSceneCheck::Change::kSceneDrawn:
+            CoreLog(
+                "frame timing: the game draws with Direct3D 11 (%llu primitives in a frame): GPU times known",
+                drawn.IAPrimitives
+            );
+
+            break;
+
+        case OpenXrSceneCheck::Change::kFirstWithoutScene:
+            CoreLog(
+                "frame timing: GPU times unknown until a frame draws %llu primitives with Direct3D 11 (this "
+                "one drew %llu)",
+                OpenXrSceneCheck::kScenePrimitives,
+                drawn.IAPrimitives
+            );
+
+            break;
+
+        case OpenXrSceneCheck::Change::kNone:
+            break;
+    }
 }
 
 // The frames ended whose times are all in, oldest first: written for the reader. A frame whose CPU time
@@ -340,6 +413,7 @@ void OpenXrFrameTiming::FinishSlots() {
         int64_t cpuUs = performance_share::kUnknown, gpuUs = performance_share::kUnknown;
         bool pipelined = false, resolved = false;
         const bool cpu = CpuTime(s.frame, &cpuUs, &pipelined);
+        JudgeCountedFrame(s);
         GpuTime(s, &gpuUs, &resolved);
         const bool cpuGone = !active_ || waits_.load() > s.frame + 1;
 
@@ -353,6 +427,11 @@ void OpenXrFrameTiming::FinishSlots() {
 
 void OpenXrFrameTiming::Write(Slot& s, int64_t cpuUs, int64_t gpuUs, bool pipelined) {
     s.ended = false;
+
+    if (!OwnsMemory()) {
+        return;
+    }
+
     performance_share::Record r;
     r.frame = s.frame;
     r.endCounter = s.endCounter;

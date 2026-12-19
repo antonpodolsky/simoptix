@@ -1,9 +1,9 @@
 @echo off
 rem Copyright (C) 2026 Anton Podolsky
 rem SPDX-License-Identifier: GPL-2.0-or-later
-rem Double-click to install the OpenXR layer for Le Mans Ultimate. Builds it first (so it never
-rem installs an old build, shared\build\build.ps1), then runs install.ps1 as administrator (Windows asks
-rem for permission) in a window that stays open, so the result can be read. Close LMU first.
+rem Double-click to install the OpenXR layer. Builds it first (so it never installs an old build,
+rem shared\build\build.ps1), then runs install.ps1 as administrator (Windows asks for permission) in a
+rem window that stays open, so the result can be read. Close the VR games and apps that use OpenXR first.
 setlocal
 cd /d "%~dp0"
 set build=%~dp0..\..\..\shared\build\build.ps1

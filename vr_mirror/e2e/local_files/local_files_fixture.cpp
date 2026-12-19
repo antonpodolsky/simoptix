@@ -4,11 +4,16 @@
 
 #include <algorithm>
 
+#include "fake_pvr_scenario.h"
 #include "local_files_folder.h"
 #include "local_files_lmu.h"
+#include "shared/e2e/background_step.h"
+#include "shared/e2e/fake_game_process.h"
+#include "shared/e2e/openxr_test_lock.h"
+#include "shared/e2e/test_environment.h"
+#include "shared/e2e/test_files.h"
+#include "shared/e2e/test_requirements.h"
 #include "shared/unique_handle.h"
-#include "tool_process.h"
-#include "vr_mirror/e2e/fake_game/openxr_test_lock.h"
 
 namespace {
 
@@ -16,13 +21,15 @@ namespace {
         return RepoFolder() / "vr_mirror" / "e2e" / "out" / "local_files";
     }
 
-    bool WriteFakeOpenXrScenario(const fs::path& file, const RunFiles& files, const std::wstring& stopEvent) {
-        // A quarter of the default image's sides: the test checks files, not speed, and on a machine
-        // with no graphics card the full-size image left the layer's copies pending (at about 4 fps).
-        const std::string text = "log=" + (files.dir / "fake_openxr.log").string()
-                                 + "\nstop_event=" + fs::path(stopEvent).string()
-                                 + "\nwidth=1271\nheight=1042\nlayer_log=1\nlog_burst="
-                                 + std::to_string(kBurstLines) + "\n";
+    bool WriteFakeOpenXrScenario(
+        const fs::path& file,
+        const RunFiles& files,
+        GameDraws draws,
+        const std::wstring& stopEvent
+    ) {
+        const std::string text = FakeGameSettingsBesideObs(files.dir, stopEvent)
+                                 + "layer_log=1\nlog_burst=" + std::to_string(kBurstLines)
+                                 + "\nscene=" + (draws == GameDraws::kScene ? "1" : "0") + "\n";
 
         return Touch(file, text.c_str());
     }
@@ -55,19 +62,75 @@ namespace {
         }
     }
 
+    // Runs the fake game that loads the built layer's DLL, with `appData` as its %LOCALAPPDATA%.
+    bool RunLayerGame(const fs::path& appData, Handshake handshake, std::string* error) {
+        const fs::path exe = RepoFolder() / "vr_mirror" / "e2e" / "bin" / "fake_layer_game.exe";
+
+        const fs::path layer = RepoFolder() / "vr_mirror" / "frame_sources" / "openxr" / "bin"
+                               / "XR_APILAYER_SIMOPTIX_frame_source.dll";
+
+        std::wstring environment = EnvironmentWith({L"LOCALAPPDATA=" + appData.wstring()});
+
+        std::wstring command = L"\"" + exe.wstring() + L"\" \"" + layer.wstring() + L"\" "
+                               + HandshakeOption(handshake);
+
+        STARTUPINFOW startup = {sizeof(startup)};
+        PROCESS_INFORMATION process = {};
+
+        const BOOL started = CreateProcessW(
+            exe.c_str(),
+            command.data(),
+            nullptr,
+            nullptr,
+            FALSE,
+            CREATE_UNICODE_ENVIRONMENT,
+            environment.data(),
+            exe.parent_path().c_str(),
+            &startup,
+            &process
+        );
+
+        if (!started) {
+            *error = "the fake game that loads the layer didn't start: " + std::to_string(GetLastError());
+            return false;
+        }
+
+        const UniqueHandle processHandle(process.hProcess);
+        const UniqueHandle threadHandle(process.hThread);
+
+        if (WaitForSingleObject(processHandle.Get(), 10000) != WAIT_OBJECT_0) {
+            // Without the wait, the next test could still find the game, and fail. Neither call is checked:
+            // this test fails in any case.
+            (void)TerminateProcess(processHandle.Get(), 1);
+            (void)WaitForSingleObject(processHandle.Get(), 5000);
+            *error = "the fake game that loads the layer didn't end within 10 s";
+
+            return false;
+        }
+
+        DWORD code = 1;
+
+        if (!GetExitCodeProcess(processHandle.Get(), &code) || code != 0) {
+            *error = "the layer did not load, or did not answer the handshake as it must";
+            return false;
+        }
+
+        return true;
+    }
+
 }
 
 void RunFolderTest::SetUp() {
     ASSERT_FALSE(RepoFolder().empty()) << "Windows did not return this program's path";
-    ASSERT_FALSE(IsRunning(L"obs64.exe") || IsRunning(L"Le Mans Ultimate.exe")) << "close OBS and LMU first";
+
+    std::string error;
+    ASSERT_TRUE(AreObsAndLmuClosed(&error)) << error;
 
     files_.dir = OutFolder() / testing::UnitTest::GetInstance()->current_test_info()->name();
     files_.appData = files_.dir / "appdata";
     files_.simoptix = files_.appData / "simoptix";
     files_.traces = files_.simoptix / "traces";
     files_.recordings = files_.dir / "recordings";
-
-    std::string error;
 
     const bool made = MakeEmptyFolder(files_.dir, &error) && MakeEmptyFolder(files_.traces, &error)
                       && MakeEmptyFolder(files_.recordings, &error);
@@ -91,7 +154,11 @@ void LocalFilesTest::SetUp() {
     ASSERT_NO_FATAL_FAILURE(RunFolderTest::SetUp());
 
     std::string error;
-    ASSERT_TRUE(PrepareObs(RepoFolder(), OutFolder(), &obs_, &error)) << error;
+
+    const bool
+        prepared = PrepareObs(RepoFolder(), OutFolder(), {FakePvrRuntime(RepoFolder())}, &obs_, &error);
+
+    ASSERT_TRUE(prepared) << error;
 }
 
 void LocalFilesTest::SeedOlderTraces(int count) {
@@ -113,6 +180,12 @@ void LocalFilesTest::SeedOlderCrashDumps(int count) {
 }
 
 RunFiles LocalFilesTest::RunObsWithoutGame(const ObsRun& setup) const {
+    RunFiles files = files_;
+
+    if (files.error.empty() && ShowsOpenXrMirror(setup) && !ClaimOpenXrLayer(&files.error)) {
+        return files;
+    }
+
     return Run(setup, kNever);
 }
 
@@ -120,10 +193,10 @@ RunFiles LocalFilesTest::RunObsWithPimaxGame(const ObsRun& setup) const {
     return Run(setup, 0);
 }
 
-RunFiles LocalFilesTest::RunObsWithOpenXrGame(const ObsRun& setup) const {
+RunFiles LocalFilesTest::RunObsWithOpenXrGame(const ObsRun& setup, GameDraws draws) const {
     RunFiles files = files_;
 
-    if (!files.error.empty() || !TakeOpenXrTestLock(&files.error)) {
+    if (!files.error.empty() || !ClaimOpenXrLayer(&files.error)) {
         return files;
     }
 
@@ -131,18 +204,17 @@ RunFiles LocalFilesTest::RunObsWithOpenXrGame(const ObsRun& setup) const {
                                    + std::to_wstring(GetCurrentProcessId()) + L"_"
                                    + files.dir.filename().wstring();
 
-    const fs::path exe = RepoFolder() / "vr_mirror" / "e2e" / "bin" / "fake_openxr.exe";
     const fs::path scenario = files.dir / "fake_openxr.cfg";
 
-    if (!WriteFakeOpenXrScenario(scenario, files, stopEvent)) {
+    if (!WriteFakeOpenXrScenario(scenario, files, draws, stopEvent)) {
         files.error = "the fake game's settings were not written: " + scenario.string();
         return files;
     }
 
     FakeGameProcess game;
+    const std::vector<std::wstring> set = {L"LOCALAPPDATA=" + files.appData.wstring()};
 
-    if (!game.Launch(files.dir, exe, scenario, stopEvent, {L"LOCALAPPDATA=" + files.appData.wstring()})) {
-        files.error = "the fake game (fake_openxr.exe) didn't start";
+    if (!game.Launch(files.dir, scenario, stopEvent, set, &files.error)) {
         return files;
     }
 
@@ -165,10 +237,11 @@ RunFiles LocalFilesTest::Run(ObsRun setup, double gameStartS) const {
     }
 
     setup.localAppData = files.appData;
-    setup.fakePvrScenario = files.dir / "fake_pvr.cfg";
+    const fs::path pvrScenario = files.dir / "fake_pvr.cfg";
+    setup.environment = FakePvrEnvironment(pvrScenario);
 
-    if (!WriteFakePvrScenario(setup.fakePvrScenario, gameStartS)) {
-        files.error = "the fake runtime's settings were not written: " + setup.fakePvrScenario.string();
+    if (!WriteFakePvrScenario(pvrScenario, gameStartS)) {
+        files.error = "the fake runtime's settings were not written: " + pvrScenario.string();
         return files;
     }
 
@@ -224,73 +297,42 @@ void LayerLogTest::SeedOlderLayerLogs(int count) {
     MakeOtherFiles(files_.simoptix, kOtherLayerLogs);
 }
 
-void LayerLogTest::SeedLayerLogsOfNextSeconds(int count) {
+void LayerLogTest::SeedLayerLogsOfNextSeconds(int seconds) {
     std::vector<std::wstring> stems;
 
-    if (!StemsOfNextSeconds(kLayerLogName, count, &stems, &files_.error)) {
+    if (!StemsOfNextSeconds(kLayerLogName, seconds, &stems, &files_.error)) {
         return;
     }
 
     for (const std::wstring& stem : stems) {
-        MakeFile(files_.simoptix / (stem + L".log"));
+        files_.logsOfNextSeconds.push_back(stem + L".log");
+        MakeFile(files_.simoptix / files_.logsOfNextSeconds.back());
     }
 }
 
 RunFiles LayerLogTest::RunGameWithLayer(Handshake handshake) const {
     RunFiles files = files_;
 
+    if (files.error.empty() && TakeOpenXrTestLock(&files.error)) {
+        (void)RunLayerGame(files.appData, handshake, &files.error);  // a failure is in `files`
+    }
+
+    return files;
+}
+
+RunFiles LayerLogTest::RunTwoGamesWithLayerAtOnce(Handshake handshake) const {
+    RunFiles files = files_;
+
     if (!files.error.empty() || !TakeOpenXrTestLock(&files.error)) {
         return files;
     }
 
-    const fs::path exe = RepoFolder() / "vr_mirror" / "e2e" / "bin" / "fake_layer_game"
-                         / "Le Mans Ultimate.exe";
+    BackgroundStep second([&](std::string* error) { return RunLayerGame(files.appData, handshake, error); });
+    const bool firstRan = RunLayerGame(files.appData, handshake, &files.error);
+    std::string secondError;
 
-    const fs::path layer = RepoFolder() / "vr_mirror" / "frame_sources" / "openxr" / "bin"
-                           / "XR_APILAYER_SIMOPTIX_frame_source.dll";
-
-    std::wstring environment = EnvironmentWith({L"LOCALAPPDATA=" + files.appData.wstring()});
-
-    std::wstring command = L"\"" + exe.wstring() + L"\" \"" + layer.wstring() + L"\" "
-                           + HandshakeOption(handshake);
-
-    STARTUPINFOW startup = {sizeof(startup)};
-    PROCESS_INFORMATION process = {};
-
-    const BOOL started = CreateProcessW(
-        exe.c_str(),
-        command.data(),
-        nullptr,
-        nullptr,
-        FALSE,
-        CREATE_UNICODE_ENVIRONMENT,
-        environment.data(),
-        exe.parent_path().c_str(),
-        &startup,
-        &process
-    );
-
-    if (!started) {
-        files.error = "the fake game that loads the layer didn't start";
-        return files;
-    }
-
-    const UniqueHandle processHandle(process.hProcess);
-    const UniqueHandle threadHandle(process.hThread);
-
-    if (WaitForSingleObject(processHandle.Get(), 10000) != WAIT_OBJECT_0) {
-        // Without the wait, the next test could still find the game, and fail. Neither call is checked: this
-        // test fails in any case.
-        (void)TerminateProcess(processHandle.Get(), 1);
-        (void)WaitForSingleObject(processHandle.Get(), 5000);
-        files.error = "the fake game that loads the layer didn't end within 10 s";
-        return files;
-    }
-
-    DWORD code = 1;
-
-    if (!GetExitCodeProcess(processHandle.Get(), &code) || code != 0) {
-        files.error = "the layer did not load, or did not answer the handshake as it must";
+    if (!second.Finish(&secondError) && firstRan) {
+        files.error = secondError;
     }
 
     return files;

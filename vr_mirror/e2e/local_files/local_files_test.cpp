@@ -1,7 +1,8 @@
 // Copyright (C) 2026 Anton Podolsky
 // SPDX-License-Identifier: GPL-2.0-or-later
 // The local files test: the files that the OBS plugins and the OpenXR layer write into
-// %LOCALAPPDATA%\simoptix, and the lines that they log, with Debug on and off. OBS and LMU must be closed.
+// %LOCALAPPDATA%\simoptix, and the lines that they log, with Debug on and off. OBS, LMU, and the
+// other VR games and apps that use OpenXR must be closed.
 //
 // Usage: local_files_e2e.exe [GoogleTest's options], from anywhere. Each test works in its own folder,
 // vr_mirror\e2e\out\local_files\<test>\.
@@ -153,7 +154,7 @@ namespace {
         setup.openXrEye = kRightEye;
         setup.holdUntilLogged = kTraceLogged;
 
-        const RunFiles files = RunObsWithOpenXrGame(setup);
+        const RunFiles files = RunObsWithOpenXrGame(setup, GameDraws::kScene);
 
         ASSERT_EQ(files.error, "");
         ExpectBothSourcesReadTheLayer(files);
@@ -172,6 +173,7 @@ namespace {
         ExpectLayerLogHasVrMirror(files, kRightEye);
         ExpectLayerLogHasEveryBurstLine(files);
         ExpectLayerLogHasOverlay(files);
+        ExpectGpuTimesKnown(files);
     }
 
     TEST_F(LocalFilesTest, ShouldLogOnlyVersions_WithOpenXrGame_WhenDebugIsOff) {
@@ -205,6 +207,7 @@ namespace {
         ExpectPerformanceOverlayLogged(files);
         ExpectOneLayerLog(files);
         ExpectLayerLogHasOverlay(files);
+        ExpectGpuTimesUnknown(files);
     }
 
     TEST_F(LocalFilesTest, ShouldLogOnlyVrMirror_WhenOnlyVrMirrorDebugIsOn) {
@@ -265,14 +268,22 @@ namespace {
         ExpectOtherLayerLogsStay(files);
     }
 
-    TEST_F(LayerLogTest, ShouldAddNumberToLogName_WhenOlderLogHasSameSecond) {
-        SeedLayerLogsOfNextSeconds(8);  // the game starts in one of these seconds
+    TEST_F(LayerLogTest, ShouldNumberNewLog_WhenOlderLogHasSameSecond) {
+        SeedLayerLogsOfNextSeconds(8);  // longer than the fake game takes to start
 
         const RunFiles files = RunGameWithLayer(Handshake::kOfAnotherLayer);
 
         ASSERT_EQ(files.error, "");
-        ExpectLayerLogHasNumberTwo(files);
-        ExpectOlderLayerLogsUnchanged(files, 8);
+        ExpectNewLayerLogHasNumberTwo(files);
+        ExpectLayerLogHasOnlyTheRefusal(files);
+        ExpectLogsOfNextSecondsUntouched(files);
+    }
+
+    TEST_F(LayerLogTest, ShouldWriteOneLogForEachProgram_WhenTwoStartAtOnce) {
+        const RunFiles files = RunTwoGamesWithLayerAtOnce(Handshake::kOfAnotherLayer);
+
+        ASSERT_EQ(files.error, "");
+        ExpectOneRefusalInEachLayerLog(files, 2);
     }
 
 }

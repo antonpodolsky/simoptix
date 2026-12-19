@@ -14,51 +14,41 @@ namespace {
 
     constexpr size_t kTimeChars = 15;  // yyyymmdd_hhmmss
 
-    size_t TimeStart(const wchar_t* name) {
-        return wcslen(name) + 1;
-    }
-
-    size_t TimeEnd(const wchar_t* name) {
-        return TimeStart(name) + kTimeChars;
-    }
-
-    // 1 for a file without a number.
+    // The number of a timed file's stem: 1 without one.
     long StemNumber(const std::wstring& file, const wchar_t* name) {
-        const size_t end = TimeEnd(name);
+        const size_t second = wcslen(name) + 1 + kTimeChars;
 
-        if (file.size() <= end || file[end] != L'-') {
-            return 1;
+        return file.size() > second && file[second] == L'-' ? wcstol(file.c_str() + second + 1, nullptr, 10)
+                                                            : 1;
+    }
+
+    // Whether `a` is older than `b`: by their second, then by their number, then by the rest of their names.
+    bool IsOlder(const std::wstring& a, const std::wstring& b, const wchar_t* name) {
+        const size_t time = wcslen(name) + 1;
+        const int bySecond = a.compare(time, kTimeChars, b, time, kTimeChars);
+
+        if (bySecond != 0) {
+            return bySecond < 0;
         }
 
-        return wcstol(file.c_str() + end + 1, nullptr, 10);
+        const long numberA = StemNumber(a, name), numberB = StemNumber(b, name);
+
+        return numberA != numberB ? numberA < numberB : a < b;
     }
 
-    // With the number, if the file has one.
+    // The length of a timed file's stem.
     size_t StemLength(const std::wstring& file, const wchar_t* name) {
-        size_t length = TimeEnd(name);
+        size_t stem = wcslen(name) + 1 + kTimeChars;
 
-        if (length < file.size() && file[length] == L'-') {
-            length++;
+        if (stem < file.size() && file[stem] == L'-') {
+            stem++;
 
-            while (length < file.size() && file[length] >= L'0' && file[length] <= L'9') {
-                length++;
+            while (stem < file.size() && file[stem] >= L'0' && file[stem] <= L'9') {
+                stem++;
             }
         }
 
-        return length;
-    }
-
-    bool IsOlder(const std::wstring& file, const std::wstring& than, const wchar_t* name) {
-        const size_t start = TimeStart(name);
-        const int byTime = file.compare(start, kTimeChars, than, start, kTimeChars);
-
-        if (byTime != 0) {
-            return byTime < 0;
-        }
-
-        const long number = StemNumber(file, name), thanNumber = StemNumber(than, name);
-
-        return number != thanNumber ? number < thanNumber : file < than;
+        return stem;
     }
 
 }
@@ -67,6 +57,12 @@ std::wstring SeedStem(const wchar_t* name, int i) {
     wchar_t stem[128];
     swprintf(stem, 128, L"%s_20260101_%06d", name, i);
     return stem;
+}
+
+bool IsSeeded(const std::wstring& file, const wchar_t* name) {
+    const std::wstring seeded = std::wstring(name) + L"_20260101";
+
+    return file.compare(0, seeded.size(), seeded) == 0;
 }
 
 bool StemsOfNextSeconds(
@@ -118,25 +114,6 @@ bool StemsOfNextSeconds(
     }
 
     return true;
-}
-
-bool Touch(const fs::path& path, const char* text) {
-    std::ofstream file(path, std::ios::binary);
-    file << text;
-    return file.good();
-}
-
-std::vector<std::wstring> NewFiles(const fs::path& dir, const std::vector<std::wstring>& files) {
-    const std::vector<std::string> older = {kOlderText};
-    std::vector<std::wstring> made;
-
-    for (const std::wstring& file : files) {
-        if (Lines(dir / file) != older) {
-            made.push_back(file);
-        }
-    }
-
-    return made;
 }
 
 std::vector<std::wstring> TimedFiles(const fs::path& dir, const wchar_t* name, const wchar_t* extension) {

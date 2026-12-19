@@ -5,7 +5,7 @@
 # - fake_openxr: the fake game with the OpenXR layer's frames, fake_openxr.exe
 # - e2e_runner: the e2e runner, e2e_runner.exe
 # - local_files_e2e: the local files test, local_files_e2e.exe, with its fake game that loads the
-#   layer's DLL (fake_layer_game: fake_layer_game\Le Mans Ultimate.exe)
+#   layer's DLL (fake_layer_game: fake_layer_game.exe)
 # - auto_sync_e2e: the auto sync test, auto_sync_e2e.exe
 # - pipeline_replay: the pipeline and its stages offline, the drawn pose's replay simulation included,
 #   pipeline_replay.exe. It links the pipeline (vr_mirror\core) without the PVR and D3D libraries.
@@ -50,12 +50,16 @@ add_executable(
     fake_openxr/fake_openxr_recording.cpp
     fake_openxr/fake_openxr_sound.cpp
     fake_game/fake_game_image.cpp
-    fake_game/openxr_test_lock.cpp
+    "${SIMOPTIX_ROOT}/shared/e2e/openxr_test_lock.cpp"
     "${openxr}/openxr_layer_frames.cpp"
     "${openxr}/openxr_publisher.cpp"
     "${openxr}/openxr_layer_timing.cpp"
     "${openxr}/openxr_frame_timing.cpp"
     "${openxr}/openxr_layer_log.cpp"
+    "${openxr}/openxr_program_path.cpp"
+    "${openxr}/openxr_scene_check.cpp"
+    "${openxr}/openxr_session_device.cpp"
+    "${openxr}/check/openxr_check_scene.cpp"
     "${SIMOPTIX_ROOT}/shared/local_files.cpp"
     "${SIMOPTIX_ROOT}/shared/log.cpp"
 )
@@ -117,12 +121,22 @@ add_executable(
     runner/analysis.cpp
     runner/compare.cpp
     runner/tool_process.cpp
-    fake_game/openxr_test_lock.cpp
+    fake_pvr/fake_pvr_scenario.cpp
+    "${SIMOPTIX_ROOT}/shared/e2e/fake_game_process.cpp"
+    "${SIMOPTIX_ROOT}/shared/e2e/test_environment.cpp"
+    "${SIMOPTIX_ROOT}/shared/e2e/test_files.cpp"
+    "${SIMOPTIX_ROOT}/shared/e2e/test_requirements.cpp"
+    "${SIMOPTIX_ROOT}/shared/e2e/openxr_test_lock.cpp"
+    "${SIMOPTIX_ROOT}/shared/e2e/child_processes.cpp"
 )
 
 target_compile_options(e2e_runner PRIVATE ${runner_std} /EHsc /O2 /Zi /W3)
 target_compile_definitions(e2e_runner PRIVATE NOMINMAX UNICODE _UNICODE)
-target_include_directories(e2e_runner PRIVATE "${SIMOPTIX_ROOT}" "${core}")
+
+target_include_directories(
+    e2e_runner
+    PRIVATE "${SIMOPTIX_ROOT}" "${core}" "${CMAKE_CURRENT_SOURCE_DIR}/fake_pvr"
+)
 
 target_link_options(
     e2e_runner
@@ -142,7 +156,7 @@ file(CONFIGURE OUTPUT "${replay_list}" CONTENT "${replays}" @ONLY)
 set_property(TARGET e2e_runner APPEND PROPERTY LINK_DEPENDS "${replay_list}")
 
 # One scenario at a time, alone on the PC: a test beside it would change its timing. Its OpenXR
-# scenarios are OpenXR tests, which run one at a time (fake_game/openxr_test_lock.h).
+# scenarios are OpenXR tests, which run one at a time (shared/e2e/openxr_test_lock.h).
 simoptix_gtest(
     e2e_runner
     LABEL e2e
@@ -152,16 +166,22 @@ simoptix_gtest(
 
 add_executable(
     local_files_e2e
-    local_files/obs_test_main.cpp
     local_files/local_files_test.cpp
     local_files/local_files_fixture.cpp
     local_files/local_files_expect.cpp
     local_files/full_telemetry_expect.cpp
     local_files/local_files_lmu.cpp
-    local_files/local_files_obs.cpp
     local_files/local_files_folder.cpp
-    runner/tool_process.cpp
-    fake_game/openxr_test_lock.cpp
+    fake_pvr/fake_pvr_scenario.cpp
+    "${SIMOPTIX_ROOT}/shared/e2e/fake_game_process.cpp"
+    "${SIMOPTIX_ROOT}/shared/e2e/background_step.cpp"
+    "${SIMOPTIX_ROOT}/shared/e2e/test_environment.cpp"
+    "${SIMOPTIX_ROOT}/shared/e2e/test_files.cpp"
+    "${SIMOPTIX_ROOT}/shared/e2e/test_requirements.cpp"
+    "${SIMOPTIX_ROOT}/shared/e2e/openxr_test_lock.cpp"
+    "${SIMOPTIX_ROOT}/shared/e2e/obs_test_main.cpp"
+    "${SIMOPTIX_ROOT}/shared/e2e/private_obs.cpp"
+    "${SIMOPTIX_ROOT}/shared/e2e/child_processes.cpp"
 )
 
 target_compile_options(local_files_e2e PRIVATE /std:c++17 /EHsc /O2 /W3)
@@ -169,7 +189,7 @@ target_compile_definitions(local_files_e2e PRIVATE NOMINMAX UNICODE _UNICODE)
 
 target_include_directories(
     local_files_e2e
-    PRIVATE "${SIMOPTIX_ROOT}" "${core}" "${CMAKE_CURRENT_SOURCE_DIR}/runner"
+    PRIVATE "${SIMOPTIX_ROOT}" "${CMAKE_CURRENT_SOURCE_DIR}/fake_pvr"
 )
 
 target_link_options(local_files_e2e PRIVATE /MANIFEST:NO)
@@ -186,16 +206,22 @@ simoptix_gtest(
 
 add_executable(
     auto_sync_e2e
-    local_files/obs_test_main.cpp
     auto_sync_e2e/auto_sync_test.cpp
     auto_sync_e2e/auto_sync_fixture.cpp
     auto_sync_e2e/auto_sync_expect.cpp
     auto_sync_e2e/auto_sync_log.cpp
     auto_sync_e2e/auto_sync_menu_cut.cpp
-    local_files/local_files_obs.cpp
     local_files/local_files_folder.cpp
-    runner/tool_process.cpp
-    fake_game/openxr_test_lock.cpp
+    fake_pvr/fake_pvr_scenario.cpp
+    "${SIMOPTIX_ROOT}/shared/e2e/fake_game_process.cpp"
+    "${SIMOPTIX_ROOT}/shared/e2e/test_environment.cpp"
+    "${SIMOPTIX_ROOT}/shared/e2e/test_files.cpp"
+    "${SIMOPTIX_ROOT}/shared/e2e/test_requirements.cpp"
+    "${SIMOPTIX_ROOT}/shared/e2e/openxr_test_lock.cpp"
+    "${SIMOPTIX_ROOT}/shared/e2e/obs_test_main.cpp"
+    "${SIMOPTIX_ROOT}/shared/e2e/obs_test_setup.cpp"
+    "${SIMOPTIX_ROOT}/shared/e2e/private_obs.cpp"
+    "${SIMOPTIX_ROOT}/shared/e2e/child_processes.cpp"
 )
 
 target_compile_options(auto_sync_e2e PRIVATE /std:c++17 /EHsc /O2 /W3)
@@ -205,8 +231,7 @@ target_include_directories(
     auto_sync_e2e
     PRIVATE
         "${SIMOPTIX_ROOT}"
-        "${core}"
-        "${CMAKE_CURRENT_SOURCE_DIR}/runner"
+        "${CMAKE_CURRENT_SOURCE_DIR}/fake_pvr"
         "${CMAKE_CURRENT_SOURCE_DIR}/local_files"
 )
 
@@ -223,16 +248,16 @@ simoptix_gtest(
     PROPERTIES RUN_SERIAL TRUE RESOURCE_LOCK simoptix_openxr_test_lock
 )
 
-add_executable(fake_layer_game fake_layer_game/fake_layer_game.cpp fake_game/openxr_test_lock.cpp)
+add_executable(
+    fake_layer_game fake_layer_game/fake_layer_game.cpp "${SIMOPTIX_ROOT}/shared/e2e/openxr_test_lock.cpp"
+)
+
 target_compile_options(fake_layer_game PRIVATE /std:c++17 /EHsc /O2 /W3)
 target_compile_definitions(fake_layer_game PRIVATE NOMINMAX UNICODE _UNICODE)
 target_include_directories(fake_layer_game PRIVATE "${SIMOPTIX_ROOT}" "${SIMOPTIX_ROOT}/third_party/openxr")
 target_link_options(fake_layer_game PRIVATE /MANIFEST:NO)
 
-set_target_properties(
-    fake_layer_game
-    PROPERTIES OUTPUT_NAME "Le Mans Ultimate" RUNTIME_OUTPUT_DIRECTORY "${bin}/fake_layer_game"
-)
+set_target_properties(fake_layer_game PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${bin}")
 
 add_executable(
     pipeline_replay

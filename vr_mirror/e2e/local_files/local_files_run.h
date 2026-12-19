@@ -72,6 +72,8 @@ struct RunFiles {
     fs::path simoptix;
     fs::path traces;
     fs::path recordings;
+    // The names of the layer logs that the test made for this second and the next ones.
+    std::vector<std::wstring> logsOfNextSeconds;
     std::string obsLog;
     std::string error;  // why the run failed, or empty
 };

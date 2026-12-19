@@ -187,8 +187,13 @@ void OpenXrImages::CloseTextures() {
         views_[k].Reset();
     }
 
-    generation_ = 0;
+    session_ = generation_ = 0;
     width_ = height_ = 0;
+}
+
+bool OpenXrImages::AreTexturesCurrent() const {
+    return header_ && header_->session.load() == session_
+           && header_->copies[eye_].generation.load() == generation_;
 }
 
 void OpenXrImages::Release() {
@@ -237,12 +242,24 @@ void OpenXrImages::Open(ID3D11Device* device, int eye) {
         }
     }
 
-    const openxr_share::EyeCopies& copies = header_->copies[eye_];
-    const uint32_t generation = copies.generation.load();
-    if (generation == generation_) {
+    // The session is read before the rest: a new one counts it up, clears the memory, and only then runs.
+    // So what is read below is this session's or a later one's, and a later one's is opened again next time.
+    const uint32_t session = header_->session.load();
+
+    if (header_->state.load() != openxr_share::kRunning) {
         return;
     }
+
+    const openxr_share::EyeCopies& copies = header_->copies[eye_];
+    const uint32_t generation = copies.generation.load();
+
+    if (session == session_ && generation == generation_) {
+        return;
+    }
+
     CloseTextures();
+    session_ = session;
+
     if (generation == 0 || !MakeShaders(device)) {
         return;
     }
@@ -291,11 +308,13 @@ bool OpenXrImages::Copy(
 ) {
     // The layer makes its textures when a reader first signs, a moment before its first frames: open them
     // now rather than at the host's next call to Open (every 2 s), or those frames would be gone.
-    if (!header_ || header_->copies[eye_].generation.load() != generation_) {
+    if (!AreTexturesCurrent()) {
         Open(device, eye_);
     }
-    if (!header_ || texture < 0 || texture >= openxr_share::kTextures || !views_[texture] || reading_[texture]
-        || width <= 0 || height <= 0 || uint32_t(width) > width_ || uint32_t(height) > height_) {
+
+    if (!AreTexturesCurrent() || texture < 0 || texture >= openxr_share::kTextures || !views_[texture]
+        || reading_[texture] || width <= 0 || height <= 0 || static_cast<uint32_t>(width) > width_
+        || static_cast<uint32_t>(height) > height_) {
         gone_++;
         return false;
     }

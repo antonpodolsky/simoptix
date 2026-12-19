@@ -181,4 +181,59 @@ namespace {
         ExpectLookaheadNoWorseThanInstant(runs);
     }
 
+    TEST_F(OpenXrScenarioTest, ShouldShowFrames_WhenGameMakesManySwapchains) {
+        Scenario scenario;
+        scenario.name = "openxr_many_swapchains";
+        scenario.motion = "heartbeat";
+        scenario.seconds = 6;
+        // More swapchains in all (46) than the layer tracks at a time (kMaxChains), but fewer in a session.
+        scenario.fake["other_swapchains"] = "9";
+        scenario.fake["earlier_sessions"] = "4";
+        scenario.settings["frame_source"] = "openxr";
+        scenario.posesExact = true;
+        scenario.compareView = false;
+
+        Limits limits;
+        limits.maxMissedPct = 1;
+        limits.minValidPct = 95;
+        limits.maxWrongPosePct = 0;
+
+        const ScenarioRuns runs = RunAtBothSmoothings(scenario, limits, limits);
+
+        ExpectCompleted(runs);
+        ExpectWithinLimits(runs);
+        ExpectLookaheadNoWorseThanInstant(runs);
+    }
+
+    TEST_F(OpenXrScenarioTest, ShouldShowOnlyNewerGame_WhenTwoGamesRun) {
+        Scenario scenario;
+        scenario.name = "openxr_two_games";
+        scenario.motion = "racing+heartbeat";
+        scenario.seconds = 15;
+        // The older game's head doesn't move and its image is smaller, so a frame of it that the mirror app
+        // shows looks the wrong way.
+        scenario.olderGameMotion = "still";
+        scenario.olderGameSettings["width"] = "1271";
+        scenario.olderGameSettings["height"] = "1042";
+        scenario.settings["frame_source"] = "openxr";
+        scenario.posesExact = true;
+        scenario.compareView = false;
+
+        Limits limits;
+        limits.minToolFps = 85;
+        limits.maxMissedPct = 1;
+        limits.minValidPct = 95;
+        limits.maxMismatchDeg = 0.2;       // as in openxr_stall
+        limits.maxWorstMismatchDeg = 0.5;  // as in openxr_stall
+        limits.maxViewWidthErrorDeg = 0.2;
+        limits.maxBlackEdgePct = 0;
+        limits.maxWrongPosePct = 0;
+
+        const ScenarioRuns runs = RunAtBothSmoothings(scenario, limits, limits);
+
+        ExpectCompleted(runs);
+        ExpectWithinLimits(runs);
+        ExpectLookaheadNoWorseThanInstant(runs);
+    }
+
 }

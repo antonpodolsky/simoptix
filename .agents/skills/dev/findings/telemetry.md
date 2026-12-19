@@ -91,7 +91,7 @@ case `pimax_game`. Its tests whose names start with `FullTelemetryTest.` check t
   a file that starts in the same second as an earlier file has a number after the time
   (`shared\local_files.h`), and the trace writer never opens a file that exists. The local files test
   checks the numbered name only on the layer's logs
-  (`LayerLogTest.ShouldAddNumberToLogName_WhenOlderLogHasSameSecond`), not on the full telemetry files.
+  (`LayerLogTest.ShouldNumberNewLog_WhenOlderLogHasSameSecond`), not on the full telemetry files.
 - Not checked: LMU's own update rate and the size of its rows.
 
 ## The computed data

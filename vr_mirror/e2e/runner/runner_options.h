@@ -23,8 +23,8 @@ const Options& RunnerOptions();
 // passed this way).
 std::string Narrow(const std::wstring& text);
 
-// vr_mirror\: the folder that holds mirror_app\ and e2e\, two above the runner in e2e\bin\.
-// Empty when Windows doesn't return the runner's path.
+// vr_mirror\: the folder that holds mirror_app\ and e2e\. Empty when Windows doesn't return the runner's
+// path.
 fs::path Root();
 
 // Reads the runner's own options, which InitGoogleTest left. False, with the reason printed, on an option

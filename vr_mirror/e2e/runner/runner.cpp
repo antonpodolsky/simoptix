@@ -11,14 +11,16 @@
 
 #include "capture.h"
 #include "runner_options.h"
-#include "tool_process.h"
+#include "shared/e2e/child_processes.h"
+#include "shared/e2e/test_requirements.h"
 
 namespace {
 
     // OBS's own OpenXR Mirror source, or the real mirror app's OpenXR source, reads the same shared
     // memory as the fake game's frames (vr_mirror\frame_sources\openxr\openxr_share.h) and would take
     // some of them, making the OpenXR scenarios miss frames for a reason that has nothing to do with
-    // the build under test (seen with OBS open: reference\e2e_results.md, run 10).
+    // the build under test (seen with OBS open: reference\e2e_results.md, run 10). A game in VR with the
+    // installed layer writes its own frames into that memory.
     void WarnIfCompetingForFrames() {
         if (IsRunning(L"obs64.exe")) {
             printf("WARNING: OBS (obs64.exe) is running. If it has an OpenXR Mirror source, the OpenXR\n");
@@ -32,6 +34,12 @@ namespace {
                 "  OpenXR layer, the OpenXR scenarios will miss frames to it. Close it before running "
                 "them.\n\n"
             );
+        }
+
+        if (LayerMemoryExists()) {
+            printf("WARNING: a program has the OpenXR layer in VR. Its frames go into the same memory\n");
+            printf("  as the fake game's. Close the VR games and apps that use OpenXR before running\n");
+            printf("  the OpenXR scenarios.\n\n");
         }
     }
 
