@@ -11,13 +11,6 @@
 
 namespace fs = std::filesystem;
 
-// The source ids, as OBS knows them.
-constexpr const char* kPimaxMirror = "simoptix_pimax_mirror";
-constexpr const char* kOpenXrMirror = "simoptix_openxr_mirror";
-constexpr const char* kGMeterOverlay = "simoptix_gmeter_overlay";
-constexpr const char* kPerformanceOverlay = "simoptix_performance_overlay";
-constexpr const char* kCoachOverlay = "simoptix_coach_overlay";
-
 // The tag of each plugin's lines in OBS's log. The telemetry's lines carry the tag of the plugin that runs
 // its reader.
 constexpr const char* kVrMirror = "[simoptix_vr_mirror]";
@@ -27,12 +20,10 @@ constexpr const char* kOverlays = "[simoptix_overlays]";
 constexpr const char* kPimaxSession = "Pimax session";
 constexpr const char* kOpenXrLayer = "OpenXR layer";
 
-// OBS's log, as a trace starts, as a full telemetry file starts, as the reader finds LMU, and as the car
-// leaves a zone.
+// OBS's log, as a trace starts, as a full telemetry file starts, and as the reader finds LMU.
 constexpr const char* kTraceLogged = "frame trace: ";
 constexpr const char* kFullTelemetryLogged = "full telemetry: ";
 constexpr const char* kLmuConnected = "telemetry: connected to Le Mans Ultimate";
-constexpr const char* kZonePassLogged = "Coach Overlay: zone ";
 
 constexpr int kKept = 10;  // files of each kind, as shared\local_files.cpp keeps
 

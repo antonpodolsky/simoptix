@@ -43,7 +43,8 @@ target_link_options(coach_e2e PRIVATE /MANIFEST:NO)
 target_link_libraries(coach_e2e PRIVATE user32.lib)
 set_target_properties(coach_e2e PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${bin}")
 
-# The test runs OBS, as the tests with the OpenXR test lock do, and only one test may run OBS at a time.
+# The test runs OBS, as the tests with the OpenXR test lock do, and only one test may run OBS at a time. Its
+# label is not coach_e2e, because `ctest -L e2e`, which runs the e2e suite, would also select it.
 simoptix_gtest(
     coach_e2e
     LABEL coach_obs

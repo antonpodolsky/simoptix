@@ -8,15 +8,13 @@
 #include <string>
 #include <vector>
 
-// How each kind of line starts.
+// How all the lines start, and how each kind of line starts. A zone pass's line starts with kZonePassLogged
+// (shared\e2e\obs_names.h).
+constexpr const char* kOverlayLine = "Coach Overlay: ";
 constexpr const char* kCornerLine = "Coach Overlay: corner ";
-constexpr const char* kPassLine = "Coach Overlay: zone ";
 constexpr const char* kSpokenLine = "Coach Overlay: voice: ";
 // The speaker has connected to Windows' text-to-speech. Not a voice line, though it starts like one.
 constexpr const char* kSpeakerReady = "Coach Overlay: voice: ready";
-
-// The corner scripts' laps (corner_scripts.cpp): each lap passes once through each zone.
-constexpr unsigned kZones = 3, kLaps = 3;
 
 struct CoachCorner {
     unsigned number = 0;
@@ -29,8 +27,8 @@ struct CoachPass {
     unsigned zone = 0;
     bool compared = false;  // with an earlier best pass
     bool best = false;
-    double lost = 0;        // s, negative for a faster pass
-    double slowerApex = 0;  // km/h that the slowest speed was lower, negative for higher
+    double lost = 0;           // s, negative for a faster pass
+    double slowerApexKmh = 0;  // how much lower the slowest speed was, negative for higher
     std::string line;
 };
 

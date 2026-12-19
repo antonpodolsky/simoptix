@@ -9,6 +9,7 @@
 #include <gtest/gtest.h>
 
 #include <filesystem>
+#include <string>
 #include <vector>
 
 #include "local_files_run.h"
@@ -59,7 +60,7 @@ protected:
     void SetUp() override;
 
     // `options`: lmu_fake.exe's command line.
-    RunFiles RunObsWithFakeLmu(const ObsRun& setup, const wchar_t* options) const;
+    RunFiles RunObsWithFakeLmu(const ObsRun& setup, const std::wstring& options) const;
 };
 
 class FullTelemetryTest : public LmuTest {
@@ -68,7 +69,7 @@ protected:
     void SeedOlderFullTelemetry(int count);
 
     // The fake LMU publishes a race.
-    RunFiles RunObsWithLmu(const ObsRun& setup) const;
+    RunFiles RunObsWithRace(const ObsRun& setup) const;
 };
 
 class CornerReferenceTest : public LmuTest {

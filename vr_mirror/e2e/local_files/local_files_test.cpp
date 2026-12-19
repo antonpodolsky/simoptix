@@ -9,6 +9,8 @@
 #include "full_telemetry_expect.h"
 #include "local_files_expect.h"
 #include "local_files_fixture.h"
+#include "shared/e2e/obs_names.h"
+#include "shared/telemetry/games/lmu/fake/corner_scripts.h"
 
 namespace {
 
@@ -91,7 +93,7 @@ namespace {
         setup.sources = {kPimaxMirror, kGMeterOverlay};
         setup.holdUntilLogged = kFullTelemetryLogged;
 
-        const RunFiles files = RunObsWithLmu(setup);
+        const RunFiles files = RunObsWithRace(setup);
 
         ASSERT_EQ(files.error, "");
         ExpectLmuConnected(files);
@@ -112,7 +114,7 @@ namespace {
         setup.holdUntilLogged = kFullTelemetryLogged;
         setup.holdMs = 1000;
 
-        const RunFiles files = RunObsWithLmu(setup);
+        const RunFiles files = RunObsWithRace(setup);
 
         ASSERT_EQ(files.error, "");
         ExpectOneNewFullTelemetry(files);
@@ -126,7 +128,7 @@ namespace {
         setup.debug = false;
         setup.holdMs = 12000;  // long enough for the reader to connect to LMU, which it doesn't log
 
-        const RunFiles files = RunObsWithLmu(setup);
+        const RunFiles files = RunObsWithRace(setup);
 
         ASSERT_EQ(files.error, "");
         ExpectNoFullTelemetry(files);
@@ -139,7 +141,7 @@ namespace {
         setup.debugOff = {kPimaxMirror};
         setup.holdUntilLogged = kLmuConnected;
 
-        const RunFiles files = RunObsWithLmu(setup);
+        const RunFiles files = RunObsWithRace(setup);
 
         ASSERT_EQ(files.error, "");
         ExpectLmuConnected(files);
@@ -152,7 +154,8 @@ namespace {
         ObsRun setup;
         setup.sources = {kCoachOverlay};
         setup.holdUntilLogged = kZonePassLogged;
-        setup.holdUntilTimes = 3;  // the last pass ends at the start of lap 2, which saves the reference
+        setup.holdUntilTimes = kScriptZones;  // the last pass ends at the start of lap 2, which saves the
+                                              // reference
         setup.holdUntilMs = 75000;
         setup.holdMs = 2000;
 

@@ -17,17 +17,19 @@ inline WorldVector WorldVectorFromLmu(double x, double y, double z) {
     return {static_cast<float>(-z), static_cast<float>(x), static_cast<float>(y)};
 }
 
+// mSurfaceType: 0 dry, 1 wet, 2 grass, 3 dirt, 4 gravel, 5 rumble strip, 6 special.
+constexpr unsigned char kLmuGrass = 2, kLmuGravel = 4;
+
 // A wheel of mWheel[4] (front left, front right, rear left, rear right, as CarWheelIndex). In the
 // recordings, the longitudinal ground speed is negative when the car goes forward, as LMU's +z is to the
 // rear. The lateral ground speed is positive to the left, as LMU's +x: it is negative in left turns, with
-// the car's lateral velocity, as the patch slides to the outside. mSurfaceType: 0 dry, 1 wet, 2 grass,
-// 3 dirt, 4 gravel, 5 rumble strip, 6 special.
+// the car's lateral velocity, as the patch slides to the outside.
 inline CarWheel
 CarWheelFromLmu(double longitudinalGroundVel, double lateralGroundVel, unsigned char surface) {
     return {
         static_cast<float>(-longitudinalGroundVel),
         static_cast<float>(lateralGroundVel),
-        surface >= 2 && surface <= 4
+        surface >= kLmuGrass && surface <= kLmuGravel
     };
 }
 

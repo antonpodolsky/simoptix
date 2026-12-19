@@ -283,6 +283,22 @@ void VerdictText(const CornerData& corner, char* out, size_t size) {
     );
 }
 
+void CornerText(const CornerData& corner, char* out, size_t size) {
+    char verdict[96];
+    VerdictText(corner, verdict, sizeof(verdict));
+
+    snprintf(
+        out,
+        size,
+        "corner %u: %.2f s, under %.2f s, over %.2f s: %s",
+        corner.corner,
+        corner.time,
+        corner.under,
+        corner.over,
+        verdict
+    );
+}
+
 namespace {
 
     // `v` rounded to `step`, so that a value that rounds to 0 isn't written with a minus.

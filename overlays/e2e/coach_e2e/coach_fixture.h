@@ -13,8 +13,6 @@
 #include "coach_log.h"
 #include "shared/e2e/private_obs.h"
 
-constexpr const char* kCoachOverlay = "simoptix_coach_overlay";  // the source id, as OBS knows it
-
 // The test's folder, and what its run left.
 struct CoachFiles {
     std::filesystem::path dir;

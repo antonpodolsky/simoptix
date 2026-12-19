@@ -159,13 +159,17 @@ add_executable(
     local_files/full_telemetry_expect.cpp
     local_files/corner_reference_expect.cpp
     local_files/local_files_folder.cpp
-    local_files/obs_fake_pvr.cpp
+    local_files/fake_pvr_obs.cpp
     runner/tool_process.cpp
     fake_game/openxr_test_lock.cpp
     "${SIMOPTIX_ROOT}/shared/e2e/obs_test_main.cpp"
     "${SIMOPTIX_ROOT}/shared/e2e/private_obs.cpp"
     "${SIMOPTIX_ROOT}/shared/e2e/fake_lmu.cpp"
     "${SIMOPTIX_ROOT}/shared/e2e/test_processes.cpp"
+    "${SIMOPTIX_ROOT}/shared/telemetry/games/lmu/fake/corner_scripts.cpp"
+    "${SIMOPTIX_ROOT}/shared/telemetry/analyses/corner_analysis.cpp"
+    "${SIMOPTIX_ROOT}/shared/telemetry/analyses/corner_reference.cpp"
+    "${SIMOPTIX_ROOT}/shared/telemetry/demo_lap.cpp"
 )
 
 target_compile_options(local_files_e2e PRIVATE /std:c++17 /EHsc /O2 /W3)
@@ -196,7 +200,7 @@ add_executable(
     auto_sync_e2e/auto_sync_log.cpp
     auto_sync_e2e/auto_sync_menu_cut.cpp
     local_files/local_files_folder.cpp
-    local_files/obs_fake_pvr.cpp
+    local_files/fake_pvr_obs.cpp
     runner/tool_process.cpp
     fake_game/openxr_test_lock.cpp
     "${SIMOPTIX_ROOT}/shared/e2e/obs_test_main.cpp"

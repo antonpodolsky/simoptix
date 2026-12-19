@@ -8,6 +8,7 @@
 #include <cstring>
 
 #include "local_files_folder.h"
+#include "shared/e2e/obs_names.h"
 #include "vr_mirror/frame_sources/openxr/openxr_share.h"
 
 namespace {
@@ -162,7 +163,7 @@ void ExpectTelemetryReaderLogged(const RunFiles& files) {
     EXPECT_TRUE(Contains(files.obsLog, "telemetry: reader started"))
         << "OBS's log has no line of the telemetry reader's start";
 
-    const bool firstPass = Contains(files.obsLog, "telemetry: waiting for a game")
+    const bool firstPass = Contains(files.obsLog, kWaitingForGame)
                            || Contains(files.obsLog, "telemetry: built without any game")
                            || Contains(files.obsLog, "telemetry: connected to ");
 

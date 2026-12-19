@@ -10,7 +10,7 @@
 #include "shared/unique_handle.h"
 
 // Whether this build made the fake LMU: it needs LMU's headers. An lmu_fake.exe that an earlier build made
-// doesn't count.
+// doesn't count, because without LMU's headers the plugins of this build read no game.
 bool IsFakeLmuBuilt();
 
 // A running lmu_fake.exe. It owns the process: destroying it ends the fake LMU.

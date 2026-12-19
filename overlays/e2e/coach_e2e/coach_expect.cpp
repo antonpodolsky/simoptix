@@ -10,7 +10,6 @@
 #include <memory>
 #include <vector>
 
-#include "shared/telemetry/games/lmu/fake/corner_scripts.h"
 #include "shared/telemetry/reference_file.h"
 
 namespace {
@@ -62,16 +61,16 @@ namespace {
     };
 
     // A zone that the car drives 3 m/s slower or faster at its slowest point, in which it loses or gains at
-    // least this, s, with a slowest speed that differs by at least this, km/h (3 m/s is 10.8 km/h).
-    constexpr double kMinTime = 0.05, kMinSpeed = 5;
+    // least this, with a slowest speed that differs by at least this (3 m/s is 10.8 km/h).
+    constexpr double kMinTimeS = 0.05, kMinSpeedKmh = 5;
 
     // The scripts that are corners, in their order: the corner with the number n is at n - 1.
     std::vector<const Expected*> ExpectedCorners() {
         std::vector<const Expected*> corners;
 
-        for (const Expected& e : kExpected) {
-            if (e.counts) {
-                corners.push_back(&e);
+        for (const Expected& row : kExpected) {
+            if (row.counts) {
+                corners.push_back(&row);
             }
         }
 
@@ -90,8 +89,8 @@ namespace {
     }
 
     // The place of a pass in the log, from 0.
-    size_t PassIndex(unsigned lap, unsigned zone) {
-        return static_cast<size_t>(lap - 1) * kZones + (zone - 1);
+    size_t PassIndex(ScriptPass pass) {
+        return static_cast<size_t>(pass.lap - 1) * kScriptZones + (pass.zone - 1);
     }
 
 }
@@ -117,21 +116,21 @@ void ExpectVerdictOfEachCorner(const CoachLog& log) {
     const std::vector<const Expected*> corners = ExpectedCorners();
 
     for (size_t i = 0; i < corners.size(); i++) {
-        const Expected& e = *corners[i];
+        const Expected& expected = *corners[i];
         const CoachCorner* corner = CornerWithNumber(log, i + 1);
 
         if (!corner) {
-            ADD_FAILURE() << e.script << ": no corner " << i + 1 << " in the log";
-        } else if (*e.action == 0) {
-            EXPECT_EQ(corner->verdict, e.finding) << e.script << ": " << corner->line;
+            ADD_FAILURE() << expected.script << ": no corner " << i + 1 << " in the log";
+        } else if (*expected.action == 0) {
+            EXPECT_EQ(corner->verdict, expected.finding) << expected.script << ": " << corner->line;
         } else {
             // The finding's share stands between the two. It depends on the analysis's means at the edges
             // of a stage, so it isn't checked.
-            EXPECT_THAT(
-                corner->verdict,
-                AllOf(StartsWith(std::string(e.finding) + ", "), EndsWith(std::string(": ") + e.action))
-            ) << e.script
-              << ": " << corner->line;
+            const std::string start = std::string(expected.finding) + ", ";
+            const std::string end = std::string(": ") + expected.action;
+
+            EXPECT_THAT(corner->verdict, AllOf(StartsWith(start), EndsWith(end)))
+                << expected.script << ": " << corner->line;
         }
     }
 }
@@ -155,42 +154,44 @@ void ExpectLongCornersInOneLine(const CoachLog& log) {
 }
 
 void ExpectEachZonePassedOnceALap(const CoachLog& log) {
-    ASSERT_EQ(log.passes.size(), kZones * kLaps);
+    ASSERT_EQ(log.passes.size(), kScriptZones * kScriptLaps);
 
     for (size_t i = 0; i < log.passes.size(); i++) {
-        EXPECT_EQ(log.passes[i].zone, i % kZones + 1) << "zone pass " << i + 1 << ": " << log.passes[i].line;
+        EXPECT_EQ(log.passes[i].zone, i % kScriptZones + 1)
+            << "zone pass " << i + 1 << ": " << log.passes[i].line;
     }
 }
 
 void ExpectOnlyFirstLapNotCompared(const CoachLog& log) {
     for (size_t i = 0; i < log.passes.size(); i++) {
-        EXPECT_EQ(log.passes[i].compared, i >= kZones) << "zone pass " << i + 1 << ": " << log.passes[i].line;
+        EXPECT_EQ(log.passes[i].compared, i >= kScriptZones)
+            << "zone pass " << i + 1 << ": " << log.passes[i].line;
     }
 }
 
-void ExpectSlowerPassWithLowerSpeed(const CoachLog& log, unsigned lap, unsigned zone) {
-    ASSERT_GT(log.passes.size(), PassIndex(lap, zone));
-    const CoachPass& pass = log.passes[PassIndex(lap, zone)];
+void ExpectSlowerPassWithLowerSpeed(const CoachLog& log, ScriptPass pass) {
+    ASSERT_GT(log.passes.size(), PassIndex(pass));
+    const CoachPass& logged = log.passes[PassIndex(pass)];
 
-    EXPECT_GE(pass.lost, kMinTime) << pass.line;
-    EXPECT_GE(pass.slowerApex, kMinSpeed) << pass.line;
-    EXPECT_FALSE(pass.best) << pass.line;
+    EXPECT_GE(logged.lost, kMinTimeS) << logged.line;
+    EXPECT_GE(logged.slowerApexKmh, kMinSpeedKmh) << logged.line;
+    EXPECT_FALSE(logged.best) << logged.line;
 }
 
-void ExpectFasterPassIsTheBest(const CoachLog& log, unsigned lap, unsigned zone) {
-    ASSERT_GT(log.passes.size(), PassIndex(lap, zone));
-    const CoachPass& pass = log.passes[PassIndex(lap, zone)];
+void ExpectFasterPassIsTheBest(const CoachLog& log, ScriptPass pass) {
+    ASSERT_GT(log.passes.size(), PassIndex(pass));
+    const CoachPass& logged = log.passes[PassIndex(pass)];
 
-    EXPECT_LE(pass.lost, -kMinTime) << pass.line;
-    EXPECT_LE(pass.slowerApex, -kMinSpeed) << pass.line;
-    EXPECT_TRUE(pass.best) << pass.line;
+    EXPECT_LE(logged.lost, -kMinTimeS) << logged.line;
+    EXPECT_LE(logged.slowerApexKmh, -kMinSpeedKmh) << logged.line;
+    EXPECT_TRUE(logged.best) << logged.line;
 }
 
-void ExpectOnlyPassSpoken(const CoachLog& log, unsigned lap, unsigned zone) {
+void ExpectOnlyPassSpoken(const CoachLog& log, ScriptPass pass) {
     ASSERT_EQ(log.voiceLines.size(), 1u);
     const CoachVoiceLine& voice = log.voiceLines[0];
 
-    EXPECT_EQ(voice.afterPass, PassIndex(lap, zone) + 1) << voice.line;
+    EXPECT_EQ(voice.afterPass, PassIndex(pass) + 1) << voice.line;
     EXPECT_THAT(voice.line, HasSubstr("kilometres an hour lower"));
     EXPECT_THAT(voice.line, Not(HasSubstr("not spoken")));
 }
@@ -208,11 +209,13 @@ void ExpectReferenceHasBestPasses(const std::filesystem::path& appData) {
     ASSERT_TRUE(SetEnvironmentVariableW(L"LOCALAPPDATA", appData.c_str()));
 
     const auto track = std::make_unique<CornerReference::Track>();  // about 160 kB: not on the stack
+
     ASSERT_TRUE(LoadReference(kScriptCar, kScriptTrack, track.get()))
         << "no corner reference of " << kScriptCar << " at " << kScriptTrack;
-    ASSERT_EQ(track->zoneCount, kZones);
 
-    for (unsigned i = 0; i < kZones; i++) {
+    ASSERT_EQ(track->zoneCount, kScriptZones);
+
+    for (unsigned i = 0; i < kScriptZones; i++) {
         EXPECT_TRUE(track->zones[i].hasBest) << "zone " << i + 1 << " has no best pass";
     }
 }

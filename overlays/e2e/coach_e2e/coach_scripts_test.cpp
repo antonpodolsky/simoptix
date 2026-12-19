@@ -36,19 +36,19 @@ namespace {
     TEST_F(CoachScriptsTest, ShouldLogLostTime_WhenSlowestSpeedIsLower) {
         const CoachLog log = RunScripts();
 
-        ExpectSlowerPassWithLowerSpeed(log, 2, 2);
+        ExpectSlowerPassWithLowerSpeed(log, kSlowerPass);
     }
 
     TEST_F(CoachScriptsTest, ShouldMakeFasterPassTheBest) {
         const CoachLog log = RunScripts();
 
-        ExpectFasterPassIsTheBest(log, 3, 2);
+        ExpectFasterPassIsTheBest(log, kFasterPass);
     }
 
     TEST_F(CoachScriptsTest, ShouldSpeakOnlySlowerPass) {
         const CoachLog log = RunScripts();
 
-        ExpectOnlyPassSpoken(log, 2, 2);
+        ExpectOnlyPassSpoken(log, kSlowerPass);
     }
 
 }

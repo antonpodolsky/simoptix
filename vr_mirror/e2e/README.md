@@ -396,7 +396,7 @@ The files in `local_files\`:
 | `local_files_expect.*` | The `Expect` functions that check a run, except those in the two files below |
 | `full_telemetry_expect.*` | The `Expect` functions that check a run's full telemetry |
 | `corner_reference_expect.*` | The `Expect` functions that check a run's corner reference |
-| `obs_fake_pvr.*` | Puts the fake runtime beside the copy of OBS, and writes its settings. The auto sync test also uses it |
+| `fake_pvr_obs.*` | Puts the fake runtime beside the copy of OBS, and writes its settings. The auto sync test also uses it |
 | `local_files_folder.*` | Makes the older files, and reads the files that a run left |
 
 The files in `shared\e2e\`, which the tests of both plugins use:
@@ -404,6 +404,7 @@ The files in `shared\e2e\`, which the tests of both plugins use:
 | File | What |
 |---|---|
 | `private_obs.*` | Makes and runs the copy of OBS, with its settings |
+| `obs_names.h` | The sources' ids in OBS, and the log texts that the tests of both plugins use |
 | `fake_lmu.*` | Runs the fake LMU |
 | `test_processes.*` | Finds out whether a program runs, and ends a test's programs when the test ends |
 | `obs_test_main.cpp` | `main` of the tests that run OBS |

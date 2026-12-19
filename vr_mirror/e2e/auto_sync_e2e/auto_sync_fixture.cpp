@@ -5,8 +5,9 @@
 #include <algorithm>
 #include <cstdio>
 
+#include "fake_pvr_obs.h"
 #include "local_files_folder.h"
-#include "obs_fake_pvr.h"
+#include "shared/e2e/obs_names.h"
 #include "shared/e2e/test_processes.h"
 #include "shared/unique_handle.h"
 #include "tool_process.h"
@@ -95,7 +96,7 @@ namespace {
     ObsRun
     ObsWithDesktopAudio(const fs::path& dir, const MenuRun& run, double menuS, const GameEvents& events) {
         ObsRun obs;
-        obs.sources = {"simoptix_openxr_mirror"};
+        obs.sources = {kOpenXrMirror};
         obs.desktopAudio = true;
         obs.desktopAudioSyncNs = run.userOffsetMs * 1000000;
         obs.localAppData = dir / "appdata";

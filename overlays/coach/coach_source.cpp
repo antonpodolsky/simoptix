@@ -122,18 +122,11 @@ namespace {
         CoreLog("Coach Overlay: voice: %s%s", line, said ? "" : " (not spoken)");
     }
 
-    // Writes a closed corner (its verdict final) to the log: its number, times and verdict.
-    void LogCorner(const CornerData& c) {
-        char verdict[96];
-        VerdictText(c, verdict, sizeof(verdict));
-        CoreLog(
-            "Coach Overlay: corner %u: %.2f s, under %.2f s, over %.2f s: %s",
-            c.corner,
-            c.time,
-            c.under,
-            c.over,
-            verdict
-        );
+    // Writes a closed corner to the log, as CornerText has it.
+    void LogCorner(const CornerData& corner) {
+        char text[192];
+        CornerText(corner, text, sizeof(text));
+        CoreLog("Coach Overlay: %s", text);
     }
 
     // Writes a zone pass to the log, as PassText has it.

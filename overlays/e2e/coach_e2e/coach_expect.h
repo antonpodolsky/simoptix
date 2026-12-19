@@ -10,6 +10,7 @@
 #include <string>
 
 #include "coach_log.h"
+#include "shared/telemetry/games/lmu/fake/corner_scripts.h"
 
 // The table of the expected verdicts has a row for each corner script, in the scripts' order.
 void ExpectRowForEachScript();
@@ -20,14 +21,14 @@ void ExpectVerdictOfEachCorner(const CoachLog& log);
 // The scripts that are one corner, though the analysis could take them for two.
 void ExpectLongCornersInOneLine(const CoachLog& log);
 
-// The zone passes. `lap` and `zone` count from 1.
+// The zone passes. `pass`: the one that it checks (kSlowerPass, kFasterPass).
 void ExpectEachZonePassedOnceALap(const CoachLog& log);
 void ExpectOnlyFirstLapNotCompared(const CoachLog& log);
-void ExpectSlowerPassWithLowerSpeed(const CoachLog& log, unsigned lap, unsigned zone);
-void ExpectFasterPassIsTheBest(const CoachLog& log, unsigned lap, unsigned zone);
+void ExpectSlowerPassWithLowerSpeed(const CoachLog& log, ScriptPass pass);
+void ExpectFasterPassIsTheBest(const CoachLog& log, ScriptPass pass);
 
-// The voice lines: one, right after the pass of `zone` in `lap`, with the lower slowest speed as its cause.
-void ExpectOnlyPassSpoken(const CoachLog& log, unsigned lap, unsigned zone);
+// The voice lines: one, right after the line of `pass`, with the lower slowest speed as its cause.
+void ExpectOnlyPassSpoken(const CoachLog& log, ScriptPass pass);
 // The speaker, from OBS's log.
 void ExpectSpeakerConnected(const std::string& obsLog);
 void ExpectNoSpeechFailure(const std::string& obsLog);

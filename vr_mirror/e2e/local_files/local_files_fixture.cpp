@@ -4,20 +4,28 @@
 
 #include <algorithm>
 
+#include "fake_pvr_obs.h"
 #include "local_files_folder.h"
-#include "obs_fake_pvr.h"
 #include "shared/e2e/fake_lmu.h"
+#include "shared/e2e/obs_names.h"
 #include "shared/e2e/test_processes.h"
+#include "shared/telemetry/games/lmu/fake/corner_scripts.h"
 #include "shared/unique_handle.h"
 #include "tool_process.h"
 #include "vr_mirror/e2e/fake_game/openxr_test_lock.h"
 
 namespace {
 
-    // The fake LMU's options: a race for 300 s, which is longer than any run lasts, and the laps after its
-    // corner scripts for 90 s, from 14 s before lap 1.
+    // The fake LMU's options: a race for 300 s, which is longer than any run lasts.
     constexpr const wchar_t* kRaceOptions = L"300 --race";
-    constexpr const wchar_t* kLapsOptions = L"90 --corners --start 113";
+
+    // The fake LMU's options: the laps after its corner scripts for 90 s, from 14 s before lap 1, in which
+    // the reader connects.
+    std::wstring LapsOptions() {
+        constexpr double kBeforeLapsS = 14;
+
+        return L"90 --corners --start " + std::to_wstring(CornerScriptLapsStart() - kBeforeLapsS);
+    }
 
     fs::path OutFolder() {
         return RepoFolder() / "vr_mirror" / "e2e" / "out" / "local_files";
@@ -206,7 +214,7 @@ void LmuTest::SetUp() {
     ASSERT_NO_FATAL_FAILURE(LocalFilesTest::SetUp());
 }
 
-RunFiles LmuTest::RunObsWithFakeLmu(const ObsRun& setup, const wchar_t* options) const {
+RunFiles LmuTest::RunObsWithFakeLmu(const ObsRun& setup, const std::wstring& options) const {
     RunFiles files = files_;
     FakeLmuProcess lmu;
 
@@ -225,7 +233,7 @@ void FullTelemetryTest::SeedOlderFullTelemetry(int count) {
     MakeOtherFiles(files_.traces, kOtherFullTelemetryFiles);
 }
 
-RunFiles FullTelemetryTest::RunObsWithLmu(const ObsRun& setup) const {
+RunFiles FullTelemetryTest::RunObsWithRace(const ObsRun& setup) const {
     return RunObsWithFakeLmu(setup, kRaceOptions);
 }
 
@@ -241,7 +249,7 @@ void CornerReferenceTest::SeedOtherReferences() {
 }
 
 RunFiles CornerReferenceTest::RunObsWithLaps(const ObsRun& setup) const {
-    return RunObsWithFakeLmu(setup, kLapsOptions);
+    return RunObsWithFakeLmu(setup, LapsOptions());
 }
 
 void LayerLogTest::SeedOlderLayerLogs(int count) {

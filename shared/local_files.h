@@ -28,7 +28,7 @@ enum class LocalFileKind {
     kCornerReference
 };
 
-// How many files of `kind` are kept.
+// How many files of `kind` are kept, or 0 for a kind that keeps one for each name.
 int LocalFilesKept(LocalFileKind kind);
 
 // The path of a new file of `kind`, made now, without its ending: "<folder>\<name>_<yyyymmdd>_<hhmmss>", or
@@ -44,7 +44,7 @@ int PruneLocalFiles(LocalFileKind kind, int room);
 
 // The path of the file of `kind` (a kind with a count of 0) for `name`: "<folder>\<kind's name>_<name>
 // <extension>". Each character of `name` (UTF-8) that a file name can't have becomes '_'. Creates the
-// folder. False if the path doesn't fit in `size` characters.
+// folder. False if the path doesn't fit in `size` characters, or `name` can't be converted.
 bool NamedLocalFilePath(LocalFileKind kind, const char* name, wchar_t* path, size_t size);
 
 // The full path of the newest file of `kind`. False if there is none.

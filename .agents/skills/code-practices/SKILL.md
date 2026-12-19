@@ -267,7 +267,7 @@ Check each change against these rules.
     for the lifetime of the process. The function that opens it closes it only when another program
     holds the lock.
   - The job object that ends the programs that a test started when the test itself ends
-    (`vr_mirror\e2e\runner\tool_process.cpp`). It also stays open for the lifetime of the process.
+    (`shared\e2e\test_processes.cpp`). It also stays open for the lifetime of the process.
   - The file mapping that stays open for the lifetime of the process (`shared\shared_memory.cpp`).
 - **A class with RAII members declares no copy operations, no move operations and no destructor**
   (the rule of zero). A class that owns a thread or a handle and declares a destructor deletes its

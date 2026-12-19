@@ -9,6 +9,7 @@
 #include <map>
 #include <sstream>
 
+#include "shared/e2e/obs_names.h"
 #include "shared/unique_handle.h"
 
 namespace {
@@ -19,23 +20,23 @@ namespace {
 
     // What OBS shows for each source id, as the plugins name them.
     const char* DisplayName(const std::string& id) {
-        if (id == "simoptix_pimax_mirror") {
+        if (id == kPimaxMirror) {
             return "SimOptix: Pimax Mirror";
         }
 
-        if (id == "simoptix_openxr_mirror") {
+        if (id == kOpenXrMirror) {
             return "SimOptix: OpenXR Mirror";
         }
 
-        if (id == "simoptix_gmeter_overlay") {
+        if (id == kGMeterOverlay) {
             return "SimOptix: G-Meter Overlay";
         }
 
-        if (id == "simoptix_performance_overlay") {
+        if (id == kPerformanceOverlay) {
             return "SimOptix: Performance Overlay";
         }
 
-        if (id == "simoptix_coach_overlay") {
+        if (id == kCoachOverlay) {
             return "SimOptix: Coach Overlay";
         }
 
@@ -96,18 +97,19 @@ namespace {
         int id = 0;
 
         for (const std::string& source : run.sources) {
-            const std::string eye = source == "simoptix_openxr_mirror"
-                                        ? ",\"eye\":" + std::to_string(run.openXrEye)
-                                        : "";
-            const std::string voice = source == "simoptix_coach_overlay" && run.coachVoice ? ",\"voice\":true"
-                                                                                           : "";
-            const SceneSource mirror = {
+            const std::string eye = source == kOpenXrMirror ? ",\"eye\":" + std::to_string(run.openXrEye)
+                                                            : "";
+
+            const std::string voice = source == kCoachOverlay && run.coachVoice ? ",\"voice\":true" : "";
+
+            const SceneSource shown = {
                 DisplayName(source),
                 source,
                 std::string("{\"debug\":") + (DebugOf(run, source) ? "true" : "false")
                     + ",\"stabilization_method\":1,\"auto_record\":false" + eye + voice + "}"
             };
-            AddSource(++id, mirror, &items, &list);
+
+            AddSource(++id, shown, &items, &list);
         }
 
         if (run.desktopAudio) {
@@ -387,13 +389,16 @@ bool RunObs(const ObsCopy& obs, const ObsRun& run, std::string* log, std::string
 
     const fs::path bin = obs.dir / "bin" / "64bit";
     const fs::path exe = bin / "obs64.exe";
+
     std::vector<std::wstring> set = {
         L"LOCALAPPDATA=" + run.localAppData.wstring(),
         L"OBS_PLUGINS_PATH=" + obs.plugins.wstring(),
         L"OBS_PLUGINS_DATA_PATH=" + obs.pluginData.wstring(),
     };
+
     set.insert(set.end(), run.environment.begin(), run.environment.end());
     std::wstring environment = EnvironmentWith(set);
+
     std::wstring
         command = L"\"" + exe.wstring()
                   + L"\" --portable --disable-shutdown-check --disable-updater --disable-missing-files-check";
@@ -431,7 +436,7 @@ bool RunObs(const ObsCopy& obs, const ObsRun& run, std::string* log, std::string
     size_t mirrors = 0;
 
     for (const std::string& id : run.sources) {
-        const bool mirror = id == "simoptix_pimax_mirror" || id == "simoptix_openxr_mirror";
+        const bool mirror = id == kPimaxMirror || id == kOpenXrMirror;
         mirrors += mirror && DebugOf(run, id) ? 1 : 0;
     }
 

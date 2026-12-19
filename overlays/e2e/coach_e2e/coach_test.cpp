@@ -7,6 +7,7 @@
 // Usage: coach_e2e.exe [GoogleTest's options], from anywhere. It works in overlays\e2e\out\coach\.
 #include "coach_expect.h"
 #include "coach_fixture.h"
+#include "shared/e2e/obs_names.h"
 
 namespace {
 
@@ -23,9 +24,9 @@ namespace {
         ExpectLongCornersInOneLine(files.log);
         ExpectEachZonePassedOnceALap(files.log);
         ExpectOnlyFirstLapNotCompared(files.log);
-        ExpectSlowerPassWithLowerSpeed(files.log, 2, 2);
-        ExpectFasterPassIsTheBest(files.log, 3, 2);
-        ExpectOnlyPassSpoken(files.log, 2, 2);
+        ExpectSlowerPassWithLowerSpeed(files.log, kSlowerPass);
+        ExpectFasterPassIsTheBest(files.log, kFasterPass);
+        ExpectOnlyPassSpoken(files.log, kSlowerPass);
         ExpectSpeakerConnected(files.obsLog);
         ExpectNoSpeechFailure(files.obsLog);
         ExpectReferenceHasBestPasses(files.appData);

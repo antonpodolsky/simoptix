@@ -18,10 +18,10 @@ namespace {
         const wchar_t* folder;  // under %LOCALAPPDATA%\simoptix, or empty
         const wchar_t* name;
         const wchar_t* extension;  // empty: any
-        int kept;
+        int kept;                  // 0: one for each name (NamedLocalFilePath), all kept
     };
 
-    // In LocalFileKind's order. Each kind keeps 10, as OBS keeps 10 of its own logs. A trace is 100-300 MB
+    // In LocalFileKind's order. Most kinds keep 10, as OBS keeps 10 of its own logs. A trace is 100-300 MB
     // per hour, a dump a few MB, a layer log a few KB, the full telemetry 0.3-0.9 GB per hour at 100 updates
     // a second. A recorded lap is a GB or more, and the demo plays only the newest, so only it is kept. A
     // corner reference (about 160 KB) is kept for each car and track.
@@ -258,29 +258,6 @@ bool NewLocalFilePath(LocalFileKind kind, wchar_t* path, size_t size) {
     return swprintf(path + used, size - used, L"-%ld", last + 1) > 0;
 }
 
-bool NamedLocalFilePath(LocalFileKind kind, const char* name, wchar_t* path, size_t size) {
-    const Kind& k = KindOf(kind);
-    wchar_t wide[128];
-
-    if (!Folder(k, path, size)) {
-        return false;
-    }
-
-    // MultiByteToWideChar doesn't add the end when the length is given.
-    const int chars = MultiByteToWideChar(CP_UTF8, 0, name, static_cast<int>(strnlen(name, 127)), wide, 127);
-    wide[chars > 0 ? chars : 0] = 0;
-
-    for (wchar_t* c = wide; *c; c++) {
-        if (*c < 32 || wcschr(L"<>:\"/\\|?*", *c)) {
-            *c = L'_';
-        }
-    }
-
-    const size_t used = wcslen(path);
-    const int n = swprintf(path + used, size - used, L"\\%s_%s%s", k.name, wide, k.extension);
-    return n > 0;
-}
-
 int PruneLocalFiles(LocalFileKind kind, int room) {
     const Kind& k = KindOf(kind);
     wchar_t folder[MAX_PATH];
@@ -316,6 +293,32 @@ int PruneLocalFiles(LocalFileKind kind, int room) {
     }
 
     return deleted;
+}
+
+bool NamedLocalFilePath(LocalFileKind kind, const char* name, wchar_t* path, size_t size) {
+    const Kind& ofKind = KindOf(kind);
+
+    if (!Folder(ofKind, path, size)) {
+        return false;
+    }
+
+    wchar_t wide[128] = {};  // MultiByteToWideChar doesn't add the end when the length is given
+    const int room = static_cast<int>(std::size(wide)) - 1;
+    const int bytes = static_cast<int>(strnlen(name, room));
+
+    if (bytes > 0 && MultiByteToWideChar(CP_UTF8, 0, name, bytes, wide, room) == 0) {
+        return false;
+    }
+
+    for (wchar_t* c = wide; *c; c++) {
+        if (*c < 32 || wcschr(L"<>:\"/\\|?*", *c)) {
+            *c = L'_';
+        }
+    }
+
+    const size_t used = wcslen(path);
+
+    return swprintf(path + used, size - used, L"\\%s_%s%s", ofKind.name, wide, ofKind.extension) > 0;
 }
 
 bool NewestLocalFile(LocalFileKind kind, wchar_t* path, size_t size) {

@@ -1,6 +1,6 @@
 // Copyright (C) 2026 Anton Podolsky
 // SPDX-License-Identifier: GPL-2.0-or-later
-#include "obs_fake_pvr.h"
+#include "fake_pvr_obs.h"
 
 #include "local_files_folder.h"
 #include "shared/e2e/private_obs.h"

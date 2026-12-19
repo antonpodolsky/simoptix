@@ -6,6 +6,8 @@
 #include <cstring>
 #include <sstream>
 
+#include "shared/e2e/obs_names.h"
+
 namespace {
 
     // "Coach Overlay: corner 3: 4.15 s, under 0.69 s, over 0.00 s: Spare grip on entry, 17 %: ..."
@@ -34,17 +36,17 @@ namespace {
     CoachPass ReadPass(const std::string& line) {
         CoachPass pass;
         pass.line = line;
-        pass.zone = static_cast<unsigned>(strtoul(line.c_str() + strlen(kPassLine), nullptr, 10));
+        pass.zone = static_cast<unsigned>(strtoul(line.c_str() + strlen(kZonePassLogged), nullptr, 10));
         pass.compared = line.find("the first pass") == std::string::npos;
         pass.best = line.find("the best pass") != std::string::npos;
 
-        const char* const apexText = "slowest speed ";
+        constexpr const char* kApexText = "slowest speed ";
         const size_t lost = line.find(" s, ");
-        const size_t apex = line.find(apexText);
+        const size_t apex = line.find(kApexText);
 
         if (pass.compared && lost != std::string::npos && apex != std::string::npos) {
             pass.lost = strtod(line.c_str() + lost + strlen(" s, "), nullptr);
-            pass.slowerApex = strtod(line.c_str() + apex + strlen(apexText), nullptr);
+            pass.slowerApexKmh = strtod(line.c_str() + apex + strlen(kApexText), nullptr);
         }
 
         return pass;
@@ -59,7 +61,7 @@ CoachLog ReadCoachLog(const std::string& log) {
 
     while (std::getline(lines, line)) {
         // OBS puts the time and the plugin's tag before the overlay's text.
-        const size_t start = line.find("Coach Overlay: ");
+        const size_t start = line.find(kOverlayLine);
 
         if (start == std::string::npos) {
             continue;
@@ -73,7 +75,7 @@ CoachLog ReadCoachLog(const std::string& log) {
 
         if (text.rfind(kCornerLine, 0) == 0) {
             out.corners.push_back(ReadCorner(text));
-        } else if (text.rfind(kPassLine, 0) == 0) {
+        } else if (text.rfind(kZonePassLogged, 0) == 0) {
             out.passes.push_back(ReadPass(text));
         } else if (text.rfind(kSpokenLine, 0) == 0 && text.rfind(kSpeakerReady, 0) != 0) {
             out.voiceLines.push_back({static_cast<unsigned>(out.passes.size()), text});
