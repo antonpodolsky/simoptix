@@ -11,26 +11,13 @@
 #include <windows.h>
 #include <gtest/gtest.h>
 
-#include <cstdio>
-#include <cwchar>
-
-#include "openxr_check_fixture.h"
+#include "openxr_check_options.h"
 
 int wmain(int argc, wchar_t** argv) {
     testing::InitGoogleTest(&argc, argv);
 
-    for (int i = 1; i < argc; i++) {
-        if (wcscmp(argv[i], L"--loader") == 0 && i + 1 < argc) {
-            g_options.loaders.push_back(argv[++i]);
-        } else if (wcscmp(argv[i], L"--frames") == 0 && i + 1 < argc) {
-            g_options.frames = _wtoi(argv[++i]);
-        } else if (wcscmp(argv[i], L"--installed") == 0) {
-            g_options.installed = true;
-        } else {
-            printf("unknown option: %ls\n", argv[i]);
-
-            return 1;
-        }
+    if (!ParseCheckArguments(argc, argv)) {
+        return 1;
     }
 
     return RUN_ALL_TESTS();

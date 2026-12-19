@@ -8,11 +8,10 @@
 
 #include "openxr_check_game.h"
 #include "openxr_check_log.h"
+#include "openxr_check_options.h"
 #include "openxr_d3d11.h"
 #include "shared/performance/performance_reader.h"
 #include "vr_mirror/e2e/fake_game/openxr_test_lock.h"
-
-OpenXrCheckOptions g_options;
 
 namespace {
 
@@ -56,14 +55,14 @@ namespace {
 
     // Waits up to `seconds` for the session to reach `want`; false on timeout or loss.
     bool WaitForState(XrInstance instance, PFN_xrPollEvent poll, XrSessionState want, double seconds) {
-        ULONGLONG end = GetTickCount64() + static_cast<ULONGLONG>(seconds * 1000);
+        const ULONGLONG end = GetTickCount64() + static_cast<ULONGLONG>(seconds * 1000);
 
         while (GetTickCount64() < end) {
             XrEventDataBuffer e = {XR_TYPE_EVENT_DATA_BUFFER};
 
             while (poll(instance, &e) == XR_SUCCESS) {
                 if (e.type == XR_TYPE_EVENT_DATA_SESSION_STATE_CHANGED) {
-                    auto* s = reinterpret_cast<XrEventDataSessionStateChanged*>(&e);
+                    const auto* s = reinterpret_cast<const XrEventDataSessionStateChanged*>(&e);
                     printf("  session state %d\n", static_cast<int>(s->state));
 
                     if (s->state == want) {
@@ -114,13 +113,13 @@ namespace {
 
         XrViewState vs = {XR_TYPE_VIEW_STATE};
         uint32_t n = 0;
-        XrResult lr = run.locateViews(run.session, &li, &vs, 2, &n, located);
+        const XrResult locateResult = run.locateViews(run.session, &li, &vs, 2, &n, located);
 
         // Without tracking (headset on the desk) the poses are all zeros, which xrEndFrame refuses
         // (XR_ERROR_POSE_INVALID): send a neutral pose instead.
         const XrViewStateFlags valid = XR_VIEW_STATE_ORIENTATION_VALID_BIT | XR_VIEW_STATE_POSITION_VALID_BIT;
 
-        if (XR_FAILED(lr) || (vs.viewStateFlags & valid) != valid) {
+        if (XR_FAILED(locateResult) || (vs.viewStateFlags & valid) != valid) {
             for (int k = 0; k < 2; k++) {
                 XrView& v = located[k];
                 v.pose = {{0, 0, 0, 1}, {0, 0, 0}};
@@ -136,10 +135,11 @@ namespace {
     DrawEyes(const GameRun& run, int i, const XrView located[2], XrCompositionLayerProjectionView pv[2]) {
         for (uint32_t eye = 0; eye < 2; eye++) {
             uint32_t index = 0;
-            run.acquire(run.chains[eye], nullptr, &index);
+            // The swapchain calls aren't checked: an image that isn't drawn fails the comparison.
+            (void)run.acquire(run.chains[eye], nullptr, &index);
             XrSwapchainImageWaitInfo wi = {XR_TYPE_SWAPCHAIN_IMAGE_WAIT_INFO};
             wi.timeout = XR_INFINITE_DURATION;
-            run.waitImage(run.chains[eye], &wi);
+            (void)run.waitImage(run.chains[eye], &wi);
 
             if (index < run.targets[eye].size() && run.targets[eye][index]) {
                 float colour[4];
@@ -147,7 +147,7 @@ namespace {
                 run.context->ClearRenderTargetView(run.targets[eye][index].Get(), colour);
             }
 
-            run.release(run.chains[eye], nullptr);
+            (void)run.release(run.chains[eye], nullptr);
             pv[eye].pose = located[eye].pose;
             pv[eye].fov = located[eye].fov;
             pv[eye].subImage.swapchain = run.chains[eye];
@@ -204,11 +204,7 @@ namespace {
             copies.Submitted(i, fs.predictedDisplayTime, poses, fovs);
         }
 
-        if (!run.Succeeded(run.endFrame(run.session, &ei), "xrEndFrame")) {
-            return false;
-        }
-
-        return true;
+        return run.CheckCall(run.endFrame(run.session, &ei), "xrEndFrame");
     }
 
     void PrintPerformance(const PerformanceReading& r) {
@@ -237,7 +233,7 @@ namespace {
         XrSessionBeginInfo bi = {XR_TYPE_SESSION_BEGIN_INFO};
         bi.primaryViewConfigurationType = XR_VIEW_CONFIGURATION_TYPE_PRIMARY_STEREO;
 
-        if (!run.Succeeded(run.beginSession(run.session, &bi), "xrBeginSession")) {
+        if (!run.CheckCall(run.beginSession(run.session, &bi), "xrBeginSession")) {
             return RunOutcome::kFailed;
         }
 
@@ -262,9 +258,10 @@ namespace {
 
         result->copies = copies.Results();
         PrintResults(result->copies);
-        run.requestExit(run.session);
-        WaitForState(run.instance, run.pollEvent, XR_SESSION_STATE_STOPPING, 3.0);
-        run.Succeeded(run.endSession(run.session), "xrEndSession");
+        // Neither is checked: xrEndSession fails when the session didn't stop.
+        (void)run.requestExit(run.session);
+        (void)WaitForState(run.instance, run.pollEvent, XR_SESSION_STATE_STOPPING, 3.0);
+        (void)run.CheckCall(run.endSession(run.session), "xrEndSession");
 
         return RunOutcome::kRan;
     }
@@ -319,10 +316,10 @@ void OpenXrCheckTest::SetUp() {
     std::string error;
     ASSERT_TRUE(TakeOpenXrTestLock(&error)) << error;
 
-    ASSERT_TRUE(ChooseLayer(g_options.installed))
+    ASSERT_TRUE(ChooseLayer(CheckOptions().installed))
         << "SetEnvironmentVariable failed (" << GetLastError() << ")";
 
-    const HMODULE loader = LoadLoader(g_options.loaders);
+    const HMODULE loader = LoadLoader(CheckOptions().loaders);
 
     if (!loader) {
         GTEST_SKIP() << "no OpenXR loader found; pass --loader <path>";

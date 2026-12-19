@@ -10,7 +10,7 @@
 // skipped.
 //
 // A standalone program: never part of the plugin, the mirror app or the e2e tests, which need none of
-// Pimax's files. Knows nothing about sessions, mirrors or poses.
+// Pimax's files. CTest runs it (the label layout_check). Knows nothing about sessions, mirrors or poses.
 
 #include <gtest/gtest.h>
 

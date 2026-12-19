@@ -75,6 +75,7 @@ add_executable(
     check/openxr_check.cpp
     check/openxr_check_test.cpp
     check/openxr_check_fixture.cpp
+    check/openxr_check_options.cpp
     check/openxr_check_expect.cpp
     check/openxr_check_copies.cpp
     check/openxr_check_game.cpp

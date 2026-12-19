@@ -2,17 +2,19 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // The OpenXR check: the OpenXR layer under a real loader, runtime and headset. It is skipped when there is no
 // OpenXR loader, no runtime or no headset, or when the headset isn't ready (asleep, Pimax Play closed).
+// openxr_check.cpp says how to run it.
 #include <gmock/gmock.h>
 
 #include "openxr_check_expect.h"
 #include "openxr_check_fixture.h"
+#include "openxr_check_options.h"
 
 namespace {
 
     constexpr int kLeftEye = 0, kRightEye = 1;
 
     TEST_F(OpenXrCheckTest, LayerPublishesAndLogsTheGamesFrames) {
-        const GameResult game = PlayFrames(g_options.frames);
+        const GameResult game = PlayFrames(CheckOptions().frames);
 
         ASSERT_THAT(game.errors, testing::IsEmpty());
 

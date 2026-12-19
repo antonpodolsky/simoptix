@@ -23,8 +23,8 @@ struct GameRun {
     GameRun& operator=(const GameRun&) = delete;
     ~GameRun();
 
-    // Whether the OpenXR call `call` returned success with `r`. If not, it goes into `errors`.
-    bool Succeeded(XrResult r, const char* call) const;
+    // Whether the OpenXR call `call` returned success with `r`. If not, adds it to `errors`.
+    bool CheckCall(XrResult r, const char* call) const;
 
     std::vector<std::string>* errors = nullptr;  // the steps that failed; the caller sets it
 

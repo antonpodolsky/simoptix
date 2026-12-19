@@ -15,16 +15,8 @@
 #include <vector>
 
 #include "openxr_check_copies.h"
+#include "openxr_d3d11.h"
 #include "shared/performance/performance_reading.h"
-
-// The program's own options (openxr_check.cpp).
-struct OpenXrCheckOptions {
-    std::vector<std::wstring> loaders;  // --loader, tried before the usual places
-    int frames = 450;                   // five seconds at 90 Hz (the layer makes its textures in the first)
-    bool installed = false;             // the installed copy of the layer, not the freshly built one
-};
-
-extern OpenXrCheckOptions g_options;
 
 // What a run of the game left.
 struct GameResult {

@@ -116,9 +116,10 @@ namespace {
 
     void ChooseFormat(GameRun& run) {
         uint32_t formatCount = 0;
-        run.enumFormats(run.session, 0, &formatCount, nullptr);
+        // Neither call is checked: without a list, the game's own format is tried.
+        (void)run.enumFormats(run.session, 0, &formatCount, nullptr);
         std::vector<int64_t> formats(formatCount);
-        run.enumFormats(run.session, formatCount, &formatCount, formats.data());
+        (void)run.enumFormats(run.session, formatCount, &formatCount, formats.data());
         run.format = formats.empty() ? kGameFormat : formats[0];
 
         for (int64_t f : formats) {
@@ -142,18 +143,18 @@ namespace {
             sc.arraySize = 1;
             sc.mipCount = 1;
 
-            if (!run.Succeeded(
-                    run.createSwapchain(run.session, &sc, &run.chains[eye]),
-                    "xrCreateSwapchain"
-                )) {
+            const XrResult created = run.createSwapchain(run.session, &sc, &run.chains[eye]);
+
+            if (!run.CheckCall(created, "xrCreateSwapchain")) {
                 continue;
             }
 
             uint32_t n = 0;
-            run.enumImages(run.chains[eye], 0, &n, nullptr);
+            // Neither call is checked: an eye without images fails the comparison.
+            (void)run.enumImages(run.chains[eye], 0, &n, nullptr);
             std::vector<XrD3d11SwapchainImage> images(n, {XR_TYPE_SWAPCHAIN_IMAGE_D3D11_KHR});
 
-            run.enumImages(
+            (void)run.enumImages(
                 run.chains[eye],
                 n,
                 &n,
@@ -176,27 +177,27 @@ namespace {
 
 GameRun::~GameRun() {
     if (space) {
-        destroySpace(space);
+        (void)destroySpace(space);  // the session's end destroys it too
     }
 
     for (uint32_t eye = 0; eye < 2; eye++) {
         targets[eye].clear();
 
         if (chains[eye]) {
-            Succeeded(destroySwapchain(chains[eye]), "xrDestroySwapchain");
+            (void)CheckCall(destroySwapchain(chains[eye]), "xrDestroySwapchain");
         }
     }
 
     if (session) {
-        Succeeded(destroySession(session), "xrDestroySession");
+        (void)CheckCall(destroySession(session), "xrDestroySession");
     }
 
     if (instance && destroyInstance) {
-        Succeeded(destroyInstance(instance), "xrDestroyInstance");
+        (void)CheckCall(destroyInstance(instance), "xrDestroyInstance");
     }
 }
 
-bool GameRun::Succeeded(XrResult r, const char* call) const {
+bool GameRun::CheckCall(XrResult r, const char* call) const {
     if (XR_SUCCEEDED(r)) {
         return true;
     }
@@ -220,7 +221,7 @@ RunOutcome StartGame(GameRun& run, std::string* skipReason) {
         return RunOutcome::kNotReady;
     }
 
-    if (!run.Succeeded(instanceResult, "xrCreateInstance")) {
+    if (!run.CheckCall(instanceResult, "xrCreateInstance")) {
         return RunOutcome::kFailed;
     }
 
@@ -239,11 +240,11 @@ RunOutcome StartGame(GameRun& run, std::string* skipReason) {
         return RunOutcome::kNotReady;
     }
 
-    if (!run.Succeeded(systemResult, "xrGetSystem")) {
+    if (!run.CheckCall(systemResult, "xrGetSystem")) {
         return RunOutcome::kFailed;
     }
 
-    run.Succeeded(
+    (void)run.CheckCall(
         run.enumViews(
             run.instance,
             run.system,
@@ -255,7 +256,8 @@ RunOutcome StartGame(GameRun& run, std::string* skipReason) {
         "xrEnumerateViewConfigurationViews"
     );
 
-    run.Succeeded(run.getReqs(run.instance, run.system, &run.reqs), "xrGetD3D11GraphicsRequirementsKHR");
+    (void)
+        run.CheckCall(run.getReqs(run.instance, run.system, &run.reqs), "xrGetD3D11GraphicsRequirementsKHR");
 
     return CreateDevice(run) ? RunOutcome::kRan : RunOutcome::kFailed;
 }
@@ -266,7 +268,7 @@ bool CreateGameSession(GameRun& run) {
     sessionInfo.next = &binding;
     sessionInfo.systemId = run.system;
 
-    if (!run.Succeeded(run.createSession(run.instance, &sessionInfo, &run.session), "xrCreateSession")) {
+    if (!run.CheckCall(run.createSession(run.instance, &sessionInfo, &run.session), "xrCreateSession")) {
         return false;
     }
 
@@ -276,7 +278,7 @@ bool CreateGameSession(GameRun& run) {
     XrReferenceSpaceCreateInfo spaceInfo = {XR_TYPE_REFERENCE_SPACE_CREATE_INFO};
     spaceInfo.referenceSpaceType = XR_REFERENCE_SPACE_TYPE_LOCAL;
     spaceInfo.poseInReferenceSpace.orientation.w = 1;
-    run.Succeeded(run.createSpace(run.session, &spaceInfo, &run.space), "xrCreateReferenceSpace");
+    (void)run.CheckCall(run.createSpace(run.session, &spaceInfo, &run.space), "xrCreateReferenceSpace");
 
     return true;
 }
