@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <cstdio>
 #include <cwchar>
+#include <iterator>
 #include <string>
 #include <vector>
 
@@ -113,6 +114,7 @@ namespace {
     // The number of a stem of `kind` (StemLength): 1 for the first of its second, n for "-<n>".
     long StemNumber(const Kind& kind, const wchar_t* file) {
         const size_t second = wcslen(kind.name) + 1 + kTimeChars;
+
         return file[second] == L'-' ? wcstol(file + second + 1, nullptr, 10) : 1;
     }
 
@@ -127,6 +129,7 @@ namespace {
         }
 
         const long numberA = StemNumber(kind, a.c_str()), numberB = StemNumber(kind, b.c_str());
+
         return numberA != numberB ? numberA < numberB : a < b;
     }
 
@@ -135,7 +138,7 @@ namespace {
     long LastNumber(const Kind& kind, const wchar_t* folder, const wchar_t* second) {
         wchar_t pattern[MAX_PATH];
 
-        if (swprintf(pattern, MAX_PATH, L"%s\\%s*", folder, second) < 0) {
+        if (swprintf(pattern, std::size(pattern), L"%s\\%s*", folder, second) < 0) {
             return 0;  // never: the caller's path is shorter
         }
 
@@ -160,6 +163,7 @@ namespace {
         } while (FindNextFileW(find, &found));
 
         FindClose(find);
+
         return last;
     }
 
@@ -180,9 +184,11 @@ namespace {
         } while (FindNextFileW(find, &found));
 
         FindClose(find);
+
         std::sort(files.begin(), files.end(), [&kind](const std::wstring& a, const std::wstring& b) {
             return Older(kind, a, b);
         });
+
         return files;
     }
 
@@ -217,6 +223,7 @@ bool NewLocalFilePath(LocalFileKind kind, wchar_t* path, size_t size) {
     SYSTEMTIME t;
     GetLocalTime(&t);
     const size_t folderChars = wcslen(path);
+
     const int n = swprintf(
         path + folderChars,
         size - folderChars,
@@ -244,6 +251,7 @@ bool NewLocalFilePath(LocalFileKind kind, wchar_t* path, size_t size) {
     }
 
     const size_t used = folderChars + n;
+
     return swprintf(path + used, size - used, L"-%ld", last + 1) > 0;
 }
 

@@ -69,27 +69,33 @@ std::wstring SeedStem(const wchar_t* name, int i) {
     return stem;
 }
 
-std::vector<std::wstring> StemsOfNextSeconds(const wchar_t* name, int count) {
+bool StemsOfNextSeconds(
+    const wchar_t* name,
+    int count,
+    std::vector<std::wstring>* stems,
+    std::string* error
+) {
     // Read once: a clock read for each file could leave a second out between two of them.
     SYSTEMTIME now;
     GetLocalTime(&now);
     FILETIME start;
 
     if (!SystemTimeToFileTime(&now, &start)) {
-        return {};
+        *error = "SystemTimeToFileTime failed (error " + std::to_string(GetLastError()) + ")";
+        return false;
     }
 
     ULARGE_INTEGER ticks;
     ticks.LowPart = start.dwLowDateTime;
     ticks.HighPart = start.dwHighDateTime;
-    std::vector<std::wstring> stems;
 
     for (int i = 0; i < count; i++) {
         const FILETIME second = {ticks.LowPart, ticks.HighPart};
         SYSTEMTIME local;
 
         if (!FileTimeToSystemTime(&second, &local)) {
-            return {};
+            *error = "FileTimeToSystemTime failed (error " + std::to_string(GetLastError()) + ")";
+            return false;
         }
 
         wchar_t stem[128];
@@ -107,11 +113,11 @@ std::vector<std::wstring> StemsOfNextSeconds(const wchar_t* name, int count) {
             local.wSecond
         );
 
-        stems.push_back(stem);
+        stems->push_back(stem);
         ticks.QuadPart += 10'000'000;  // 1 s, in 100 ns ticks
     }
 
-    return stems;
+    return true;
 }
 
 bool Touch(const fs::path& path, const char* text) {

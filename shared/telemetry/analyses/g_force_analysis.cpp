@@ -39,5 +39,6 @@ GForce GForceAnalysis::Step(const CarSample& sample) {
     value_.maxBack = std::max(value_.maxBack, -value_.forward);
     value_.maxLeft = std::max(value_.maxLeft, value_.left);
     value_.maxRight = std::max(value_.maxRight, -value_.left);
+
     return value_;
 }

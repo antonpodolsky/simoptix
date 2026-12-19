@@ -43,11 +43,11 @@ namespace {
     }
 
     std::vector<std::wstring> TraceStems(const RunFiles& files) {
-        return StemsOf(TimedFiles(files.traces, L"trace", L".csv"), L"trace");
+        return StemsOf(TimedFiles(files.traces, kTraceName, L".csv"), kTraceName);
     }
 
     std::vector<std::wstring> NewTraceStems(const RunFiles& files) {
-        return StemsOf(NewFiles(files.traces, TimedFiles(files.traces, L"trace", L".csv")), L"trace");
+        return StemsOf(NewFiles(files.traces, TimedFiles(files.traces, kTraceName, L".csv")), kTraceName);
     }
 
     // The lines of the new trace's file with the ending `ending`. None without a new trace.
@@ -242,7 +242,7 @@ void ExpectNewestTracesKept(const RunFiles& files, int seeded) {
     const int firstKept = seeded + 1 - kKept;
 
     for (int i = 0; i < seeded; i++) {
-        const std::wstring stem = SeedStem(L"trace", i);
+        const std::wstring stem = SeedStem(kTraceName, i);
         SCOPED_TRACE("older trace " + std::to_string(i) + " of " + std::to_string(seeded));
         EXPECT_EQ(Exists(files.traces / (stem + L"_ticks.csv")), i >= firstKept) << "its _ticks file";
 

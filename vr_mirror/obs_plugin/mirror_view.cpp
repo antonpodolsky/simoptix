@@ -532,6 +532,7 @@ void MirrorView::FollowFullTelemetry() {
     if (want) {
         Telemetry::SetDebug(true);
         Telemetry::Acquire(kTelemetryFullFile);
+
         return;
     }
 

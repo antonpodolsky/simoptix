@@ -15,9 +15,9 @@ namespace fs = std::filesystem;
 // "<name>_20260101_0000<i>": the stem of an older file, number `i` (0 the oldest).
 std::wstring SeedStem(const wchar_t* name, int i);
 
-// The stems of this second and the next ones in local time, `count` in all, with no second left out. Empty
-// if Windows didn't convert the time.
-std::vector<std::wstring> StemsOfNextSeconds(const wchar_t* name, int count);
+// Writes to `stems` those of this second and the next ones in local time, `count` in all, with no second
+// left out.
+bool StemsOfNextSeconds(const wchar_t* name, int count, std::vector<std::wstring>* stems, std::string* error);
 
 constexpr const char* kOlderText = "older";  // the one line of an older file
 

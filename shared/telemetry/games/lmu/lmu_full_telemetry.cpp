@@ -6,6 +6,7 @@
 
 #include <cstring>
 #include <cwchar>
+#include <iterator>
 #include <string>
 
 #include "shared/local_files.h"
@@ -103,7 +104,7 @@ bool LmuFullTelemetry::OpenFile() {
     wchar_t stem[MAX_PATH], path[MAX_PATH];
 
     if (!NewLocalFilePath(LocalFileKind::kFullTelemetry, stem, MAX_PATH)
-        || swprintf(path, MAX_PATH, L"%s_lmu.csv", stem) < 0) {
+        || swprintf(path, std::size(path), L"%s_lmu.csv", stem) < 0) {
         CoreLogError("full telemetry: no folder for its file");
         return false;
     }

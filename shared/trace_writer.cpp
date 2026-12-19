@@ -42,6 +42,7 @@ bool TraceWriter::Open(const wchar_t* path, const char* header) {
     });
 
     open_ = true;
+
     return true;
 }
 

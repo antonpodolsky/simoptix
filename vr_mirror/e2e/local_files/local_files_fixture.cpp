@@ -96,8 +96,8 @@ void LocalFilesTest::SetUp() {
 
 void LocalFilesTest::SeedOlderTraces(int count) {
     for (int i = 0; i < count; i++) {
-        MakeFile(files_.traces / (SeedStem(L"trace", i) + L"_ticks.csv"));
-        MakeFile(files_.traces / (SeedStem(L"trace", i) + SourceEnding(i)));
+        MakeFile(files_.traces / (SeedStem(kTraceName, i) + L"_ticks.csv"));
+        MakeFile(files_.traces / (SeedStem(kTraceName, i) + SourceEnding(i)));
     }
 
     MakeOtherFiles(files_.traces, kOtherTraceFiles);
@@ -225,10 +225,10 @@ void LayerLogTest::SeedOlderLayerLogs(int count) {
 }
 
 void LayerLogTest::SeedLayerLogsOfNextSeconds(int count) {
-    const std::vector<std::wstring> stems = StemsOfNextSeconds(kLayerLogName, count);
+    std::vector<std::wstring> stems;
 
-    if (stems.empty()) {
-        files_.error = "Windows did not convert the time for the older logs' names";
+    if (!StemsOfNextSeconds(kLayerLogName, count, &stems, &files_.error)) {
+        return;
     }
 
     for (const std::wstring& stem : stems) {
