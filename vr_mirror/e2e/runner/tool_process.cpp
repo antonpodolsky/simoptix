@@ -2,6 +2,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "tool_process.h"
 
+#include <fstream>
+#include <sstream>
+
 namespace {
 
     HWND FindToolWindow(DWORD pid) {
@@ -17,10 +20,12 @@ namespace {
                 GetWindowThreadProcessId(h, &p);
                 wchar_t cls[64];
                 GetClassNameW(h, cls, 64);
+
                 if (p == c->pid && wcscmp(cls, L"SimOptixVrMirror") == 0 && IsWindowVisible(h)) {
                     c->found = h;
                     return FALSE;
                 }
+
                 return TRUE;
             },
             reinterpret_cast<LPARAM>(&ctx)
@@ -31,18 +36,21 @@ namespace {
 
 }
 
-bool Launch(const fs::path& dir, const fs::path& exe, const fs::path& scenarioFile, ToolProcess* out) {
+bool ToolProcess::Launch(const fs::path& dir, const fs::path& exe, const fs::path& scenarioFile) {
     // Environment: inherit, plus the fake runtime's settings and the test hook.
     std::wstring env;
+
     for (wchar_t* e = GetEnvironmentStringsW(); *e; e += wcslen(e) + 1) {
         env += std::wstring(e) + L'\0';
     }
+
     env += L"SIMOPTIX_FAKE_PVR_SCENARIO=" + scenarioFile.wstring() + L'\0';
     env += L"SIMOPTIX_VR_MIRROR_SERVER_EXE=" + exe.filename().wstring() + L'\0';
     env += L"SIMOPTIX_VR_MIRROR_TRACE=" + (dir / L"tool_frames.csv").wstring() + L'\0';
     env += L'\0';
 
     SECURITY_ATTRIBUTES sa = {sizeof(sa), nullptr, TRUE};
+
     UniqueHandle logFile(CreateFileW(
         (dir / L"tool.log").c_str(),
         GENERIC_WRITE,
@@ -57,7 +65,9 @@ bool Launch(const fs::path& dir, const fs::path& exe, const fs::path& scenarioFi
     si.dwFlags = STARTF_USESTDHANDLES;
     si.hStdOutput = si.hStdError = logFile.Get();
     std::wstring cmd = L"\"" + exe.wstring() + L"\"";
-    BOOL ok = CreateProcessW(
+    PROCESS_INFORMATION started = {};
+
+    const BOOL ok = CreateProcessW(
         exe.c_str(),
         cmd.data(),
         nullptr,
@@ -67,33 +77,52 @@ bool Launch(const fs::path& dir, const fs::path& exe, const fs::path& scenarioFi
         env.data(),
         dir.c_str(),
         &si,
-        &out->pi
+        &started
     );
 
     logFile.Reset();  // the child has its own copy
+
     if (!ok) {
         return false;
     }
-    for (int i = 0; i < 100 && !out->hwnd; i++) {
-        if (WaitForSingleObject(out->pi.hProcess, 100) == WAIT_OBJECT_0) {
+
+    process_.Reset(started.hProcess);
+    const UniqueHandle thread(started.hThread);
+
+    for (int i = 0; i < 100 && !window_; i++) {
+        if (WaitForSingleObject(process_.Get(), 100) == WAIT_OBJECT_0) {
             return false;
         }
-        out->hwnd = FindToolWindow(out->pi.dwProcessId);
+
+        window_ = FindToolWindow(started.dwProcessId);
     }
 
-    return out->hwnd != nullptr;
+    return window_ != nullptr;
 }
 
-bool LaunchFakeGame(
+void ToolProcess::Close() {
+    if (window_) {
+        PostMessageW(window_, WM_CLOSE, 0, 0);
+    }
+
+    if (process_ && WaitForSingleObject(process_.Get(), 8000) != WAIT_OBJECT_0) {
+        TerminateProcess(process_.Get(), 1);
+    }
+
+    process_.Reset();
+    window_ = nullptr;
+}
+
+bool FakeGameProcess::Launch(
     const fs::path& dir,
     const fs::path& exe,
     const fs::path& scenarioFile,
     const std::wstring& stopEvent,
-    FakeGameProcess* out,
     const std::vector<std::wstring>& set
 ) {
-    out->stop.Reset(CreateEventW(nullptr, TRUE, FALSE, stopEvent.c_str()));
-    if (!out->stop) {
+    stop_.Reset(CreateEventW(nullptr, TRUE, FALSE, stopEvent.c_str()));
+
+    if (!stop_) {
         return false;
     }
 
@@ -111,6 +140,7 @@ bool LaunchFakeGame(
     };
 
     std::wstring env;
+
     for (wchar_t* e = GetEnvironmentStringsW(); *e; e += wcslen(e) + 1) {
         if (!isSet(e)) {
             env += std::wstring(e) + L'\0';
@@ -124,6 +154,7 @@ bool LaunchFakeGame(
     env += L"SIMOPTIX_FAKE_OPENXR_SCENARIO=" + scenarioFile.wstring() + L'\0';
     env += L'\0';
     SECURITY_ATTRIBUTES sa = {sizeof(sa), nullptr, TRUE};
+
     UniqueHandle logFile(CreateFileW(
         (dir / L"fake_openxr.out").c_str(),
         GENERIC_WRITE,
@@ -138,6 +169,8 @@ bool LaunchFakeGame(
     si.dwFlags = STARTF_USESTDHANDLES;
     si.hStdOutput = si.hStdError = logFile.Get();
     std::wstring cmd = L"\"" + exe.wstring() + L"\"";
+    PROCESS_INFORMATION started = {};
+
     const BOOL ok = CreateProcessW(
         exe.c_str(),
         cmd.data(),
@@ -148,34 +181,40 @@ bool LaunchFakeGame(
         env.data(),
         dir.c_str(),
         &si,
-        &out->pi
+        &started
     );
 
-    return ok != FALSE;
+    if (!ok) {
+        return false;
+    }
+
+    process_.Reset(started.hProcess);
+    const UniqueHandle thread(started.hThread);
+
+    return true;
 }
 
-void StopFakeGame(FakeGameProcess& p) {
-    if (p.stop) {
-        SetEvent(p.stop.Get());
-    }
-    if (p.pi.hProcess) {
-        if (WaitForSingleObject(p.pi.hProcess, 10000) != WAIT_OBJECT_0) {
-            TerminateProcess(p.pi.hProcess, 1);
-        }
-        CloseHandle(p.pi.hProcess);
-        CloseHandle(p.pi.hThread);
+void FakeGameProcess::Stop() {
+    if (stop_) {
+        SetEvent(stop_.Get());
     }
 
-    p = {};
+    if (process_ && WaitForSingleObject(process_.Get(), 10000) != WAIT_OBJECT_0) {
+        TerminateProcess(process_.Get(), 1);
+    }
+
+    process_.Reset();
+    stop_.Reset();
 }
 
-void Close(ToolProcess& p) {
-    if (p.hwnd) {
-        PostMessageW(p.hwnd, WM_CLOSE, 0, 0);
-    }
-    if (WaitForSingleObject(p.pi.hProcess, 8000) != WAIT_OBJECT_0) {
-        TerminateProcess(p.pi.hProcess, 1);
-    }
-    CloseHandle(p.pi.hProcess);
-    CloseHandle(p.pi.hThread);
+bool FakeGameProcess::HasEnded() const {
+    return process_ && WaitForSingleObject(process_.Get(), 0) == WAIT_OBJECT_0;
+}
+
+std::string FakeGameOutput(const fs::path& dir) {
+    std::ifstream file(dir / "fake_openxr.out");
+    std::ostringstream text;
+    text << file.rdbuf();
+
+    return text.str();
 }

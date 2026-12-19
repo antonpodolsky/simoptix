@@ -21,6 +21,7 @@ namespace {
     void Count(std::atomic<int32_t>* users, bool on) {
         if (on) {
             users->fetch_add(1);
+
             return;
         }
 

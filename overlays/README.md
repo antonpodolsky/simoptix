@@ -432,7 +432,7 @@ rows' stage text and the verdict in Bahnschrift SemiCondensed.
 
 The G-meter and the Coach Overlay read LMU's shared memory, the official interface for outside tools,
 through the telemetry both plugins share (`shared\telemetry\README.md`). One reader serves the whole of
-OBS, and runs only while something needs it: a G-meter or a Coach Overlay on screen, or race
+OBS, and runs only while something needs it, for example a G-meter or a Coach Overlay on screen, or race
 auto-record switched on.
 
 Each G-meter specifies the data that it reads: the session, the car's samples (the pedals, ABS and
@@ -442,7 +442,9 @@ computed data: the reader computes it only while a Coach Overlay reads it.
 
 The plugin that runs the telemetry reader logs the reader's footprint every 10 s, with that plugin's
 tag ("footprint: telemetry thread (Le Mans Ultimate) ..."). It logs the footprint while the reader is
-connected to a game and a user of the telemetry has Debug on. Such a user is a G-meter, a Coach
-Overlay, or a VR Mirror source that records races, puts the game's sound in step with the view, or
-records a lap. A VR Mirror source that is shown with Debug on is also such a user, for the full
-telemetry (`shared\telemetry\README.md`).
+connected to a game and at least one user of the telemetry has Debug on. The users are
+(`shared\telemetry\README.md`):
+- a G-meter
+- a Coach Overlay
+- a VR Mirror source that records races, puts the game's sound in step with the view, or records a lap
+- a VR Mirror source that is shown with Debug on, because Debug writes a telemetry file

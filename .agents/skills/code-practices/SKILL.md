@@ -193,7 +193,8 @@ Check each change against these rules.
   - If the function does not keep a `std::string` or a `std::vector`, do not pass it by value. If
     the function keeps it, pass it by value. Then move it.
 - **A function that can fail returns `bool`.** If the caller can use the reason for the failure, the
-  function writes the reason into `std::string* error`.
+  function writes the reason into `std::string* error`. When the cause is a failed Win32 or
+  COM call, the reason contains the call's error code, for example `"... didn't start (error 2)"`.
 - **Put short bodies in the header** (accessors, wrappers of one line). Put all other bodies in the
   `.cpp` file, in the sequence of the declarations.
 - **Put file-local helpers in the anonymous namespace.** Do not make them `static` functions.
@@ -222,6 +223,13 @@ Check each change against these rules.
   caller.
 - **Use `constexpr` for values that are known at build time,** and `static constexpr` for the
   constants of a class.
+- **A value that two places must agree on has one definition.** Make it a constant in the header that
+  both include. This applies to file names, log texts, sizes and limits.
+
+  ```cpp
+  // local_files_run.h: the fixtures make files with this name, and the Expect functions look for it
+  constexpr const wchar_t* kFullTelemetryName = L"full_telemetry";
+  ```
 - **Use `mutable` only for a lock or a cache,** and state which of the two in a comment.
 - **Do not use `const_cast`.** Correct the type. Then `const_cast` is not necessary.
 - **A variable that an API changes through a reference is not `const`.**
@@ -255,8 +263,11 @@ Check each change against these rules.
 - **A Win32 call that writes a handle** (`DuplicateHandle`) writes it into
   `UniqueHandle::Receive()`.
 - **These handles do not use `UniqueHandle`, on purpose, and a comment in the code explains this:**
-  - A handle that the code transfers or closes in the same function (the process handles of a
-    program that the e2e runner starts and terminates).
+  - The mutex of the OpenXR test lock (`vr_mirror\e2e\fake_game\openxr_test_lock.cpp`). It stays open
+    for the lifetime of the process. The function that opens it closes it only when another program
+    holds the lock.
+  - The job object that ends the programs that a test started when the test itself ends
+    (`vr_mirror\e2e\runner\tool_process.cpp`). It also stays open for the lifetime of the process.
   - The file mapping that stays open for the lifetime of the process (`shared\shared_memory.cpp`).
 - **A class with RAII members declares no copy operations, no move operations and no destructor**
   (the rule of zero). A class that owns a thread or a handle and declares a destructor deletes its
@@ -310,7 +321,10 @@ Check each change against these rules.
   ```
 - **Release the resources that the failed step acquired.** With owners (refer to "Ownership and
   RAII"), a failure path has no cleanup code.
-- **Write text with `snprintf` and the `sizeof` of the buffer.** Do not use `sprintf` or `strcpy`.
+- **Write text with `snprintf` and the `sizeof` of the buffer.** For wide text, use `swprintf` and
+  `std::size(buffer)`, because `swprintf` counts characters and not bytes. Do not write the size as
+  a number, as in `swprintf(stem, 128, ...)`, because the number can become different from the size in
+  the buffer's declaration. Do not use `sprintf` or `strcpy`.
   Use `CoreLog` for log messages. Use `CoreLogError` for failures (refer to "Logging").
 - **Sizes and counts are `size_t` or `uint64_t`.** Use an explicit cast for a comparison between
   signed and unsigned values, because `/W3` warns about it.
@@ -355,8 +369,8 @@ SimOptix's logs are debug output, as the frame trace is.
   "Error handling across C APIs").
 - **Log a state change one time, never on each frame.** Numbers that the code collects over time go
   into the frame trace's 10 s stats as `#stats,` lines, not into OBS's log.
-- **A change to the logged lines gets a case or a check in the local files test,** with Debug on and
-  with Debug off (dev skill, "Tests").
+- **A change to the logged lines gets a test or an expectation in the local files test,** with Debug
+  on and with Debug off (dev skill, "Tests").
 
 ## libobs (OBS 32)
 

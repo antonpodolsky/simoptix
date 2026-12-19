@@ -420,7 +420,7 @@ by itself. It is off by default.
 
 Race auto-record reads LMU's shared memory, the official interface for outside tools, through the
 telemetry both plugins share (`shared\telemetry\README.md`). One reader serves the whole of OBS, and
-runs only while something needs it: a G-meter on screen, or race auto-record switched on.
+runs only while something needs it, for example a G-meter on screen or race auto-record switched on.
 
 The OBS log shows each step, in lines that start "LMU race auto-record:":
 - on and off
@@ -494,11 +494,12 @@ the trace and not to the OBS log:
     percentile and longest)
   - The plugin that runs the telemetry reader logs the reader's footprint to the OBS log every 10 s,
     with that plugin's tag ("footprint: telemetry thread (Le Mans Ultimate) ..."). It logs the
-    footprint while the reader is connected to a game and a user of the telemetry has Debug on. Such a
-    user is a G-meter, a Coach Overlay, or a VR Mirror source that records races, measures auto sync
-    or records a lap.
-    A VR Mirror source that is shown with Debug on is also such a user, for the full telemetry
-    (`shared\telemetry\README.md`).
+    footprint while the reader is connected to a game and at least one user of the telemetry has Debug
+    on. The users are (`shared\telemetry\README.md`):
+    - a G-meter
+    - a Coach Overlay
+    - a VR Mirror source that records races, measures auto sync or records a lap
+    - a VR Mirror source that is shown with Debug on, because Debug writes the full telemetry
 - for the OpenXR source, the frames read and the frames that were gone before they were copied
   ("OpenXR frames: ..."). While the source has Debug on, the layer logs its own numbers for the same
   frames, including the copy's time on the graphics card (`vr_mirror\frame_sources\openxr\README.md`).
