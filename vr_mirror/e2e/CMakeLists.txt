@@ -38,9 +38,11 @@ target_include_directories(
 )
 
 target_link_options(fake_pvr PRIVATE /MANIFEST:NO)
+
 target_link_libraries(
     fake_pvr PRIVATE d3d11.lib dxgi.lib d3dcompiler.lib winmm.lib ole32.lib windowscodecs.lib
 )
+
 set_target_properties(fake_pvr PROPERTIES OUTPUT_NAME libPVRClient64 RUNTIME_OUTPUT_DIRECTORY "${bin}")
 
 add_executable(
@@ -318,6 +320,7 @@ simoptix_gtest(pipeline_output LABEL pipeline_output TIMEOUT 900)
 # that it tests, and for the local files test the fake LMU when LMU's headers are found. A build of only
 # one test (build.ps1 -Target local_files_e2e) is then complete.
 add_dependencies(e2e_runner mirror_app fake_pvr fake_openxr)
+
 add_dependencies(
     local_files_e2e
     fake_pvr

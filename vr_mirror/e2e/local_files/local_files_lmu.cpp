@@ -52,7 +52,14 @@ bool FakeLmuProcess::Launch(std::string* error) {
     process_.Reset(process.hProcess);
     const UniqueHandle thread(process.hThread);
 
-    if (WaitForSingleObject(process_.Get(), kRefusalMs) != WAIT_TIMEOUT) {
+    const DWORD waited = WaitForSingleObject(process_.Get(), kRefusalMs);
+
+    if (waited == WAIT_FAILED) {
+        *error = "the wait for the fake LMU failed (error " + std::to_string(GetLastError()) + ")";
+        return false;
+    }
+
+    if (waited == WAIT_OBJECT_0) {
         *error = "the fake LMU (lmu_fake.exe) ended at once: is LMU or another fake LMU running?";
         return false;
     }

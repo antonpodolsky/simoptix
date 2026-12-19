@@ -16,11 +16,11 @@ namespace fs = std::filesystem;
 // "<name>_20260101_0000<i>": the stem of an older file, number `i` (0 the oldest).
 std::wstring SeedStem(const wchar_t* name, int i);
 
-// Whether `file` is an older file or trace that the test made (SeedStem).
-bool IsSeeded(const std::wstring& file, const wchar_t* name);
+// Those of `files` (names or stems) that are not older files that the test made (SeedStem).
+std::vector<std::wstring> NotSeeded(const std::vector<std::wstring>& files, const wchar_t* name);
 
-// Writes to `stems` those of this second and the next ones in local time, `count` in all, with no second
-// left out.
+// Appends to `stems` those of this second and the next ones in local time, `count` in all, with no second
+// left out. False, with the reason, if one is not made.
 bool StemsOfNextSeconds(const wchar_t* name, int count, std::vector<std::wstring>* stems, std::string* error);
 
 // The file names in `dir` that start with `name`, a '_', a time, perhaps '-' and a number, and then '_' or

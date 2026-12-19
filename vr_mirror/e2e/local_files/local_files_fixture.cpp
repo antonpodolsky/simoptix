@@ -173,7 +173,7 @@ void LocalFilesTest::SeedOlderTraces(int count) {
 void LocalFilesTest::SeedOlderCrashDumps(int count) {
     for (int i = 0; i < count; i++) {
         const wchar_t* ending = i % 2 ? L"_c0000005_vr_mirror.dmp" : L"_c0000005_overlays.dmp";
-        MakeFile(files_.simoptix / (SeedStem(L"obs", i) + ending));
+        MakeFile(files_.simoptix / (SeedStem(kCrashDumpName, i) + ending));
     }
 
     MakeOtherFiles(files_.simoptix, kOtherCrashDumps);

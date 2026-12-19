@@ -13,6 +13,7 @@
 namespace {
 
     constexpr size_t kTimeChars = 15;  // yyyymmdd_hhmmss
+    constexpr const wchar_t* kSeedDate = L"20260101";
 
     // The number of a timed file's stem: 1 without one.
     long StemNumber(const std::wstring& file, const wchar_t* name) {
@@ -55,14 +56,22 @@ namespace {
 
 std::wstring SeedStem(const wchar_t* name, int i) {
     wchar_t stem[128];
-    swprintf(stem, 128, L"%s_20260101_%06d", name, i);
+    swprintf(stem, std::size(stem), L"%s_%s_%06d", name, kSeedDate, i);
+
     return stem;
 }
 
-bool IsSeeded(const std::wstring& file, const wchar_t* name) {
-    const std::wstring seeded = std::wstring(name) + L"_20260101";
+std::vector<std::wstring> NotSeeded(const std::vector<std::wstring>& files, const wchar_t* name) {
+    const std::wstring seeded = std::wstring(name) + L"_" + kSeedDate;
+    std::vector<std::wstring> made;
 
-    return file.compare(0, seeded.size(), seeded) == 0;
+    for (const std::wstring& file : files) {
+        if (file.compare(0, seeded.size(), seeded) != 0) {
+            made.push_back(file);
+        }
+    }
+
+    return made;
 }
 
 bool StemsOfNextSeconds(
@@ -96,7 +105,7 @@ bool StemsOfNextSeconds(
 
         wchar_t stem[128];
 
-        swprintf(
+        const int written = swprintf(
             stem,
             std::size(stem),
             L"%s_%04d%02d%02d_%02d%02d%02d",
@@ -108,6 +117,11 @@ bool StemsOfNextSeconds(
             local.wMinute,
             local.wSecond
         );
+
+        if (written < 0) {
+            *error = "the name of an older file is too long";
+            return false;
+        }
 
         stems->push_back(stem);
         ticks.QuadPart += 10'000'000;  // 1 s, in 100 ns ticks

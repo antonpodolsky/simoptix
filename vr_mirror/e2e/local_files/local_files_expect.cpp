@@ -48,15 +48,7 @@ namespace {
     }
 
     std::vector<std::wstring> NewTraceStems(const RunFiles& files) {
-        std::vector<std::wstring> made;
-
-        for (const std::wstring& stem : TraceStems(files)) {
-            if (!IsSeeded(stem, kTraceName)) {
-                made.push_back(stem);
-            }
-        }
-
-        return made;
+        return NotSeeded(TraceStems(files), kTraceName);
     }
 
     // The lines of the new trace's file with the ending `ending`. None without a new trace.
@@ -116,10 +108,8 @@ namespace {
         const std::vector<std::wstring>& seeded = files.logsOfNextSeconds;
         std::vector<std::wstring> made;
 
-        for (const std::wstring& log : LayerLogs(files)) {
-            const bool ofNextSeconds = std::find(seeded.begin(), seeded.end(), log) != seeded.end();
-
-            if (!ofNextSeconds && !IsSeeded(log, kLayerLogName)) {
+        for (const std::wstring& log : NotSeeded(LayerLogs(files), kLayerLogName)) {
+            if (std::find(seeded.begin(), seeded.end(), log) == seeded.end()) {
                 made.push_back(log);
             }
         }
@@ -305,14 +295,14 @@ void ExpectOneRecordingWithoutNotes(const RunFiles& files) {
 
 void ExpectNewestCrashDumpsKept(const RunFiles& files, int seeded) {
     constexpr int kKeptAtLoad = kKept - 2;
-    const std::vector<std::wstring> dumps = TimedFiles(files.simoptix, L"obs", L".dmp");
+    const std::vector<std::wstring> dumps = TimedFiles(files.simoptix, kCrashDumpName, L".dmp");
 
     ASSERT_EQ(dumps.size(), static_cast<size_t>(kKeptAtLoad))
         << "crash dumps left, not the newest ones alone";
 
-    const std::wstring oldestKept = SeedStem(L"obs", seeded - kKeptAtLoad);
+    const std::wstring oldestKept = SeedStem(kCrashDumpName, seeded - kKeptAtLoad);
 
-    EXPECT_EQ(StemsOf(dumps, L"obs").front(), oldestKept)
+    EXPECT_EQ(StemsOf(dumps, kCrashDumpName).front(), oldestKept)
         << "the oldest crash dump left is not the oldest one to keep";
 }
 

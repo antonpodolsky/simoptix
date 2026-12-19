@@ -16,15 +16,7 @@ namespace {
     }
 
     std::vector<std::wstring> NewFullTelemetryFiles(const RunFiles& files) {
-        std::vector<std::wstring> made;
-
-        for (const std::wstring& file : FullTelemetryFiles(files)) {
-            if (!IsSeeded(file, kFullTelemetryName)) {
-                made.push_back(file);
-            }
-        }
-
-        return made;
+        return NotSeeded(FullTelemetryFiles(files), kFullTelemetryName);
     }
 
     // The values of one line of the full telemetry. A comma always separates two values here: the fake LMU
