@@ -50,7 +50,7 @@ stays in the skills only.
    pipeline stage.
 4. Add the rule's tests in `hooks\test_hooks.py`. pytest runs each command in these lists as a test:
    - `BLOCKED_COMMANDS`: commands that the rule blocks
-   - `ALLOWED_COMMANDS`: commands close to them that the rule lets run
+   - `ALLOWED_COMMANDS`: similar commands that the rule lets run
 
    `reference\build.md`, "What you need", describes how to install pytest. Run the tests from the
    repo's root:

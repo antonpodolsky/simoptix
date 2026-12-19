@@ -88,20 +88,25 @@ describes how a test looks: its name, its body, the files and the `Expect` funct
   program.
 - A new scenario of the e2e suite is a test in `pimax_scenarios_test.cpp` or
   `openxr_scenarios_test.cpp` (`vr_mirror\e2e\runner\`). Its body has the scenario's settings and all
-  of its limits. A measure without a limit is only reported, or graded only in the comparison with
-  Instant. The scenario's `name` is also its folder's name. Add the scenario to the table in `vr_mirror\e2e\README.md` ("Scenarios").
+  of its limits. A measure without a limit cannot fail a run by itself: the test only reports it, or
+  compares its value at Look-ahead with its value at Instant. The runs' files go into
+  `out\<name>\` and `out\<name>_lookahead\`, where `<name>` is the scenario's `name`. Add the scenario to
+  the table in `vr_mirror\e2e\README.md` ("Scenarios").
 - The `CMakeLists.txt` of a new test program calls
   `simoptix_gtest(<target> LABEL <label> TIMEOUT <seconds>)` (`shared\build\simoptix.cmake`). Add
   `PROPERTIES RUN_SERIAL TRUE` to the call when the test measures timing, and
   `RESOURCE_LOCK simoptix_openxr_test_lock` when it is an OpenXR test.
 - The program's `main` calls `testing::InitGoogleTest`, reads the program's own options, and
-  returns `RUN_ALL_TESTS()`. While GoogleTest lists the tests, `main` starts nothing else.
+  returns `RUN_ALL_TESTS()`. While GoogleTest lists the tests, `main` starts nothing else. A program
+  without options of its own compiles GoogleTest's `main` instead
+  (`third_party\googletest\googletest\src\gtest_main.cc`).
 - Check with GoogleTest's assertions: `EXPECT_*` when the test can go on after a failure, `ASSERT_*`
   when it cannot. Each message states what failed, with the values. A test has no failure counter, no
   PASS or FAIL lines and no exit code of its own.
 - Record each measured value with `RecordProperty`, so that the JUnit XML keeps it.
-- When the PC does not have what the test needs, for example a file, a headset or an SDK, the test
-  calls `GTEST_SKIP()` with the reason. Make this check in the test or in `SetUp`, not in
+- A test that needs a headset, a recording or an SDK that most contributors don't have calls
+  `GTEST_SKIP()` with the reason when it is missing. When something else is missing, for example the
+  built mirror app or OBS, the test fails. Make this check in the test or in `SetUp`, not in
   `SetUpTestSuite`. GoogleTest marks the tests as skipped after a failure in `SetUpTestSuite`, so
   CTest shows a real failure as not run.
 - An OpenXR test calls `TakeOpenXrTestLock()` before it starts its first program (the mirror app,
@@ -139,7 +144,7 @@ Look-ahead with Instant. It fails in these cases:
 - Look-ahead makes a measure worse than Instant by more than the comparison allows
   (`vr_mirror\e2e\README.md`, "Smoothing compared with Instant").
 
-Its JUnit XML holds each measure of each run, as `<smoothing>: <measure>`, and the allowed value of
+The test's JUnit XML holds each measure of each run, as `<smoothing>: <measure>`, and the allowed value of
 each compared measure, as `Look-ahead compared with Instant: <measure>: allowed`.
 
 - Each scenario opens a small window (320×180) on top of everything, for about 15 s.
@@ -163,9 +168,9 @@ Without CTest, the runner runs all the scenarios in one program:
 vr_mirror\e2e\bin\e2e_runner.exe
 ```
 
-To run some scenarios only, use `--gtest_filter` with patterns of their tests' names. For example,
-`--gtest_filter=*StillHead*:*BlackBorders` runs `head_still` and the three black borders scenarios. The
-options in this table work only without CTest:
+To run some scenarios only, use `--gtest_filter` with patterns of their tests' names. A `:` separates two
+patterns. For example, `--gtest_filter=*StillHead*:*BlackBorders` runs `head_still` and the three black
+borders scenarios. The options in this table also work only without CTest:
 
 | Option | What it does |
 |---|---|
@@ -174,7 +179,6 @@ options in this table work only without CTest:
 | `--fake key=value` | Sets a fake runtime setting for every scenario (`--fake drawn_fov=0.96`, "Tuning the fake", below). It takes precedence over the scenario's own |
 | `--output WxH` | Sets the window size for every scenario. The default is 320x180: small, and it reads the same as larger windows (`reference\e2e_results.md`, "Window size") |
 | `--background` | Stops keeping the window on top |
-| `--gtest_filter=<pattern>` | Runs only the scenarios whose tests match the pattern, for example `*StillHead*`. A `:` separates two patterns |
 | `--gtest_list_tests` | Lists the scenarios' tests |
 
 For each scenario, `out\<scenario>\` keeps:
@@ -192,8 +196,8 @@ What it runs and checks: `vr_mirror\e2e\README.md`, "The local files test".
 1. Build all parts (`shared\build\build.ps1`), or only `local_files_e2e`. Its target also builds
    the programs that the test runs: both plugins, the OpenXR layer and the e2e fakes. The test runs
    the DLLs that the build wrote into their `bin\` folders.
-2. Close OBS and LMU. Each test fails while either runs, because the programs that the test starts
-   would share the plugins' and the layer's memory with them.
+2. Close OBS and LMU. Each test fails while either runs, because your OBS or LMU would share the
+   plugins' and the layer's memory with the programs that the test starts.
 3. Run the tests:
 
    ```
@@ -422,8 +426,8 @@ contains:
 - each game frame at its real arrival time, and the slot that the game really rendered it for
 
 Each CSV file in `vr_mirror\e2e\replay` is a scenario `replay_<name>`, and CTest lists a test for it.
-Make a replay each time that a problem shows in a real recording: make the replay, see it fail on the
-current build, and then fix the problem.
+Each time that a real recording shows a problem, make a replay of it, see the replay fail on the current
+build, and then fix the problem.
 
 The scripts in `vr_mirror\recording_analysis\` do most of these steps (`reference\recording_analysis.md`).
 `episodes.py` lists the frames that the plugin re-timed in a recording, from OBS's log and the trace,
