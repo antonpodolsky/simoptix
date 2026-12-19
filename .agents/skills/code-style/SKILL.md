@@ -169,6 +169,7 @@ Names in the code have these forms.
 | Item | Form | Example |
 |---|---|---|
 | Types, functions, methods | `PascalCase` | `PimaxSource`, `Report()` |
+| GoogleTest tests ("Tests", below) | `Should<Behaviour>_<Condition>` | `ShouldLogRefusedHandshake_WhenDebugIsOff` |
 | Variables, parameters, struct fields | `camelCase` | `lastPoseSample`, `frame.serial` |
 | Private and protected data members | `camelCase_` | `running_`, `stages_` |
 | Constants and enumerators | `kName` | `kIdleAfter`, `kStopped` |
@@ -280,24 +281,36 @@ that breaks it (dev skill, "Consistency comes first").
 ## Tests
 
 A reader must find the tests at once, and see from a test alone what it checks. These rules are for
-the GoogleTest tests. The rules for names, bodies and comments also apply to the pytest tests.
+the GoogleTest tests. The rules for bodies and comments also apply to the pytest tests, whose names have
+a form of their own (below).
 
-- **A test's name starts with `Should` and states what must be true.** An underscore separates the
-  parts of the name, for example the behaviour and its condition: `ShouldWriteNoLog_WhenDebugIsOff`, not
-  `Layer` or `NoDebug`. Each part is a short phrase in CamelCase. The name has only the parts that a
-  reader needs, so it can also have one part (`ShouldCorrectSoundLag`). A test that checks two behaviours
-  that don't depend on each other is two tests.
+- **A test's name starts with `Should` and states what must be true:**
+  `ShouldLogRefusedHandshake_WhenDebugIsOff`, not `Layer` or `NoDebug`.
+  - An underscore separates the parts of the name. Each part is a short phrase in `PascalCase`. Use only
+    the parts that a reader needs. One part can be sufficient (`ShouldCorrectSoundLag`).
+  - The behaviour comes first, and then its conditions: the part that starts with `When` is the last one
+    (`ShouldNotStall_WithSlotCheckOnly_WhenFramesAreLate`). A second result starts with `And`
+    (`ShouldSmoothRacingShake_AndNotStall`).
+  - When two tests of a fixture differ in one condition, both names state it:
+    `ShouldWriteNoLog_AfterHandshake_WhenDebugIsOff` and
+    `ShouldWriteNoLog_WithoutHandshake_WhenDebugIsOff`.
+  - GoogleTest's documentation advises against underscores in a test's name, because some names then
+    clash. These names don't, because no fixture's name has an underscore. Do not start or end a name
+    with an underscore, and do not write two in a row.
 - **A fixture's name is the subject,** and ends with `Test` (`LayerLogTest`). It has no underscore,
-  because GoogleTest joins it and the test's name with one.
-- **A pytest test's name has the subject first,** in pytest's form: `test_<subject>_should_<behaviour>`.
+  because GoogleTest joins the fixture's name and the test's name with an underscore.
+- **A pytest test's name is in `snake_case`, with the subject first:** `test_<subject>_should_<behaviour>`,
+  for example `test_check_shell_command_should_block`.
 - **A test has no comment that describes what it checks.** Its name and its body show it. A comment in
   a test contains only a reason that the code cannot show, for example why a limit has its value. Only
   the file's first comment describes the tests: a few lines about all of them, and how to run them or
   which doc describes it.
 - **A file whose name ends with `_test.cpp` contains only tests** and their limits. There are two
   exceptions. `openxr_headset_test.cpp` is a part of the OpenXR source and not a test program.
-  `pvr_layout_test.cpp` also has the checks that the compiler makes (`static_assert`). The other code of a
-  test program is in files with these names:
+  `pvr_layout_test.cpp` also has the checks that the compiler makes (`static_assert`). A fixture that
+  adds nothing to its base class can also be in the file
+  (`class OpenXrScenarioTest : public ScenarioTest {};`). The other code of a test program is in files with
+  these names:
   - `<subject>_fixture.*`: the setup and the run
   - `<subject>_expect.*`: the `Expect` functions
   - `<subject>_<part>.*`: each other part, for example `auto_sync_log.*`
@@ -316,8 +329,9 @@ the GoogleTest tests. The rules for names, bodies and comments also apply to the
   `GTEST_SKIP()` when the PC does not have what the test needs.
 - **Use a `TEST_P` only for tests that differ in nothing but their data,** for example the replays.
   Their setup and their expectations are the same. Each test's name ends with the name of its data.
-- **One slow run can have more than one expectation,** when all of them are about the behaviour in
-  the test's name.
+- **A test checks one behaviour.** Write two tests for two behaviours that don't depend on each other.
+  One slow run can have more than one expectation, when all of them are about the behaviour in the
+  test's name.
 
 Bad: the test's name does not state what must be true. The checks are in a function whose name does
 not show that it checks, and unnamed arguments select them.
