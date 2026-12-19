@@ -215,8 +215,8 @@ Two sections of the root README contain these facts in short tables:
 - "Recording in OBS": for each measured headset, the dimensions of its eye image and its recommended
   canvases.
 
-Each headset and each game is a row in these tables, not a section. The tables contain only the
-measured facts.
+Each headset and each type of game, for example "Any DX11 OpenXR game", is a row in these tables, not a
+section. The text of the section states what is not tested.
 
 The other docs state only the facts of the sources that are correct for all headsets and games.
 These docs are the other READMEs, `CONTRIBUTING.md` and the `SKILL.md` of the dev skill. Examples

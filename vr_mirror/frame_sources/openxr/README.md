@@ -48,8 +48,8 @@ signed with your own certificate, with SHA-256 and a timestamp, and installed wi
 
 ## What the layer does
 
-- **It works in every game whose OpenXR session uses Direct3D 11.** The root README lists the tested
-  games. Such a game can draw its scene with another graphics API, as long as it hands its images to
+- **It works in every game whose OpenXR session uses Direct3D 11.**
+  Such a game can draw its scene with another graphics API, as long as it hands its images to
   OpenXR with Direct3D 11. OpenXR loads every registered layer into every OpenXR program (the games,
   Pimax Play's home, SteamVR tools), and the layer runs in each of them. In a program whose session uses
   another graphics API, the layer only passes the calls on. It shares no frames and times none, so no

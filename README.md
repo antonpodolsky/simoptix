@@ -3,8 +3,9 @@
 [SimOptix](https://simoptix.com/) is a suite of sim racing tools for capturing stabilized VR footage (plus some overlays).
 
 - The tools are available as OBS Studio plugins: `VR Mirror` and `Overlays`.
-- Both currently work with `Le Mans Ultimate`, `Pimax` headsets and the `Meta Quest 3`. VR Mirror's
-  OpenXR Mirror source and the Performance Overlay also work with `RaceRoom Racing Experience`.
+- OpenXR Mirror and the Performance Overlay work with any DX11 OpenXR game, on any OpenXR headset.
+- Pimax Mirror works with any VR game, on any Pimax headset.
+- The G-Meter Overlay and race auto-record currently work only with `Le Mans Ultimate`.
 
 ## What's included
 
@@ -39,16 +40,17 @@ To uninstall SimOptix, run the installer and click **Uninstall all**.
 ## Supported VR headsets and games
 
 ### Games
-| Game | VR Mirror | Overlays and race auto-record |
-|---|---|---|
-| Le Mans Ultimate | Supported, with both sources | Supported |
-| RaceRoom Racing Experience | OpenXR Mirror is supported. Pimax Mirror should work, not tested. | The Performance Overlay is supported. The G-Meter Overlay and race auto-record are not supported. |
-| Other games | Both sources should work, not tested. | The Performance Overlay should work, not tested. The G-Meter Overlay and race auto-record are not supported. |
+| Game | What works |
+|---|---|
+| Any VR game, on a Pimax headset | Pimax Mirror |
+| Any DX11 OpenXR game | OpenXR Mirror and the Performance Overlay |
+| Le Mans Ultimate | Also the G-Meter Overlay and race auto-record |
 
-- In RaceRoom, OpenXR Mirror shows the car and the track, but not the game's menus. The Performance Overlay
-  can't read the GPU headroom there, so its GPU HR cell shows `--`.
-- OpenXR Mirror and the Performance Overlay need an OpenXR game that uses Direct3D 11 (DX11). They don't
-  work with DX12 or Vulkan.
+- Pimax Mirror is tested only in Le Mans Ultimate. OpenXR Mirror and the Performance Overlay are tested in
+  two games.
+- In some games, OpenXR Mirror shows the car and the track, but not the game's menus.
+- In some games, the Performance Overlay can't read the GPU headroom, so its GPU HR cell shows `--`.
+- OpenXR Mirror and the Performance Overlay don't work with DX12 or Vulkan games.
 
 ### Headsets
 | Headset | Sources | Status |
@@ -79,8 +81,8 @@ native resolution") has more canvases and zooms.
 
 - **Pimax Mirror, the G-Meter Overlay and race auto-record** run in OBS, outside the game, and are
   unaffected by EAC. Pimax Mirror asks Pimax Play for its copy of the game's left eye, a signal for each new
-  frame, and the head poses. The G-Meter Overlay and race auto-record read the telemetry that LMU publishes
-  for outside tools.
+  frame, and the head poses. The G-Meter Overlay and race auto-record read the telemetry that the game
+  publishes for outside tools.
 - **OpenXR Mirror and the Performance Overlay** need an API layer that OpenXR loads into each OpenXR game as
   it starts. The layer copies the image of the eye that each OpenXR Mirror source shows. The source's
   Headset Eye setting selects the left eye or the right eye. The layer makes the copy after each frame goes
