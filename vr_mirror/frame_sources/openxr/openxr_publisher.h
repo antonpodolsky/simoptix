@@ -116,7 +116,7 @@ private:
         std::atomic<int> state{kNone};
         // game's thread
         std::atomic<uint32_t> wantedWidth{0}, wantedHeight{0}, wantedFormat{0}, gameFormat{0};
-        uint32_t generation = 0;
+        uint16_t timesMade = 0;  // how often the textures were made, for EyeCopies::generation
 
         // The publisher's thread.
         int64_t readerSeen = 0;  // performance counter when a reader of the eye was last there

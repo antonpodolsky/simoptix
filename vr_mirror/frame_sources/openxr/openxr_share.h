@@ -112,8 +112,8 @@ namespace openxr_share {
     // One eye's shared textures (legacy D3D11 shared handles), made while a reader of the eye is there, and
     // its readers.
     struct EyeCopies {
-        std::atomic<uint32_t> generation;  // changes each time they are made; 0: there are none. Each
-                                           // session counts from 1 again: compare Header::session too
+        std::atomic<uint32_t> generation;  // changes each time they are made, and differs between
+                                           // sessions; 0: there are none
         uint32_t width, height;            // pixels
         uint32_t format;                   // DXGI_FORMAT of the shared textures
         uint32_t gameFormat;               // DXGI_FORMAT of the game's swapchain (its colour meaning)

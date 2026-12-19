@@ -426,6 +426,11 @@ bool OpenXrPublisher::MakeTextures(int eye) {
         handles[k] = reinterpret_cast<uint64_t>(shared);
     }
 
+    // Making the textures takes a few milliseconds, in which another game's session can have started.
+    if (!OwnsMemory()) {
+        return false;
+    }
+
     s.textures = t;
     openxr_share::EyeCopies& c = header_->copies[eye];
     c.width = w;
@@ -437,10 +442,12 @@ bool OpenXrPublisher::MakeTextures(int eye) {
         c.frame[k].store(0);
     }
 
-    if (++s.generation == 0) {
-        s.generation = 1;  // 0 means none
+    if (++s.timesMade == 0) {
+        s.timesMade = 1;  // generation 0 means none
     }
-    c.generation.store(s.generation);
+
+    c.generation.store(session_ << 16 | s.timesMade);
+
     CoreLog(
         "frame source: 3 shared textures of the %s eye %ux%u, format %u, %.0f MB, made in %.1f ms",
         EyeName(eye),
