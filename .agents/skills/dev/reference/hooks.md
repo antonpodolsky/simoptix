@@ -37,7 +37,8 @@ the hook lets it run. For that case the rule is in the skill alone.
 ## Adding a rule
 
 A rule belongs in a hook when every command that breaks it is wrong, and a script can see the break in
-the command alone, such as a command that writes a file with `Set-Content`. A rule that needs judgment stays in the skills only.
+the command alone, such as a command that writes a file with `Set-Content`. A rule that needs judgment
+stays in the skills only.
 
 1. Write the rule in the skills first. The hook enforces a rule the skills state, and its message
    states the skill and the section that contain the rule.
@@ -47,9 +48,12 @@ the command alone, such as a command that writes a file with `Set-Content`. A ru
 3. Match the command as it is run, not a mention of it. `git grep "Set-Content"` mentions the cmdlet and
    runs `git`, so the pattern for `Set-Content` matches it only at the start of a statement or a
    pipeline stage.
-4. In `hooks\test_hooks.py`, add commands that the rule blocks to `BLOCKED_COMMANDS`, and commands
-   close to them that it lets run to `ALLOWED_COMMANDS`. pytest runs each command as a test. `reference\build.md`, "What you
-   need", says how to install pytest. Run the tests from the repo's root:
+4. Add the rule's tests in `hooks\test_hooks.py`. pytest runs each command in these lists as a test:
+   - `BLOCKED_COMMANDS`: commands that the rule blocks
+   - `ALLOWED_COMMANDS`: commands close to them that the rule lets run
+
+   `reference\build.md`, "What you need", describes how to install pytest. Run the tests from the
+   repo's root:
 
    ```
    python -m pytest .agents\skills\dev\hooks -p no:cacheprovider

@@ -1,11 +1,11 @@
 # Copyright (C) 2026 Anton Podolsky
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""The hooks' tests (pytest): each case runs a hook in this folder the way Claude Code runs it, and
+"""The hooks' tests (pytest): each test runs a hook in this folder the way Claude Code runs it, and
 checks what it decides.
 
-Each case is a tool call that the hook must block (exit code 2) or let run (exit code 0), and a test of
-its own. The hook gets the call as JSON on stdin, as from Claude Code. When a hook gets a new rule, add
-cases that it blocks, and cases close to them that it lets run.
+Each test has a tool call that the hook must block (exit code 2) or let run (exit code 0). The hook
+gets the call as JSON on stdin, as from Claude Code. When a hook gets a new rule, add commands that it
+blocks, and commands close to them that it lets run.
 
 Run them from the repo's root:
     python -m pytest .agents\\skills\\dev\\hooks
