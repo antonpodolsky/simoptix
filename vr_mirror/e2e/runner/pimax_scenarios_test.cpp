@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // The e2e tests on the Pimax source's frames, with synthetic head motion. The table in
 // vr_mirror\e2e\README.md ("Scenarios") says what each scenario is, by its name.
+// .agents\skills\dev\reference\e2e.md says how to run them.
 #include "scenario_expect.h"
 #include "scenario_fixture.h"
 
@@ -23,7 +24,7 @@ namespace {
         instant.maxViewWidthErrorDeg = 0.2;
         instant.maxBlackEdgePct = 0;
         instant.maxStalls = 0;
-        // the shake while glancing: ~0.4 at Instant (pinned to the head: 0.65)
+        // The shake while glancing: ~0.4 at Instant (pinned to the head: 0.65)
         instant.maxSmoothedRatio = 0.5;
 
         Limits lookahead = instant;
@@ -79,7 +80,7 @@ namespace {
         limits.maxBlackEdgePct = 0;
         limits.maxStalls = 0;
         limits.maxRollDeg = 0.2;
-        // what's left of the pulse and tremor: under a tenth of a pixel
+        // What's left of the pulse and tremor: under a tenth of a pixel
         limits.maxSmoothedJitterDeg = 0.005;
 
         const ScenarioRuns runs = RunAtBothSmoothings(scenario, limits, limits);
@@ -179,7 +180,7 @@ namespace {
         scenario.motion = "glances+head_tremor+heartbeat";
         scenario.seconds = 15;
         scenario.fake["cockpit"] = "1";
-        // as in a real race at 82 fps (278 visible jumps a minute)
+        // As in a real race at 82 fps (278 visible jumps a minute).
         scenario.fake["queue_lag"] = "2";
         scenario.fake["drop_rate"] = "0.09";
         scenario.settings["drawn_pose"] = "2";
@@ -234,13 +235,13 @@ namespace {
         scenario.motion = "heartbeat";
         scenario.seconds = 9;  // capture from 1.5 s: idle from 2 s, the game from 5 s
         scenario.fake["game_start_s"] = "5";
-        // Nothing is drawn before the game starts; judged by the tool's trace.
+        // Nothing is drawn before the game starts; judged by the mirror app's trace.
         scenario.viewOnScreen = false;
         scenario.borderPatches = 0;
-        // a few seconds of a still head after a start, against the first frames
+        // It would compare a few seconds of a still head after a start with the first frames.
         scenario.compareView = false;
 
-        // No minToolFps: the tool's frame rate would count the wait (the others grade it).
+        // No minToolFps: the mirror app's frame rate would count the wait (the others grade it).
         Limits limits;
         limits.maxMissedPct = 1;
         limits.maxIdleCallsPerSec = 50;  // full rate is ~2,500/s; idle: status checks and handles only

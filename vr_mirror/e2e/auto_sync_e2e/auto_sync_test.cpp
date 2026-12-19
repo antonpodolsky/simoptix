@@ -31,6 +31,8 @@ namespace {
         ExpectLagMovedAsPutIn(inStepResult, lateResult);
         ExpectSyncOffsetSaved(inStepResult);
         ExpectSyncOffsetSaved(lateResult);
+        ExpectUserSyncOffsetKept(inStepResult);
+        ExpectUserSyncOffsetKept(lateResult);
         ExpectSameLagAfterRestart(lateResult);
     }
 

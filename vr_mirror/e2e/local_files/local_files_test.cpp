@@ -12,7 +12,7 @@ namespace {
 
     constexpr int kLeftEye = 0, kRightEye = 1;
 
-    TEST_F(LocalFilesTest, WithoutAGameNoTraceIsWrittenAndOldDumpsGo) {
+    TEST_F(LocalFilesTest, WithoutAGameOnlyTheSettingsAreLoggedAndOldDumpsGo) {
         SeedOlderCrashDumps(12);
 
         ObsRun setup;
@@ -27,9 +27,10 @@ namespace {
         ExpectNoGameEyeLogged(files, kOpenXrLayer);
         ExpectNoTrace(files);
         ExpectNewestCrashDumpsKept(files, 12);
+        ExpectOtherCrashDumpsStay(files);
     }
 
-    TEST_F(LocalFilesTest, PimaxGameWithDebugOnWritesTraceAndNotes) {
+    TEST_F(LocalFilesTest, PimaxGameWithDebugOnWritesLogTraceAndNotes) {
         SeedOlderTraces(12);
 
         ObsRun setup;
@@ -43,9 +44,13 @@ namespace {
         ASSERT_EQ(files.error, "");
         ExpectSettingsLogged(files, kPimaxSession);
         ExpectGameEyeLogged(files, kPimaxSession);
-        ExpectOneNewTrace(files, L"_pimax.csv");
+        ExpectOneNewTrace(files);
+        ExpectTraceHasRows(files, L"_pimax.csv");
+        ExpectTraceHasSettings(files);
+        ExpectTraceHasGameEye(files);
         ExpectStatsOnlyInTrace(files);
         ExpectNewestTracesKept(files, 12);
+        ExpectOtherTraceFilesStay(files);
         ExpectOneRecordingWithNotes(files, kPimaxSession);
         ExpectGMeterLogged(files);
         ExpectTelemetryReaderLogged(files);
@@ -63,13 +68,14 @@ namespace {
         ASSERT_EQ(files.error, "");
         ExpectOnlyVersionLogged(files, kVrMirror);
         ExpectOnlyVersionLogged(files, kOverlays);
-        ExpectNoSettingsOrEyeLogged(files);
+        ExpectNoSettingsLogged(files);
+        ExpectNoGameEyeLogged(files);
         ExpectNoTelemetryLogged(files);
         ExpectNoTrace(files);
         ExpectOneRecordingWithoutNotes(files);
     }
 
-    TEST_F(LocalFilesTest, OpenXrGameWithDebugOnWritesTraceAndLayerLog) {
+    TEST_F(LocalFilesTest, OpenXrGameWithDebugOnWritesLogsAndTrace) {
         SeedOlderTraces(10);
 
         ObsRun setup;
@@ -85,8 +91,12 @@ namespace {
         ExpectGameEyeLogged(files, kOpenXrLayer);
         ExpectEyeReadLogged(files, kRightEye);
         ExpectPerformanceOverlayLogged(files);
-        ExpectOneNewTrace(files, L"_openxr.csv");
+        ExpectOneNewTrace(files);
+        ExpectTraceHasRows(files, L"_openxr.csv");
+        ExpectTraceHasSettings(files);
+        ExpectTraceHasGameEye(files);
         ExpectNewestTracesKept(files, 10);
+        ExpectOtherTraceFilesStay(files);
         ExpectOneLayerLog(files);
         ExpectLayerLogStartsAtItsLoad(files);
         ExpectLayerLogHasVrMirror(files, kRightEye);
@@ -143,8 +153,12 @@ namespace {
         ExpectSettingsLogged(files, kOpenXrLayer);
         ExpectGameEyeLogged(files, kOpenXrLayer);
         ExpectEyeReadLogged(files, kLeftEye);
-        ExpectOneNewTrace(files, L"_openxr.csv");
+        ExpectOneNewTrace(files);
+        ExpectTraceHasRows(files, L"_openxr.csv");
+        ExpectTraceHasSettings(files);
+        ExpectTraceHasGameEye(files);
         ExpectNewestTracesKept(files, 10);
+        ExpectOtherTraceFilesStay(files);
         ExpectOneLayerLog(files);
         ExpectLayerLogHasVrMirror(files, kLeftEye);
         ExpectLayerLogHasEveryBurstLine(files);
@@ -157,6 +171,7 @@ namespace {
 
         ASSERT_EQ(files.error, "");
         ExpectLayerLogsUntouched(files, 12);
+        ExpectOtherLayerLogsStay(files);
     }
 
     TEST_F(LayerLogTest, LoadWithoutHandshakeOrDebugWritesNoLog) {
@@ -166,6 +181,7 @@ namespace {
 
         ASSERT_EQ(files.error, "");
         ExpectLayerLogsUntouched(files, 12);
+        ExpectOtherLayerLogsStay(files);
     }
 
     TEST_F(LayerLogTest, RefusedHandshakeIsLoggedAlsoWithoutDebug) {
@@ -176,6 +192,7 @@ namespace {
         ASSERT_EQ(files.error, "");
         ExpectLayerLogHasOnlyTheRefusal(files);
         ExpectNewestLayerLogsKept(files, 12);
+        ExpectOtherLayerLogsStay(files);
     }
 
 }

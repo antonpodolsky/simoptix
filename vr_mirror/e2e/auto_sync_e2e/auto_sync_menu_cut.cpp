@@ -46,11 +46,11 @@ bool ReadMenuCut(const fs::path& folder, MenuCut* cut) {
     std::string line;
 
     while (std::getline(index, line)) {
-        const std::vector<std::string> v = Split(line);
+        const std::vector<std::string> fields = Split(line);
 
-        if (v.size() >= 4 && v[0] == "sound") {
-            cut->soundStart = std::stod(v[1]);
-            cut->rate = std::stod(v[2]);
+        if (fields.size() >= 4 && fields[0] == "sound") {
+            cut->soundStart = std::stod(fields[1]);
+            cut->rateHz = std::stod(fields[2]);
         }
     }
 
@@ -66,5 +66,5 @@ bool ReadMenuCut(const fs::path& folder, MenuCut* cut) {
     cut->folder = folder;
     cut->sound = folder / "sound.f32";
 
-    return any && cut->rate > 0 && Exists(cut->sound);
+    return any && cut->rateHz > 0 && Exists(cut->sound);
 }

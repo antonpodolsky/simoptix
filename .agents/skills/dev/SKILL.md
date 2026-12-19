@@ -161,8 +161,8 @@ The code-practices skill has the rules for how the code is built: the two indepe
 layers and the direction of their dependencies, logic apart from I/O, one responsibility for each
 file, the settings, how to keep each stage of the pipeline swappable, the logging and libobs's
 pitfalls. The code-style skill has the rules for the names of the parts, the files and the
-programs. Read both before you
-write, change or review code. The code is C++17 on MSVC 2019 or newer, with no warnings at `/W3`.
+programs, and for how the code and the tests look. Read both before you write, change or review code.
+The code is C++17 on MSVC 2019 or newer, with no warnings at `/W3`.
 
 ### Tests
 
@@ -173,14 +173,14 @@ run and write them.
   suite in `vr_mirror\e2e\`. New tests are scenarios in this suite, not a unit-test layer. The suite
   runs the real `simoptix_vr_mirror.exe`, with no changes, against the fake PVR runtime, or against
   a fake game with the OpenXR layer in it, and covers the `vr_mirror\core\` pipeline.
-- **A test's name states what must be true.** The code-style skill ("Tests") describes how a test
-  looks.
+- **How a test looks.** The code-style skill ("Tests") has the rules for a test's name, its body and
+  its files.
 - **GoogleTest and CTest.** Each C++ test is a GoogleTest test. CTest runs the tests, and selects
-  them by their program's label, for example `ctest --test-dir build -L local_files`. A test
-  checks with GoogleTest's assertions. A test that needs a device, a file or an SDK that a
-  contributor's PC may not have skips with the reason when it is missing. No test has its own
-  failure counter, PASS or FAIL lines or exit code (`reference\e2e.md`, "The tests
-  in CTest"). The hooks' tests are pytest tests (`reference\hooks.md`).
+  them by their program's label, for example `ctest --test-dir build -L local_files`. A test checks
+  with GoogleTest's assertions, and has no failure counter, PASS or FAIL lines or exit code of its own.
+  When the PC does not have a device, a file or an SDK that the test needs, the test is skipped with
+  the reason (`reference\e2e.md`, "The tests in CTest"). The hooks' tests are pytest tests
+  (`reference\hooks.md`).
 - **The e2e suite** (label `e2e`, `vr_mirror\e2e\bin\e2e_runner.exe`):
   - Run it one time, at the end of a change to `vr_mirror\core\` or `vr_mirror\mirror_app\`.
   - Its 40 runs take about 10 minutes. LMU and the mirror app must be closed, and nobody may use the

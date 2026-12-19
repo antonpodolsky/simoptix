@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Starting a private copy of simoptix_vr_mirror.exe against the fake runtime, finding its window, and
 // closing it; and the fake game with the OpenXR layer's frames (fake_openxr.exe), which runs beside it.
-// Also ending every process a test starts when the test ends, however it ends.
+// Also ending every process a test starts when the test ends, however it ends, and whether a program runs.
 #pragma once
 
 #include <string>

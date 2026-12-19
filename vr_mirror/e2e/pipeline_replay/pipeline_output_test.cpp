@@ -7,6 +7,7 @@
 // the change.
 //
 // Usage: pipeline_output.exe [GoogleTest's options], from anywhere.
+#include "pipeline_output_expect.h"
 #include "pipeline_output_fixture.h"
 
 namespace {
@@ -17,9 +18,9 @@ namespace {
 
         ASSERT_EQ(expected.error, "");
         ASSERT_EQ(output.error, "");
-        EXPECT_EQ(ChangedRuns(expected, output), "") << "the outputs of these runs changed";
-        EXPECT_EQ(RunsOnlyIn(output, expected), "") << "new runs, not in golden_expected.txt";
-        EXPECT_EQ(RunsOnlyIn(expected, output), "") << "these runs of golden_expected.txt are gone";
+        ExpectNoRunChanged(expected, output);
+        ExpectNoRunAdded(expected, output);
+        ExpectNoRunGone(expected, output);
     }
 
 }

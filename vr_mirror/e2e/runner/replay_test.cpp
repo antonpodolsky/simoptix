@@ -1,9 +1,11 @@
 // Copyright (C) 2026 Anton Podolsky
 // SPDX-License-Identifier: GPL-2.0-or-later
 // The e2e tests on replays of real sessions (replays.h): one test for each file in vr_mirror\e2e\replay\.
-// With Look-ahead each held frame must still get the matcher's decision, though it is shown about half a
-// second after the matcher's short memory moved on (vr_mirror\mirror_app\frame_hold.h).
-#include <cctype>
+// With Look-ahead each held frame must still get the slot check's decision, though it is shown about half a
+// second after the slot check's short memory moved on (vr_mirror\mirror_app\frame_hold.h).
+// .agents\skills\dev\reference\e2e.md says how to run them.
+#include <map>
+#include <string>
 
 #include "replays.h"
 #include "scenario_expect.h"
@@ -26,11 +28,11 @@ namespace {
     const std::map<std::string, WrongPoseLimits> kOtherLimits = {
         // Target 4%. Lag 1 and lag 2 look alike in the thumbnails while the head barely moves,
         // and at two of the queue's three changes they fit "no change" better (pipeline_replay
-        // --stage frame_matching: 4.3% even with a second of hindsight). Measured 6.9-9.7% (Instant)
+        // --stage drawn_pose: 4.3% even with a second of hindsight). Measured 6.9-9.7% (Instant)
         // and 4.4-5.5% (Look-ahead).
         {"queued_late_frames", {12.0, 7.0}},
         // Target 1%, met with hindsight (0.1-0.2%); from the frames before each, the dark
-        // cockpit's noise re-times 1.3-1.9% (pipeline_replay --stage frame_matching: 1.6%).
+        // cockpit's noise re-times 1.3-1.9% (pipeline_replay --stage drawn_pose: 1.6%).
         {"false_retiming_featureless_cockpit", {2.5, 1.0}},
         // One late frame that the arrival timing rounded onto the next frame's slot: the bug is a
         // single frame (0.1% of the run, 0.17 degree), so no frame may come out from the wrong pose.
@@ -41,19 +43,6 @@ namespace {
         const auto other = kOtherLimits.find(replay);
 
         return other == kOtherLimits.end() ? kTarget : other->second;
-    }
-
-    // The replay's name, where GoogleTest permits only letters, digits and underscores.
-    std::string TestName(const testing::TestParamInfo<std::string>& info) {
-        std::string name = info.param;
-
-        for (char& letter : name) {
-            if (!std::isalnum(static_cast<unsigned char>(letter))) {
-                letter = '_';
-            }
-        }
-
-        return name;
     }
 
     TEST_P(ReplayTest, FramesKeepThePosesTheyWereDrawnWith) {
@@ -77,6 +66,8 @@ namespace {
         ExpectLookaheadNoWorseThanInstant(runs);
     }
 
-    INSTANTIATE_TEST_SUITE_P(Replays, ReplayTest, testing::ValuesIn(ReplayNames()), TestName);
+    INSTANTIATE_TEST_SUITE_P(Replays, ReplayTest, testing::ValuesIn(ReplayNames()), [](const auto& info) {
+        return ReplayTestName(info.param);
+    });
 
 }

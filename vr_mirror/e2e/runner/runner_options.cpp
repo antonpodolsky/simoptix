@@ -2,7 +2,15 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "runner_options.h"
 
-Options g_options;
+namespace {
+
+    Options g_options;
+
+}
+
+const Options& RunnerOptions() {
+    return g_options;
+}
 
 std::string Narrow(const std::wstring& text) {
     std::string narrow;
@@ -25,24 +33,24 @@ fs::path Root() {
     return fs::path(path).parent_path().parent_path().parent_path();
 }
 
-bool ParseArguments(int argc, wchar_t** argv, Options* options) {
+bool ParseArguments(int argc, wchar_t** argv) {
     for (int i = 1; i < argc; i++) {
         const std::wstring option = argv[i];
 
         if (option == L"--background") {
-            options->foreground = false;
+            g_options.foreground = false;
             continue;
         }
 
         if (option == L"--tool" && i + 1 < argc) {
-            options->tool = fs::absolute(argv[++i]);
+            g_options.tool = fs::absolute(argv[++i]);
             continue;
         }
 
         if ((option == L"--set" || option == L"--fake") && i + 1 < argc) {
             const std::wstring setting = argv[++i];
             const size_t equals = setting.find(L'=');
-            auto& settings = option == L"--set" ? options->settings : options->fake;
+            auto& settings = option == L"--set" ? g_options.settings : g_options.fake;
 
             if (equals != std::wstring::npos) {
                 settings[Narrow(setting.substr(0, equals))] = Narrow(setting.substr(equals + 1));
@@ -52,7 +60,7 @@ bool ParseArguments(int argc, wchar_t** argv, Options* options) {
         }
 
         if (option == L"--output" && i + 1 < argc) {
-            options->outputSize = Narrow(argv[++i]);
+            g_options.outputSize = Narrow(argv[++i]);
             continue;
         }
 

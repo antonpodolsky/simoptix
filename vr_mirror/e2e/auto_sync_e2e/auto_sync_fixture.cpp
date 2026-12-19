@@ -20,6 +20,8 @@ namespace {
     // At most this long from the sources' start to auto sync measuring.
     constexpr double kMeasuringMostS = 15;
 
+    constexpr double kNever = 1e6;  // s: later than any run lasts
+
     fs::path OutFolder() {
         return RepoFolder() / "vr_mirror" / "e2e" / "out" / "auto_sync";
     }
@@ -33,7 +35,8 @@ namespace {
               ),
               handle(CreateEventW(nullptr, TRUE, FALSE, name.c_str())) {}
 
-        void Set() const { SetEvent(handle.Get()); }
+        // Not checked: without the event the menus don't play, and auto sync is not done in time.
+        void Set() const { (void)SetEvent(handle.Get()); }
         std::string Name() const { return fs::path(name).string(); }
 
         std::wstring name;
@@ -47,17 +50,22 @@ namespace {
         NamedEvent restart{L"restart"};
     };
 
-    fs::path WriteFakeOpenXrScenario(
-        const fs::path& dir,
+    // The fake game's settings and its plan. False when a file isn't written.
+    bool WriteFakeOpenXrScenario(
+        const fs::path& scenario,
         const MenuRun& run,
         const MenuCut& cut,
         double menuS,
         const GameEvents& events
     ) {
+        const fs::path dir = scenario.parent_path();
         char text[2048];
         snprintf(text, sizeof(text), "menu,0,%.6f,%.6f\n", menuS, cut.first);
         const fs::path plan = dir / "plan.csv";
-        Touch(plan, text);
+
+        if (!Touch(plan, text)) {
+            return false;
+        }
 
         // A quarter of the default image's sides, as the local files test: auto sync looks at grey copies
         // far smaller than that.
@@ -73,26 +81,14 @@ namespace {
             events.start.Name().c_str(),
             cut.folder.string().c_str(),
             cut.sound.string().c_str(),
-            cut.rate,
+            cut.rateHz,
             cut.soundStart - cut.first,
             run.soundLagMs,
             run.gameRestarts ? events.restart.Name().c_str() : "",
             kRestartS
         );
 
-        const fs::path scenario = dir / "fake_openxr.cfg";
-        Touch(scenario, text);
-
-        return scenario;
-    }
-
-    // The fake runtime, which only the Pimax source loads, with no game.
-    fs::path WriteFakePvrScenario(const fs::path& dir) {
-        const fs::path scenario = dir / "fake_pvr.cfg";
-        const std::string text = "log=" + (dir / "fake_pvr.log").string() + "\ngame_start_s=1e6\n";
-        Touch(scenario, text.c_str());
-
-        return scenario;
+        return Touch(scenario, text);
     }
 
     // OBS with the OpenXR source and Desktop Audio, until auto sync is done (twice when the game restarts).
@@ -103,7 +99,7 @@ namespace {
         obs.desktopAudio = true;
         obs.desktopAudioSyncNs = run.userOffsetMs * 1000000;
         obs.localAppData = dir / "appdata";
-        obs.fakePvrScenario = WriteFakePvrScenario(dir);
+        obs.fakePvrScenario = dir / "fake_pvr.cfg";
         obs.holdUntilLogged = kDone;
         obs.holdUntilTimes = run.gameRestarts ? 2 : 1;
 
@@ -153,7 +149,22 @@ MenuRunResult AutoSyncTest::PlayMenus(const MenuRun& run) {
 
     const double menuS = std::min(kMenuMostS, cut_.last - cut_.first);
     const GameEvents events;
-    const fs::path scenario = WriteFakeOpenXrScenario(dir, run, cut_, menuS, events);
+
+    if (!events.start.handle || !events.restart.handle) {
+        result.error = "the fake game's events were not created";
+        return result;
+    }
+
+    const fs::path scenario = dir / "fake_openxr.cfg";
+    const ObsRun setup = ObsWithDesktopAudio(dir, run, menuS, events);
+
+    // The fake runtime, which only the Pimax source loads, has no game.
+    if (!WriteFakeOpenXrScenario(scenario, run, cut_, menuS, events)
+        || !WriteFakePvrScenario(setup.fakePvrScenario, kNever)) {
+        result.error = "the fakes' settings were not written into " + dir.string();
+        return result;
+    }
+
     const fs::path exe = RepoFolder() / "vr_mirror" / "e2e" / "bin" / "fake_openxr.exe";
     FakeGameProcess game;
 
@@ -162,9 +173,9 @@ MenuRunResult AutoSyncTest::PlayMenus(const MenuRun& run) {
         return result;
     }
 
-    const bool ran = RunObs(obs_, ObsWithDesktopAudio(dir, run, menuS, events), &result.log, &result.error);
+    const bool ran = RunObs(obs_, setup, &result.log, &result.error);
     game.Stop();
-    Touch(dir / "obs.log", result.log.c_str());
+    (void)Touch(dir / "obs.log", result.log.c_str());  // for a person: the test reads result.log
 
     if (!ran) {
         result.error = "OBS did not run: " + result.error;
@@ -180,7 +191,9 @@ MenuRunResult AutoSyncTest::PlayMenus(const MenuRun& run) {
         printf("%s: done again, %s\n", run.folder.c_str(), result.last.line.c_str());
     }
 
-    RecordProperty(run.folder + ": the ticks after their highlights, ms", result.first.soundLag * 1000);
+    if (result.first.hasSound) {
+        RecordProperty(run.folder + ": the ticks after their highlights, ms", result.first.soundLag * 1000);
+    }
 
     return result;
 }

@@ -84,12 +84,12 @@ this way. CTest starts the programs without them.
 The tests of the pipeline are end-to-end tests (`SKILL.md`, "Tests"). The code-style skill ("Tests")
 describes how a test looks: its name, its body, the files and the `Expect` functions.
 
-- A new test is a `TEST`, `TEST_F` or `TEST_P` of GoogleTest in the `_test.cpp` file of its part's
+- A new test is a `TEST`, `TEST_F` or `TEST_P` of GoogleTest, in a `_test.cpp` file of its part's
   program.
 - A new scenario of the e2e suite is a test in `pimax_scenarios_test.cpp` or
   `openxr_scenarios_test.cpp` (`vr_mirror\e2e\runner\`). Its body has the scenario's settings and all
-  of its limits: a measure without a limit is only reported. The scenario's `name` is also its
-  folder's name. Add the scenario to the table in `vr_mirror\e2e\README.md` ("Scenarios").
+  of its limits. A measure without a limit is only reported, or graded only in the comparison with
+  Instant. The scenario's `name` is also its folder's name. Add the scenario to the table in `vr_mirror\e2e\README.md` ("Scenarios").
 - The `CMakeLists.txt` of a new test program calls
   `simoptix_gtest(<target> LABEL <label> TIMEOUT <seconds>)` (`shared\build\simoptix.cmake`). Add
   `PROPERTIES RUN_SERIAL TRUE` to the call when the test measures timing, and
@@ -131,11 +131,13 @@ To run the suite, from the repo's root:
 ctest --test-dir build -L e2e --output-on-failure
 ```
 
-Each scenario is one test. The table in `vr_mirror\e2e\README.md` ("Scenarios") lists the scenarios and
-their tests. The test runs the scenario at Instant, then at Look-ahead, and then compares Look-ahead
-with Instant. It fails on each run that
-could not start or measure, on each measure outside the scenario's limits, and on each measure that
-Look-ahead makes worse than Instant by more than the comparison allows (`vr_mirror\e2e\README.md`).
+Each scenario is one test. The table in `vr_mirror\e2e\README.md` ("Scenarios") lists the scenarios
+and their tests. The test runs the scenario at Instant, then at Look-ahead, and then compares
+Look-ahead with Instant. It fails in these cases:
+- A run could not start or measure.
+- A measure is outside the scenario's limits.
+- Look-ahead makes a measure worse than Instant by more than the comparison allows
+  (`vr_mirror\e2e\README.md`, "Smoothing compared with Instant").
 
 Its JUnit XML holds each measure of each run, as `<smoothing>: <measure>`, and the allowed value of
 each compared measure, as `Look-ahead compared with Instant: <measure>: allowed`.
@@ -149,7 +151,7 @@ each compared measure, as `Look-ahead compared with Instant: <measure>: allowed`
   too. The local files test ends its OBS and fake games the same way.
 - Never leave a shell's working directory in `vr_mirror\e2e\out\<scenario>\`. The runner deletes
   this folder before the scenario runs. Windows cannot delete a shell's working directory, so the
-  runner stops.
+  scenario's test fails.
 - Run one OpenXR test at a time on the PC ("One OpenXR test at a time on the PC", above).
 - The runner warns, at the start, if OBS or the mirror app is running: either one's OpenXR source
   would read the OpenXR scenarios' fake frames too and miss some (`reference\e2e_results.md`, run
@@ -161,8 +163,9 @@ Without CTest, the runner runs all the scenarios in one program:
 vr_mirror\e2e\bin\e2e_runner.exe
 ```
 
-To run some scenarios only, give a pattern for each test, for example
-`--gtest_filter=*StillHead*:*BlackBorders`. The options in this table work only without CTest:
+To run some scenarios only, use `--gtest_filter` with patterns of their tests' names. For example,
+`--gtest_filter=*StillHead*:*BlackBorders` runs `head_still` and the three black borders scenarios. The
+options in this table work only without CTest:
 
 | Option | What it does |
 |---|---|
@@ -189,8 +192,8 @@ What it runs and checks: `vr_mirror\e2e\README.md`, "The local files test".
 1. Build all parts (`shared\build\build.ps1`), or only `local_files_e2e`. Its target also builds
    the programs that the test runs: both plugins, the OpenXR layer and the e2e fakes. The test runs
    the DLLs that the build wrote into their `bin\` folders.
-2. Close OBS and LMU. Each test fails while either runs, because its OBS would share the plugins'
-   memory with the other.
+2. Close OBS and LMU. Each test fails while either runs, because the programs that the test starts
+   would share the plugins' and the layer's memory with them.
 3. Run the tests:
 
    ```
@@ -418,9 +421,9 @@ contains:
 - the runtime's real pose predictions and display slots
 - each game frame at its real arrival time, and the slot that the game really rendered it for
 
-Every CSV in `vr_mirror\e2e\replay` becomes a scenario `replay_<name>`, with a test of its own. Make a replay each time that a
-problem shows in a real recording: make the replay, see it fail on the current build, and then fix
-the problem.
+Each CSV file in `vr_mirror\e2e\replay` is a scenario `replay_<name>`, and CTest lists a test for it.
+Make a replay each time that a problem shows in a real recording: make the replay, see it fail on the
+current build, and then fix the problem.
 
 The scripts in `vr_mirror\recording_analysis\` do most of these steps (`reference\recording_analysis.md`).
 `episodes.py` lists the frames that the plugin re-timed in a recording, from OBS's log and the trace,

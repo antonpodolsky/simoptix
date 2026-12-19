@@ -12,7 +12,7 @@ namespace fs = std::filesystem;
 // The menu cut: its frames' first and last times, and its sound's (on the recording's clock).
 struct MenuCut {
     fs::path folder, sound;
-    double first = 0, last = 0, soundStart = 0, rate = 0;
+    double first = 0, last = 0, soundStart = 0, rateHz = 0;
 };
 
 // The menu cut's folder: from AUTO_SYNC_MENU_CUT, else SIMOPTIX_DATA's; empty if neither is set.

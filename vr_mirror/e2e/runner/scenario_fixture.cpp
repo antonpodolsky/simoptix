@@ -9,12 +9,15 @@
 
 namespace {
 
-    // The tool to test: `tool` (--tool), else the mirror app that the build made.
-    fs::path ToolExe(const fs::path& root, const fs::path& tool) {
+    // The copy of the mirror app in a scenario's folder.
+    constexpr const char* kAppCopy = "simoptix_vr_mirror_e2e.exe";
+
+    // The mirror app to test: `tool` (--tool), else the one that the build made.
+    fs::path AppExe(const fs::path& root, const fs::path& tool) {
         return tool.empty() ? root / "mirror_app" / "simoptix_vr_mirror.exe" : tool;
     }
 
-    // The width / height of a tool window of `size` (WxH).
+    // The width / height of a window of `size` (WxH).
     double OutputAspect(const std::string& size) {
         const size_t x = size.find('x');
         const double width = std::atof(size.substr(0, x).c_str());
@@ -23,45 +26,72 @@ namespace {
         return height > 0 ? width / height : 16.0 / 9.0;
     }
 
-    // A scenario's folder: a private copy of the real tool next to the fake runtime, and the tool's ini,
-    // with the settings of `options` and the window's client `size` (WxH).
-    fs::path
-    PrepareFolder(const Scenario& sc, const fs::path& root, const Options& options, const std::string& size) {
-        const fs::path dir = root / "e2e" / "out" / sc.name;
-        fs::remove_all(dir);
-        fs::create_directories(dir);
+    // The mirror app's ini: the scenario's settings, those of --set (`extra`) that it doesn't set itself, and
+    // the window's client `size` (WxH).
+    std::string
+    MirrorIni(const Scenario& sc, const std::map<std::string, std::string>& extra, const std::string& size) {
+        std::ostringstream ini;
+        ini << "[mirror]\n";
 
-        // A private copy of the real tool next to the fake runtime. A distinct exe name keeps the
-        // tool's handle lookup away from any other simoptix_vr_mirror.exe that may be running.
-        const fs::path exe = dir / "simoptix_vr_mirror_e2e.exe";
-        fs::copy_file(ToolExe(root, options.tool), exe);
-        fs::copy_file(root / "e2e" / "bin" / "libPVRClient64.dll", dir / "libPVRClient64.dll");
+        for (const auto& setting : sc.settings) {
+            ini << setting.first << "=" << setting.second << "\n";
+        }
 
-        std::ofstream(dir / "simoptix_vr_mirror.ini") << [&] {
-            std::ostringstream ini;
-            ini << "[mirror]\n";
-
-            for (const auto& kv : sc.settings) {
-                ini << kv.first << "=" << kv.second << "\n";
+        for (const auto& setting : extra) {
+            if (!sc.settings.count(setting.first)) {
+                ini << setting.first << "=" << setting.second << "\n";
             }
+        }
 
-            for (const auto& kv : options.settings) {
-                if (!sc.settings.count(kv.first)) {
-                    ini << kv.first << "=" << kv.second << "\n";
-                }
-            }
+        const size_t x = size.find('x');
 
-            const size_t x = size.find('x');
+        if (x != std::string::npos) {
+            ini << "output_width=" << size.substr(0, x) << "\noutput_height=" << size.substr(x + 1) << "\n";
+        }
 
-            if (x != std::string::npos) {
-                ini << "output_width=" << size.substr(0, x) << "\noutput_height=" << size.substr(x + 1)
-                    << "\n";
-            }
+        return ini.str();
+    }
 
-            return ini.str();
-        }();
+    // Makes the scenario's folder `dir`: a private copy of the real mirror app (`app`) next to the fake
+    // runtime, and the mirror app's ini (`ini`). False, with the reason, when a file isn't made.
+    bool PrepareFolder(
+        const fs::path& dir,
+        const fs::path& app,
+        const fs::path& fakeRuntime,
+        const std::string& ini,
+        std::string* error
+    ) {
+        std::error_code ec;
+        fs::remove_all(dir, ec);
 
-        return dir;
+        if (!ec) {
+            fs::create_directories(dir, ec);
+        }
+
+        // A file name of its own keeps the mirror app's handle lookup away from any other
+        // simoptix_vr_mirror.exe that may be running.
+        if (!ec) {
+            fs::copy_file(app, dir / kAppCopy, ec);
+        }
+
+        if (!ec) {
+            fs::copy_file(fakeRuntime, dir / "libPVRClient64.dll", ec);
+        }
+
+        if (ec) {
+            *error = "the scenario's folder was not made (" + dir.string() + "): " + ec.message();
+            return false;
+        }
+
+        std::ofstream file(dir / "simoptix_vr_mirror.ini");
+        file << ini;
+        file.close();
+
+        if (!file) {
+            *error = "the mirror app's ini was not written in " + dir.string();
+        }
+
+        return file.good();
     }
 
     void PrintLines(const std::vector<std::string>& lines) {
@@ -118,7 +148,7 @@ namespace {
         Scenario sc = instant;
         sc.smoothing = smoothing;
         sc.limits = limits;
-        // settings.h: 1 Instant, 2 Look-ahead
+        // The setting's values are 1 Instant and 2 Look-ahead (settings.h).
         sc.settings["smoothing"] = std::to_string(smoothing + 1);
 
         if (smoothing > 0) {
@@ -155,8 +185,9 @@ std::string MeasureName(int smoothing, const std::vector<Measure>& measures, siz
 }
 
 void ScenarioTest::SetUp() {
-    const fs::path tool = ToolExe(Root(), g_options.tool);
-    ASSERT_TRUE(fs::exists(tool)) << tool.string() << " not found: build the mirror app first";
+    const fs::path app = AppExe(Root(), RunnerOptions().tool);
+    std::error_code ec;
+    ASSERT_TRUE(fs::exists(app, ec)) << app.string() << " not found: build the mirror app first";
 }
 
 void ScenarioTest::TearDown() {
@@ -193,33 +224,43 @@ ScenarioTest::RunAtBothSmoothings(const Scenario& scenario, const Limits& instan
 
 Result ScenarioTest::Run(const Scenario& sc) {
     Result r;
-    const std::string& size = g_options.outputSize.empty() ? sc.output : g_options.outputSize;
-    const fs::path dir = PrepareFolder(sc, Root(), g_options, size);
-    Measured d;
-    const bool recorded = Record(sc, dir, &d.caps, r);
-    StopProcesses();
+    const Options& options = RunnerOptions();
+    const std::string size = options.outputSize.empty() ? sc.output : options.outputSize;
+    const fs::path dir = Root() / "e2e" / "out" / sc.name;
+    const fs::path fakeRuntime = Root() / "e2e" / "bin" / "libPVRClient64.dll";
+    const std::string ini = MirrorIni(sc, options.settings, size);
+    std::string error;
 
-    if (!recorded || !LoadRun(sc, dir, &d, r)) {
+    if (!PrepareFolder(dir, AppExe(Root(), options.tool), fakeRuntime, ini, &error)) {
+        AddError(r, error);
         return r;
     }
 
-    MeasureRun(sc, d, OutputAspect(size), r);
+    Measured measured;
+    const bool recorded = Record(sc, dir, &measured.caps, r);
+    StopProcesses();
+
+    if (!recorded || !LoadRun(sc, dir, &measured, r)) {
+        return r;
+    }
+
+    MeasureRun(sc, measured, OutputAspect(size), r);
 
     return r;
 }
 
 bool ScenarioTest::Record(const Scenario& sc, const fs::path& dir, std::vector<ViewSample>* caps, Result& r) {
-    const fs::path exe = dir / "simoptix_vr_mirror_e2e.exe";
+    const fs::path exe = dir / kAppCopy;
     const fs::path scenarioFile = dir / "scenario.cfg";
 
-    // frame_source=openxr: the frames come from the fake game with the OpenXR layer's frames, a
-    // process of its own beside the tool, which stops when this event is set.
+    // With frame_source=openxr, the frames come from the fake game with the OpenXR layer's frames, a
+    // process of its own beside the mirror app, which stops when this event is set.
     const bool openxr = UsesOpenXr(sc);
 
     const std::wstring stopEvent = L"Local\\simoptix_fake_openxr_stop_"
                                    + std::to_wstring(GetCurrentProcessId());
 
-    if (!WriteScenarioFile(scenarioFile, sc, g_options.fake, openxr ? Narrow(stopEvent) : "")) {
+    if (!WriteScenarioFile(scenarioFile, sc, RunnerOptions().fake, openxr ? Narrow(stopEvent) : "")) {
         AddError(r, "the fake's settings were not written (" + scenarioFile.string() + ")");
         return false;
     }
@@ -232,13 +273,14 @@ bool ScenarioTest::Record(const Scenario& sc, const fs::path& dir, std::vector<V
     }
 
     if (!tool_.Launch(dir, exe, scenarioFile)) {
-        AddError(r, "tool did not start or show its window (see tool.log)");
+        AddError(r, "the mirror app did not start or show its window (see tool.log)");
         return false;
     }
 
-    if (g_options.foreground) {
+    // Not checked: where Windows refuses, the window may be covered, and the capture's measures show it.
+    if (RunnerOptions().foreground) {
         const UINT flags = SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW;
-        SetWindowPos(tool_.Window(), HWND_TOPMOST, 0, 0, 0, 0, flags);
+        (void)SetWindowPos(tool_.Window(), HWND_TOPMOST, 0, 0, 0, 0, flags);
     }
 
     Sleep(1500);  // let the filter settle and the window show real frames

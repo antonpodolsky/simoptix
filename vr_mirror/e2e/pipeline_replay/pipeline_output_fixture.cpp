@@ -57,17 +57,33 @@ namespace {
         return E2eFolder() / "out" / "pipeline_output";
     }
 
-    // The digest of the run `label`, or null when `output` doesn't have it.
-    const std::string* DigestOf(const PipelineOutput& output, const std::string& label) {
-        for (const PipelineOutput::Run& run : output.runs) {
-            if (run.label == label) {
-                return &run.digest;
-            }
-        }
+}
 
-        return nullptr;
+void PipelineOutputTest::TearDown() {
+    if (!HasFailure() || output_.runs.empty()) {
+        return;
     }
 
+    std::ofstream file(OutFolder() / "golden_expected.txt", std::ios::binary);
+    file << kExpectedHeader;
+
+    for (const PipelineOutput::Run& run : output_.runs) {
+        file << run.digest << " " << run.label << "\n";
+    }
+
+    file.close();
+
+    if (!file) {
+        printf("the new golden_expected.txt was not written\n");
+        return;
+    }
+
+    printf(
+        "The golden_expected.txt of this output: %s. If the change is meant, commit the one "
+        "that the Pipeline output check on GitHub uploads: a build with another compiler can "
+        "differ in the last bits with nothing changed.\n",
+        (OutFolder() / "golden_expected.txt").string().c_str()
+    );
 }
 
 PipelineOutput PipelineOutputTest::ReadExpectedOutput() {
@@ -140,48 +156,4 @@ PipelineOutput PipelineOutputTest::RunPipeline() {
     output_ = output;
 
     return output;
-}
-
-void PipelineOutputTest::TearDown() {
-    if (!HasFailure() || output_.runs.empty()) {
-        return;
-    }
-
-    std::ofstream file(OutFolder() / "golden_expected.txt", std::ios::binary);
-    file << kExpectedHeader;
-
-    for (const PipelineOutput::Run& run : output_.runs) {
-        file << run.digest << " " << run.label << "\n";
-    }
-
-    file.close();
-    ASSERT_TRUE(file) << "the new golden_expected.txt was not written";
-
-    printf(
-        "The golden_expected.txt of this output: %s. If the change is meant, commit the one "
-        "that the Pipeline output check on GitHub uploads: a build with another compiler can "
-        "differ in the last bits with nothing changed.\n",
-        (OutFolder() / "golden_expected.txt").string().c_str()
-    );
-}
-
-std::string ChangedRuns(const PipelineOutput& before, const PipelineOutput& after) {
-    std::string changed;
-
-    for (const PipelineOutput::Run& run : after.runs) {
-        const std::string* const digest = DigestOf(before, run.label);
-        changed += digest && *digest != run.digest ? "\n  " + run.label : "";
-    }
-
-    return changed;
-}
-
-std::string RunsOnlyIn(const PipelineOutput& output, const PipelineOutput& other) {
-    std::string labels;
-
-    for (const PipelineOutput::Run& run : output.runs) {
-        labels += DigestOf(other, run.label) ? "" : "\n  " + run.label;
-    }
-
-    return labels;
 }

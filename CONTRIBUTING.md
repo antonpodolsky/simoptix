@@ -136,9 +136,9 @@ To run the e2e suite:
 2. Close LMU and the mirror app. For runs whose numbers are compared, close Pimax Play too, because its
    compositor disturbs the timing.
 3. From the repo's root, run `ctest --test-dir build -L e2e --output-on-failure`. Each scenario is one
-   test, which runs it at both smoothings. To run some scenarios only, use `-R` with a part of
-   their tests' names in place of `-L e2e` (`vr_mirror\e2e\README.md`, "Scenarios"). The 40 runs take about 10 minutes, each in a small window on
-   top of everything. Don't use the PC meanwhile. Some tests run a fake OpenXR game, the OpenXR
+   test, which runs it at both smoothings. To run some scenarios only, replace `-L e2e` with `-R` and a
+   part of their tests' names (`vr_mirror\e2e\README.md`, "Scenarios"). The 40 runs take about 10
+   minutes, each in a small window on top of everything. Don't use the PC meanwhile. Some tests run a fake OpenXR game, the OpenXR
    layer's check program, or OBS with an OpenXR Mirror source. Only one of these can run on the PC at
    a time: a second one, from another working copy, stops at once and fails.
 4. Compare the results with `.agents\skills\dev\reference\e2e_results.md`, and update the numbers there
@@ -211,6 +211,9 @@ and `.agents\skills\code-style\SKILL.md` (how it reads). The rules for the whole
   default (`.agents\skills\dev\reference\pipeline.md`).
 - **One responsibility per file.** Each header starts with a comment that says what the file is and
   what it deliberately doesn't know. Split files past about 500 lines.
+- **Tests.** A test's name states what must be true, and its body shows the settings, the run and each
+  check. It has no comment that describes what it checks (`.agents\skills\code-style\SKILL.md`,
+  "Tests").
 - **Threads.** Comment which thread owns each member. Share only through `std::atomic` or a briefly
   held mutex. Threads catch everything, log it and stop cleanly.
 - **Consistency comes first.** One thing has one name everywhere: in the code, the comments, the docs
@@ -230,7 +233,7 @@ and `.agents\skills\code-style\SKILL.md` (how it reads). The rules for the whole
 - **Style.** clang-format (`.clang-format`) lays out the C++ and HLSL, and ruff (`ruff.toml`) the
   Python. Run both on the files you changed before committing:
   `clang-format -i <files>` and `ruff format <files>`. The rules they can't apply (paragraphs, names,
-  comments) are in `.agents\skills\code-style\SKILL.md`.
+  comments, tests) are in `.agents\skills\code-style\SKILL.md`.
 
 ## Commits and pull requests
 
@@ -257,7 +260,7 @@ and `.agents\skills\code-style\SKILL.md` (how it reads). The rules for the whole
   Give each issue its own line, because in `Fixes #12, #27` GitHub closes only #12. Use
   `Part of #<number>` for an issue the change works on and leaves open.
 - GitHub checks each pull request, and a failing check fails it: Build (every part, with no warnings),
-  Format (clang-format and ruff), Docs, Hooks (each hook on its cases, with pytest), Public text and
+  Format (clang-format and ruff), Docs, Hooks (the tests of Claude Code's hooks, with pytest), Public text and
   Pipeline output (the pipeline replay's output against
   `vr_mirror\e2e\pipeline_replay\golden_expected.txt`, with CTest), in
   `.github\workflows\checks.yml`. A pull request that changes only Markdown files skips Build and

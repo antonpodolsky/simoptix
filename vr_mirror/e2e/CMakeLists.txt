@@ -172,6 +172,7 @@ target_include_directories(
 target_link_options(local_files_e2e PRIVATE /MANIFEST:NO)
 target_link_libraries(local_files_e2e PRIVATE user32.lib)
 set_target_properties(local_files_e2e PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${bin}")
+
 # Each test runs OBS or a fake game: one test at a time.
 simoptix_gtest(
     local_files_e2e
@@ -209,6 +210,7 @@ target_include_directories(
 target_link_options(auto_sync_e2e PRIVATE /MANIFEST:NO)
 target_link_libraries(auto_sync_e2e PRIVATE user32.lib)
 set_target_properties(auto_sync_e2e PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${bin}")
+
 # Alone on the PC: auto sync measures the game's sound against its frames, so another test's load or
 # sound would change what it measures.
 simoptix_gtest(
@@ -260,6 +262,7 @@ add_executable(
     pipeline_output
     pipeline_replay/pipeline_output_test.cpp
     pipeline_replay/pipeline_output_fixture.cpp
+    pipeline_replay/pipeline_output_expect.cpp
     pipeline_replay/golden.cpp
     pipeline_replay/runs_pipeline.cpp
     pipeline_replay/scores.cpp

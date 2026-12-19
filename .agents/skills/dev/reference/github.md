@@ -70,7 +70,7 @@ checks pass. A check that fails makes the pull request fail.
 | Build | All parts, with no warnings (`shared\build\build.ps1`, `reference\build.md`) |
 | Format | clang-format and ruff, at the versions in `reference\build.md` |
 | Docs | `check_docs.py` |
-| Hooks | The tests of Claude Code's hooks, a test for each case, with pytest (`reference\hooks.md`) |
+| Hooks | The tests of Claude Code's hooks, with pytest (`reference\hooks.md`) |
 | Public text | `check_public_text.py` on all files and on the pull request's commits |
 | Pipeline output | The Pipeline output test, with CTest: `pipeline_replay`'s golden file against `vr_mirror\e2e\pipeline_replay\golden_expected.txt`, run by run. Each change in the output makes it fail (`SKILL.md`, "Tests", "The pipeline's expected output") |
 | Changelog | The type label and the Changelog section as a release reads them, and the title's form and type (`release.py --check-pr`) |
@@ -101,8 +101,8 @@ sign. So on GitHub the plugins build without LMU, the fake LMU does not build, a
 `pvr_layout_check` builds without the comparison with Pimax's headers. The layer and setup are
 unsigned. The e2e suite is not one of the checks, because on the runners the mirror app draws at
 frame rates that are much lower than its scenarios' frame rates (`findings\e2e.md`, "The tests on
-GitHub's runners"). The local files test is also not one of the checks, because its OpenXR case
-gets almost no game frames there (#41).
+GitHub's runners"). The local files test is also not one of the checks, because its
+tests with the fake OpenXR game get almost no game frames there (#41).
 
 ## After the merge
 

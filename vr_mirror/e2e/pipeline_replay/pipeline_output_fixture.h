@@ -31,8 +31,3 @@ protected:
 private:
     PipelineOutput output_;
 };
-
-// The labels of the runs that both have, with different outputs, a line each.
-std::string ChangedRuns(const PipelineOutput& before, const PipelineOutput& after);
-// The labels of the runs of `output` that `other` doesn't have, a line each.
-std::string RunsOnlyIn(const PipelineOutput& output, const PipelineOutput& other);

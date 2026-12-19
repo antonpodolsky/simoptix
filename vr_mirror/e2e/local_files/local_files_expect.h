@@ -10,7 +10,9 @@
 void ExpectSettingsLogged(const RunFiles& files, const char* frameSource);
 void ExpectGameEyeLogged(const RunFiles& files, const char* frameSource);
 void ExpectNoGameEyeLogged(const RunFiles& files, const char* frameSource);
-void ExpectNoSettingsOrEyeLogged(const RunFiles& files);
+// Neither frame source's.
+void ExpectNoSettingsLogged(const RunFiles& files);
+void ExpectNoGameEyeLogged(const RunFiles& files);
 // `eye`: 0 left, 1 right.
 void ExpectEyeReadLogged(const RunFiles& files, int eye);
 void ExpectGMeterLogged(const RunFiles& files);
@@ -23,12 +25,16 @@ void ExpectOnlyVersionLogged(const RunFiles& files, const char* plugin);
 
 // The frame traces.
 void ExpectNoTrace(const RunFiles& files);
-// Rows in the trace's _ticks file, after the column header, the settings and the eye, and in its frame
-// source's own file (`sourceEnding`: "_pimax.csv" or "_openxr.csv").
-void ExpectOneNewTrace(const RunFiles& files, const wchar_t* sourceEnding);
+void ExpectOneNewTrace(const RunFiles& files);
+// Rows in the trace's _ticks file, after the column header, and in its frame source's own file
+// (`sourceEnding`: "_pimax.csv" or "_openxr.csv").
+void ExpectTraceHasRows(const RunFiles& files, const wchar_t* sourceEnding);
+void ExpectTraceHasSettings(const RunFiles& files);
+void ExpectTraceHasGameEye(const RunFiles& files);
 void ExpectStatsOnlyInTrace(const RunFiles& files);
 // After a run that made one trace beside `seeded` older ones. A trace's two files go together.
 void ExpectNewestTracesKept(const RunFiles& files, int seeded);
+void ExpectOtherTraceFilesStay(const RunFiles& files);
 
 // The recording.
 void ExpectOneRecordingWithNotes(const RunFiles& files, const char* frameSource);
@@ -36,6 +42,7 @@ void ExpectOneRecordingWithoutNotes(const RunFiles& files);
 
 // The crash dumps. Loading the plugins leaves room for the 2 that a crash can add.
 void ExpectNewestCrashDumpsKept(const RunFiles& files, int seeded);
+void ExpectOtherCrashDumpsStay(const RunFiles& files);
 
 // The layer, from the fake OpenXR game's log: it shows the reads also when nobody logs them.
 void ExpectBothSourcesReadTheLayer(const RunFiles& files);
@@ -53,3 +60,4 @@ void ExpectLayerLogHasEveryBurstLine(const RunFiles& files);
 void ExpectLayerLogsUntouched(const RunFiles& files, int seeded);
 void ExpectLayerLogHasOnlyTheRefusal(const RunFiles& files);
 void ExpectNewestLayerLogsKept(const RunFiles& files, int seeded);
+void ExpectOtherLayerLogsStay(const RunFiles& files);

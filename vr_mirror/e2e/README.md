@@ -15,8 +15,8 @@ game that plays a real recording of LMU's menus, and checks how the plugin puts 
 with the view by itself (below).
 
 Each test is a GoogleTest test. CTest runs them, and selects them by their program's label: `e2e`,
-`local_files`, `auto_sync` and `pipeline_output`. `.agents\skills\dev\reference\e2e.md` describes how to run and
-write them.
+`local_files`, `auto_sync` and `pipeline_output`. `.agents\skills\dev\reference\e2e.md` describes how
+to run and write them.
 
 ## Terms
 
@@ -51,8 +51,8 @@ write them.
 
 ## The tests
 
-Eight synthetic tests check what synthetic motion tests best:
-- the smoothing
+Nine synthetic tests check what synthetic motion tests best:
+- the smoothing, and the view at strength 0
 - dropped frames
 - a still head
 - black borders (also at zoom 1.2)
@@ -176,13 +176,13 @@ Bold means graded in at least one scenario.
 | | **recorded view jitter** | The view's jitter as a 60 fps recording shows it, from the mirror app's trace (exact, no colour decoding). At each tick it takes the newest frame presented. A frame held over because the game dropped one, or presented late, counts as it looks. So does the judder of showing 90 fps at 60, which is most of it while the head moves. It is averaged over six tick phases, because where the ticks fall is chance, and alone it moved one run with drops by 15% |
 | | max lag behind head | How far the view trails during fast turns (info) |
 | before the game started (`game_starts_late`) | **runtime calls/s while no game ran**, **first game frames missed** | The calls the mirror app made into the fake runtime from 2.5 s after switching the mirror on until the game's first frame, which is the load on Pimax's compositor while idle. And the game's first frames the mirror app didn't show |
-| | **visible pose jumps**, largest jump | Graded in replays and `queued_cockpit`. The share of game frames whose pose error changed by more than 0.1° from the frame before (1.8 px of a 1080p recording at zoom 1.3), and the largest change. A steady error moves the whole image with the head and isn't seen. A change shows as the image jumping for a frame, which is what the shake study of real recordings counted (info) |
-| poses (replays, `queued_cockpit`) | **frames from the wrong pose**, pose error (rms), worst frame's pose | For every game frame, the head pose the mirror app warped it from against the pose it was really rendered with. This is exact, because the fake predicts each slot once. It is measured in replays and in the synthetic scenarios whose game falls behind (`Scenario::posesExact`) |
+| | **visible pose jumps**, largest jump | Graded in `queued_cockpit` and `openxr_game_behind`. The share of game frames whose pose error changed by more than 0.1° from the frame before (1.8 px of a 1080p recording at zoom 1.3), and the largest change. A steady error moves the whole image with the head and isn't seen. A change shows as the image jumping for a frame, which is what the shake study of real recordings counted (info) |
+| poses (replays, `queued_cockpit`) | **frames from the wrong pose**, pose error (rms), worst frame's pose | For every game frame, the head pose the mirror app warped it from against the pose it was really rendered with. This is exact, because the fake predicts each slot once. It is measured in replays, in the synthetic scenarios whose game falls behind and in all `openxr_` scenarios (`Scenario::posesExact`) |
 | | **pose drift**, slow pose error | The pose error's mean over the run, in degrees. A drawn pose that corrects poses from the image (the cockpit correction) follows the image from frame to frame and the head poses in the long run, so its error averages out unless it drifts. Slow pose error is the largest 1 s mean of the pose error (info) |
 | on screen (synthetic) | **view width**, off its zoom | The angle between the two patches a quarter of the window either side of the centre, which is the view's width (median), against the width the zoom asks for. The zoom shows 1/zoom of the image's half-angle on each side of the image's middle. The runner works that out from the image's edges (`runner\fake_log.h`), apart from the mirror app's own maths. Limit 0.2°, and the capture reads about 0.08° narrow |
 | | image/pose mismatch | On screen against intended, where the view's middle looks at the middle of the image (rms, with a loose 1.5° limit against gross breakage). Each capture is paired with the closest of the last five frames' views. On the look-ahead's smooth path this hides part of the image-pose error (0.06° with the dropped one-second look-ahead against Instant's 0.55°, with the same pose error). A capture is never paired with a frame twice, so held-over frames don't show here, and recorded view jitter covers them |
 | | view jitter (on screen), jitter ratio view/head | What a viewer finally sees (info) |
-| | **max horizon tilt**, **looking up or down** | The view's worst tilt, and its worst tilt on the frames that look more than 15° up or down. The screen looks along the head turned by the eye's cant and towards the image's middle, and such a camera tilts as the head pitches unless it is levelled itself. Graded in `head_still`, and while pitched in `black_borders` and `openxr_black_borders` (limit 0.5°) |
+| | **max horizon tilt**, **looking up or down** | The view's worst tilt, and its worst tilt on the frames that look more than 15° up or down. The screen looks along the head turned by the eye's cant and towards the image's middle, and such a camera tilts as the head pitches unless it is levelled itself. Graded in `head_still` and `no_smoothing`, and while pitched in `black_borders` and `openxr_black_borders` (limit 0.5°) |
 | | **frames with black borders** | An edge or corner of the window shows no game image. The count must be 0. It is not measured in replays: their real image covers nearly all of the window (u 0.2–0.8, v 0.25–0.85 of the eye, against about u 0.17–0.83, v 0.28–0.72 shown), and its dark pixels hold no direction code (the corners read 85–100% "black" on a good image) |
 | | edge limit acted, zoom | How often the smoothing's last resort stopped the view at the edge of the shown image (graded in `black_borders_low_zoom`), and whether the zoom kept its setting (info) |
 | | edge correction planned | The frames whose look-ahead path was pulled in from an edge coming in its window (info) |
@@ -199,11 +199,13 @@ Each scenario runs at both smoothings with the same limits unless the table says
 at Look-ahead also check that each held frame still gets the slot check's decision, though the frame
 is shown about half a second after the slot check's short memory moved on.
 
-The table has each scenario's name, which is also its folder's name in `out\`, and its test. The tests of
-the `openxr_` scenarios are in `OpenXrScenarioTest`, and the others in `PimaxScenarioTest`. The replays
-share one test in `ReplayTest`. CTest lists it once for each replay, with the replay's name at the end.
+A scenario's name is also its folder's name in `out\`. The tests are in three fixtures:
+- `OpenXrScenarioTest` has the tests of the `openxr_` scenarios.
+- `ReplayTest` has one test, which runs on each replay. CTest lists it once for each replay, with the
+  replay's name at the end.
+- `PimaxScenarioTest` has the other tests.
 
-| Name | Test | What | Checks |
+| Scenario | Test | What | Checks |
 |---|---|---|---|
 | `stabilization` | `RacingShakeIsSmoothedWithoutStalls` | Racing glances (±25° sway, 35° glances) with a fast shake (23 and 31 Hz) | No stall. Shake at most 50% of the head's (Look-ahead: 10%) |
 | `dropped_frames` | `DroppedFramesDoNotStallTheView` | `stabilization`'s motion with the game missing 5% of its frames at random (`drop_rate=0.05`: one now and then, sometimes two in a row) | No stall. Shake at most 70% of the head's (Instant gets shakier with drops: 0.49–0.59, and Look-ahead: 10%). Mirror app at least 80 fps. Compared with Instant: recorded view jitter |
@@ -211,7 +213,7 @@ share one test in `ReplayTest`. CTest lists it once for each replay, with the re
 | `no_smoothing` | `StrengthZeroFollowsTheHeadWithALevelHorizon` | `stabilization`'s motion at strength 0 (`smoothing_strength=0`): nothing is smoothed, and the horizon is still levelled. The motion rolls the head ±2° | The view looks where its image does, to 0.001°, horizon level (at most 0.2°) |
 | `black_borders` | `FastTurnsShowNoBlackBorders` | One 12 s cycle of everything that pushes the view to an edge: 70° turns at about 315°/s, 35° flicks up and down, diagonal flicks, a 25° tilt, a fast shake, and a held turn with tilt | No black at any edge or corner, no stall (Look-ahead: jitter at most the head's) |
 | `black_borders_low_zoom` | `FastTurnsAtLowZoomShowNoBlackBorders` | `black_borders`' motion at zoom 1.2, where the view meets the edge | No black, no stall. Look-ahead: the edge stop acts on at most 0.5% of frames (the path is pulled in ahead of time instead), and jitter at most 1.2 of the head's |
-| `game_starts_late` | `LateGameIsShownFromItsFirstFrames` | The mirror is on 5 s before the game's first frame (`game_start_s=5`). The texture and frame signal exist and the signal stays low, as on Pimax with no game | Runtime calls at most 50/s while no game runs (full rate is about 2,800/s), at most 1 of the game's first frames missed, no game frame missed after. Compared with Instant: its frame measures only |
+| `game_starts_late` | `LateGameIsShownFromItsFirstFrames` | The mirror is on 5 s before the game's first frame (`game_start_s=5`). The texture and frame signal exist and the signal stays low, as on Pimax with no game | Runtime calls at most 50/s while no game runs (full rate is about 2,800/s), at most 1 of the game's first frames missed, and at most 1% of its frames missed after. Compared with Instant: its frame measures only |
 | `queued_cockpit` | `CockpitCorrectionKeepsLateFramesFromJumping` | The game behind, as at 82 fps in a real race (`queue_lag=2`, `drop_rate=0.09`). It misses 9% of its slots and draws frames for up to two slots before the one they arrive for, and the lag changes at drops and catch-ups. The image is a detailed cockpit (`cockpit=1`). The head glances about as in racing without road vibration (`glances+head_tremor+heartbeat`). The cockpit correction is on (`drawn_pose=2`). Judged by poses | Visible pose jumps at most 2%, pose drift at most 0.5°, no stall, mirror app at least 75 fps |
 | `queued_cockpit_slot_check` | `SlotCheckAloneShowsLateFramesWithoutStalls` | The same with the slot check alone (the default), for comparison | No stall, mirror app at least 75 fps, at most 1% of the game's frames missed. The pose jumps and the drift are only reported |
 | `replay_queued_late_frames` | `FramesKeepThePosesTheyWereDrawnWith` | The game falls behind and queues frames: a real race, into a dust cloud, with LMU two frames behind for a second | Frames from the wrong pose at most 12% at Instant and 7% at Look-ahead (target 4%) |
@@ -222,7 +224,7 @@ share one test in `ReplayTest`. CTest lists it once for each replay, with the re
 | `openxr_stabilization` | `RacingShakeIsSmoothedWithoutStalls` | `stabilization`'s motion from the OpenXR layer's frames | As `stabilization`, and no frame from the wrong pose |
 | `openxr_dropped_frames` | `DroppedFramesDoNotStallTheView` | `dropped_frames`' game, from the layer | As `dropped_frames`, and no frame from the wrong pose |
 | `openxr_game_behind` | `LateFramesKeepTheirOwnPoses` | `queued_cockpit`'s game (`queue_lag=2`, `drop_rate=0.09`) with the direction codes, from the layer. Frames come up to two slots late for the slot they were drawn for, and they report it | No frame from the wrong pose, no visible pose jump, no stall, mirror app at least 75 fps |
-| `openxr_black_borders` | `FastTurnsShowNoBlackBorders` | `black_borders`' motion in the layer's field of view | No black at any edge or corner, no stall |
+| `openxr_black_borders` | `FastTurnsShowNoBlackBorders` | `black_borders`' motion in the layer's field of view | No black at any edge or corner, no stall (Look-ahead: jitter at most the head's) |
 | `openxr_game_starts_late` | `LateGameIsShownFromItsFirstFrames` | The layer's memory appears 5 s after the mirror app starts (`game_start_s=5`) | At most 1 of the game's first frames missed (the first, because the layer learns the image's size from it) |
 | `openxr_stall` | `StalledFramesShowTheirOwnImages` | `stabilization`'s motion from a game with a render thread (`render_thread=1`), and a 64 ms stall every 3 s. Each frame's image is released before the frame it follows has left xrEndFrame | Each frame shows its own image: image/pose mismatch at most 0.2° rms and 0.5° in the worst frame, mirror app at least 80 fps |
 
@@ -289,8 +291,8 @@ measuring, so no hover goes by before it, and each run lasts until the log says 
 
 | Run | Put in | Checks |
 |---|---|---|
-| `sound_0` | The menus' sound as recorded | Auto sync is done, and the game's sound is found |
-| `sound_60_again` | The menus' sound 60 ms later. Once auto sync is done, the game's frames stop for 3 s, as when LMU restarts, and the menus play again | The same. Then auto sync measures again because the game's frames started again, and is done again within 10 ms of the first value |
+| `sound_0` | The menus' sound as recorded. Desktop Audio's Sync Offset starts at −120 ms, as if the user set it | Auto sync is done, and the game's sound is found. OBS saves a sync offset for Desktop Audio that is the view's delay plus auto sync's correction. Without the plugin's own shift, the user's −120 ms is left |
+| `sound_60_again` | The menus' sound 60 ms later. Once auto sync is done, the game's frames stop for 3 s, as when LMU restarts, and the menus play again. The Sync Offset starts at 0 | The same, with the user's 0 ms. Then auto sync measures again because the game's frames started again, and is done again within 10 ms of the first value |
 | Between the runs | | The game's sound moves by 60 ms, within 10 ms |
 
 The sound in a real recording has a lag of its own after its image, which isn't known exactly. So the
@@ -299,8 +301,8 @@ sound is checked by how much it moves between the runs.
 The cut shows LMU's menus, with cars and tracks, so it stays in the data folder: in the folder set in
 `AUTO_SYNC_MENU_CUT`, else `auto_sync_menu_cut` in `SIMOPTIX_DATA`. Without it, the test shows as not
 run, and its output says why. It needs OBS installed and a sound output device, OBS and LMU closed,
-and no other sound playing: Desktop Audio captures all of it, and other sound drowns the ticks. The menus' sound is heard. Each run
-takes about 10 s, and the test about half a minute with OBS's starts.
+and no other sound playing: Desktop Audio captures all of it, and other sound drowns the ticks. The
+menus' sound is heard. Each run takes about 10 s, and the test about half a minute with OBS's starts.
 Each run's files, OBS's log among them, are in `out\auto_sync\<run>\`.
 
 ## The local files test
@@ -308,14 +310,14 @@ Each run's files, OBS's log among them, are in `out\auto_sync\<run>\`.
 `bin\local_files_e2e.exe` checks the frame traces, crash dumps and OpenXR layer logs that SimOptix
 keeps in `%LOCALAPPDATA%\simoptix`. It also checks the settings and the game's eye in the OBS log and
 the frame trace, the lines that the OBS log has with Debug on and with Debug off, and the file beside a
-recording. It runs the plugins and the layer as built, with `%LOCALAPPDATA%` pointed at a test folder
-that already holds older files of each kind.
+recording. It runs the plugins and the layer as built, with `%LOCALAPPDATA%` pointed at a test folder.
+Where a test checks which older files stay, the folder already holds older files of that kind.
 - **The plugins** run in OBS 32.2.2, in a copy of the installed OBS in `out\obs_portable\`, made on the
   first run. The copy runs in OBS's portable mode, with settings of its own made fresh for each run.
   It loads the plugins from this build and no installed plugin, so the user's own OBS stays as it was.
   The Pimax source reads the fake runtime, which sits beside the copy's `obs64.exe`.
 - **The layer** runs in `bin\fake_layer_game\Le Mans Ultimate.exe`. The fake game loads the layer's DLL
-  and makes the OpenXR loader's first call to it, without a runtime or a headset. Nothing reads the
+  and makes the OpenXR loader's first call to it (the handshake), without a runtime or a headset. Nothing reads the
   layer's frames, so no reader with Debug on connects to the layer.
 - **The layer's log with readers** runs in `fake_openxr.exe`, which runs the layer's frame code and
   starts the layer's own log as the layer does in LMU (`layer_log=1`). The fake game's own log shows
@@ -324,20 +326,22 @@ that already holds older files of each kind.
 
 | Test | What runs | Checks |
 |---|---|---|
-| `LocalFilesTest.WithoutAGameNoTraceIsWrittenAndOldDumpsGo` | OBS with both sources and Debug on. The fake runtime runs with no game | No frame trace is written. The OBS log has each source's settings and no eye. Of 12 older crash dumps, the newest 8 are left once the plugins have loaded |
-| `LocalFilesTest.PimaxGameWithDebugOnWritesTraceAndNotes` | The Pimax source with the fake runtime's game, and a G-meter, recorded by OBS from its start | The OBS log has the settings and the eye. One new trace is written, and both of its files have rows. Its `_ticks` file starts with the column header, followed by the settings and the eye. Of the new trace and 12 older traces, the newest 10 are left, and each older trace is deleted with all its files. Beside the recording, a file has the version, the settings, the eye and the trace. The OBS log has the G-meter's lines, and the telemetry reader's lines from its first pass |
+| `LocalFilesTest.WithoutAGameOnlyTheSettingsAreLoggedAndOldDumpsGo` | OBS with both sources and Debug on. The fake runtime runs with no game | No frame trace is written. The OBS log has each source's settings and no eye. Of 12 older crash dumps, the newest 8 are left once the plugins have loaded |
+| `LocalFilesTest.PimaxGameWithDebugOnWritesLogTraceAndNotes` | The Pimax source with the fake runtime's game, and a G-meter, recorded by OBS from its start | The OBS log has the settings and the eye. One new trace is written, and both of its files have rows. Its `_ticks` file starts with the column header, followed by the settings and the eye. Of the new trace and 12 older traces, the newest 10 are left, and each older trace is deleted with all its files. Beside the recording, a file has the version, the settings, the eye and the trace. The OBS log has the G-meter's lines, and the telemetry reader's lines from its first pass |
 | `LocalFilesTest.PimaxGameWithDebugOffLogsOnlyTheVersions` | The Pimax source with the fake runtime's game, and a G-meter, with Debug off, recorded by OBS from its start | No file is written beside the recording, and no frame trace is written. The OBS log has no line of either plugin except its version, and no telemetry line |
-| `LocalFilesTest.OpenXrGameWithDebugOnWritesTraceAndLayerLog` | The OpenXR source set to the right eye and a performance overlay with `fake_openxr.exe`, both with Debug on | The OBS log has the settings, the eye and the performance overlay's lines. It also has `OpenXR: the layer runs in the game (process <n>); reading its right eye`. One new trace is written as with the Pimax source. Of the new trace and 10 older traces, the newest 10 are left. One layer log is written, which starts with the load line and has both readers' lines. The layer log has `frame source: VR Mirror reads the right eye`. It also has all 48 lines that four threads of the fake game log at the same moment, and says that no line was skipped |
-| `LocalFilesTest.OpenXrGameWithDebugOffWritesNoTraceOrLayerLog` | The same with the left eye, both with Debug off | No frame trace and no layer log are written. The OBS log has no line of either plugin except its version |
-| `LocalFilesTest.DebugOnlyInTheOverlayKeepsVrMirrorQuiet` | The same with the left eye, with only the performance overlay's Debug on | No frame trace is written, and the OBS log has no VR Mirror line except its version. The OBS log has the performance overlay's lines. One layer log is written, with the overlay's line |
-| `LocalFilesTest.DebugOnlyInVrMirrorKeepsTheOverlayQuiet` | The same with the left eye, with only VR Mirror's Debug on | VR Mirror logs and writes its trace as with both on, but the OBS log and the layer log say that it reads the left eye. The OBS log has no Overlays line except its version. One layer log is written, with VR Mirror's line and the 48 lines of the fake game's four threads |
-| `LayerLogTest.HandshakeWithoutDebugWritesNoLog` | The fake layer game, with the first OpenXR call | No log is written, and the 12 older logs stay |
-| `LayerLogTest.LoadWithoutHandshakeOrDebugWritesNoLog` | The fake layer game, without the first OpenXR call | The same |
-| `LayerLogTest.RefusedHandshakeIsLoggedAlsoWithoutDebug` | The fake layer game, with a call for another layer, which the layer refuses | The refusal is a failure, so a log is written. It starts with the failure, and does not have the lines that the layer buffers while no reader has Debug on. Of 12 older logs and the new one, the newest 10 are left. The layer's logs with older names stay |
+| `LocalFilesTest.OpenXrGameWithDebugOnWritesLogsAndTrace` | The OpenXR source set to the right eye and a performance overlay with `fake_openxr.exe`, both with Debug on | The OBS log has the settings, the eye and the performance overlay's lines. It also has `OpenXR: the layer runs in the game (process <n>); reading its right eye`. One new trace is written as with the Pimax source. Of the new trace and 10 older traces, the newest 10 are left. One layer log is written, which starts with the load line and has both readers' lines. The layer log has `frame source: VR Mirror reads the right eye`. It also has all 48 lines that four threads of the fake game log at the same moment, and says that no line was skipped |
+| `LocalFilesTest.OpenXrGameWithDebugOffWritesNoTraceOrLayerLog` | The OpenXR source set to the left eye and a performance overlay with `fake_openxr.exe`, both with Debug off | No frame trace and no layer log are written. The OBS log has no line of either plugin except its version |
+| `LocalFilesTest.DebugOnlyInTheOverlayKeepsVrMirrorQuiet` | The same, with only the performance overlay's Debug on | No frame trace is written, and the OBS log has no VR Mirror line except its version. The OBS log has the performance overlay's lines. One layer log is written, with the overlay's line |
+| `LocalFilesTest.DebugOnlyInVrMirrorKeepsTheOverlayQuiet` | The same, with only VR Mirror's Debug on | VR Mirror logs and writes its trace as in `OpenXrGameWithDebugOnWritesLogsAndTrace`, but the OBS log and the layer log say that it reads the left eye. The OBS log has no Overlays line except its version. One layer log is written, with VR Mirror's line and the 48 lines of the fake game's four threads |
+| `LayerLogTest.HandshakeWithoutDebugWritesNoLog` | The fake layer game, with the handshake | No log is written, and the 12 older logs stay |
+| `LayerLogTest.LoadWithoutHandshakeOrDebugWritesNoLog` | The fake layer game, without the handshake | No log is written, and the 12 older logs stay |
+| `LayerLogTest.RefusedHandshakeIsLoggedAlsoWithoutDebug` | The fake layer game, with a handshake for another layer, which the layer refuses | The refusal is a failure, so a log is written. It starts with the failure, and does not have the lines that the layer buffers while no reader has Debug on. Of 12 older logs and the new one, the newest 10 are left |
 
-Each test also checks that files of other names stay. OBS and LMU must be closed. All the tests
-together take about a minute, and the first test that runs OBS takes longer while it copies OBS. Each
-test's files, OBS's log among them, are in `out\local_files\<test>\`.
+Each test that starts with older files also checks that files with names of another form stay, for
+example the layer's logs with the fixed names of older builds. OBS and LMU must be closed. All the
+tests together take about a minute, and the first test that runs OBS takes longer while it copies OBS.
+Each test's files, OBS's log among them, are in `out\local_files\<test>\`, where `<test>` is the test's
+name without `LocalFilesTest.` or `LayerLogTest.`.
 
 ## Files
 
@@ -348,9 +352,23 @@ test's files, OBS's log among them, are in `out\local_files\<test>\`.
 | `fake_game\openxr_test_lock.*` | The OpenXR test lock, which lets only one OpenXR test run on the PC at a time |
 | `fake_layer_game\` | `Le Mans Ultimate.exe`: the fake game that loads the real OpenXR layer's DLL, for the local files test |
 | `fake_openxr\` | `fake_openxr.exe`: the fake game with the OpenXR layer's frames, through the layer's own frame code (`fake_openxr_layer.*` makes the game's calls into it). Without its render thread, the layer also times its frames for the performance overlay while the overlay reads. For the local files test, it starts the layer's own log, and four of its threads log 12 lines each at the same moment when VR Mirror connects with Debug on (`log_burst`). For the auto sync test, it plays a cut of a real recording (`fake_openxr_recording.*`) and its sound (`fake_openxr_sound.*`) |
-| `local_files\` | `local_files_e2e.exe`: the local files test. Its tests (`local_files_test.cpp`), what they run (`local_files_fixture.*`), what they expect (`local_files_expect.*`), its copy of OBS (`local_files_obs.*`), and the older files it makes and the files it reads (`local_files_folder.*`) |
+| `local_files\` | `local_files_e2e.exe`: the local files test. Its tests (`local_files_test.cpp`), what they run (`local_files_fixture.*`), what a run leaves (`local_files_run.h`), what they expect of it (`local_files_expect.*`), its copy of OBS (`local_files_obs.*`), the older files it makes and the files it reads (`local_files_folder.*`), and the `main` that it shares with the auto sync test (`obs_test_main.cpp`) |
 | `fake_pvr\` | `libPVRClient64.dll`: the fake PVR runtime and game, with replays of real sessions (`fake_pvr_replay.h`) and their real thumbnails (`fake_pvr_thumbs.h`) |
-| `runner\` | `e2e_runner.exe`: the scenarios' tests (`pimax_scenarios_test.cpp`, `openxr_scenarios_test.cpp`, `replay_test.cpp`), what a scenario consists of (`scenario.*`, `replays.*`), its two runs (`scenario_fixture.*`), what the tests expect of them (`scenario_expect.*`), running the mirror app (`tool_process.*`), capturing its window (`capture.h`, `patches.h`), the measures of a run, from the files that it left (`measures.*`), the functions that measure (`analysis.*`), the comparison with Instant (`compare.*`), and the runner's own options (`runner_options.*`) |
-| `auto_sync_e2e\` | `auto_sync_e2e.exe`: the auto sync test (`auto_sync_test.cpp`). It writes the fake game's plan from the cut (`auto_sync_menu_cut.*`), runs OBS with the fake game (`auto_sync_fixture.*`), reads what auto sync logged (`auto_sync_log.*`), and grades what auto sync settled at (`auto_sync_expect.*`) |
-| `pipeline_replay\` | `pipeline_replay.exe`: one run per stage (`runs_*.cpp`), the whole pipeline (`runs_pipeline.cpp`), its scores (`scores.*`), the golden file (`golden.*`), `golden_compare.py`, which compares two golden files run by run, and `golden_expected.txt`, the SHA-256 of each run of the expected golden file. `pipeline_output.exe` (`pipeline_output_test.cpp`, `pipeline_output_fixture.*`) is the Pipeline output test, which compares the golden file with `golden_expected.txt` |
+| `runner\` | `e2e_runner.exe`: the scenarios' tests and what runs, measures and grades them (the table below) |
+| `auto_sync_e2e\` | `auto_sync_e2e.exe`: the auto sync test (`auto_sync_test.cpp`). It reads the cut (`auto_sync_menu_cut.*`), writes the fake game's plan and runs OBS with the fake game (`auto_sync_fixture.*`), reads what auto sync logged (`auto_sync_log.*`), and grades what auto sync settled at (`auto_sync_expect.*`) |
+| `pipeline_replay\` | `pipeline_replay.exe`: one run per stage (`runs_*.cpp`), the whole pipeline (`runs_pipeline.cpp`), its scores (`scores.*`), the golden file (`golden.*`), `golden_compare.py`, which compares two golden files run by run, and `golden_expected.txt`, the SHA-256 of each run of the expected golden file. `pipeline_output.exe` (`pipeline_output_test.cpp`, `pipeline_output_fixture.*`, `pipeline_output_expect.*`) is the Pipeline output test, which compares the golden file with `golden_expected.txt` |
 | `replay\` | The replays of real sessions (`<name>.csv`, each a scenario `replay_<name>`) and their real thumbnails (`<name>.thumbs.png`) |
+
+The files in `runner\`:
+
+| File | What |
+|---|---|
+| `pimax_scenarios_test.cpp`, `openxr_scenarios_test.cpp`, `replay_test.cpp` | The tests, each with its scenario's settings and limits |
+| `scenario.*`, `replays.*` | What a scenario consists of, and the scenarios made from the replays |
+| `scenario_fixture.*` | The scenario's two runs |
+| `scenario_expect.*` | What the tests expect of the runs |
+| `compare.*` | The comparison of Look-ahead with Instant |
+| `tool_process.*` | Starts and ends the mirror app and the fake OpenXR game |
+| `capture.h`, `patches.h` | Capture the mirror app's window, and read the image's patches |
+| `measures.*`, `analysis.*`, `fake_log.h` | Measure a run, from the captures and the files that it left |
+| `runner.cpp`, `runner_options.*`, `common.h` | `main`, the runner's own options, and the maths that the files share |

@@ -70,6 +70,13 @@ namespace {
         return made;
     }
 
+    // The lines of the new trace's file with the ending `ending`. None without a new trace.
+    std::vector<std::string> NewTraceLines(const RunFiles& files, const wchar_t* ending) {
+        const std::vector<std::wstring> made = NewTraceStems(files);
+
+        return made.empty() ? std::vector<std::string>() : Lines(files.traces / (made.back() + ending));
+    }
+
     // The trace each "frame trace: <stem>_ticks.csv" line of OBS's log mentions.
     std::vector<std::wstring> TraceStemsLogged(const std::string& log) {
         std::vector<std::wstring> stems;
@@ -125,7 +132,7 @@ namespace {
         return Lines(files.simoptix / logs.back());
     }
 
-    void ExpectOtherFilesStay(const fs::path& folder, const std::vector<const wchar_t*>& names) {
+    void ExpectFilesExist(const fs::path& folder, const std::vector<const wchar_t*>& names) {
         for (const wchar_t* name : names) {
             EXPECT_TRUE(Exists(folder / name)) << "a file with a name of another form was deleted";
         }
@@ -148,8 +155,11 @@ void ExpectNoGameEyeLogged(const RunFiles& files, const char* frameSource) {
         << "OBS's log has an eye (" << frameSource << ") while no game runs";
 }
 
-void ExpectNoSettingsOrEyeLogged(const RunFiles& files) {
+void ExpectNoSettingsLogged(const RunFiles& files) {
     EXPECT_FALSE(Contains(files.obsLog, "settings (")) << "OBS's log has settings, with Debug off";
+}
+
+void ExpectNoGameEyeLogged(const RunFiles& files) {
     EXPECT_FALSE(Contains(files.obsLog, "eye (")) << "OBS's log has an eye, with Debug off";
 }
 
@@ -210,32 +220,35 @@ void ExpectNoTrace(const RunFiles& files) {
     EXPECT_TRUE(TraceStemsLogged(files.obsLog).empty()) << "OBS's log has a frame trace";
 }
 
-void ExpectOneNewTrace(const RunFiles& files, const wchar_t* sourceEnding) {
+void ExpectOneNewTrace(const RunFiles& files) {
     const std::vector<std::wstring> made = NewTraceStems(files);
-    ASSERT_EQ(made.size(), 1u) << "new traces, where one was expected";
+    EXPECT_EQ(made.size(), 1u) << "new traces, where one was expected";
     EXPECT_EQ(TraceStemsLogged(files.obsLog), made) << "OBS's log has not the line of the new trace alone";
+}
 
-    const std::vector<std::string> ticks = Lines(files.traces / (made[0] + L"_ticks.csv"));
+void ExpectTraceHasRows(const RunFiles& files, const wchar_t* sourceEnding) {
+    const std::vector<std::string> ticks = NewTraceLines(files, L"_ticks.csv");
     ASSERT_GT(ticks.size(), 50u) << "lines in the new trace's _ticks file, too few";
 
     EXPECT_TRUE(StartsWith(ticks[0], "stamp,"))
         << "the first line of the trace's _ticks file is not the column header";
 
-    EXPECT_TRUE(HasLineStarting(ticks, "#settings,smoothing=1 "))
-        << "the trace's _ticks file has no settings";
-
-    EXPECT_TRUE(HasLineStarting(ticks, "#eye,left "))
-        << "the trace's _ticks file has no line of the game's eye";
-
-    EXPECT_GT(Lines(files.traces / (made[0] + sourceEnding)).size(), 50u)
+    EXPECT_GT(NewTraceLines(files, sourceEnding).size(), 50u)
         << "lines in the new trace's " << fs::path(sourceEnding).string() << " file, too few";
 }
 
-void ExpectStatsOnlyInTrace(const RunFiles& files) {
-    const std::vector<std::wstring> made = NewTraceStems(files);
-    ASSERT_FALSE(made.empty()) << "no new trace";
+void ExpectTraceHasSettings(const RunFiles& files) {
+    EXPECT_TRUE(HasLineStarting(NewTraceLines(files, L"_ticks.csv"), "#settings,smoothing=1 "))
+        << "the trace's _ticks file has no settings";
+}
 
-    const std::vector<std::string> lines = Lines(files.traces / (made.back() + L"_ticks.csv"));
+void ExpectTraceHasGameEye(const RunFiles& files) {
+    EXPECT_TRUE(HasLineStarting(NewTraceLines(files, L"_ticks.csv"), "#eye,left "))
+        << "the trace's _ticks file has no line of the game's eye";
+}
+
+void ExpectStatsOnlyInTrace(const RunFiles& files) {
+    const std::vector<std::string> lines = NewTraceLines(files, L"_ticks.csv");
     EXPECT_TRUE(HasLine(lines, "#stats,")) << "the trace has no stats";
     EXPECT_TRUE(HasLine(lines, " ticks in 10 s: ")) << "the trace has no 10 s stats";
     EXPECT_TRUE(HasLine(lines, "#stats,footprint: ")) << "the trace has no footprint";
@@ -257,11 +270,14 @@ void ExpectNewestTracesKept(const RunFiles& files, int seeded) {
         const std::wstring stem = SeedStem(L"trace", i);
         SCOPED_TRACE("older trace " + std::to_string(i) + " of " + std::to_string(seeded));
         EXPECT_EQ(Exists(files.traces / (stem + L"_ticks.csv")), i >= firstKept) << "its _ticks file";
+
         EXPECT_EQ(Exists(files.traces / (stem + SourceEnding(i))), i >= firstKept)
             << "its frame source's file";
     }
+}
 
-    ExpectOtherFilesStay(files.traces, kOtherTraceFiles);
+void ExpectOtherTraceFilesStay(const RunFiles& files) {
+    ExpectFilesExist(files.traces, kOtherTraceFiles);
 }
 
 void ExpectOneRecordingWithNotes(const RunFiles& files, const char* frameSource) {
@@ -280,6 +296,7 @@ void ExpectOneRecordingWithNotes(const RunFiles& files, const char* frameSource)
 
     EXPECT_TRUE(HasLine(notes, source + ": settings: smoothing=1 ")) << "the notes file has no settings";
     EXPECT_TRUE(HasLine(notes, source + ": eye: left ")) << "the notes file has no line of the game's eye";
+
     EXPECT_TRUE(HasLine(notes, source + ": frame trace: "))
         << "the notes file has no line of the frame trace";
 }
@@ -300,22 +317,24 @@ void ExpectNewestCrashDumpsKept(const RunFiles& files, int seeded) {
 
     EXPECT_EQ(StemsOf(dumps, L"obs").front(), oldestKept)
         << "the oldest crash dump left is not the oldest one to keep";
+}
 
-    ExpectOtherFilesStay(files.simoptix, kOtherCrashDumps);
+void ExpectOtherCrashDumpsStay(const RunFiles& files) {
+    ExpectFilesExist(files.simoptix, kOtherCrashDumps);
 }
 
 void ExpectBothSourcesReadTheLayer(const RunFiles& files) {
     size_t copied = 0, timed = 0;
 
     for (const std::string& line : Lines(files.dir / "fake_openxr.log")) {
-        unsigned frames = 0, n = 0;
+        unsigned frames = 0, copiedFrames = 0, timedFrames = 0;
 
-        if (sscanf_s(line.c_str(), "# frame source: %u frames, %u copied", &frames, &n) == 2) {
-            copied += n;
+        if (sscanf_s(line.c_str(), "# frame source: %u frames, %u copied", &frames, &copiedFrames) == 2) {
+            copied += copiedFrames;
         }
 
-        if (sscanf_s(line.c_str(), "# frame timing: %u frames timed", &n) == 1) {
-            timed += n;
+        if (sscanf_s(line.c_str(), "# frame timing: %u frames timed", &timedFrames) == 1) {
+            timed += timedFrames;
         }
     }
 
@@ -364,8 +383,6 @@ void ExpectLayerLogHasEveryBurstLine(const RunFiles& files) {
 void ExpectLayerLogsUntouched(const RunFiles& files, int seeded) {
     EXPECT_EQ(LayerLogs(files).size(), static_cast<size_t>(seeded))
         << "layer logs, where none is written or deleted with no reader's Debug on";
-
-    ExpectOtherFilesStay(files.simoptix, kOtherLayerLogs);
 }
 
 void ExpectLayerLogHasOnlyTheRefusal(const RunFiles& files) {
@@ -388,6 +405,8 @@ void ExpectNewestLayerLogsKept(const RunFiles& files, int seeded) {
     const std::wstring oldestKept = SeedStem(L"openxr_frame_source", firstKept) + L".log";
     EXPECT_FALSE(Exists(files.simoptix / newestDeleted)) << "a layer log older than the 10 newest is left";
     EXPECT_TRUE(Exists(files.simoptix / oldestKept)) << "a layer log of the 10 newest was deleted";
+}
 
-    ExpectOtherFilesStay(files.simoptix, kOtherLayerLogs);
+void ExpectOtherLayerLogsStay(const RunFiles& files) {
+    ExpectFilesExist(files.simoptix, kOtherLayerLogs);
 }

@@ -40,7 +40,7 @@ namespace {
 int wmain(int argc, wchar_t** argv) {
     testing::InitGoogleTest(&argc, argv);
 
-    if (!ParseArguments(argc, argv, &g_options)) {
+    if (!ParseArguments(argc, argv)) {
         return 1;
     }
 

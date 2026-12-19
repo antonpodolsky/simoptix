@@ -13,7 +13,7 @@ namespace {
 }
 
 Settled ReadSettled(const std::string& log, int n) {
-    Settled s;
+    Settled settled;
     size_t at = log.find(kDone);
 
     for (int i = 0; i < n && at != std::string::npos; i++) {
@@ -21,31 +21,31 @@ Settled ReadSettled(const std::string& log, int n) {
     }
 
     if (at == std::string::npos) {
-        return s;
+        return settled;
     }
 
     const size_t end = log.find_first_of("\r\n", at);
 
-    s.line = log.substr(
+    settled.line = log.substr(
         at + strlen(kDone),
         end == std::string::npos ? std::string::npos : end - at - strlen(kDone)
     );
 
-    const char* sound = strstr(s.line.c_str(), "' has them ");
+    const char* sound = strstr(settled.line.c_str(), "' has them ");
     double ms = 0;
 
     if (sound && sscanf_s(sound, "' has them %lf ms", &ms) == 1) {
-        s.hasSound = true;
-        s.soundLag = ms / 1000;
+        settled.hasSound = true;
+        settled.soundLag = ms / 1000;
     }
 
-    const char* moves = strstr(s.line.c_str(), "so it moves ");
+    const char* moves = strstr(settled.line.c_str(), "so it moves ");
 
     if (moves && sscanf_s(moves, "so it moves %lf ms", &ms) == 1) {
-        s.correctionS = ms / 1000;
+        settled.correctionS = ms / 1000;
     }
 
-    return s;
+    return settled;
 }
 
 bool ReadDelay(const std::string& log, long long* delayMs) {
@@ -70,7 +70,7 @@ bool ReadDelay(const std::string& log, long long* delayMs) {
 std::string SavedSource(const std::string& json, const std::string& name) {
     std::vector<size_t> starts;
     std::string key;
-    size_t found = 0;  // the nesting depth of the source's object once found, 0 until then
+    size_t foundDepth = 0;  // the nesting depth of the source's object once found, 0 until then
 
     for (size_t i = 0; i < json.size(); i++) {
         if (json[i] == '"') {
@@ -85,15 +85,15 @@ std::string SavedSource(const std::string& json, const std::string& name) {
 
             if (next != std::string::npos && json[next] == ':') {
                 key = text;
-            } else if (!found && key == "name" && text == name && starts.size() == 2) {
-                found = starts.size();
+            } else if (!foundDepth && key == "name" && text == name && starts.size() == 2) {
+                foundDepth = starts.size();
             }
 
             i = end;
         } else if (json[i] == '{') {
             starts.push_back(i);
         } else if (json[i] == '}' && !starts.empty()) {
-            if (found && starts.size() == found) {
+            if (foundDepth && starts.size() == foundDepth) {
                 return json.substr(starts.back(), i - starts.back() + 1);
             }
 

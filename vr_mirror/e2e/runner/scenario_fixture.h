@@ -7,6 +7,9 @@
 
 #include <gtest/gtest.h>
 
+#include <string>
+#include <vector>
+
 #include "analysis.h"
 #include "capture.h"
 #include "scenario.h"
@@ -40,10 +43,10 @@ protected:
 private:
     // Runs the scenario at its smoothing, and measures what the run left.
     Result Run(const Scenario& sc);
-    // Runs the tool (and, for OpenXR, the fake game) for the scenario's time while its window is
+    // Runs the mirror app (and, for OpenXR, the fake game) for the scenario's time while its window is
     // captured. False, with the reason in the result, when something didn't start.
     bool Record(const Scenario& sc, const fs::path& dir, std::vector<ViewSample>* caps, Result& r);
-    // Closes the tool, then stops the fake game; each only if it runs.
+    // Closes the mirror app, then stops the fake game; each only if it runs.
     void StopProcesses();
 
     FakeGameProcess game_;

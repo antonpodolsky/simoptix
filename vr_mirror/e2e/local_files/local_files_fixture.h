@@ -8,6 +8,7 @@
 #include <gtest/gtest.h>
 
 #include <filesystem>
+#include <vector>
 
 #include "local_files_obs.h"
 #include "local_files_run.h"
@@ -18,6 +19,10 @@ namespace fs = std::filesystem;
 class RunFolderTest : public testing::Test {
 protected:
     void SetUp() override;
+
+    // Both make older files. A file that isn't written is an error of the test's run.
+    void MakeFile(const fs::path& file);
+    void MakeOtherFiles(const fs::path& folder, const std::vector<const wchar_t*>& names);
 
     RunFiles files_;
 };

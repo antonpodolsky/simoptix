@@ -17,27 +17,7 @@ namespace {
         return RepoFolder() / "vr_mirror" / "e2e" / "out" / "local_files";
     }
 
-    void SeedOtherFiles(const fs::path& folder, const std::vector<const wchar_t*>& names) {
-        for (const wchar_t* name : names) {
-            Touch(folder / name);
-        }
-    }
-
-    // The fake runtime's settings, with its game starting after `gameStartS`.
-    fs::path WriteFakePvrScenario(const RunFiles& files, double gameStartS) {
-        const fs::path file = files.dir / "fake_pvr.cfg";
-
-        const std::string text = "log=" + (files.dir / "fake_pvr.log").string()
-                                 + "\ngame_start_s=" + std::to_string(gameStartS) + "\n";
-
-        Touch(file, text.c_str());
-
-        return file;
-    }
-
-    fs::path WriteFakeOpenXrScenario(const RunFiles& files, const std::wstring& stopEvent) {
-        const fs::path file = files.dir / "fake_openxr.cfg";
-
+    bool WriteFakeOpenXrScenario(const fs::path& file, const RunFiles& files, const std::wstring& stopEvent) {
         // A quarter of the default image's sides: the test checks files, not speed, and on a machine
         // with no graphics card the full-size image left the layer's copies pending (at about 4 fps).
         const std::string text = "log=" + (files.dir / "fake_openxr.log").string()
@@ -45,9 +25,7 @@ namespace {
                                  + "\nwidth=1271\nheight=1042\nlayer_log=1\nlog_burst="
                                  + std::to_string(kBurstLines) + "\n";
 
-        Touch(file, text.c_str());
-
-        return file;
+        return Touch(file, text.c_str());
     }
 
     bool ShowsOpenXrMirror(const ObsRun& setup) {
@@ -98,6 +76,18 @@ void RunFolderTest::SetUp() {
     ASSERT_TRUE(made) << error;
 }
 
+void RunFolderTest::MakeFile(const fs::path& file) {
+    if (!Touch(file)) {
+        files_.error = "an older file was not written: " + file.string();
+    }
+}
+
+void RunFolderTest::MakeOtherFiles(const fs::path& folder, const std::vector<const wchar_t*>& names) {
+    for (const wchar_t* name : names) {
+        MakeFile(folder / name);
+    }
+}
+
 void LocalFilesTest::SetUp() {
     ASSERT_NO_FATAL_FAILURE(RunFolderTest::SetUp());
 
@@ -107,20 +97,20 @@ void LocalFilesTest::SetUp() {
 
 void LocalFilesTest::SeedOlderTraces(int count) {
     for (int i = 0; i < count; i++) {
-        Touch(files_.traces / (SeedStem(L"trace", i) + L"_ticks.csv"));
-        Touch(files_.traces / (SeedStem(L"trace", i) + SourceEnding(i)));
+        MakeFile(files_.traces / (SeedStem(L"trace", i) + L"_ticks.csv"));
+        MakeFile(files_.traces / (SeedStem(L"trace", i) + SourceEnding(i)));
     }
 
-    SeedOtherFiles(files_.traces, kOtherTraceFiles);
+    MakeOtherFiles(files_.traces, kOtherTraceFiles);
 }
 
 void LocalFilesTest::SeedOlderCrashDumps(int count) {
     for (int i = 0; i < count; i++) {
         const wchar_t* ending = i % 2 ? L"_c0000005_vr_mirror.dmp" : L"_c0000005_overlays.dmp";
-        Touch(files_.simoptix / (SeedStem(L"obs", i) + ending));
+        MakeFile(files_.simoptix / (SeedStem(L"obs", i) + ending));
     }
 
-    SeedOtherFiles(files_.simoptix, kOtherCrashDumps);
+    MakeOtherFiles(files_.simoptix, kOtherCrashDumps);
 }
 
 RunFiles LocalFilesTest::RunObsWithoutGame(const ObsRun& setup) {
@@ -134,7 +124,7 @@ RunFiles LocalFilesTest::RunObsWithPimaxGame(const ObsRun& setup) {
 RunFiles LocalFilesTest::RunObsWithOpenXrGame(const ObsRun& setup) {
     RunFiles files = files_;
 
-    if (!TakeOpenXrTestLock(&files.error)) {
+    if (!files.error.empty() || !TakeOpenXrTestLock(&files.error)) {
         return files;
     }
 
@@ -143,7 +133,13 @@ RunFiles LocalFilesTest::RunObsWithOpenXrGame(const ObsRun& setup) {
                                    + files.dir.filename().wstring();
 
     const fs::path exe = RepoFolder() / "vr_mirror" / "e2e" / "bin" / "fake_openxr.exe";
-    const fs::path scenario = WriteFakeOpenXrScenario(files, stopEvent);
+    const fs::path scenario = files.dir / "fake_openxr.cfg";
+
+    if (!WriteFakeOpenXrScenario(scenario, files, stopEvent)) {
+        files.error = "the fake game's settings were not written: " + scenario.string();
+        return files;
+    }
+
     FakeGameProcess game;
 
     if (!game.Launch(files.dir, exe, scenario, stopEvent, {L"LOCALAPPDATA=" + files.appData.wstring()})) {
@@ -160,15 +156,25 @@ RunFiles LocalFilesTest::RunObsWithOpenXrGame(const ObsRun& setup) {
 RunFiles LocalFilesTest::Run(ObsRun setup, double gameStartS) {
     RunFiles files = files_;
 
+    if (!files.error.empty()) {
+        return files;
+    }
+
     // Also where no fake OpenXR game runs: the OpenXR source would read the frames of another test's game.
     if (ShowsOpenXrMirror(setup) && !TakeOpenXrTestLock(&files.error)) {
         return files;
     }
 
     setup.localAppData = files.appData;
-    setup.fakePvrScenario = WriteFakePvrScenario(files, gameStartS);
+    setup.fakePvrScenario = files.dir / "fake_pvr.cfg";
+
+    if (!WriteFakePvrScenario(setup.fakePvrScenario, gameStartS)) {
+        files.error = "the fake runtime's settings were not written: " + setup.fakePvrScenario.string();
+        return files;
+    }
+
     const bool ran = RunObs(obs_, setup, &files.obsLog, &files.error);
-    Touch(files.dir / "obs.log", files.obsLog.c_str());
+    (void)Touch(files.dir / "obs.log", files.obsLog.c_str());  // for a person: the test reads files.obsLog
 
     if (!ran) {
         files.error = "OBS did not run: " + files.error;
@@ -186,16 +192,16 @@ RunFiles LocalFilesTest::Run(ObsRun setup, double gameStartS) {
 
 void LayerLogTest::SeedOlderLayerLogs(int count) {
     for (int i = 0; i < count; i++) {
-        Touch(files_.simoptix / (SeedStem(L"openxr_frame_source", i) + L".log"));
+        MakeFile(files_.simoptix / (SeedStem(L"openxr_frame_source", i) + L".log"));
     }
 
-    SeedOtherFiles(files_.simoptix, kOtherLayerLogs);
+    MakeOtherFiles(files_.simoptix, kOtherLayerLogs);
 }
 
 RunFiles LayerLogTest::RunGameWithLayer(Handshake handshake) {
     RunFiles files = files_;
 
-    if (!TakeOpenXrTestLock(&files.error)) {
+    if (!files.error.empty() || !TakeOpenXrTestLock(&files.error)) {
         return files;
     }
 
@@ -235,15 +241,16 @@ RunFiles LayerLogTest::RunGameWithLayer(Handshake handshake) {
     const UniqueHandle threadHandle(process.hThread);
 
     if (WaitForSingleObject(processHandle.Get(), 10000) != WAIT_OBJECT_0) {
+        // Without the wait, the next test could still find the game, and fail.
         TerminateProcess(processHandle.Get(), 1);
+        WaitForSingleObject(processHandle.Get(), 5000);
         files.error = "the fake game that loads the layer didn't end within 10 s";
         return files;
     }
 
     DWORD code = 1;
-    GetExitCodeProcess(processHandle.Get(), &code);
 
-    if (code != 0) {
+    if (!GetExitCodeProcess(processHandle.Get(), &code) || code != 0) {
         files.error = "the layer did not load, or did not answer the handshake as it must";
     }
 

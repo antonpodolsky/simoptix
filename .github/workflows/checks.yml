@@ -7,7 +7,7 @@
 #   Format           clang-format and ruff
 #   Docs             check_docs.py
 #   Hooks            test_hooks.py with pytest: each of Claude Code's hooks (.agents\skills\dev\hooks\)
-#                    on its cases, each case a test
+#                    on commands that it must block or let run
 #   Public text      check_public_text.py on every file and on the pull request's commits
 #   Pipeline output  the Pipeline output test with CTest: pipeline_replay's golden file against
 #                    vr_mirror\e2e\pipeline_replay\golden_expected.txt. Any change fails it. A change
@@ -23,7 +23,8 @@
 # Format, Docs, Hooks and Public text run on every pull request, and every job runs on each push to main.
 # The e2e suite isn't here: on GitHub's runners, with no graphics card, the mirror app drew 9.5 to 28.5
 # fps against the 75 to 85 its scenarios ask for (findings\e2e.md). It runs by hand (dev skill, step 5).
-# Nor is the local files test: its OpenXR case gets almost no game frames on the runners (issue #41).
+# Nor is the local files test: its tests with the fake OpenXR game get almost no game frames on the
+# runners (issue #41).
 # pull_request.yml checks the description and the label. Nothing here signs, and no job has a secret.
 name: Checks
 

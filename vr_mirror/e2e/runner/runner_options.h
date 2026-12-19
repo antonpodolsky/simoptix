@@ -16,8 +16,8 @@ struct Options {
     std::map<std::string, std::string> fake;
 };
 
-// The options of this run, which ParseArguments sets.
-extern Options g_options;
+// The options of this run, which ParseArguments read.
+const Options& RunnerOptions();
 
 // Command-line text to a std::string (the arguments are plain ASCII: names, numbers, paths aren't
 // passed this way).
@@ -27,6 +27,6 @@ std::string Narrow(const std::wstring& text);
 // Empty when Windows doesn't return the runner's path.
 fs::path Root();
 
-// Reads the runner's own options, which InitGoogleTest left, into `options`. False, with the reason
-// printed, on an option it doesn't know.
-bool ParseArguments(int argc, wchar_t** argv, Options* options);
+// Reads the runner's own options, which InitGoogleTest left. False, with the reason printed, on an option
+// it doesn't know.
+bool ParseArguments(int argc, wchar_t** argv);

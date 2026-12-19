@@ -9,8 +9,11 @@
 void ExpectSoundFound(const MenuRunResult& result);
 
 // Desktop Audio's saved sync offset is the view's delay plus auto sync's last correction, without the user
-// sync offset, and without the plugin's shift it is the user sync offset.
+// sync offset.
 void ExpectSyncOffsetSaved(const MenuRunResult& result);
+
+// Without the plugin's shift, Desktop Audio's saved sync offset is the user sync offset.
+void ExpectUserSyncOffsetKept(const MenuRunResult& result);
 
 // Auto sync measured again after the game restarted, and settled where it did before.
 void ExpectSameLagAfterRestart(const MenuRunResult& result);

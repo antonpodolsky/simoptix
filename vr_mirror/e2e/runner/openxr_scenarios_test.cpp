@@ -4,6 +4,7 @@
 // as the layer does, with the display slot it was drawn for and its exact pose, so every frame's pose must
 // be the one it was drawn with, whatever the game's timing. The table in vr_mirror\e2e\README.md
 // ("Scenarios") says what each scenario is, by its name.
+// .agents\skills\dev\reference\e2e.md says how to run them.
 #include "scenario_expect.h"
 #include "scenario_fixture.h"
 
