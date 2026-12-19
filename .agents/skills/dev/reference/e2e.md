@@ -1,8 +1,8 @@
 # Running and extending the e2e suite
 
 Terms: `reference\terms.md`. What the suite is, its scenarios and what it checks:
-`vr_mirror\e2e\README.md`. The numbers to compare a run with: `reference\e2e_results.md`. What was found
-with it: `findings\e2e.md`.
+`vr_mirror\e2e\README.md`. The Coach Overlay's tests: `overlays\e2e\README.md`. The numbers to
+compare a run with: `reference\e2e_results.md`. What was found with it: `findings\e2e.md`.
 
 ## The tests in CTest
 
@@ -55,7 +55,7 @@ ctest --test-dir build -L local_files --output-on-failure
   ("Running the suite", below).
 - While one of the e2e suite's tests, one of the auto sync tests or the OpenXR check program's test
   runs, CTest runs no other test, because these tests measure timing, play sound or use the headset.
-- Of the OpenXR tests, CTest starts only one at a time (below).
+- Of the OpenXR tests and the tests that run OBS, CTest starts only one at a time (below).
 
 **One OpenXR test at a time on the PC.** An OpenXR test is a test that runs a fake OpenXR game, the
 OpenXR check program, or OBS with an OpenXR Mirror source. All of these use the OpenXR layer's shared
@@ -76,9 +76,9 @@ program, writes this line and fails:
 another OpenXR test (with a fake OpenXR game, the OpenXR check program or an OpenXR Mirror source) runs on this PC: only one at a time
 ```
 
-The local files test and the auto sync test first check that OBS and LMU are closed. When the test
-that holds the lock runs OBS or a program with LMU's name, `Le Mans Ultimate.exe`, these two fail
-with `close OBS and LMU first` instead.
+The local files test, the auto sync test and the coach test first check that OBS and LMU are closed.
+When the test that holds the lock runs OBS or a program with LMU's name, `Le Mans Ultimate.exe`,
+these three fail with `close OBS and LMU first` instead.
 
 **A test program without CTest.** You can also run a test program without CTest, for example
 `vr_mirror\e2e\bin\local_files_e2e.exe`. GoogleTest's options select the tests: `--gtest_list_tests`
@@ -102,7 +102,7 @@ describes how a test looks: its name, its body, the files and the `Expect` funct
 - The `CMakeLists.txt` of a new test program calls
   `simoptix_gtest(<target> LABEL <label> TIMEOUT <seconds>)` (`shared\build\simoptix.cmake`). Add
   `PROPERTIES RUN_SERIAL TRUE` to the call when the test measures timing, and
-  `RESOURCE_LOCK simoptix_openxr_test_lock` when it is an OpenXR test.
+  `RESOURCE_LOCK simoptix_openxr_test_lock` when it is an OpenXR test or runs OBS.
 - The program's `main` calls `testing::InitGoogleTest`, reads the program's own options, and
   returns `RUN_ALL_TESTS()`. While GoogleTest lists the tests, `main` starts nothing else. A program
   without options of its own compiles GoogleTest's `main` instead

@@ -138,7 +138,8 @@ hooks in `hooks\` adjacent to this file. The hooks block the commands that break
     build, test or work steps, no findings and no history. The commit messages contain the history.
   - When the behaviour, the settings or the files of a part change, update the applicable READMEs in
     the same commit. These are the root `README.md`, `vr_mirror\obs_plugin\README.md`,
-    `overlays\README.md`, `vr_mirror\e2e\README.md` and the part's own README.
+    `overlays\README.md`, `vr_mirror\e2e\README.md`, `overlays\e2e\README.md` and the part's own
+    README.
   - `CHANGELOG.md` is the only doc with history, and its readers are the users. A change that users
     notice adds its lines to the description of its pull request, as a README changes with the code
     (step 7). At a release, the release script writes these lines into `CHANGELOG.md`
@@ -170,11 +171,11 @@ The code is C++17 on MSVC 2019 or newer, with no warnings at `/W3`.
 The tests and what each checks are in `vr_mirror\e2e\README.md` and `overlays\e2e\README.md`.
 `reference\e2e.md` describes how to run and write them.
 
-- **End-to-end tests, not unit tests.** The automated tests are end-to-end tests. The repo has no
-  unit-test layer. Each plugin has its tests in its own `e2e\` folder: VR Mirror's in
-  `vr_mirror\e2e\`, the Overlays plugin's in `overlays\e2e\`. A new test goes in the folder of the
-  plugin that it tests. `shared\e2e\` has the code that the tests of both plugins use, for example
-  the code that makes and runs the private copy of OBS.
+- **End-to-end tests.** The repo has end-to-end tests, and no unit-test layer. Each plugin has its
+  tests in its own `e2e\` folder: VR Mirror's in `vr_mirror\e2e\`, the Overlays plugin's in
+  `overlays\e2e\`. A new test goes in the folder of the plugin that it tests. `shared\e2e\` has the
+  code that the tests of both plugins use, for example the code that makes and runs the private copy
+  of OBS.
 - **How a test looks.** The code-style skill ("Tests") has the rules for a test's name, its body and
   its files.
 - **GoogleTest and CTest.** Each C++ test is a GoogleTest test. CTest runs the tests, and selects
@@ -189,9 +190,9 @@ The tests and what each checks are in `vr_mirror\e2e\README.md` and `overlays\e2
     build needs LMU's headers to make the fake LMU)
   - the layout check, without Pimax's SDK
 - **The e2e suite** (label `e2e`, `vr_mirror\e2e\bin\e2e_runner.exe`) runs the real
-  `simoptix_vr_mirror.exe`, with no changes, against the fake PVR runtime, or against a fake game with
-  the OpenXR layer in it, and covers the `vr_mirror\core\` pipeline. New tests of the pipeline are
-  scenarios in this suite.
+  `simoptix_vr_mirror.exe`, with no changes. It runs against the fake PVR runtime, or against a fake
+  game with the OpenXR layer in it. The suite covers the `vr_mirror\core\` pipeline. New tests of
+  the pipeline are scenarios in this suite.
   - Run it one time, at the end of a change to `vr_mirror\core\` or `vr_mirror\mirror_app\`.
   - Its 40 runs take about 10 minutes. LMU and the mirror app must be closed, and nobody may use the
     PC during the runs, so ask the user before you start it.
@@ -210,22 +211,24 @@ The tests and what each checks are in `vr_mirror\e2e\README.md` and `overlays\e2
     - the lines that a plugin logs with Debug on or off
     - the lines that log a source's settings and the game's eye
     - the file adjacent to a recording
+    - `shared\e2e\`
   - For such a change, add a test or an expectation.
 - **The auto sync test** (label `auto_sync`, `vr_mirror\e2e\bin\auto_sync_e2e.exe`) checks the
   value that auto sync settles at, on a clip of a real recording of LMU's menus.
-  - Run it at the end of a change to `vr_mirror\obs_plugin\auto_sync\`, or to the fakes that it uses.
+  - Run it at the end of a change to `vr_mirror\obs_plugin\auto_sync\`, to the fakes that it uses,
+    or to `shared\e2e\`.
   - The speakers play its sound, no other sound may play, and nobody may use the PC, so ask the user
     before you start it.
-- **The coach test** (label `coach_obs`, `overlays\e2e\bin\coach_e2e.exe`) runs the Coach Overlay, with
-  Debug and Voice on, in a private copy of OBS. The fake LMU plays the corner scripts
-  (`shared\telemetry\games\lmu\fake\corner_scripts.*`), with one made-up corner for each verdict and
-  the corners that test the corner analysis's rules. Then it plays 3 laps for the corner reference.
+- **The coach test** (label `coach_obs`, `overlays\e2e\bin\coach_e2e.exe`) runs the Coach Overlay,
+  with Debug and Voice on, in a private copy of OBS. The fake LMU plays the corner scripts
+  (`shared\telemetry\games\lmu\fake\corner_scripts.*`): one made-up corner for each verdict, and
+  corners that test the rules of the corner analysis. Then it plays 3 laps for the corner reference.
   The test checks each corner's "Coach Overlay: corner" line against the table `kExpected` in
   `overlays\e2e\coach_e2e\coach_expect.cpp`. It also checks the zone passes, the voice line and the
   corner reference's file.
   - Run it at the end of a change to the corner analysis, the lap distance or the corner reference
-    (`shared\telemetry\analyses\`, `shared\telemetry\reference_file.*`), to the Coach Overlay, or to
-    the fake LMU.
+    (`shared\telemetry\analyses\`, `shared\telemetry\reference_file.*`), to the Coach Overlay, to
+    the fake LMU, or to `shared\e2e\`.
   - A new verdict, or a new rule of the corner analysis, gets a corner script and a row in
     `kExpected`. While you write the script, run the coach scripts test (label `coach_scripts`). It
     runs without OBS and the fake LMU, in less than a second. It makes the same checks, except the
@@ -236,10 +239,10 @@ The tests and what each checks are in `vr_mirror\e2e\README.md` and `overlays\e2
   - A pipeline bug gets a scenario that reproduces it before the fix, if the fake runtime can make
     its conditions. If it cannot, extend the fake: fake the boundary. Do not add test hooks to the
     mirror app.
-- **What e2e does not cover:** real hardware timing, and the OBS plugins (their sources, the G-meter,
-  LMU's telemetry). The exceptions are the files that the plugins write, and what the Coach Overlay
-  shows after each corner and zone pass, and its voice line. To check the rest, build, install, read
-  the logs and measure. Then tell the user exactly what to look at.
+- **What e2e does not cover:** real hardware timing, and most of the OBS plugins: their sources,
+  what the overlays draw, and LMU's telemetry. The tests check only the files and the log lines that
+  the plugins write, among them the Coach Overlay's verdicts, zone passes and voice lines. To check
+  the rest, build, install, read the logs and measure. Then tell the user exactly what to look at.
 - **Visual output** (overlays, labels, layout): check it as step 5 describes ("Visual changes").
 - **Copies that change together.**
   - `vr_mirror\recording_analysis\replica.py` is a Python copy of the slot check's helpers
@@ -287,8 +290,8 @@ older name.
   them is also a theme (`MeterTheme`, `PerformanceTheme`). Do not use a second word for the same
   item, for example "look" in addition to "theme".
 - **One concept, one method.** Parts that do the same type of job do it with the same method and the
-  same names. For example, both overlays select their theme with the same setting, the same choices
-  and the same names in the code.
+  same names. For example, all the overlays select their theme with the same setting, the same
+  choices and the same names in the code.
 - **A new name follows the names that exist.** When a name that exists breaks the pattern, do not
   copy it. Rename it everywhere, in the same change.
 - **A rename is complete.** Search the whole repo for the old word and each of its forms. The forms
@@ -397,10 +400,10 @@ plugins.
 
 ## 4a. Take a design into the plugin
 
-The overlays' designs are in `overlays\gmeter\design\` and `overlays\performance\design\`. Change
-the design folder first, then the plugin. `reference\overlays.md` has the steps: how to render the
-static layers, how the plugin embeds them, and how to keep the live parts' constants and the design
-README the same.
+The overlays' designs are in `overlays\gmeter\design\`, `overlays\performance\design\` and
+`overlays\coach\design\`. Change the design folder first, then the plugin. `reference\overlays.md`
+has the steps: how to render the static layers, how the plugin embeds them, and how to keep the live
+parts' constants and the design README the same.
 
 ## 5. Verify
 
@@ -449,11 +452,11 @@ while LMU is closed. Thus, the plugins read it exactly as they read LMU (through
   race auto-record. Select **Record races automatically** in the Pimax source, and read the
   "LMU race auto-record:" lines in OBS's log.
 - **The corner scripts:** `lmu_fake.exe 220 --corners` plays the corner scripts for the Coach
-  Overlay, and then 3 laps for the corner reference. They take about 205 s, so give the time: the
-  default of 60 s stops after the 8th script. With the overlay's Debug on, read the "Coach Overlay:
-  corner" and "Coach Overlay: zone" lines in OBS's log. With its Voice on too, the log also has the
-  "Coach Overlay: voice" lines. To hear a voice line, use the fake LMU: the Coach Overlay's demo lap
-  has no zone passes, so it speaks no voice line.
+  Overlay, and then 3 laps for the corner reference. They take about 205 s, so set the run time,
+  220 s here: with the default of 60 s, the fake LMU stops after the 8th script. With the overlay's
+  Debug on, read the "Coach Overlay: corner" and "Coach Overlay: zone" lines in OBS's log. With its
+  Voice on too, the log also has the "Coach Overlay: voice" lines. To hear a voice line, use the
+  fake LMU: the Coach Overlay's demo lap has no zone passes, so it speaks no voice line.
 
 ## 5c. Add a game to the telemetry
 
@@ -553,7 +556,7 @@ after the merge.
   sign. Do these items by hand, as steps 3 to 5 describe:
   - the builds with LMU's headers, the fake LMU and the PVR layout check
   - the signature
-  - the e2e suite, the local files test and the coach test
+  - the e2e suite, the local files test, the coach test and the coach scripts test
   - the checks in OBS and in the headset
 - **After the merge, the AI agent that opened the pull request cleans up.** It removes the worktree
   and the branch, prunes the remote-tracking branch, and updates the local `main`

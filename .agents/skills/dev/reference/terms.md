@@ -49,13 +49,13 @@ each.
 | full telemetry | Every field that the game publishes for the player's car, written to a CSV file with one row for each update of the game, while a VR Mirror source is shown with Debug on (`shared\telemetry\README.md`, "The full telemetry") |
 | computed data | Data that the telemetry reader computes from the car's samples, one time for all the users that read it, for example the G-force (`shared\telemetry\README.md`, "The data that each user reads") |
 | grip use | The car's G as a share of its grip limit at its speed. The limit is an ellipse of the car's lateral and braking limits, which increase with the square of the speed. 100 % is the limit (`shared\telemetry\analyses\corner_analysis.h`) |
-| under, over | Under: a moment of a corner with grip use below 85 %, in which neither the throttle nor the brake is fully pressed, ABS and TC do not act, and the G changes at 1.5 G/s or less. Over: a moment in which an axle's slip angle is more than 2 times the tyre's peak, or a wheel is off the road. The rear is also over when its slip angle is above 3.5° and one of these is true: it is 2° more than the front's toward the turn, or the steering has opposite lock |
+| under, over | Under: a moment of a corner in which the car uses less grip than it has. Over: a moment in which a tyre slides more than the analysis allows, or a wheel is off the road (`overlays\README.md`, "What it shows") |
 | verdict | What the Coach Overlay shows after a corner: the finding (what happened, for example "Spare grip on entry") and the action (what to do, for example "Turn in earlier, carry more speed") |
 | lap distance | The car's distance along the lap from the start line, in metres, at each sample of the car |
-| zone | The part of the track around one corner: from halfway between the last corner and this corner, to halfway between this corner and the next corner |
+| zone | The part of the track around one corner: from halfway between the previous corner and this corner, to halfway between this corner and the next corner |
 | zone pass | One pass of the car through a zone, from the zone's start to its end |
-| best pass | The fastest zone pass of a zone in which no point had 2 wheels or more off the road |
-| corner reference | The zones of one car on one track, and the best pass through each zone. The reader keeps them in one file for each car and track |
+| best pass | The fastest zone pass through a zone. A pass with 2 or more wheels off the road at any point does not count |
+| corner reference | The zones of one car on one track, and the best pass through each zone. The telemetry reader keeps them in one file for each car and track |
 | voice line | What the Coach Overlay speaks with its Voice setting on, after a zone pass that was 0.05 s or more slower than the zone's best pass, for example "3 tenths on entry. Braked 8 metres early. Brake harder and shorter." (`overlays\coach\coach_voice.h`) |
 | corner script | One made-up corner, or a lift that does not count as a corner, that the fake LMU plays with `--corners` (`shared\telemetry\games\lmu\fake\corner_scripts.cpp`) |
 | fake runtime | The stand-in for Pimax's client library (`vr_mirror\e2e\fake_pvr\`) that the e2e tests use in place of a headset and a game |
@@ -95,7 +95,7 @@ each.
 | frame picker | Stage 3. It picks which stored frame the host shows next, and when |
 | smoothing | Stage 4, which decides how the view follows the head. The Stabilization Method setting selects its method, Instant or Look-ahead, and Off skips the stage |
 | warp | Stage 5. It re-projects the eye image to the view, on the GPU |
-| e2e, scenario | The end-to-end tests in `vr_mirror\e2e\`. A scenario is one of them: a motion or a replay, with the limits it is graded on |
+| e2e, scenario | The end-to-end tests in `vr_mirror\e2e\` and `overlays\e2e\`. A scenario is one test of VR Mirror's e2e suite: a motion or a replay, with the limits it is graded on |
 | telemetry | The readings a game publishes about the car (G-forces, speed, pedals, ABS, TC) and the session (practice or race, the start lights, the finish) |
 | source time | The frame source's clock, which the pipeline runs on |
 

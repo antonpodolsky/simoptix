@@ -36,7 +36,7 @@ command that breaks one of the dev skill's rules for the shell, and explains to 
 | lap distance | The car's distance along the lap from the start line, in metres, at each sample of the car |
 | zone | The part of the track around one corner: from halfway between the previous corner and this corner, to halfway between this corner and the next corner |
 | zone pass | One pass of the car through a zone, from the zone's start to its end |
-| best pass | Of the zone passes through a zone that never had 2 or more wheels off the road, the fastest |
+| best pass | The fastest zone pass through a zone. A pass with 2 or more wheels off the road at any point does not count |
 | corner reference | The zones of one car on one track, and the best pass through each zone. The telemetry reader keeps them in one file for each car and track |
 
 ## Before you start
@@ -214,16 +214,21 @@ compiler can differ from the file in the last bits with nothing changed.
 - Never loosen a scenario's limits or remove a scenario to get a pass. Report failures with their
   numbers.
 
-**Checking by hand.** The tests cover VR Mirror's core, the mirror app, the files the plugins and the
-layer write, auto sync, what the Coach Overlay shows after each corner and zone pass and what it speaks,
-and, with the headset on, the OpenXR layer's check program. Check the rest by hand: the OBS plugins, the
-G-meter, LMU's telemetry, the OpenXR layer in the game and real hardware timing.
+**Checking by hand.** The tests cover:
+- VR Mirror's core and the mirror app
+- the files and the log lines that the plugins and the layer write, among them what the Coach
+  Overlay logs after each corner and each zone pass
+- auto sync
+- with the headset on, the OpenXR layer's check program
+
+Check the rest by hand: the plugins' sources in OBS, what the overlays draw, LMU's telemetry, the
+OpenXR layer in the game and real hardware timing.
 - Install the plugins and read OBS's log (`%APPDATA%\obs-studio\logs`) for their lines. Crash dumps go
   to `%LOCALAPPDATA%\simoptix`, and the newest 10 are kept.
 - Without the game, `shared\telemetry\games\lmu\fake\lmu_fake.exe` publishes a made-up lap on LMU's
   telemetry interface for 60 s, while LMU is closed. `--race` adds a race start and finish, for race
   auto-record. `lmu_fake.exe 220 --corners` plays made-up corners and laps, for the Coach Overlay.
-  They take about 205 s, so give the time.
+  They take about 205 s, so set the run time, 220 s here.
 - For visual changes, measure positions in a screenshot of the OBS preview. Judge sharpness only at
   1:1 (OBS's Preview Scaling → Canvas).
 - For the OpenXR layer, build it and run its check program with the headset on:
@@ -249,7 +254,8 @@ and `.agents\skills\code-style\SKILL.md` (how it reads). The rules for the whole
   default (`.agents\skills\dev\reference\pipeline.md`).
 - **One responsibility per file.** Each header starts with a comment that says what the file is and
   what it deliberately doesn't know. Split files past about 500 lines.
-- **One copy.** Code or a value that two places need is written one time, and both use it.
+- **One copy.** Code or a value that two places need is written one time, and both use it. The
+  exception is a log text that a test looks for: the tests have their own copy.
 - **Tests.** A test's name starts with `Should` and states what must be true
   (`ShouldLogRefusedHandshake_WhenDebugIsOff`). Its body shows the settings, the run and each check. The
   `Expect` functions, which do the checks, only read the run's results and change nothing. Don't add a

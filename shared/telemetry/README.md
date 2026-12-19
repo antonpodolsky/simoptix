@@ -18,13 +18,13 @@ full telemetry). Both plugins compile this folder in.
 | auto sync | How a VR Mirror source puts the game's sound in step with its view by itself. It times the ticks of LMU's menus against the items that light up under the pointer |
 | output delay | How far VR Mirror's view runs behind the game: about 0.5 s with Look-ahead, none with Instant, and 0 while the source is hidden. The G-meter, the Coach Overlay, race auto-record and OBS's audio follow it |
 | telemetry model | The one description of the car and the session that every game is turned into (`telemetry_model.h`) |
-| under, over | Under: a moment of a corner in which the car uses less grip than it has. Over: a moment in which a tyre slides past its peak or a wheel is off the road ("The corner data", below) |
+| under, over | Under: a moment of a corner in which the car uses less grip than it has. Over: a moment in which a tyre slides more than the analysis allows, or a wheel is off the road ("The corner data", below) |
 | verdict | What the Coach Overlay shows after a corner: the finding (what happened, for example "Spare grip on entry") and the action (what to do, for example "Turn in earlier, carry more speed") |
 | lap distance | The car's distance along the lap from the start line, in metres, at each sample of the car |
 | zone | The part of the track around one corner: from halfway between the previous corner and this corner, to halfway between this corner and the next corner ("The data that each user reads", "The corner reference") |
 | zone pass | One pass of the car through a zone, from the zone's start to its end |
-| best pass | Of the zone passes through a zone that never had 2 or more wheels off the road, the fastest |
-| corner reference | The zones of one car on one track, and the best pass through each zone. The reader keeps them in one file for each car and track |
+| best pass | The fastest zone pass through a zone. A pass with 2 or more wheels off the road at any point does not count |
+| corner reference | The zones of one car on one track, and the best pass through each zone. The telemetry reader keeps them in one file for each car and track |
 | corner script | One made-up corner, or a lift that does not count as a corner, that the fake LMU plays with `--corners` (`shared\telemetry\games\lmu\fake\corner_scripts.cpp`) |
 
 ## One reader for the whole of OBS

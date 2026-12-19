@@ -24,8 +24,10 @@ the G-meter does:
 layers of each theme, and the size, position and colour of each live part.
 `overlays\performance\design\` contains the performance overlay's source files in the same way. Its
 `perf.html` draws the layers (`#chrono-base`, `#chrono-glass`, `#oled-base`, rendered with
-`--window-size=312,164`), and its README has the live parts. The steps below are for the G-meter, and
-they apply to the performance overlay in the same way.
+`--window-size=312,164`), and its README has the live parts. `overlays\coach\design\` contains the
+Coach Overlay's source files in the same way. Its `coach.html` draws the same three layers, rendered
+with `--window-size=312,200`. The steps below are for the G-meter, and they apply to the other two
+overlays in the same way.
 
 Change the design folder first, then the plugin. Record the designs that were tried and dropped, and
 the reasons for each specification, in `findings\overlays.md` ("The G-meter's design").

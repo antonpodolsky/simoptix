@@ -39,13 +39,14 @@ The two sources show the same view. They differ in where the game's image comes 
 | recorded lap | One full lap of the game that a VR Mirror source recorded for its demo. It contains the raw image of the source's eye in each frame, and the head pose that the game drew it with. The demo plays it in place of the game |
 | frame ring | The store that keeps a copy of each game frame until OBS shows it. The OBS log uses this name for it |
 
-The G-meter comes from a separate plugin, Overlays (`overlays\README.md`). When both are installed,
-they share two things through memory that each opens on its own:
+The G-meter and the Coach Overlay come from a separate plugin, Overlays (`overlays\README.md`). When
+both plugins are installed, they share two things through memory that each opens on its own:
 - the output delay of the VR Mirror source on screen (`shared\program_delay.h`)
 - the game's telemetry, read once for both and handed out already matched to the moment the view
   shows (`shared\telemetry\README.md`)
 
-So the G-meter, race auto-record and the audio all follow the moment the view shows.
+So the G-meter, the Coach Overlay, race auto-record and the audio all follow the moment the view
+shows.
 
 ## Install
 
@@ -180,8 +181,8 @@ About 2 s after the first game frame, the OBS log says the delay the source sett
 ... ms (look-ahead 530 ms)", then "copy delay fixed: ... ms, ... ms copy ready p95".
 
 **What follows the output delay by itself:**
-- The **G-Meter Overlay** shows what the car was doing at the moment of the game that the view shows.
-  It works that moment out from the delay, not by looking at the image.
+- The **G-Meter Overlay** and the **Coach Overlay** show what the car was doing at the moment of the
+  game that the view shows. They work that moment out from the delay, not by looking at the image.
 - **Record races automatically** starts and stops by that same moment. So the recording starts at the
   start lights and ends after the finish, as the recorded video shows them.
 - **The sound.** While the source is shown, the plugin adds the delay to the Sync Offset you set for
@@ -203,8 +204,8 @@ source knows it. The game's sound reaches OBS late by an amount of its own, whic
 LMU's menus and adds on top. That is one way of measuring it, and others can sit beside it
 (`auto_sync\sync_measure.h`).
 
-The G-meter and race auto-record follow the output delay alone. The game draws each frame a little after
-the physics step it shows, so they run slightly ahead of the view.
+The G-meter, the Coach Overlay and race auto-record follow the output delay alone. The game draws
+each frame a little after the physics step it shows, so they run slightly ahead of the view.
 
 **How it measures:**
 - **Most of LMU's menu items** light up and tick when the pointer comes onto them.
@@ -373,9 +374,9 @@ is kept: the one before is deleted when a new one is saved.
 **Play recorded lap** plays the lap in a loop, in place of the game:
 - The source stops reading the game and plays the lap's frames at their own moments, at the headset's
   refresh rate the lap was recorded at. **Stop playing** goes back to the game.
-- The frames go through the same pipeline as the game's, with the source's settings. The view and the
-  output delay behave as with the game, and OBS's audio is shifted by the same delay. The G-meter and
-  race auto-record keep reading the game itself.
+- The frames go through the same pipeline as the game's, with the source's settings. The view and
+  the output delay behave as with the game, and OBS's audio is shifted by the same delay. The
+  G-meter, the Coach Overlay and race auto-record keep reading the game itself.
 - The lap ends on the start/finish line it started from, so it plays on into its start, with the smoothing carrying
   on across the join.
 - The output delay is right from the first frame: the lap's copies take about 2 ms, so the source starts

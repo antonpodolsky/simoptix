@@ -179,9 +179,10 @@ Names in the code have these forms.
 - **The name of a variable or a type describes what it is. The name of a function describes what
   it does.** The name of a function that changes something starts with a verb
   (`Reset`, `Publish`). The name of a predicate is a question (`IsOpen`, `HasSignal`).
-- **A number with a unit has the unit in its name,** unless the type defines the unit: `delayS`,
-  `kIdleWaitMs`, `maxPoseErrorRmsDeg`. A name without a unit means seconds for a time, metres for a
-  distance and metres per second for a speed, so a speed in km/h is `slowerApexKmh`.
+- **A number with a unit has the unit in its name,** for example `kIdleWaitMs`, `maxPoseErrorRmsDeg`
+  and `slowerApexKmh`. The unit is optional for a time in seconds, a distance in metres and a speed
+  in metres per second, and when the type defines the unit. Thus a name without a unit means one of
+  these.
 - **Use short names only where they are a convention:**
   - `t` for a time, and `dt`
   - `q` for a quaternion, `v` and `w` for vectors, and `x`, `y` and `z`
@@ -235,17 +236,18 @@ that breaks it (dev skill, "Consistency comes first").
   - The names of the files and folders that the plugins and the layer write under
     `%LOCALAPPDATA%\simoptix\` are an exception: they have no `simoptix_`, and a hyphen can come
     before a number. `shared\local_files.*` sets the name of each file that is kept to
-    `<kind>_<date>_<time>`, then the writer's own ending (`trace_<date>_<time>_ticks.csv`). A trace or
-    a recorded lap is several files with one such name, and they count as one. When an earlier name of
-    the same kind has the same date and time, to the second, the new name has `-<number>` after the
-    time: `-2` for the second such name, `-3` for the third, and so on. The crash dumps and the
-    layer's logs go into `%LOCALAPPDATA%\simoptix\` itself, the traces and the full telemetry into its
-    `traces\` folder, the recorded laps into `%LOCALAPPDATA%\simoptix\recorded_laps\` and the corner
-    references into `%LOCALAPPDATA%\simoptix\references\`. `shared\local_files.*` deletes the oldest
-    of each kind and keeps the newest 10, or only the newest recorded lap. A corner reference's name
-    has the car and the track in place of the date and the time, and all the corner references stay
-    (`shared\telemetry\README.md`, "The data that each user reads", "The corner reference"). To add a
-    new kind of file, add it to `shared\local_files.*`.
+    `<kind>_<date>_<time>`, then the writer's own ending (`trace_<date>_<time>_ticks.csv`). A trace
+    or a recorded lap is several files with one such name, and they count as one. When an earlier
+    name of the same kind has the same date and time, to the second, the new name has `-<number>`
+    after the time: `-2` for the second such name, `-3` for the third, and so on. The crash dumps
+    and the layer's logs go into `%LOCALAPPDATA%\simoptix\` itself, the traces and the full
+    telemetry into its `traces\` folder, the recorded laps into
+    `%LOCALAPPDATA%\simoptix\recorded_laps\` and the corner references into
+    `%LOCALAPPDATA%\simoptix\references\`. `shared\local_files.*` deletes the oldest of each of
+    these kinds and keeps the newest 10, or only the newest recorded lap. Corner references are
+    different: the name has the car and the track in place of the date and the time, and no corner
+    reference is deleted (`shared\telemetry\README.md`, "The data that each user reads", "The corner
+    reference"). To add a new kind of file, add it to `shared\local_files.*`.
   - The notes file beside a recording is also an exception: its name is the recording's name with
     `.simoptix.txt` in place of the extension.
   - The files on a GitHub Release are also an exception: `SimOptixSetup-<version>.exe`,
@@ -333,15 +335,15 @@ a form of their own (below).
   function checks one behaviour, which its name states, and the test calls it directly. An `Expect`
   function does not call another `Expect` function from a header. It can call a helper in its own `.cpp`
   file.
-- **An `Expect` function only reads the results of the run:** what the run returned, and the files that
-  it left. It does not change a file, an environment variable or a setting, because the expectations
-  after it would then check something else. A step that the check needs first, for example loading a
-  file with the product's own code, belongs to the run.
+- **An `Expect` function only reads the results of the run:** what the run returned, and the files
+  that it left. It does not change a file, an environment variable or a setting, because the
+  expectations after it would then check something else. A step that the check needs first, for
+  example loading a file with the plugin's own code, belongs to the run.
 - **The tests have their own copy of each log text that they look for.** A test must fail when the
-  product's text changes by mistake, and it cannot if it uses the product's constant. All the files of
-  the tests share one copy, in a header (`shared\e2e\obs_names.h`, `coach_log.h`). Code that writes a
-  log in place of the product, as the coach scripts test does, calls the product's function for the
-  text (`CornerText`).
+  plugin's text changes by mistake, and it cannot if it uses the plugin's constant. Each text has
+  one copy for all the tests that look for it, in a header, for example `shared\e2e\obs_names.h` or
+  `coach_log.h`. Code that writes a log in place of the plugin, as the coach scripts test does,
+  calls the plugin's function for the text (`CornerText`).
 - **A run returns its results, and an error when one of its steps failed.** The test fails at that error
   (`ASSERT_EQ(files.error, "");`). `SetUp` can also stop a test, when the PC is not ready for it.
 - **A test has no `if` that selects what it checks.** Write two tests instead. The exception is a
@@ -386,12 +388,13 @@ Good (`local_files_test.cpp`):
 - **`#pragma once`** in each header. A header includes the header of each type and function
   that it uses. It forward-declares a type that it uses only through a pointer or a reference.
 - **The path in a project include:**
-  - Include `shared\` and the frame sources with a path from the repo root (`#include "shared/log.h"`,
-    `#include "vr_mirror/frame_sources/pimax/pimax_source.h"`). A file in `shared\` also includes the
-    headers of its own folder in this way.
+  - Include `shared\` and the frame sources with a path from the repo root
+    (`#include "shared/log.h"`, `#include "vr_mirror/frame_sources/pimax/pimax_source.h"`).
   - In core and its hosts, include with a path from `vr_mirror\core\` (`#include "common/rot.h"`,
     `#include "pipeline/4_smoothing/smoothing.h"`).
-  - Outside `shared\`, include a header of the same folder with only its file name.
+  - A header of the same folder has this path too in `shared\`, in core, and in the Pimax and the
+    demo source. In all other folders (the OpenXR layer, the plugins, the mirror app and the tests),
+    include it with only its file name.
 
   Each target that uses core adds the repo root and `vr_mirror\core\` to its include folders (its
   `CMakeLists.txt`). If the order of an include is important, a comment above it

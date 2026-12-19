@@ -374,8 +374,9 @@ SimOptix's logs are debug output, as the frame trace is.
   "Error handling across C APIs").
 - **Log a state change one time, never on each frame.** Numbers that the code collects over time go
   into the frame trace's 10 s stats as `#stats,` lines, not into OBS's log.
-- **A change to the logged lines gets a test or an expectation in the local files test,** with Debug
-  on and with Debug off (dev skill, "Tests").
+- **A change to the logged lines gets a test or an expectation** in the local files test, with Debug
+  on and with Debug off. For the Coach Overlay's corners, zone passes and voice lines, it is in the
+  coach tests (dev skill, "Tests").
 
 ## libobs (OBS 32)
 
