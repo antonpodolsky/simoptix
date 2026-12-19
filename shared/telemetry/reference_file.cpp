@@ -72,7 +72,9 @@ bool LoadReference(const char* car, const char* track, CornerReference::Track* o
         return false;
     }
 
-    if (!ReadFile(file.Get(), out, sizeof(*out), &read, nullptr) || read != sizeof(*out)) {
+    // The zone count is an index into the struct: a damaged file must not lead the reader past its end.
+    if (!ReadFile(file.Get(), out, sizeof(*out), &read, nullptr) || read != sizeof(*out)
+        || out->zoneCount > CornerReference::kMaxZones) {
         Empty(car, track, out);
         return false;
     }
