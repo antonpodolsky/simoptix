@@ -29,6 +29,8 @@ namespace {
     // because Windows preempted the thread that holds it.
     constexpr int64_t kLockWaitUs = 200;
 
+    constexpr int kPathTries = 5;  // for a log path that no other program has taken
+
     // The mode decides what the log does with a line that isn't a failure.
     enum Mode : int {
         kHold,   // no reader has connected yet: the line is buffered until one does
@@ -68,8 +70,6 @@ namespace {
     bool g_started = false;                       // StartLayerLog ran
     std::atomic<bool> g_writerStartTried{false};  // StartLogWriter ran
 
-    constexpr const wchar_t* kExtension = L".log";
-
     // The path of this program start's log, set once by NoteDllLoaded or the writer thread.
     wchar_t g_path[MAX_PATH] = {};
 
@@ -84,7 +84,7 @@ namespace {
         }
 
         if (!NewLocalFilePath(LocalFileKind::kLayerLog, g_path, MAX_PATH)
-            || wcscat_s(g_path, MAX_PATH, kExtension) != 0) {
+            || wcscat_s(g_path, MAX_PATH, L".log") != 0) {
             g_path[0] = L'\0';
             return false;
         }
@@ -205,19 +205,15 @@ namespace {
         if (g_file) {
             return true;
         }
-        if (!MakePath()) {
-            return false;
-        }
 
-        g_file = _wfsopen(g_path, L"a", _SH_DENYWR);
+        // Another program that loaded the layer in the same second can have made a log under this start's
+        // path since MakePath ("x" fails then). The next path is a free one: a later second's, or with a
+        // number.
+        for (int i = 0; i < kPathTries && !g_file && MakePath(); i++) {
+            g_file = _wfsopen(g_path, L"wx", _SH_DENYWR);
 
-        if (!g_file) {
-            // Another program that loaded the layer in the same second may have this log open.
-            wchar_t own[MAX_PATH];
-            const int stem = static_cast<int>(wcslen(g_path) - wcslen(kExtension));
-
-            if (swprintf_s(own, L"%.*ls_%lu%ls", stem, g_path, GetCurrentProcessId(), kExtension) > 0) {
-                g_file = _wfsopen(own, L"a", _SH_DENYWR);
+            if (!g_file) {
+                g_path[0] = L'\0';
             }
         }
 

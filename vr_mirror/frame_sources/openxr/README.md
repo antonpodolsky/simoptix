@@ -114,8 +114,8 @@ signed with your own certificate, with SHA-256 and a timestamp, and installed wi
   unless something fails.
 - **Failures are always written,** even with Debug off: a refused handshake, a session or swapchain
   the runtime didn't make, or shared memory the layer couldn't make.
-- **Two programs that start in the same second have separate logs.** The name of the second log also
-  has the program's process id.
+- **Two programs that start in the same second have separate logs.** The name of the second log ends
+  with the number 2 (`openxr_frame_source_<date>_<time>-2.log`).
 - **The newest 10 logs are kept.** When the layer creates a log, it deletes the oldest logs beyond 10,
   and writes in the new log how many it deleted.
 - **The log's first line says that Windows loaded the DLL into the program,** before any OpenXR step.
