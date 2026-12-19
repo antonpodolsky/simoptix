@@ -9,7 +9,9 @@
 
 namespace {
 
-    constexpr int kMaxChains = 8;  // swapchains tracked; LMU makes two (OpenXR Toolkit adds one)
+    // Swapchains tracked at a time: LMU makes two (OpenXR Toolkit adds one), RaceRoom four. A game can make
+    // more, for its depth images, menus and hands.
+    constexpr int kMaxChains = 32;
     constexpr int kMaxImages = 8;  // images per swapchain; runtimes make three
 
     // One of the game's swapchains. `handle` 0: a free entry. Written when the game makes it or asks for its
@@ -43,6 +45,12 @@ namespace {
         }
 
         return nullptr;
+    }
+
+    void Forget(Chain& chain) {
+        chain.imageCount = 0;
+        chain.released = -1;
+        chain.handle.store(0);
     }
 
     bool Clock(void*, int64_t counter, int64_t* time) {
@@ -156,6 +164,11 @@ void FramesSetReaderCallback(OpenXrPublisher::ReaderCallback callback) {
 
 void FramesSessionDestroyed() {
     g_publisher.Stop();
+
+    // A session's swapchains go with it, so the game need not destroy them itself.
+    for (Chain& chain : g_chains) {
+        Forget(chain);
+    }
 }
 
 void FramesSwapchainCreated(XrSwapchain swapchain, const XrSwapchainCreateInfo& info) {
@@ -186,10 +199,8 @@ void FramesSwapchainCreated(XrSwapchain swapchain, const XrSwapchainCreateInfo& 
 }
 
 void FramesSwapchainDestroyed(XrSwapchain swapchain) {
-    if (Chain* c = Find(swapchain)) {
-        c->imageCount = 0;
-        c->released = -1;
-        c->handle.store(0);
+    if (Chain* chain = Find(swapchain)) {
+        Forget(*chain);
     }
 }
 

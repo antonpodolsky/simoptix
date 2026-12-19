@@ -44,6 +44,16 @@ public:
     static constexpr int kBurstThreads = 4;
     static void StartLog(int burstLines);
 
+    // The swapchains that a game makes beside the one of its left eye, for menus or hands for example.
+    struct OtherSwapchains {
+        int perSession = 0;       // made before the left eye's
+        int earlierSessions = 0;  // sessions that end, with their swapchains, before the one that Start
+                                  // leaves
+    };
+
+    // Sets what Start makes. Call it before Start.
+    void SetOtherSwapchains(const OtherSwapchains& other) { other_ = other; }
+
     // The game's session begins: the layer starts publishing. `clock` converts a performance-counter
     // value to XrTime, as the runtime's xrConvertWin32PerformanceCounterToTimeKHR does.
     bool Start(
@@ -75,10 +85,14 @@ public:
     OpenXrFrameTimingStats TakeTimingStats();
 
 private:
+    void MakeOtherSwapchains();
+
     Microsoft::WRL::ComPtr<ID3D11Texture2D> images_[kImages];
     Microsoft::WRL::ComPtr<ID3D11RenderTargetView> targets_[kImages];
     int width_ = 0, height_ = 0;
     int64_t displayPeriodNs_ = 0;
-    int nextImage_ = 0;  // the image the next acquire hands out
+    OtherSwapchains other_;
+    uintptr_t otherSwapchain_ = 0x100;  // the next one's handle: no two have the same
+    int nextImage_ = 0;                 // the image the next acquire hands out
     bool started_ = false;
 };

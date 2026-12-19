@@ -129,8 +129,17 @@ bool FakeOpenXrLayer::Start(
     XrSessionCreateInfo session = {XR_TYPE_SESSION_CREATE_INFO};
     session.next = &binding;
     StartLogWriter();  // nothing without StartLog
+
+    // As OpenXR allows: the game destroys only the session, and its swapchains go with it.
+    for (int i = 0; i < other_.earlierSessions; i++) {
+        FramesSessionCreated(kInstance, session, CounterToTime);
+        MakeOtherSwapchains();
+        FramesSessionDestroyed();
+    }
+
     FramesSessionCreated(kInstance, session, CounterToTime);
     TimingSessionCreated(session);
+    MakeOtherSwapchains();
 
     XrSwapchainCreateInfo swapchain = {XR_TYPE_SWAPCHAIN_CREATE_INFO};
     swapchain.format = DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;
@@ -150,6 +159,17 @@ bool FakeOpenXrLayer::Start(
     nextImage_ = 0;
     started_ = true;
     return true;
+}
+
+void FakeOpenXrLayer::MakeOtherSwapchains() {
+    XrSwapchainCreateInfo info = {XR_TYPE_SWAPCHAIN_CREATE_INFO};
+    info.format = DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;
+    info.width = info.height = 256;
+    info.sampleCount = info.faceCount = info.arraySize = info.mipCount = 1;
+
+    for (int i = 0; i < other_.perSession; i++) {
+        FramesSwapchainCreated(reinterpret_cast<XrSwapchain>(otherSwapchain_++), info);
+    }
 }
 
 void FakeOpenXrLayer::Stop() {

@@ -20,6 +20,9 @@
 //  - The game misses slots (`drop_rate`) or falls behind (`queue_lag`, with `drop_rate`): its frames end up
 //    to that many slots late for the slot they were drawn for, which they still report.
 //  - No game yet (`game_start_s`): the layer's memory appears that long after the fake starts.
+//  - Other swapchains (`other_swapchains`): the game makes that many in each session before its left eye's,
+//    and draws into none of them. `earlier_sessions`: that many sessions end before the one whose frames it
+//    ends, and it destroys none of their swapchains itself.
 //  - A render thread (`render_thread=1`): one thread draws each frame and releases its image as soon as
 //    the frame begins, while another ends the frames, and the runtime holds each xrEndFrame until the
 //    frame's vsync. So the next frame's image is released while the frame before is still in xrEndFrame.
@@ -134,6 +137,7 @@ namespace {
         double dropRate = 0;
         int queueLag = 0;
         double gameStartS = 0;
+        FakeOpenXrLayer::OtherSwapchains otherSwapchains;
         double drawnFov = 1;
         bool cockpit = false;
         bool renderThread = false;
@@ -198,6 +202,8 @@ namespace {
             dropRate = num("drop_rate", dropRate);
             queueLag = int(num("queue_lag", 0));
             gameStartS = num("game_start_s", 0);
+            otherSwapchains.perSession = static_cast<int>(num("other_swapchains", 0));
+            otherSwapchains.earlierSessions = static_cast<int>(num("earlier_sessions", 0));
             drawnFov = num("drawn_fov", 1);
             cockpit = num("cockpit", 0) != 0;
             renderThread = num("render_thread", 0) != 0;
@@ -323,6 +329,7 @@ namespace {
             }
 
             const int64_t periodNs = int64_t(std::llround(period_ * 1e9));
+            layer_.SetOtherSwapchains(config_.otherSwapchains);
 
             if (!Stopped() && layer_.Start(device_.Get(), config_.width, config_.height, periodNs, Clock)) {
                 if (config_.renderThread) {

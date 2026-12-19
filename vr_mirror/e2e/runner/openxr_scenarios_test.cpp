@@ -181,6 +181,30 @@ namespace {
         ExpectLookaheadNoWorseThanInstant(runs);
     }
 
+    TEST_F(OpenXrScenarioTest, ShouldShowFrames_WhenGameMakesManySwapchains) {
+        Scenario scenario;
+        scenario.name = "openxr_many_swapchains";
+        scenario.motion = "heartbeat";
+        scenario.seconds = 6;
+        // Ten swapchains in each session, and fifty in all.
+        scenario.fake["other_swapchains"] = "9";
+        scenario.fake["earlier_sessions"] = "4";
+        scenario.settings["frame_source"] = "openxr";
+        scenario.posesExact = true;
+        scenario.compareView = false;
+
+        Limits limits;
+        limits.maxMissedPct = 1;
+        limits.minValidPct = 95;
+        limits.maxWrongPosePct = 0;
+
+        const ScenarioRuns runs = RunAtBothSmoothings(scenario, limits, limits);
+
+        ExpectCompleted(runs);
+        ExpectWithinLimits(runs);
+        ExpectLookaheadNoWorseThanInstant(runs);
+    }
+
     TEST_F(OpenXrScenarioTest, ShouldShowOnlyNewerGame_WhenTwoGamesRun) {
         Scenario scenario;
         scenario.name = "openxr_two_games";
