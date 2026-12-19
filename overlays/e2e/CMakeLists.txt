@@ -3,9 +3,9 @@
 # The Overlays plugin's e2e tests, into bin\ (README.md). The coach test, coach_e2e.exe, runs the Coach
 # Overlay in a private copy of OBS on the fake LMU's corner scripts. It also runs the scripts through
 # the corner analysis on its own (--scripts), so it compiles the analyses, the fake LMU's scripts and
-# the coach's view and voice. The speech test, speech_e2e.exe, runs the speech program
-# (overlays\speech\) without OBS, through its own pipes and through the plugin's client, which it
-# compiles.
+# the coach's view and voice. A second run in OBS checks the voice sample (voice_picks.cpp). The speech
+# test, speech_e2e.exe, runs the speech program (overlays\speech\) without OBS, through its own pipes and
+# through the plugin's client, which it compiles.
 
 set(bin "${CMAKE_CURRENT_SOURCE_DIR}/bin")
 set(telemetry "${SIMOPTIX_ROOT}/shared/telemetry")
@@ -13,6 +13,7 @@ set(telemetry "${SIMOPTIX_ROOT}/shared/telemetry")
 add_executable(
     coach_e2e
     coach_e2e/coach_e2e.cpp
+    coach_e2e/voice_picks.cpp
     "${SIMOPTIX_ROOT}/shared/e2e/private_obs.cpp"
     "${SIMOPTIX_ROOT}/shared/e2e/child_processes.cpp"
     "${telemetry}/games/lmu/fake/corner_scripts.cpp"

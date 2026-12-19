@@ -116,3 +116,14 @@ bool VoiceLine(const ZonePass& pass, const CornerData* corner, char* out, size_t
     snprintf(out, size, "%s", line.c_str());
     return true;
 }
+
+void SampleVoiceLine(char* out, size_t size) {
+    ZonePass pass = {};
+    pass.compared = true;
+    pass.lost = pass.lostEntry = 0.3f;
+    pass.brakeEarlier = 12;
+
+    CornerData corner = {};
+    corner.action = CornerAction::kBrakeHarderAndShorter;
+    (void)VoiceLine(pass, &corner, out, size);  // false only for a pass that lost no time
+}

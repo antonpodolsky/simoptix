@@ -2,10 +2,12 @@
 
 This folder has two tests:
 - The coach test runs the real, built plugins in a private copy of OBS, with the fake LMU in place of
-  LMU. It checks what the Coach Overlay shows after each corner and each zone pass, and what it speaks.
+  LMU. It checks what the Coach Overlay shows after each corner and each zone pass, its voice lines and
+  its voice sample.
 - The speech test runs the real, built speech program, which speaks the Coach Overlay's lines, without
-  OBS. It checks the download of the voice model, the time to the first sound, that a new line cuts off
-  the line before it, that the program ends when its input closes, and the plugin's client.
+  OBS. It checks the download of the voice model, the time to the first sound, the voice sample and the
+  plugin's client. It also checks that a new line cuts off the line before it, and that the program ends
+  when its input closes.
 
 ## Terms
 
@@ -18,7 +20,8 @@ This folder has two tests:
 | corner reference | The zones of one car on one track, and the best pass through each zone. The reader keeps them in one file for each car and track |
 | verdict | What the Coach Overlay shows after a corner: the finding (what happened, for example "Spare grip on entry") and the action (what to do, for example "Turn in earlier, carry more speed") |
 | voice line | What the Coach Overlay speaks, when a voice is selected, after a zone pass that was 0.05 s or more slower than the zone's best pass, for example "Three tenths on entry. Braked eight metres early. Brake harder and shorter." |
-| speech program | `simoptix_speech.exe`, which speaks the voice lines. The Coach Overlay starts it and ends it (`overlays\speech\README.md`) |
+| voice sample | The line that the Coach Overlay speaks when the user selects a voice, so that they hear how the voice sounds: "Three tenths on entry. Braked twelve metres early. Brake harder and shorter." |
+| speech program | `simoptix_speech.exe`, which speaks the voice lines and the voice sample. The Coach Overlay starts it and ends it (`overlays\speech\README.md`) |
 | lexicon | A text file with the words that the voice model can speak, one on each line, and the sounds of each word (`overlays\speech\README.md`, "The words") |
 
 ## The coach test
@@ -93,11 +96,25 @@ The test checks that:
 In lap 1, no zone has a best pass. In laps 2 and 3, the other passes are faster, or less than 0.05 s
 slower.
 
+Then the test runs OBS a second time, without the fake LMU, to check the voice sample. The voice
+`af_heart` is already selected when the scene opens. Then a script in OBS (`coach_e2e\pick_voices.lua`)
+makes the same calls as OBS when the user opens the properties, changes Theme, Debug or Voice there, or
+uses Cancel or Undo. Before each of these steps, it writes the step's name to the OBS log. From the lines
+that the overlay logs after each step, the test checks that:
+- no voice sample comes when the scene opens, when the properties open, or when Theme or Debug changes
+- when the script selects another voice, that voice speaks one voice sample to its end, also when the
+  overlay gets the new setting before OBS reports the selection
+- when the script selects a second voice 0.5 s after the first one, only the second voice speaks its
+  voice sample to the end
+- Cancel and Undo cut off the voice sample, and the voice that they restore speaks no voice sample
+- **Off** cuts off the voice sample
+- the log has no failure of the speech
+
 With `--scripts`, the test makes the same checks in less than a second, without OBS or the fake LMU,
-except the checks of the reference file and of the speech program. It runs the scripts through
-the corner analysis, as the fake LMU publishes them and the reader converts them. Then it writes each
-corner's line, each zone pass's line and each voice line as the overlay does. Use it while you write a
-script.
+except the checks of the reference file, of the voice sample and of the speech program. It runs the
+scripts through the corner analysis, as the fake LMU publishes them and the reader converts them. Then it
+writes each corner's line, each zone pass's line and each voice line as the overlay does. Use it while
+you write a script.
 
 It also checks the words of all the voice lines that the overlay can speak: every value of the time lost,
 every cause with every number up to 1000, and every action. The speech program leaves out each word that
@@ -112,16 +129,18 @@ A new verdict, or a new rule of the corner analysis, gets a script and a row in 
   the action and the minimum time of the corner (0 for no minimum). The test first checks that the
   table has a row for each script, in the scripts' order.
 
-The run in OBS needs the fake LMU, which is built only with LMU's headers. Without it, the test says so
-and stops. It needs OBS installed, and OBS and LMU closed. It takes about four minutes, and speaks the
-voice line one time on Windows' default audio device. The first run of any test that runs OBS takes
-longer, because it copies OBS (466 MB) into `shared\e2e\out\obs_portable\`.
+Without `--scripts`, the test needs the fake LMU, which is built only with LMU's headers. When the fake
+LMU is not there, the test says so and stops. The test also needs OBS installed, and OBS and LMU closed.
+It takes about five minutes, and speaks one voice line and 6 voice samples on Windows' default audio
+device. The first run of any test that runs OBS takes longer, because it copies OBS (466 MB) into
+`shared\e2e\out\obs_portable\`.
 
-The test needs the voice model, also with `--scripts`. The speech test downloads it. Without it, the run
-in OBS stops, and `--scripts` fails.
+The test needs the voice model, also with `--scripts`. The speech test downloads it. Without the model,
+the test stops before it runs OBS, and `--scripts` fails.
 
 The coach test's files are in `out\coach\`: the test `%LOCALAPPDATA%` (the folder `appdata`, with the
-reference file), OBS's log and the fake LMU's output.
+reference file), the logs of the two runs of OBS (`obs.log`, and `obs_voice_picks.log` for the voice
+sample) and the fake LMU's output.
 
 ## The speech test
 
@@ -135,9 +154,19 @@ reference file), OBS's log and the fake LMU's output.
 - **The time to the first sound.** Over 10 voice lines, it is 0.3 s or less on average.
 - **A new line.** It cuts off the line before it within 0.2 s, and the program speaks it to its end.
 - **The end.** The program ends within 2 s when its standard input closes.
+- **The voice sample** (the program's `--sample` option).
+  - When the program is ready, it speaks the sample one time, and its report states that the line was a
+    sample.
+  - When a line comes while the sample waits, the program speaks the line in place of the sample. A line
+    that comes after that cuts off the sample.
 - **The plugin's client** (`overlays\coach\speech_client.*`).
   - It starts the program, sends it a line, and logs the reports.
   - When the voice changes, the client starts the program again with the new voice.
+  - When the test starts the client with 4 more voices, 0.1 s apart, while a voice sample plays, only the
+    last voice speaks its voice sample to the end.
+  - When the test starts the client again with the same voice and a voice sample, it speaks that too.
+  - The client's calls that start and stop the program return within 5 ms. In OBS, the graphics thread
+    makes these calls, so they must not wait for the program.
   - After the program ended by itself, the client takes no line, and a new start of the client runs the
     program again.
   - When the client stops, the program ends.
@@ -146,16 +175,16 @@ The first run downloads the voice model (366 MB) from its GitHub release into `o
 model stays there for later runs and for the coach test. The test's own web server, which only this PC
 can reach, then serves this copy to the speech program.
 
-The test plays the lines on Windows' default audio device, and takes about a minute. Close OBS first: its
-Coach Overlay can run the speech program too, and the test stops when a speech program already runs. The
-test deletes its other files, in `out\speech\`, at its end.
+The test plays the lines on Windows' default audio device, and takes about two minutes. Close OBS first:
+its Coach Overlay can run the speech program too, and the test stops when a speech program already runs.
+The test deletes its other files, in `out\speech\`, at its end.
 
 ## Files
 
 | Folder or file | What |
 |---|---|
 | `CMakeLists.txt` | Builds the tests into `bin\` (the `coach_e2e` and `speech_e2e` targets) |
-| `coach_e2e\` | `coach_e2e.exe`: the coach test. It has the table of the lines that the overlay must log (`kExpected`), the run in OBS, and the run of the scripts through the corner analysis (`--scripts`) |
+| `coach_e2e\` | `coach_e2e.exe`: the coach test. It has the table of the lines that the overlay must log (`kExpected`), the run in OBS with the fake LMU, and the run of the scripts through the corner analysis (`--scripts`). `voice_picks.*` and `pick_voices.lua` are the run in OBS for the voice sample |
 | `speech_e2e\` | `speech_e2e.exe`: the speech test, with its web server |
 | `speech_model.h` | Where the tests keep the voice model, and how a test gets it into its own `%LOCALAPPDATA%` |
 

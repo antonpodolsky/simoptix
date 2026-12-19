@@ -24,3 +24,7 @@ inline constexpr size_t kVoiceLineSize = 256;
 // pass went with, if that corner had ended when the pass ended, or null. False, with no line, when the pass
 // gets none.
 bool VoiceLine(const ZonePass& pass, const CornerData* corner, char* out, size_t size);
+
+// The line that a voice speaks when the user selects it, so that they hear how it sounds: the line of a
+// made-up zone pass.
+void SampleVoiceLine(char* out, size_t size);

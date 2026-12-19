@@ -20,7 +20,8 @@ the game (`vr_mirror\frame_sources\openxr\README.md`).
 | best pass | The fastest zone pass of a zone in which no point had 2 wheels or more off the road |
 | corner reference | The zones of one car on one track, and the best pass through each zone. The reader keeps them in one file for each car and track |
 | voice line | What the Coach Overlay speaks, when a voice is selected, after a zone pass that was 0.05 s or more slower than the zone's best pass, for example "Three tenths on entry. Braked eight metres early. Brake harder and shorter." |
-| speech program | `simoptix_speech.exe`, which speaks the voice lines. The Coach Overlay starts it and ends it (`overlays\speech\README.md`) |
+| voice sample | The line that the Coach Overlay speaks when the user selects a voice, so that they hear how the voice sounds: "Three tenths on entry. Braked twelve metres early. Brake harder and shorter." |
+| speech program | `simoptix_speech.exe`, which speaks the voice lines and the voice sample. The Coach Overlay starts it and ends it (`overlays\speech\README.md`) |
 | headroom | The part of a frame's time budget left on the CPU or the GPU: 100 × (budget − time) / budget, in percent, where the budget is one frame's time at the target rate. Negative when a frame takes longer than its budget |
 
 The stabilized headset view comes from a separate plugin, VR Mirror (`vr_mirror\obs_plugin\README.md`).
@@ -41,7 +42,7 @@ this out from the delay alone, not by looking at the view. Without VR Mirror the
 | `obs_plugin\` | The OBS module (`plugin.cpp` registers the sources), the DLL's version resource (`version.rc`), `CMakeLists.txt`, and the icons OBS shows beside the sources (`data\icons\`, one SVG for OBS's dark themes and one for its light themes) |
 | `gmeter\` | The G-meter: the source (`gmeter_source.cpp`), its two themes (`meter_theme.h`: Chrono in `meter_chrono.*`, OLED in `meter_oled.*`), the dot both draw (`meter_dot.*`), the values it draws (`meter_view.h`), and its image layers, embedded by `gmeter.rc` from `design\` |
 | `performance\` | The performance overlay: the source (`performance_source.cpp`), its Chrono and OLED themes (`performance_theme.*`), what each cell shows (`performance_view.*`), and its image layers, embedded by `performance.rc` from `design\`. The frame times it reads are in `shared\performance\` |
-| `coach\` | The Coach Overlay: the source (`coach_source.cpp`), its Chrono and OLED themes (`coach_theme.*`), what it shows of the corner and the verdict's words (`coach_view.*`), its voice line (`coach_voice.*`), the client that starts the speech program and sends it the voice lines (`speech_client.*`), and its image layers, embedded by `coach.rc` from `design\`. The corner analysis that it reads is in `shared\telemetry\analyses\` |
+| `coach\` | The Coach Overlay: the source (`coach_source.cpp`), its Chrono and OLED themes (`coach_theme.*`), what it shows of the corner and the verdict's words (`coach_view.*`), its voice line and its voice sample (`coach_voice.*`), the client that starts the speech program and sends it the lines (`speech_client.*`), and its image layers, embedded by `coach.rc` from `design\`. The corner analysis that it reads is in `shared\telemetry\analyses\` |
 | `speech\` | The speech program (`speech\README.md`) |
 | `e2e\` | The Overlays plugin's end-to-end tests: the coach test and the speech test (`e2e\README.md`) |
 | `common\` | What any overlay can reuse: shapes (`meter_draw.*`), labels (`meter_text.*`), image layers (`meter_image.*`), the box on the canvas that keeps an overlay drawn at its shown size and places a new one (`overlay_box.*`), and the 1:1 properties preview (`properties_preview.*`). Text is rasterised by `shared\text_raster.*`, which VR Mirror uses too |
@@ -345,12 +346,20 @@ road, so a locked or spinning wheel is not over. ABS and TC were on in those rec
 When a voice is selected in **Voice**, the Coach Overlay speaks one voice line when the car leaves a
 corner's zone. It speaks only when the zone has a best pass and the zone pass was 0.05 s or more slower
 than it. Thus the first pass through a zone, and a faster pass, get no voice line. The Coach Overlay
-speaks only while OBS shows it. A new voice line stops the voice line that the overlay speaks at that
-time.
+speaks voice lines only while OBS shows it. A new voice line stops the voice line or the voice sample
+that the overlay speaks at that time.
 
-The speech program speaks the voice line with Kokoro, a voice model that runs on the PC's CPU. The voice
-line plays on Windows' default audio device, for example the headset. The recording and the stream have
-the voice line only when OBS captures that device. The voice line follows the output delay, as the rest
+When the user selects a voice in the properties, that voice speaks the voice sample one time, even when
+LMU does not run or OBS does not show the overlay. The voice sample starts when the speech program is
+ready, about 2 s after the selection. The first time, the speech program first downloads the voice model.
+If the user selects another voice before the speech program is ready, only the last voice speaks. **Off**
+stops the voice sample, and so does Cancel in the properties window when it restores a different voice.
+The Coach Overlay speaks no voice sample when OBS loads the scene, or when the user changes a different
+setting.
+
+The speech program speaks the voice lines and the voice sample with Kokoro, a voice model that runs on
+the PC's CPU. They play on Windows' default audio device, for example the headset. The recording and the
+stream have them only when OBS captures that device. A voice line follows the output delay, as the rest
 of the overlay does. After the car leaves the zone, the driver hears the voice line after the output
 delay plus the time that the speech program needs to make the first sentence (about 0.3 s,
 `overlays\speech\README.md`).
@@ -395,10 +404,10 @@ rows' stage text and the verdict in Bahnschrift SemiCondensed.
   game running. It is not saved, so it is off again when OBS restarts. When you start or stop the demo,
   the trace, the rows and the verdict are cleared.
 - **Voice:** **Off** (the default), or one of the American and British voices in the list, which then
-  speaks the voice lines ("What it says"). When a voice is selected for the first time, the speech
-  program downloads the voice model (366 MB), and the Coach Overlay speaks no voice line until the model
-  is ready. All the voices are in this one model. The speech program takes about 500 MB of memory while a
-  voice is selected.
+  speaks the voice sample one time, and after that the voice lines ("What it says").
+  When a voice is selected for the first time, the speech program downloads the voice model (366 MB),
+  and the Coach Overlay speaks nothing until the model is ready. All the voices are in this one model.
+  The speech program takes about 500 MB of memory while a voice is selected.
 - **Debug:** while it is ticked, the Coach Overlay writes its lines to the OBS log, and so does the
   telemetry reader while the overlay is shown (`shared\telemetry\README.md`). The Coach Overlay writes
   each corner when its verdict can no longer change: 1.5 s after full throttle with no new lift, or at
@@ -418,15 +427,20 @@ rows' stage text and the verdict in Bahnschrift SemiCondensed.
   ```
 
   When a voice is selected, it also writes:
-  - each voice line, with "(not spoken)" at the end when the speech program did not take it, for example
-    because it was not ready
+  - the voice sample, when the user selects a voice
   - the progress of the download of the voice model, at each 10 %
   - "ready", when the speech program can speak
+  - "sample spoken" or "sample cut off" for the voice sample, with the time from "ready" to its first
+    sound
+  - each voice line, with "(not spoken)" at the end when the speech program did not take it, for example
+    because it was not ready
   - "spoken" or "cut off" for each voice line, with the time from the voice line to its first sound
 
   ```
+  [simoptix_overlays] Coach Overlay: voice sample: Three tenths on entry. Braked twelve metres early. Brake harder and shorter.
   [simoptix_overlays] Coach Overlay: speech: downloading the voice model: 10 %
   [simoptix_overlays] Coach Overlay: speech: ready
+  [simoptix_overlays] Coach Overlay: speech: sample spoken (first sound after 0.27 s)
   [simoptix_overlays] Coach Overlay: voice: Three tenths on entry. Braked eight metres early. Brake harder and shorter.
   [simoptix_overlays] Coach Overlay: speech: spoken (first sound after 0.17 s)
   ```

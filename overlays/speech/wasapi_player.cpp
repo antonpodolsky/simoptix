@@ -285,7 +285,7 @@ bool WasapiPlayer::Play(unsigned line, int sampleRate, std::string* error) {
     }
 
     (void)out.client->Stop();  // the client is released next
-    reports_.ended(state == Line::kEnded);
+    reports_.ended(line, state == Line::kEnded);
     return true;
 }
 

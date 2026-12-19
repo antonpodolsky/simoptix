@@ -87,11 +87,11 @@ What it runs and checks: `overlays\e2e\README.md`, "The coach test".
 2. Close OBS and LMU, as for the local files test.
 3. If `overlays\e2e\out\kokoro_v1_0\` is not there, run the speech test (below) one time. It downloads
    the voice model, which `coach_e2e.exe` needs, also with `--scripts`.
-4. Run `overlays\e2e\bin\coach_e2e.exe`. The speakers play one voice line. While you write a corner
-   script, run `coach_e2e.exe --scripts`, which needs no OBS and no fake LMU.
-5. The run's files are in `overlays\e2e\out\coach\`: the test `%LOCALAPPDATA%` (the folder
-   `appdata`, with the reference file), OBS's log (`obs.log`) and the fake LMU's output
-   (`lmu_fake.out`).
+4. Run `overlays\e2e\bin\coach_e2e.exe`. The speakers play one voice line and 6 voice samples. While
+   you write a corner script, run `coach_e2e.exe --scripts`, which needs no OBS and no fake LMU.
+5. The test's files are in `overlays\e2e\out\coach\`: the test `%LOCALAPPDATA%` (the folder
+   `appdata`, with the reference file), the logs of the two runs of OBS (`obs.log`, and
+   `obs_voice_picks.log` for the voice sample) and the fake LMU's output (`lmu_fake.out`).
 
 ## The speech test
 

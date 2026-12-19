@@ -167,6 +167,16 @@ The measurements are from the pull request that added the speech program, on a 1
 - **The model stays loaded.** It loads in about 0.9 s. When a new program started for each line, each
   line took 1.4 s to 3.3 s. The first line after loading is as fast as the next ones (first audio 0.16 s
   with 4 threads, and 0.16 s with two lines made before it), so the program makes no line in advance.
+- **The speech program takes up to 1 s to end,** because it cannot stop while it loads the model or makes
+  a sentence. After its input closed, it ended in 0.06 s when it was idle, in 0.23 s to 0.30 s when it
+  made a sentence, and in 0.93 s to 0.99 s when it had just started to load the model (3 runs of each,
+  without OBS). OBS calls the Coach Overlay's `update` on OBS's graphics thread. If `update` waited for the
+  program's end, OBS's video would stop for that time. So the client waits for the end on a separate
+  thread. In the speech test, a call that started the program took 0.02 ms at most.
+- **A voice sample delays a voice line that comes right after "ready".** The model first finishes the
+  sample's sentence. In two runs of the speech test, the first sound of such a line came 0.34 s and 0.54 s
+  after the line. A line that came 1 s after "ready" also cut off the sample, and its first sound came
+  0.17 s after the line, as without a sample.
 - **While it waits, the program uses no CPU:** 0.00 % of a core over 3 s. It keeps about 510 MB of memory.
 - **The start of the sound.** Kokoro's lines start with only about 0.06 s of silence, so the program
   keeps it.

@@ -159,23 +159,24 @@ private copy of OBS, with a fake game that plays a cut of a real recording of LM
 stays in the data folder, so it runs only where it is. Run it after a change to `vr_mirror\obs_plugin\auto_sync\`.
 It takes about half a minute, and its sound is heard. Play no other sound meanwhile: it drowns the ticks.
 
-The coach test (`overlays\e2e\bin\coach_e2e.exe`) runs the built plugins in a private copy of OBS,
-with the fake LMU's made-up corners and laps. It checks what the Coach Overlay shows after each corner
-and each zone pass, what it speaks, and the corner reference's file. Run it after a change to the
-corner analysis, the lap distance, the corner reference, the Coach Overlay or the fake LMU. Build all
-parts first, or only the `coach_e2e` target, which also builds the Overlays plugin and, when LMU's
-headers are found, the fake LMU. Close OBS and LMU. It takes about four minutes, and the Coach
-Overlay speaks one line on Windows' default audio device. With `--scripts`, it runs without OBS and
-the fake LMU, in less than a second. It makes the same checks, except the checks of the reference
-file and of `simoptix_speech.exe`. It also checks that the voice model knows each word that the Coach
-Overlay can speak. With or without `--scripts`, it needs the voice model, so run the speech test (below)
-one time first.
+The coach test (`overlays\e2e\bin\coach_e2e.exe`) runs the built plugins in a private copy of OBS, with
+the fake LMU's made-up corners and laps. It checks what the Coach Overlay shows after each corner and
+each zone pass, what it speaks after a zone pass, the sample that it speaks when the user selects a
+voice, and the corner reference's file. Run it after a change to the corner analysis, the lap distance,
+the corner reference, the Coach Overlay or the fake LMU. Build all parts first, or only the `coach_e2e`
+target, which also builds the Overlays plugin and, when LMU's headers are found, the fake LMU. Close OBS
+and LMU. It takes about five minutes, and the Coach Overlay speaks 7 lines on Windows' default audio
+device. With `--scripts`, it runs without OBS and the fake LMU, in less than a second. It makes the same
+checks, except the checks of the reference file, of the sample and of `simoptix_speech.exe`. It also
+checks that the voice model knows each word that the Coach Overlay can speak. With or without
+`--scripts`, it needs the voice model, so run the speech test (below) one time first.
 
 The speech test (`overlays\e2e\bin\speech_e2e.exe`) runs `simoptix_speech.exe` without OBS. It checks
-the download of the voice model, the time from a line to its first sound, that a new line cuts off the
-line before it, that the program ends when its input closes, and the plugin's client. Run it after a
-change to `overlays\speech\` or `overlays\coach\speech_client.*`. Close OBS. It takes about a minute and
-plays lines on Windows' default audio device. Its first run downloads the voice model (366 MB).
+the download of the voice model, the time from a line to its first sound, the sample that a voice speaks
+when the user selects it, and the plugin's client. It also checks that a new line cuts off the line
+before it, and that the program ends when its input closes. Run it after a change to `overlays\speech\`
+or `overlays\coach\speech_client.*`. Close OBS. It takes about two minutes and plays lines on Windows'
+default audio device. Its first run downloads the voice model (366 MB).
 
 The pipeline replay (`vr_mirror\e2e\bin\pipeline_replay.exe`) runs in about a second. Use it to find out why
 a scenario fails, to check that a refactor changes nothing, and to see what another setting would have

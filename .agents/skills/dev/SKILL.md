@@ -208,32 +208,38 @@ The tests and what each checks are in `vr_mirror\e2e\README.md` and `overlays\e2
   (`shared\telemetry\games\lmu\fake\corner_scripts.*`), with one made-up corner for each verdict and
   the corners that test the corner analysis's rules. Then it plays 3 laps for the corner reference.
   The test checks each corner's "Coach Overlay: corner" line against the table `kExpected` in
-  `coach_e2e.cpp`. It also checks the zone passes, the voice line and the corner reference's file.
+  `coach_e2e.cpp`. It also checks the zone passes, the voice line and the corner reference's file. In
+  a second run of OBS, it checks the voice sample.
   - Run it at the end of a change to the corner analysis, the lap distance or the corner reference
     (`shared\telemetry\analyses\`, `shared\telemetry\reference_file.*`), to the Coach Overlay, or to
     the fake LMU.
   - A new verdict, or a new rule of the corner analysis, gets a corner script and a row in
     `kExpected`. While you write the script, run `coach_e2e.exe --scripts`. It runs without OBS and
     the fake LMU, in less than a second. It makes the same checks, except the checks of the
-    reference file and of the speech program.
+    reference file, of the voice sample and of the speech program.
   - After a change to the words of the voice lines, also run it with `--scripts`, which checks that the
     voice model's lexicons have each word that a voice line can have.
-  - The speakers play one voice line.
+  - The speakers play one voice line and 6 voice samples.
 - **The speech test** (`overlays\e2e\bin\speech_e2e.exe`) runs the speech program
   (`overlays\speech\`) without OBS. It checks the download of the voice model, the time to the first
-  sound, the cut to a new line, the end of the program, and the plugin's client
+  sound, the cut to a new line, the end of the program, the voice sample, and the plugin's client
   (`overlays\coach\speech_client.*`).
   - Run it at the end of a change to the speech program or to the client.
-  - The speakers play its lines for about a minute.
+  - The speakers play its lines for about two minutes.
 - **What gets a scenario:**
   - New behaviour in the pipeline gets a scenario, or a new measurement in a scenario that exists.
   - A pipeline bug gets a scenario that reproduces it before the fix, if the fake runtime can make
     its conditions. If it cannot, extend the fake: fake the boundary. Do not add test hooks to the
     mirror app.
 - **What e2e does not cover:** real hardware timing, and the OBS plugins (their sources, the G-meter,
-  LMU's telemetry). The exceptions are the files that the plugins write, what the Coach Overlay shows
-  after each corner and zone pass, its voice line, and the speech program. To check the rest, build,
-  install, read the logs and measure. Then tell the user exactly what to look at.
+  LMU's telemetry). The exceptions are:
+  - the files that the plugins write
+  - what the Coach Overlay shows after each corner and zone pass
+  - the Coach Overlay's voice line and voice sample
+  - the speech program
+
+  To check what e2e does not cover, build, install, read the logs and measure. Then tell the user
+  exactly what to look at.
 - **Visual output** (overlays, labels, layout): check it as step 5 describes ("Visual changes").
 - **Copies that change together.**
   - `vr_mirror\recording_analysis\replica.py` is a Python copy of the slot check's helpers
@@ -447,6 +453,8 @@ while LMU is closed. Thus, the plugins read it exactly as they read LMU (through
   corner" and "Coach Overlay: zone" lines in OBS's log. When a voice is selected, the log also has the
   "Coach Overlay: voice" and "Coach Overlay: speech" lines. To hear a voice line, use the fake
   LMU: the Coach Overlay's demo lap has no zone passes, so it speaks no voice line.
+- **The voices:** to hear how a voice sounds, select it in the Coach Overlay's properties. It then
+  speaks the voice sample, without the fake LMU.
 
 ## 5c. Add a game to the telemetry
 

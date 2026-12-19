@@ -22,8 +22,9 @@ class WasapiPlayer {
 public:
     // What the player reports, on its thread.
     struct Reports {
-        std::function<void()> started;                       // the device got the line's first samples
-        std::function<void(bool whole)> ended;               // the line has played, or was cut off
+        std::function<void()> started;  // the device got the line's first samples
+        // The line has played, or was cut off. `line`: its number, from 1.
+        std::function<void(unsigned line, bool whole)> ended;
         std::function<void(const std::string& why)> failed;  // once until the device works again
     };
 

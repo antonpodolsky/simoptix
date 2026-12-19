@@ -23,8 +23,9 @@ A change is done when it passes the gates that apply to it.
   capture the app's window the way OBS does and measure what a viewer would see. A change to
   `vr_mirror\core\` or the desktop app ends with a run of the whole suite. The coach test
   (`overlays\e2e\`) runs the Coach Overlay in a private copy of OBS, with a simulated game, and checks
-  what it shows and speaks after each corner. The speech test runs the program that speaks for it. A
-  test's limits are never loosened to get a pass without the author's approval.
+  what it shows and speaks after each corner, and what it speaks when a voice is selected. The speech test
+  runs the program that speaks for it. A test's limits are never loosened to get a pass without the
+  author's approval.
 - **Real recordings.** A problem seen in a real recording first becomes a test that plays the recorded
   session back.
 - **The refactor guard.** A change meant to keep behaviour, such as moving code or splitting it into

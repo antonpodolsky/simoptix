@@ -2,7 +2,8 @@
 
 `simoptix_speech.exe` speaks the lines that it reads from its standard input, on Windows' default audio
 device. It uses Kokoro v1.0, a voice model that runs on the PC's CPU, through the library sherpa-onnx.
-The Coach Overlay starts it to speak its voice lines (`overlays\README.md`, "What it says").
+The Coach Overlay starts it to speak its voice lines and its voice sample (`overlays\README.md`, "What
+it says").
 
 It is a separate program, not a part of the Overlays plugin, for these reasons:
 - ONNX Runtime is the library that runs the model. OBS can have a different version of it loaded, and two
@@ -17,6 +18,7 @@ It is a separate program, not a part of the Overlays plugin, for these reasons:
 | Term | Meaning |
 |---|---|
 | voice line | What the Coach Overlay speaks, when a voice is selected, after a zone pass that was 0.05 s or more slower than the zone's best pass, for example "Three tenths on entry. Braked eight metres early. Brake harder and shorter." |
+| voice sample | The line that the Coach Overlay speaks when the user selects a voice, so that they hear how the voice sounds: "Three tenths on entry. Braked twelve metres early. Brake harder and shorter." |
 | zone | The part of the track around one corner: from halfway between the last corner and this corner, to halfway between this corner and the next corner |
 | zone pass | One pass of the car through a zone, from the zone's start to its end |
 | best pass | The fastest zone pass of a zone in which no point had 2 wheels or more off the road |
@@ -26,12 +28,13 @@ It is a separate program, not a part of the Overlays plugin, for these reasons:
 ## How it runs
 
 ```
-simoptix_speech.exe --voice <name> [--model <folder>] [--threads <n>] [--address <url>]
+simoptix_speech.exe --voice <name> [--sample <line>] [--model <folder>] [--threads <n>] [--address <url>]
 ```
 
 | Option | What | Default |
 |---|---|---|
 | `--voice` | The voice, by its Kokoro name, for example `af_heart` (`kokoro_voices.h` lists all 28, and the Coach Overlay offers some of them) | None. This option is required |
+| `--sample` | A line that the program speaks one time, when it is ready. When the user selects a voice, the Coach Overlay passes the voice sample here | None |
 | `--model` | The voice model's folder | `%LOCALAPPDATA%\simoptix\speech\kokoro_v1_0` |
 | `--threads` | The CPU threads that make the speech | 4 |
 | `--address` | Where it downloads the voice model from | SimOptix's release `kokoro-v1.0` on GitHub |
@@ -39,14 +42,17 @@ simoptix_speech.exe --voice <name> [--model <folder>] [--threads <n>] [--address
 The program does these steps:
 
 1. It checks the voice model's files in the folder, and downloads those that are missing or changed.
-2. It loads the model.
-3. It speaks each line of text (UTF-8) that it reads from its standard input. The model makes the sound
+2. It loads the model, and reports `ready`.
+3. It speaks the `--sample` line, if it has one.
+4. It speaks each line of text (UTF-8) that it reads from its standard input. The model makes the sound
    one sentence at a time, and the first sentence plays while the model makes the next one.
-4. It exits when its standard input closes.
+5. It exits when its standard input closes.
 
 A new line cuts off the line that the program still speaks, because the older line is about an older zone
-pass. A line that comes before the model is ready waits, and a newer line replaces it. The Coach Overlay
-sends no line before the program reports `ready`.
+pass. A line that comes before the model is ready waits, and a newer line replaces it. The `--sample` line
+waits in the same way. A line from the standard input replaces the sample if the sample still waits, and
+cuts it off if the program already speaks it. The Coach Overlay sends no line before the program reports
+`ready`.
 
 The program runs below normal priority, so that the game and OBS come first. Only its thread that plays
 the sound has Windows' priority for audio. While it waits for a line, it uses no CPU, and it holds no
@@ -66,6 +72,8 @@ The program reports each event as one line on its standard output:
 | `spoken (first sound after 0.17 s)` | A spoken line played to its end. The time is from the line's arrival to its first sound |
 | `cut off (first sound after 0.17 s)` | A new line cut off the spoken line, or the program exits |
 | `cut off before its first sound` | The same, before the spoken line had a sound |
+| `sample spoken (first sound after 0.27 s)` | The sample played to its end. The time is from `ready` to its first sound |
+| `sample cut off (first sound after 0.27 s)`, `sample cut off before its first sound` | A line cut off the sample, or the program exits |
 | `error: <what failed>` | Something failed. When it cannot get or load the model, it then exits with 1. After an error of the audio device, it tries again with the next line |
 
 ## The voice model

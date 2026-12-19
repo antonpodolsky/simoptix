@@ -368,6 +368,16 @@ SimOptix's logs are debug output, as the frame trace is.
 - **Immediate mode (`gs_render_start`) with vertex colours crashed OBS.** Use the plugin's own vertex
   buffer, and unbind it after you draw.
 - **Do graphics work only on the graphics thread,** or in `obs_enter_graphics`.
+- **OBS calls a video source's `update` on the graphics thread,** before the source's tick. So `update`
+  must not wait for a file, a thread or a program (dev skill, "The game and the Pimax compositor come
+  first"). OBS calls `create` on the thread that makes the source.
+- **OBS calls a property's "modified" callback when the user changes the property, and also each time
+  that it creates the properties,** for example when the properties window opens, or after Undo while that
+  window is open. After Cancel, and when it loads a scene, OBS calls only `update` or `create`. To find
+  out if the user changed the property, compare the value in the callback with the value in the first
+  callback of the same properties (`PickVoice` in `overlays\coach\coach_source.cpp`). Do not compare it
+  with the value that the source has: OBS asks for `update` before it calls the callback, so `update` can
+  run before or after it.
 - **The plugins can link only the functions in `shared\obs_lib\obs.def`.** Add each new function
   there.
 

@@ -57,6 +57,7 @@ struct ObsRun {
         std::function<void()> then;
     };
     std::vector<LogCue> cues;
+    fs::path script;  // when set, a Lua script that OBS loads with the scene
     // When set, OBS records into this folder from its start (--startrecording) until it closes.
     fs::path recordTo;
 };

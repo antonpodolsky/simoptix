@@ -9,12 +9,15 @@
 //
 // Its properties hold the theme, Chrono or OLED (coach_theme.h), the demo lap's button, Voice and Debug.
 // With a voice chosen, it speaks a line for each zone pass (coach_voice.h) through the speech program
-// (speech_client.h). With Debug on, it writes each corner to OBS's log once its verdict is final: its times
-// and its verdict, and each line that it speaks. Always
-// drawn at the size it is shown on the canvas (overlay_box.h). In OBS it is 208 x 133, its size on a
-// 1080-pixel canvas: two thirds of the design's 312 x 200 box, which it scales into that size. A new one
-// starts at the right, below the performance overlay, with its bezel's right edge in line with the
+// (speech_client.h). When the user selects a voice, it speaks a sample line with it. With Debug on, it
+// writes each corner to OBS's log once its verdict is final: its times and its verdict, and each line that
+// it speaks. Always drawn at the size it is shown on the canvas (overlay_box.h). In OBS it is 208 x 133, its
+// size on a 1080-pixel canvas: two thirds of the design's 312 x 200 box, which it scales into that size. A
+// new one starts at the right, below the performance overlay, with its bezel's right edge in line with the
 // G-meter's rim.
+//
+// OBS calls Create, the properties' callbacks and Destroy on its UI thread, or on a thread of its own, and
+// Update on its graphics thread, before the source's tick.
 
 #include <graphics/vec2.h>
 #include <obs-module.h>
@@ -23,6 +26,7 @@
 #include <cstring>
 #include <filesystem>
 #include <memory>
+#include <mutex>
 #include <string>
 #include <vector>
 
@@ -78,17 +82,20 @@ namespace {
     struct CoachOverlay {
         obs_source_t* source = nullptr;
         std::atomic<bool> wanted{false};
-        std::atomic<int> choice{static_cast<int>(CoachThemeChoice::kChrono)};  // set by the UI thread
+        std::atomic<int> choice{static_cast<int>(CoachThemeChoice::kChrono)};  // set from the settings
         // the demo lap instead of the game: set by the properties button, not saved
         std::atomic<bool> demo{false};
-        // The overlay's Debug setting, which the UI thread sets. The overlay's callbacks use it as their log
-        // gate flag (ScopedLogGate, shared\log.h). While the overlay uses the telemetry, the telemetry
-        // reader logs too if this is true.
+        // The overlay's Debug setting. The overlay's callbacks use it as their log gate flag
+        // (ScopedLogGate, shared\log.h). While the overlay uses the telemetry, the telemetry reader logs too
+        // if this is true.
         std::atomic<bool> debug{false};
-        // Whether the Voice setting has a voice, which the UI thread sets. With one, the speech program runs,
-        // and the overlay speaks a line for each zone pass (coach_voice.h).
+        // Whether the Voice setting has a voice. With one, the speech program runs, and the overlay speaks a
+        // line for each zone pass (coach_voice.h).
         std::atomic<bool> voice{false};
-        SpeechClient speech;  // started and stopped by the UI thread, given lines by the graphics thread
+        std::wstring speechProgram;   // its path, or "" if the plugin's data folder has none
+        std::mutex pickedMutex;       // held briefly, for the one below
+        std::string pickedVoice;      // the voice that the user has just selected (PickVoice), or ""
+        SpeechClient speech{&debug};  // its thread reads `debug`, so it is declared after it
         OverlayBox box{kLayoutWidth, kLayoutHeight, "Coach Overlay"};
 
         // Graphics thread.
@@ -287,6 +294,40 @@ namespace {
         });
     }
 
+    // The voice that one set of properties shows (its param). UI thread.
+    struct ShownVoice {
+        bool known = false;
+        std::string voice;
+    };
+
+    // UI thread: notes that the user has selected another voice in the properties, so that SetVoice speaks
+    // the sample. OBS calls this when the list changes. It also calls it when it makes the properties, also
+    // after an Undo while their window is open: that first call only says which voice they show. When OBS
+    // loads a scene, and after Cancel, it calls only Create or Update.
+    bool PickVoice(void* data, obs_properties_t* properties, obs_property_t*, obs_data_t* settings) {
+        return Guarded("voice list", [&]() -> bool {
+            CoachOverlay* o = static_cast<CoachOverlay*>(data);
+            ShownVoice* shown = static_cast<ShownVoice*>(obs_properties_get_param(properties));
+            const std::string voice = obs_data_get_string(settings, "voice");
+            const bool picked = shown->known && voice != shown->voice;
+            shown->known = true;
+            shown->voice = voice;
+
+            if (!picked) {
+                return false;
+            }
+
+            {
+                const std::lock_guard<std::mutex> lock(o->pickedMutex);
+                o->pickedVoice = voice;
+            }
+
+            // OBS asked for an update before it called this, and the graphics thread can have run it already.
+            obs_source_update(o->source, nullptr);
+            return false;  // the properties stay as they are
+        });
+    }
+
     obs_properties_t* GetProperties(void* data) {
         return Guarded("properties", [&] {
             obs_properties_t* p = obs_properties_create();
@@ -323,21 +364,28 @@ namespace {
 
             obs_property_set_long_description(
                 voice,
-                "Speaks after each corner. The first use of a voice downloads the voice model (366 MB)."
+                "Speaks after each corner. You hear a sample when you select a voice. The first use of a "
+                "voice "
+                "downloads the voice model (366 MB)."
             );
+
+            if (data) {
+                obs_properties_set_param(p, new ShownVoice, [](void* shown) {
+                    delete static_cast<ShownVoice*>(shown);
+                });
+                obs_property_set_modified_callback2(voice, PickVoice, data);
+            }
+
             obs_properties_add_bool(p, "debug", "Debug");
             return p;
         });
     }
 
-    // The speech program in the plugin's data folder, or an empty path, with a line in the log.
-    std::wstring SpeechProgram() {
+    // The speech program in the plugin's data folder, or an empty path.
+    std::wstring FindSpeechProgram() {
         char* found = obs_module_file("speech/simoptix_speech.exe");
 
         if (!found) {
-            CoreLogError(
-                "Coach Overlay: speech failed: no speech\\simoptix_speech.exe in the plugin's data folder"
-            );
             return {};
         }
 
@@ -348,37 +396,60 @@ namespace {
         return path;
     }
 
-    // UI thread: reads the Voice setting, and starts or stops the speech program with it.
+    // Reads the Voice setting, and starts or stops the speech program with it. Speaks the sample if the user
+    // has just selected the voice.
     void SetVoice(CoachOverlay* o, obs_data_t* settings) {
+        std::string picked;
+
+        {
+            const std::lock_guard<std::mutex> lock(o->pickedMutex);
+            picked.swap(o->pickedVoice);
+        }
+
         const std::string voice = obs_data_get_string(settings, "voice");
         const bool on = !voice.empty() && voice != kVoiceOff;
-        const std::wstring program = on ? SpeechProgram() : std::wstring();
         o->voice = on;
 
-        if (program.empty()) {
+        if (!on) {
             o->speech.Stop();
-        } else {
-            o->speech.Start(program, voice, &o->debug);
+            return;
         }
+
+        if (o->speechProgram.empty()) {
+            CoreLogError(
+                "Coach Overlay: speech failed: no speech\\simoptix_speech.exe in the plugin's data folder"
+            );
+            return;
+        }
+
+        char sample[kVoiceLineSize] = "";
+
+        if (picked == voice) {
+            SampleVoiceLine(sample, sizeof(sample));
+            CoreLog("Coach Overlay: voice sample: %s", sample);
+        }
+
+        o->speech.Start(o->speechProgram, voice, sample);
     }
 
-    // Reads the theme, the Voice setting and the Debug setting on the UI thread.
+    // Reads the theme, the Debug setting and the Voice setting.
+    void ReadSettings(CoachOverlay* o, obs_data_t* settings) {
+        o->choice = static_cast<int>(ThemeOf(settings));
+        o->debug = obs_data_get_bool(settings, "debug");
+        const ScopedLogGate gate(&o->debug);
+        SetVoice(o, settings);
+    }
+
     void Update(void* data, obs_data_t* settings) {
-        Guarded("update", [&] {
-            CoachOverlay* o = static_cast<CoachOverlay*>(data);
-            o->choice = static_cast<int>(ThemeOf(settings));
-            o->debug = obs_data_get_bool(settings, "debug");
-            SetVoice(o, settings);
-        });
+        Guarded("update", [&] { ReadSettings(static_cast<CoachOverlay*>(data), settings); });
     }
 
     void* Create(obs_data_t* settings, obs_source_t* source) {
         return Guarded("create", [&]() -> void* {
             auto o = std::make_unique<CoachOverlay>();
             o->source = source;
-            o->choice = static_cast<int>(ThemeOf(settings));
-            o->debug = obs_data_get_bool(settings, "debug");
-            SetVoice(o.get(), settings);
+            o->speechProgram = FindSpeechProgram();
+            ReadSettings(o.get(), settings);
             o->shapes.reserve(1 << 14);
             return o.release();  // OBS keeps the pointer as a void* until it passes it back to Destroy
         });
@@ -389,7 +460,7 @@ namespace {
             // the one place that frees a CoachOverlay
             std::unique_ptr<CoachOverlay> o(static_cast<CoachOverlay*>(data));
             const ScopedLogGate gate(&o->debug);  // destroyed before `o` frees the overlay
-            o->speech.Stop();                     // its threads read `o->debug` as their log gate flag
+            o->speech.Stop();                     // its destructor waits for the program's end
             ReleaseTelemetry(o.get());
             obs_enter_graphics();
             o->theme.Destroy();

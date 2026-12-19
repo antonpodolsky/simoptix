@@ -29,6 +29,7 @@
     - No OpenXR layer is required.
     - It can also speak. After a corner that was slower than your fastest time through it, the overlay
       speaks the time lost, the main cause and what to change. Select a voice in its **Voice** setting.
+      You then hear a sample of the voice.
     - The speech plays on Windows' default audio device. A recording has the speech only when OBS
       captures that device.
     - When you select a voice for the first time, the overlay downloads a voice model (366 MB).

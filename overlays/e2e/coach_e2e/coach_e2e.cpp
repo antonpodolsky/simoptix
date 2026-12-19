@@ -12,10 +12,11 @@
 // as a corner have no number. The overlay also writes each zone pass (CheckPasses, below). Its Voice has a
 // voice: only lap 2's slower pass gets a voice line, and the speech program speaks it (CheckVoice). After the
 // run, the test reads the reference file that the reader saved in OBS's private %LOCALAPPDATA%: 3 zones, each
-// with a best pass.
+// with a best pass. A second run of OBS, without the fake LMU, checks the sample that a voice speaks when the
+// user selects it (voice_picks.h).
 //
 // The fake LMU is built only with LMU's headers. Needs OBS installed, OBS and LMU closed, and the tests' copy
-// of the voice model, which speech_e2e downloads (speech_model.h). Takes about four minutes (the first run
+// of the voice model, which speech_e2e downloads (speech_model.h). Takes about five minutes (the first run
 // longer: it copies OBS).
 //
 // With --scripts it makes the same checks without OBS or the fake LMU, in less than a second: it runs the
@@ -51,6 +52,7 @@
 #include "shared/telemetry/games/lmu/lmu_convert.h"
 #include "shared/telemetry/reference_file.h"
 #include "shared/unique_handle.h"
+#include "voice_picks.h"
 
 namespace {
 
@@ -714,6 +716,9 @@ int wmain(int argc, wchar_t** argv) {
     CheckPasses(log);
     CheckVoice(log, true);
     CheckReferenceFile(run.localAppData);
+
+    const fs::path script = repo / "overlays" / "e2e" / "coach_e2e" / "pick_voices.lua";
+    g_failures += CheckVoicePicks(obs, script, run.localAppData, out / "obs_voice_picks.log");
 
     printf(
         "%s (%d failed). The run's files: %ls\n",

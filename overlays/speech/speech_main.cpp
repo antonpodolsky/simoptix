@@ -5,8 +5,10 @@
 // (overlays\coach\speech_client.*). It is a program of its own because the model needs about 500 MB of
 // memory, because a failure in it must not end OBS, and because OBS can have another ONNX Runtime loaded.
 //
-//   simoptix_speech --voice <name> [--model <folder>] [--threads <n>] [--address <url>]
+//   simoptix_speech --voice <name> [--sample <line>] [--model <folder>] [--threads <n>] [--address <url>]
 //     --voice    one of the names in kokoro_voices.h, for example af_heart
+//     --sample   a line that it speaks once it is ready, so that the user hears the voice. A line from the
+//                standard input that comes before that takes its place
 //     --model    the model's folder, %LOCALAPPDATA%\simoptix\speech\kokoro_v1_0 by default. It downloads
 //                the files that the folder lacks (model_files.h)
 //     --threads  the CPU threads that make the speech, 4 by default
@@ -18,6 +20,7 @@
 //   ready
 //   spoken (first sound after <x> s)
 //   cut off (first sound after <x> s)      or "cut off before its first sound"
+//   sample spoken (...), sample cut off ...  the same two for the sample, timed from when it was ready
 //   error: <what failed>                   it exits with 1 after an error that stops it
 #include <windows.h>
 
@@ -50,6 +53,7 @@ namespace {
 
     struct Options {
         const KokoroVoice* voice = nullptr;
+        std::string sample;  // "": none
         fs::path model;
         int threads = 4;
         std::wstring address = kModelAddress;
@@ -102,6 +106,8 @@ namespace {
 
             if (name == L"--voice") {
                 out->voice = FindVoice(value);
+            } else if (name == L"--sample") {
+                out->sample = fs::path(value).u8string();
             } else if (name == L"--model") {
                 out->model = value;
             } else if (name == L"--threads") {
@@ -124,7 +130,11 @@ namespace {
     // speech, and the player's thread plays it.
     class Speech {
     public:
-        explicit Speech(const Options& options) : options_(options) {}
+        explicit Speech(const Options& options)
+            : options_(options),
+              line_(options.sample),
+              hasLine_(!line_.empty()),
+              isSample_(hasLine_) {}
         Speech(const Speech&) = delete;
         Speech& operator=(const Speech&) = delete;
         ~Speech() { Stop(); }
@@ -132,7 +142,7 @@ namespace {
         void Start() {
             player_.Start({
                 [this] { firstSoundS_ = SecondsSinceLine(); },
-                [this](bool whole) { ReportLine(whole); },
+                [this](unsigned line, bool whole) { ReportLine(line, whole); },
                 [](const std::string& why) { PrintError("the sound device: " + why); },
             });
 
@@ -169,6 +179,7 @@ namespace {
                 line_ = line;
                 lineTime_ = Clock::now();
                 hasLine_ = true;
+                isSample_ = false;
                 Interrupt();
             }
 
@@ -208,7 +219,8 @@ namespace {
                     }
 
                     line = line_;
-                    spokenLineTime_ = lineTime_;
+                    spokenLineTime_ = isSample_ ? Clock::now() : lineTime_;
+                    sampleIsSpoken_ = sampleIsSpoken_ || isSample_;
                     hasLine_ = false;
                     interrupted_ = false;
                 }
@@ -275,22 +287,28 @@ namespace {
             return std::chrono::duration<double>(Clock::now() - spokenLineTime_.load()).count();
         }
 
-        // The player's thread.
-        void ReportLine(bool whole) {
+        // The player's thread. `line`: the line's number, from 1.
+        void ReportLine(unsigned line, bool whole) {
             const double firstSoundS = firstSoundS_;
             firstSoundS_ = -1;
 
+            if (firstSoundS < 0 && whole) {
+                PrintError("the model made no speech for the line");
+                return;
+            }
+
+            // Nothing is spoken before the sample.
+            const std::string of = sampleIsSpoken_ && line == 1 ? "sample " : "";
+
             if (firstSoundS < 0) {
-                Print(
-                    whole ? "error: the model made no speech for the line" : "cut off before its first sound"
-                );
+                Print(of + "cut off before its first sound");
                 return;
             }
 
             char text[64];
             const char* what = whole ? "spoken" : "cut off";
             snprintf(text, sizeof(text), "%s (first sound after %.2f s)", what, firstSoundS);
-            Print(text);
+            Print(of + text);
         }
 
         const Options options_;
@@ -299,13 +317,15 @@ namespace {
         std::atomic<bool> stop_{false};
         std::atomic<bool> interrupted_{false};             // the line that Run speaks is no longer wanted
         std::atomic<Clock::time_point> spokenLineTime_{};  // when the line that Run speaks came
+        std::atomic<bool> sampleIsSpoken_{false};          // the first line that Run spoke is the sample
         double firstSoundS_ = -1;                          // the player's thread. Negative: no sound yet
         std::mutex mutex_;  // held briefly, for the members below up to thread_
         std::condition_variable wake_;
         std::string line_;
         Clock::time_point lineTime_;
         bool hasLine_ = false;
-        std::thread thread_;  // Start and Stop
+        bool isSample_ = false;  // line_ is the sample
+        std::thread thread_;     // Start and Stop
     };
 
 }
@@ -316,7 +336,8 @@ int wmain(int argc, wchar_t** argv) {
     if (!ReadOptions(argc, argv, &options)) {
         fprintf(
             stderr,
-            "usage: simoptix_speech --voice <name> [--model <folder>] [--threads <n>] [--address <url>]\n"
+            "usage: simoptix_speech --voice <name> [--sample <line>] [--model <folder>] [--threads <n>] "
+            "[--address <url>]\n"
         );
         return 2;
     }

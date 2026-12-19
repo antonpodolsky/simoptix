@@ -7,9 +7,11 @@
 //   byte, and that the program refuses a file that the server changed, and ends when there is no server
 // - the lines: 10 lines, and the time from each line to its first sound
 // - that a new line cuts off the one before it, and that the program ends when its input closes
-// - the client: it starts the program, changes its voice, ends it, and starts it again after it ended
+// - the sample that a new voice speaks: it plays once, and a real line wins over it
+// - the client: it starts the program, changes its voice, ends it, starts it again after it ended, and never
+//   makes its caller wait
 //
-// It plays the lines on Windows' default audio device, and needs one. It takes about a minute. The first
+// It plays the lines on Windows' default audio device, and needs one. It takes about two minutes. The first
 // run downloads the voice model (366 MB) from its GitHub release.
 //
 // Usage: speech_e2e.exe, from anywhere. It works in overlays\e2e\out\speech\.
@@ -25,6 +27,7 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <memory>
 #include <mutex>
 #include <string>
 #include <thread>
@@ -60,6 +63,7 @@ namespace {
     constexpr double kFirstSoundS = 0.3;  // what the 10 lines may take on average
     constexpr double kCutS = 0.2;
     constexpr double kEndS = 2;
+    constexpr double kCallS = 0.005;  // a call of the client, which OBS's graphics thread makes
 
     int g_failures = 0;
 
@@ -268,8 +272,13 @@ namespace {
             }
         }
 
-        // `address`: "" for the program's own.
-        bool Start(const fs::path& exe, const fs::path& model, const std::wstring& address) {
+        // `address`: "" for the program's own. `sample`: "" for none.
+        bool Start(
+            const fs::path& exe,
+            const fs::path& model,
+            const std::wstring& address,
+            const std::string& sample = ""
+        ) {
             UniqueHandle programInput;
             UniqueHandle programOutput;
 
@@ -286,6 +295,10 @@ namespace {
 
             if (!address.empty()) {
                 command += L" --address " + address;
+            }
+
+            if (!sample.empty()) {
+                command += L" --sample \"" + std::wstring(sample.begin(), sample.end()) + L"\"";
             }
 
             STARTUPINFOW startup = {sizeof(startup)};
@@ -536,6 +549,51 @@ namespace {
         Check(program.reports.Wait("error", 0, 0).empty(), "it reported no error");
     }
 
+    void CheckSample(const Paths& paths, FileServer* server) {
+        printf("the sample\n");
+
+        {
+            SpeechProgram program;
+            program.Start(paths.exe, paths.model, server->Address(), kLines[0]);
+            const std::string spoken = program.reports.Wait("sample spoken", 0, kReadyS + kLineS);
+            Check(FirstSound(spoken) < 1, "a program with a sample, and no line: " + spoken);
+
+            const size_t before = program.reports.Count();
+            program.Say(kLines[1]);
+            const std::string line = program.reports.Wait("spoken", before, kLineS);
+            Check(line.rfind("spoken", 0) == 0, "the line after the sample isn't a sample: " + line);
+        }
+
+        // The program loads the model for about a second, so the line comes while the sample waits.
+        {
+            SpeechProgram program;
+            program.Start(paths.exe, paths.model, server->Address(), kLines[0]);
+            program.Say(kLines[1]);
+            const bool waited = program.reports.Count() == 0;
+            const std::string line = program.reports.Wait("spoken", 0, kReadyS + kLineS);
+            std::this_thread::sleep_for(std::chrono::duration<double>(kBetweenLinesS));
+            Check(
+                waited && line.rfind("spoken", 0) == 0 && program.reports.Wait("sample", 0, 0).empty(),
+                "a line that comes while the sample waits is spoken in its place: " + line
+            );
+        }
+
+        // Right after "ready", the model makes the sample's first sentence.
+        for (const double afterReadyS : {0.0, 1.0}) {
+            SpeechProgram program;
+            program.Start(paths.exe, paths.model, server->Address(), kLines[0]);
+            (void)program.reports.Wait("ready", 0, kReadyS);
+            std::this_thread::sleep_for(std::chrono::duration<double>(afterReadyS));
+            program.Say(kLines[1]);
+            const std::string cut = program.reports.Wait("sample cut off", 0, kLineS);
+            const std::string line = program.reports.Wait("spoken", 0, kLineS);
+            Check(
+                !cut.empty() && line.rfind("spoken", 0) == 0 && FirstSound(line) < 1,
+                "a line " + Seconds(afterReadyS) + " after the program was ready: " + cut + ", " + line
+            );
+        }
+    }
+
     // The running speech programs.
     std::vector<DWORD> SpeechPrograms() {
         std::vector<DWORD> ids;
@@ -552,7 +610,64 @@ namespace {
         return ids;
     }
 
+    // Waits until no speech program runs, for `seconds` at most.
+    bool WaitForNoProgram(double seconds) {
+        for (const double start = Now(); Now() - start < seconds;) {
+            if (SpeechPrograms().empty()) {
+                return true;
+            }
+
+            std::this_thread::sleep_for(std::chrono::milliseconds(20));
+        }
+
+        return false;
+    }
+
     Reports g_log;  // what the client logs
+
+    // Starts `client` and returns the time that the call took.
+    double TimedStart(SpeechClient* client, const Paths& paths, const char* voice, const char* sample) {
+        const double start = Now();
+        client->Start(paths.exe.wstring(), voice, sample);
+        return Now() - start;
+    }
+
+    // The client as the overlay uses it when the user selects voices, one after the other.
+    void CheckClientSamples(const Paths& paths, SpeechClient* client) {
+        size_t before = g_log.Count();
+        double longest = TimedStart(client, paths, "bf_emma", kLines[0]);
+        const std::string spoken = g_log.Wait("speech: sample spoken", before, kReadyS + kLineS);
+        Check(!spoken.empty(), "a new voice speaks its sample: " + spoken);
+
+        before = g_log.Count();
+        longest = std::max(longest, TimedStart(client, paths, "bf_emma", kLines[0]));
+        const std::string again = g_log.Wait("speech: sample spoken", before, kReadyS + kLineS);
+        Check(!again.empty(), "the same voice with a sample speaks it too: " + again);
+
+        // Each voice replaces the one before it: while a sample plays, and before its program is ready.
+        before = g_log.Count();
+        longest = std::max(longest, TimedStart(client, paths, "bm_fable", kLines[0]));
+        (void)g_log.Wait("speech: ready", before, kReadyS);
+        std::this_thread::sleep_for(std::chrono::seconds(1));
+
+        for (const char* voice : {"af_bella", "am_michael", "am_fenrir", "bm_george"}) {
+            longest = std::max(longest, TimedStart(client, paths, voice, kLines[0]));
+            std::this_thread::sleep_for(std::chrono::milliseconds(100));
+        }
+
+        const bool cut = !g_log.Wait("speech: sample cut off", before, kEndS).empty();
+        const bool last = !g_log.Wait("speech: sample spoken", before, kReadyS + kLineS).empty();
+        const size_t after = g_log.Count();
+        const bool more = !g_log.Wait("sample", after, kBetweenLinesS).empty();
+        Check(
+            cut && last && !more && SpeechPrograms().size() == 1,
+            "five voices, one right after the other: only the last one spoke its sample to the end"
+        );
+        Check(
+            longest <= kCallS,
+            "no start made its caller wait (the longest took " + std::to_string(longest * 1000) + " ms)"
+        );
+    }
 
     void CheckClient(const Paths& paths) {
         printf("the plugin's client\n");
@@ -566,29 +681,30 @@ namespace {
         SetEnvironmentVariableW(L"LOCALAPPDATA", appData.c_str());
         SetCoreLog([](const char* line) { g_log.Add(line); });
 
-        SpeechClient client;
-        Check(!client.Say(kLines[0]), "it takes no line before its start");
-        client.Start(paths.exe.wstring(), "af_heart", nullptr);
+        auto client = std::make_unique<SpeechClient>(nullptr);
+        Check(!client->Say(kLines[0]), "it takes no line before its start");
+        client->Start(paths.exe.wstring(), "af_heart", "");
         const bool ready = !g_log.Wait("speech: ready", 0, kReadyS).empty();
         Check(ready && SpeechPrograms().size() == 1, "it started the program, which is ready");
-        Check(client.Say(kLines[1]), "it takes a line");
+        Check(client->Say(kLines[1]), "it takes a line");
         const std::string spoken = g_log.Wait("speech: spoken", 0, kLineS);
         Check(!spoken.empty(), "the log has the line's report: " + spoken);
 
         const std::vector<DWORD> first = SpeechPrograms();
-        client.Start(paths.exe.wstring(), "af_heart", nullptr);
+        client->Start(paths.exe.wstring(), "af_heart", "");
         Check(SpeechPrograms() == first, "a start with the same voice changes nothing");
 
         size_t before = g_log.Count();
-        client.Start(paths.exe.wstring(), "bm_george", nullptr);
+        client->Start(paths.exe.wstring(), "bm_george", "");
         const bool readyAgain = !g_log.Wait("speech: ready", before, kReadyS).empty();
         const std::vector<DWORD> second = SpeechPrograms();
         Check(readyAgain && second.size() == 1 && second != first, "another voice starts the program again");
+        Check(g_log.Wait("sample", 0, 0).empty(), "a start without a sample speaks none");
 
         Check(g_log.Wait("failed", 0, 0).empty(), "the log has no failure");
 
         // The program ends by itself here, as after a crash.
-        if (!second.empty()) {
+        if (second.size() == 1) {
             const UniqueHandle process(OpenProcess(PROCESS_TERMINATE | SYNCHRONIZE, FALSE, second[0]));
             TerminateProcess(process.Get(), 1);
             WaitForSingleObject(process.Get(), 5000);
@@ -596,15 +712,31 @@ namespace {
 
         const std::string failure = g_log.Wait("speech failed: the speech program ended by itself", 0, 2);
         Check(!failure.empty(), "the log has the end of a program that ended by itself: " + failure);
-        Check(!client.Say(kLines[0]), "it takes no line after the program ended by itself");
+        Check(!client->Say(kLines[0]), "it takes no line after the program ended by itself");
         before = g_log.Count();
-        client.Start(paths.exe.wstring(), "bm_george", nullptr);
+        client->Start(paths.exe.wstring(), "bm_george", "");
         Check(!g_log.Wait("speech: ready", before, kReadyS).empty(), "the next start starts it again");
 
-        const double stopping = Now();
-        client.Stop();
-        const double stopS = Now() - stopping;
-        Check(SpeechPrograms().empty() && stopS < kEndS, "Stop ended the program after " + Seconds(stopS));
+        CheckClientSamples(paths, client.get());
+
+        double stopping = Now();
+        client->Stop();
+        const double callS = Now() - stopping;
+        const bool stopped = WaitForNoProgram(kEndS);
+        Check(
+            stopped && callS <= kCallS,
+            "Stop returned at once, and the program ended after " + Seconds(Now() - stopping)
+        );
+
+        client->Start(paths.exe.wstring(), "af_heart", "");
+        (void)g_log.Wait("speech: ready", g_log.Count(), kReadyS);
+        stopping = Now();
+        client.reset();
+        const double endS = Now() - stopping;
+        Check(
+            SpeechPrograms().empty() && endS < kEndS,
+            "its destructor ended the program in " + Seconds(endS)
+        );
         Check(g_log.Wait("failed", before, 0).empty(), "the log has no failure after the new start");
         SetCoreLog(nullptr);
     }
@@ -649,6 +781,7 @@ int wmain() {
 
     CheckDownload(paths, &server);
     CheckLines(paths, &server);
+    CheckSample(paths, &server);
     CheckClient(paths);
 
     fs::remove_all(paths.out, ec);  // 732 MB of model files, which a run makes again

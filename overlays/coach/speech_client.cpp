@@ -3,6 +3,7 @@
 #include "speech_client.h"
 
 #include <cstring>
+#include <utility>
 #include <vector>
 
 #include "shared/log.h"
@@ -107,62 +108,51 @@ namespace {
 
 }
 
-void SpeechClient::Start(
-    const std::wstring& program,
-    const std::string& voice,
-    const std::atomic<bool>* logGate
-) {
-    if (thread_.joinable()) {
-        bool ended = false;
-
-        {
-            const std::lock_guard<std::mutex> lock(mutex_);
-            ended = ended_;
-        }
-
-        if (!ended && voice == voice_) {
-            return;
-        }
-
-        Stop();
-    }
-
-    stop_ = false;
-    ended_ = false;
-    ready_ = false;
-    hasLine_ = false;
-    failed_ = false;
-    voice_ = voice;
-
-    thread_ = std::thread([this, program, voice, logGate] {
-        const ScopedLogGate gate(logGate);
-
-        // An exception escaping a thread would end OBS on the spot; log it and stop speaking.
-        try {
-            Run(program, voice, logGate);
-        } catch (...) {
-            CoreLogError("Coach Overlay: speech failed: speech thread stopped by an unexpected error");
-        }
-
-        const std::lock_guard<std::mutex> lock(mutex_);
-        ready_ = false;
-        ended_ = true;
-    });
-}
-
-void SpeechClient::Stop() {
+SpeechClient::~SpeechClient() {
     if (!thread_.joinable()) {
         return;
     }
 
     {
         const std::lock_guard<std::mutex> lock(mutex_);
-        stop_ = true;
-        ready_ = false;
+        exit_ = true;
     }
 
     wake_.notify_one();
     thread_.join();
+}
+
+void SpeechClient::Start(const std::wstring& program, const std::string& voice, const std::string& sample) {
+    Want({program, voice, sample});
+
+    if (!thread_.joinable()) {
+        thread_ = std::thread([this] {
+            const ScopedLogGate gate(logGate_);
+            Run();
+        });
+    }
+}
+
+void SpeechClient::Stop() {
+    Want({});
+}
+
+void SpeechClient::Want(Wanted wanted) {
+    {
+        const std::lock_guard<std::mutex> lock(mutex_);
+
+        if (wanted.voice == wanted_.voice && wanted.sample.empty() && !ended_) {
+            return;
+        }
+
+        wanted_ = std::move(wanted);
+        changed_ = true;
+        ended_ = false;
+        ready_ = false;
+        hasLine_ = false;
+    }
+
+    wake_.notify_one();
 }
 
 bool SpeechClient::Say(const char* line) {
@@ -179,7 +169,7 @@ bool SpeechClient::Say(const char* line) {
     return true;
 }
 
-bool SpeechClient::Launch(const std::wstring& path, const std::string& voice, Program* out) {
+bool SpeechClient::Launch(const Wanted& wanted, Program* out) {
     UniqueHandle programInput;
     UniqueHandle programOutput;
 
@@ -201,12 +191,19 @@ bool SpeechClient::Launch(const std::wstring& path, const std::string& voice, Pr
     start.StartupInfo.hStdOutput = programOutput.Get();
     start.lpAttributeList = attributes.List();
 
-    const std::wstring voiceName(voice.begin(), voice.end());  // the names are ASCII
-    std::wstring command = L"\"" + path + L"\" --voice " + voiceName;
+    // The names and the sample are ASCII, and the sample has no quotes.
+    const std::wstring voice(wanted.voice.begin(), wanted.voice.end());
+    const std::wstring sample(wanted.sample.begin(), wanted.sample.end());
+    std::wstring command = L"\"" + wanted.program + L"\" --voice " + voice;
+
+    if (!sample.empty()) {
+        command += L" --sample \"" + sample + L"\"";
+    }
+
     PROCESS_INFORMATION process = {};
 
     const BOOL started = CreateProcessW(
-        path.c_str(),
+        wanted.program.c_str(),
         command.data(),
         nullptr,
         nullptr,
@@ -227,15 +224,47 @@ bool SpeechClient::Launch(const std::wstring& path, const std::string& voice, Pr
     return true;
 }
 
-void SpeechClient::Run(const std::wstring& path, const std::string& voice, const std::atomic<bool>* logGate) {
-    Program program;
+void SpeechClient::Run() {
+    for (;;) {
+        Wanted wanted;
 
-    if (!Launch(path, voice, &program)) {
+        {
+            std::unique_lock<std::mutex> lock(mutex_);
+            wake_.wait(lock, [this] { return !IsCurrent(); });
+
+            if (exit_) {
+                return;
+            }
+
+            changed_ = false;
+            wanted = wanted_;
+        }
+
+        if (wanted.voice.empty()) {
+            continue;
+        }
+
+        // An exception escaping a thread would end OBS on the spot; log it and stop speaking.
+        try {
+            RunProgram(wanted);
+        } catch (...) {
+            CoreLogError("Coach Overlay: speech failed: speech thread stopped by an unexpected error");
+        }
+
+        MarkEnded();
+    }
+}
+
+void SpeechClient::RunProgram(const Wanted& wanted) {
+    Program program;
+    failed_ = false;
+
+    if (!Launch(wanted, &program)) {
         return;
     }
 
-    std::thread reader([this, logGate, output = program.output.Get()] {
-        const ScopedLogGate gate(logGate);
+    std::thread reader([this, output = program.output.Get()] {
+        const ScopedLogGate gate(logGate_);
 
         try {
             ReadReports(output);
@@ -244,12 +273,7 @@ void SpeechClient::Run(const std::wstring& path, const std::string& voice, const
         }
 
         // The program has ended, or nothing reads what it says: WriteLines returns.
-        {
-            const std::lock_guard<std::mutex> lock(mutex_);
-            ended_ = true;
-            ready_ = false;
-        }
-
+        MarkEnded();
         wake_.notify_one();
     });
 
@@ -264,7 +288,7 @@ void SpeechClient::Run(const std::wstring& path, const std::string& voice, const
 
     {
         const std::lock_guard<std::mutex> lock(mutex_);
-        stopped = stop_;
+        stopped = !IsCurrent();
     }
 
     program.input.Reset();  // the program ends when its input closes
@@ -289,9 +313,9 @@ void SpeechClient::WriteLines(HANDLE input) {
 
         {
             std::unique_lock<std::mutex> lock(mutex_);
-            wake_.wait(lock, [this] { return stop_ || ended_ || hasLine_; });
+            wake_.wait(lock, [this] { return !IsCurrent() || ended_ || hasLine_; });
 
-            if (stop_ || ended_) {
+            if (!IsCurrent() || ended_) {
                 return;
             }
 
@@ -334,7 +358,7 @@ void SpeechClient::ReadReports(HANDLE output) {
 void SpeechClient::Report(const std::string& report) {
     if (report == "ready") {
         const std::lock_guard<std::mutex> lock(mutex_);
-        ready_ = !stop_;
+        ready_ = IsCurrent();
     }
 
     failed_ = report.rfind(kError, 0) == 0;
@@ -343,5 +367,15 @@ void SpeechClient::Report(const std::string& report) {
         CoreLogError("Coach Overlay: speech failed: %s", report.c_str() + strlen(kError));
     } else {
         CoreLog("Coach Overlay: speech: %s", report.c_str());
+    }
+}
+
+void SpeechClient::MarkEnded() {
+    const std::lock_guard<std::mutex> lock(mutex_);
+
+    // After a change, the members are about the next program.
+    if (IsCurrent()) {
+        ended_ = true;
+        ready_ = false;
     }
 }
