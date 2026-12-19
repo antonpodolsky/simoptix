@@ -10,6 +10,9 @@ contains: `reference\release.md`. A short version of this file for human contrib
   finds the newest version through `shared\build\vs_env.bat`. Only 2019 was tried.
 - CMake 3.21 or later and Ninja. Versions 4.5.1 and 1.13.2 were tried, and the checks on GitHub use
   them. The CMake that comes with Visual Studio 2019 is too old.
+- An internet connection for the first configure step in a working copy. It downloads sherpa-onnx's
+  build for Windows (2.0.4) into `build\_deps\` and checks its SHA-256
+  (`overlays\speech\CMakeLists.txt`). Only the speech program uses it.
 - LMU's headers. `shared\telemetry\CMakeLists.txt` finds them in `Support\SharedMemoryInterface` in
   the game's folder, in any Steam library. `LMU_SDK` overrides this search. Without the headers, the
   configure step says that they are missing, and both plugins still build. The plugins then read no
@@ -34,10 +37,10 @@ The plugin builds make OBS's import library from `shared\obs_lib\obs.def`.
 |---|---|---|
 | `vr_mirror\core\`, `vr_mirror\frame_sources\pimax\` | Both plugins (`SKILL.md`, step 4), `mirror_app` and the e2e targets: `e2e_runner`, `fake_pvr`, `fake_openxr`, `fake_layer_game`, `local_files_e2e`, `auto_sync_e2e` and `pipeline_replay` | Yes |
 | `shared\` | The same items. Also `lmu_fake` and `coach_e2e` for a telemetry change, and `openxr_layer` for `shared\log.*`, `shared\local_files.*`, `shared\unique_handle.h` and `shared\performance\` | If the mirror app or e2e use the file. The local files test for a change to `shared\local_files.*`, `shared\trace_writer.*`, the crash dump, the full telemetry or the corner reference's file. The coach test for the corner analysis, the lap distance, the corner reference and the fake LMU |
-| `vr_mirror\obs_plugin\`, `overlays\` | Both plugins (`SKILL.md`, step 4): `vr_mirror_obs_plugin` and `overlays_obs_plugin`. Also `coach_e2e` for `overlays\coach\` | The local files test for the frame trace's files and the full telemetry, and for the lines that a plugin logs with Debug on or off. The same test for the lines that log a source's settings and the game's eye, and for the file adjacent to a recording. The auto sync test for `vr_mirror\obs_plugin\auto_sync\`. The coach test for the Coach Overlay. If not, no. Verify as `SKILL.md`, step 5, describes |
+| `vr_mirror\obs_plugin\`, `overlays\` | Both plugins (`SKILL.md`, step 4): `vr_mirror_obs_plugin` and `overlays_obs_plugin`. The `overlays_obs_plugin` target also builds the speech program (the `speech` target). Also `coach_e2e` for `overlays\coach\`, and `speech_e2e` for `overlays\speech\` and `overlays\coach\speech_client.*` | The local files test for the frame trace's files and the full telemetry, and for the lines that a plugin logs with Debug on or off. The same test for the lines that log a source's settings and the game's eye, and for the file adjacent to a recording. The auto sync test for `vr_mirror\obs_plugin\auto_sync\`. The coach test for the Coach Overlay. The speech test for the speech program and its client. If not, no. Verify as `SKILL.md`, step 5, describes |
 | `vr_mirror\mirror_app\` | `mirror_app`. If `simoptix_vr_mirror.exe` runs, build `mirror_app_dev` (`simoptix_vr_mirror_dev.exe`), which a build of all parts does not build | Yes, for changes of behaviour |
 | `vr_mirror\e2e\` | The e2e targets | The scenarios that changed |
-| `overlays\e2e\`, `shared\e2e\` | `coach_e2e`, and for `shared\e2e\` also the e2e targets | The tests that changed. For `shared\e2e\`, the local files test, the auto sync test and the coach test, and for `shared\e2e\child_processes.*` also the e2e suite |
+| `overlays\e2e\`, `shared\e2e\` | `coach_e2e` and `speech_e2e`, and for `shared\e2e\` also the e2e targets | The tests that changed. For `shared\e2e\`, the local files test, the auto sync test and the coach test, and for `shared\e2e\child_processes.*` also the e2e suite and the speech test |
 | `vr_mirror\frame_sources\pimax\pvr_interface.h` | As for `vr_mirror\frame_sources\pimax\`. A build of all parts also builds and runs `pvr_layout_check`: the layout check (below the table) | Yes |
 | `vr_mirror\frame_sources\openxr\` | `openxr_layer` and `openxr_check`, then run the check program. If the layer goes into the game, sign it (`reference\openxr.md`) | The local files test for the layer's log. If not, no |
 | `vr_mirror\recording_analysis\` | `patch_shift` and `grid_shift` | No |
@@ -48,10 +51,10 @@ The plugin builds make OBS's import library from `shared\obs_lib\obs.def`.
   (`pvr_windows_sdk_setup.exe` from developer.pimax.com) in `C:\Program Files\Pimax\Sdk`. `PVR_SDK`
   sets a different `Include` folder. Without the SDK, there is no `pvr_layout_check` target, and the
   configure step says so.
-- **Setup** depends on the layer and on both plugins. It builds them when their files changed, and
-  puts all three in `simoptix_setup.exe`. The build never signs the layer, and Ninja links the layer
-  again only when one of its files changed. A new version changes the layer's files: each commit
-  makes a new version, and so does the first change to a tracked file after a commit (`.dirty`).
+- **Setup** depends on the layer, on both plugins and on the speech program. It builds them when their
+  files changed, and puts all four in `simoptix_setup.exe`. The build never signs the layer, and Ninja
+  links the layer again only when one of its files changed. A new version changes the layer's files: each
+  commit makes a new version, and so does the first change to a tracked file after a commit (`.dirty`).
   So build all parts, then sign the layer, then build `setup`, with no change to a file between
   these steps. The build ends with a warning when the layer in setup has no valid signature, or has
   a different version from the plugins. Then sign the layer and build `setup` again.

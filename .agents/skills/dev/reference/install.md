@@ -12,6 +12,9 @@ and `overlays\README.md`, "Install". The OpenXR layer installs in a different wa
 - the `manifest.json` that the build wrote into the plugin's own `bin` folder, with the version. OBS
   32 and later read it in the `data` folder.
 - the sources' icons, from the plugin's own `data\icons` folder to `data\icons`
+- for Overlays, the speech program and the files that it needs, from `overlays\speech\bin\` to the
+  `speech` folder in `data`. The speech program downloads the voice model itself, to
+  `%LOCALAPPDATA%\simoptix\speech\` (`overlays\speech\README.md`)
 
 `--component simoptix_vr_mirror` or `--component simoptix_overlays` installs only that plugin.
 `--prefix <folder>` installs to a different folder.

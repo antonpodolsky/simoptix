@@ -85,11 +85,27 @@ What it runs and checks: `overlays\e2e\README.md`, "The coach test".
 1. Build all parts (`shared\build\build.ps1`), or only the `coach_e2e` target, which also builds the
    Overlays plugin and, when LMU's headers are found, the fake LMU.
 2. Close OBS and LMU, as for the local files test.
-3. Run `overlays\e2e\bin\coach_e2e.exe`. The speakers play one voice line. While you write a corner
-   script, run `coach_e2e.exe --scripts`, which needs no OBS and no fake LMU.
-4. The run's files are in `overlays\e2e\out\coach\`: the test `%LOCALAPPDATA%` (the folder
-   `appdata`, with the reference file), OBS's log (`obs.log`) and the fake LMU's output
-   (`lmu_fake.out`).
+3. If `overlays\e2e\out\kokoro_v1_0\` is not there, run the speech test (below) one time. It downloads
+   the voice model, which `coach_e2e.exe` needs, also with `--scripts`.
+4. Run `overlays\e2e\bin\coach_e2e.exe`. The speakers play one voice line and 6 voice samples. While
+   you write a corner script, run `coach_e2e.exe --scripts`, which needs no OBS and no fake LMU.
+5. The test's files are in `overlays\e2e\out\coach\`: the test `%LOCALAPPDATA%` (the folder
+   `appdata`, with the reference file), the logs of the two runs of OBS (`obs.log`, and
+   `obs_voice_picks.log` for the voice sample) and the fake LMU's output (`lmu_fake.out`).
+
+## The speech test
+
+What it runs and checks: `overlays\e2e\README.md`, "The speech test".
+
+1. Build all parts (`shared\build\build.ps1`), or only the `speech_e2e` target, which also builds the
+   speech program.
+2. Close OBS. Its Coach Overlay can run the speech program, and the test stops when a speech program
+   already runs.
+3. Run `overlays\e2e\bin\speech_e2e.exe`. The speakers play its lines. The first run downloads the voice
+   model (366 MB) into `overlays\e2e\out\kokoro_v1_0\`. The model stays there for later runs.
+
+The time to the first sound depends on the PC and on the programs that run. Compare it with
+`findings\overlays.md`, "The Coach Overlay's voice".
 
 ## The pipeline replay
 

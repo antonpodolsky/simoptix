@@ -27,9 +27,12 @@
     - The SimOptix OpenXR layer is required to measure the performance.
   - **SimOptix: Coach Overlay** analyzes grip usage during cornering and suggests what to improve.
     - No OpenXR layer is required.
-    - With its **Voice** setting on, after a corner that was slower than the fastest time through it,
-      it speaks the time lost, the main cause and what to change. It plays on Windows' default audio
-      device. A recording has it only when OBS captures that device.
+    - It can also speak. After a corner that was slower than your fastest time through it, the overlay
+      speaks the time lost, the main cause and what to change. Select a voice in its **Voice** setting.
+      You then hear a sample of the voice.
+    - The speech plays on Windows' default audio device. A recording has the speech only when OBS
+      captures that device.
+    - When you select a voice for the first time, the overlay downloads a voice model (366 MB).
     - Tuned for one GT3 car.
 
 ## Installation
@@ -125,4 +128,6 @@ with this program; if not, see <https://www.gnu.org/licenses/>.
 
 Each source file carries the copyright line and `SPDX-License-Identifier: GPL-2.0-or-later`, which
 points to this notice. The licence is GPL-2.0-or-later (`LICENSE`), and the OBS plugins build on OBS's
-own GPL code. `THIRD_PARTY_NOTICES.md` lists the third-party code included.
+own GPL code. The program that speaks for the Coach Overlay contains Apache-2.0 code, so that program as
+built is under the GPL, version 3 or later (`overlays\speech\LICENSE.txt`). `THIRD_PARTY_NOTICES.md`
+lists the third-party code included.

@@ -89,8 +89,8 @@ namespace {
 
     // Returns a scene collection that shows each source of `run` at the canvas's top left, with Debug on or
     // off as `run` says, Instant smoothing (no output delay), race auto-record off, the OpenXR source on
-    // the eye `run` says, and the Coach Overlay's Voice as `run` says. It adds Desktop Audio if `run` asks
-    // for it.
+    // the eye `run` says, and the Coach Overlay's Voice as `run` says. It adds Desktop Audio and a script if
+    // `run` asks for them.
     std::string SceneCollection(const ObsRun& run) {
         std::string items, list;
         int id = 0;
@@ -99,8 +99,9 @@ namespace {
             const std::string eye = source == "simoptix_openxr_mirror"
                                         ? ",\"eye\":" + std::to_string(run.openXrEye)
                                         : "";
-            const std::string voice = source == "simoptix_coach_overlay" && run.coachVoice ? ",\"voice\":true"
-                                                                                           : "";
+            const std::string voice = source == "simoptix_coach_overlay"
+                                          ? ",\"voice\":\"" + run.coachVoice + "\""
+                                          : "";
             const SceneSource mirror = {
                 DisplayName(source),
                 source,
@@ -122,12 +123,17 @@ namespace {
             );
         }
 
+        const std::string scripts = run.script.empty()
+                                        ? ""
+                                        : ",\"modules\":{\"scripts-tool\":[{\"path\":\""
+                                              + run.script.generic_u8string() + "\",\"settings\":{}}]}";
+
         return std::string("{\"name\":\"") + kName
                + "\",\"current_scene\":\"Scene\",\"current_program_scene\":\"Scene\","
                  "\"scene_order\":[{\"name\":\"Scene\"}],\"sources\":[{\"name\":\"Scene\",\"uuid\":\""
                + Uuid(0) + "\",\"id\":\"scene\",\"versioned_id\":\"scene\",\"enabled\":true,\"settings\":{"
                + "\"id_counter\":" + std::to_string(id) + ",\"custom_size\":false,\"items\":[" + items + "]}}"
-               + list + "]}";
+               + list + "]" + scripts + "}";
     }
 
     // Returns OBS's recording settings: a short MKV in `recordTo`, if set, with the software encoder, which
@@ -320,7 +326,8 @@ bool PrepareObs(
 
     fs::create_directories(obs->plugins, ec);
 
-    // Copies each plugin's data folder, which holds its sources' icons, as an install has it.
+    // Copies each plugin's data folder, which holds its sources' icons, and the speech program into the one
+    // of Overlays, as an install has them.
     for (const char* plugin : {"simoptix_vr_mirror", "simoptix_overlays"}) {
         const fs::path from = repo / (plugin == std::string("simoptix_vr_mirror") ? "vr_mirror" : "overlays")
                               / "obs_plugin" / "data";
@@ -332,6 +339,14 @@ bool PrepareObs(
             *error = "could not copy " + from.string() + ": " + ec.message();
             return false;
         }
+    }
+
+    const fs::path speech = repo / "overlays" / "speech" / "bin";
+    fs::copy(speech, obs->pluginData / "simoptix_overlays" / "speech", fs::copy_options::recursive, ec);
+
+    if (ec) {
+        *error = "could not copy " + speech.string() + ": " + ec.message() + " (build it first)";
+        return false;
     }
 
     for (const fs::path& file : besideObs) {

@@ -9,23 +9,28 @@
 // reference: in lap 2 the second corner is slower, in lap 3 faster.
 // The overlay writes each corner to OBS's log once its verdict is final. The test checks each line against
 // kExpected, below: the corner's number, the finding and the action, and that the lifts that do not count
-// as a corner have no number. The overlay also writes each zone pass (CheckPasses, below). Its Voice is on:
-// only lap 2's slower pass gets a voice line, and the speaker takes it (CheckVoice). After the run,
-// the test reads the reference file that the reader saved in OBS's private %LOCALAPPDATA%: 3 zones, each
-// with a best pass.
+// as a corner have no number. The overlay also writes each zone pass (CheckPasses, below). Its Voice has a
+// voice: only lap 2's slower pass gets a voice line, and the speech program speaks it (CheckVoice). After the
+// run, the test reads the reference file that the reader saved in OBS's private %LOCALAPPDATA%: 3 zones, each
+// with a best pass. A second run of OBS, without the fake LMU, checks the sample that a voice speaks when the
+// user selects it (voice_picks.h).
 //
-// The fake LMU is built only with LMU's headers. Needs OBS installed, and OBS and LMU closed. Takes about
-// four minutes (the first run longer: it copies OBS).
+// The fake LMU is built only with LMU's headers. Needs OBS installed, OBS and LMU closed, and the tests' copy
+// of the voice model, which speech_e2e downloads (speech_model.h). Takes about five minutes (the first run
+// longer: it copies OBS).
 //
 // With --scripts it makes the same checks without OBS or the fake LMU, in less than a second: it runs the
 // scripts through the corner analysis as the fake LMU publishes them and the reader converts them, and
 // writes each closed corner, each zone pass and each voice line as the overlay does. For writing a script:
-// the run in OBS is too slow for each try.
+// the run in OBS is too slow for each try. It also checks that the voice's lexicons have each word that a
+// voice line can have (CheckWords).
 //
 // Usage: coach_e2e.exe [--scripts], from anywhere. It works in overlays\e2e\out\coach\.
 #include <windows.h>
 #include <tlhelp32.h>
 
+#include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -33,11 +38,13 @@
 #include <fstream>
 #include <iterator>
 #include <memory>
+#include <set>
 #include <string>
 #include <vector>
 
 #include "overlays/coach/coach_view.h"
 #include "overlays/coach/coach_voice.h"
+#include "overlays/e2e/speech_model.h"
 #include "shared/e2e/child_processes.h"
 #include "shared/e2e/private_obs.h"
 #include "shared/telemetry/analyses/car_analyses.h"
@@ -45,6 +52,7 @@
 #include "shared/telemetry/games/lmu/lmu_convert.h"
 #include "shared/telemetry/reference_file.h"
 #include "shared/unique_handle.h"
+#include "voice_picks.h"
 
 namespace {
 
@@ -98,7 +106,9 @@ namespace {
     constexpr const char* kCorner = "Coach Overlay: corner ";
     constexpr const char* kPass = "Coach Overlay: zone ";
     constexpr const char* kVoice = "Coach Overlay: voice: ";
-    constexpr const char* kVoiceReady = "Coach Overlay: voice: ready";
+    constexpr const char* kSpeechReady = "Coach Overlay: speech: ready";
+    constexpr const char* kSpoken = "Coach Overlay: speech: spoken";
+    constexpr const char* kSpeechFailed = "Coach Overlay: speech failed";
 
     // The fake LMU runs this much longer than its scripts, and OBS holds this much longer for the last
     // corner (the reader looks for a game once a second, and the corner closes 1.5 s after full throttle).
@@ -370,7 +380,7 @@ namespace {
 
     // Checks the voice lines in `log`. The overlay writes each one after the line of its zone pass. Only the
     // slower pass, the second zone in lap 2, gets one, with a lower slowest speed as its cause. `inObs`: the
-    // speaker also connected to Windows' text-to-speech, took the line, and logged no failure.
+    // speech program was also ready, spoke the line to its end, and logged no failure.
     void CheckVoice(const std::string& log, bool inObs) {
         const unsigned slower = kZones + 2;  // the slower pass's number in the log, from 1
         unsigned passes = 0, lines = 0;
@@ -387,7 +397,7 @@ namespace {
             const size_t voice = line.find(kVoice);
             if (line.find(kPass) != std::string::npos) {
                 passes++;
-            } else if (voice != std::string::npos && line.find(kVoiceReady) == std::string::npos) {
+            } else if (voice != std::string::npos) {
                 const std::string text = line.substr(voice);
                 lines++;
                 Check(
@@ -402,13 +412,112 @@ namespace {
         Check(lines == 1, "voice lines that the overlay wrote: " + std::to_string(lines) + ", of 1");
 
         if (inObs) {
+            Check(log.find(kSpeechReady) != std::string::npos, "the speech program was ready");
+            Check(ReadLines(log, kSpoken).size() == 1, "the speech program spoke the line to its end");
+            Check(log.find(kSpeechFailed) == std::string::npos, "no failure of the speech");
+        }
+    }
+
+    // Adds the words of a lexicon to `words`: the first word of each of its lines, in lower case. False if
+    // the file can't be read.
+    bool ReadLexicon(const fs::path& path, std::set<std::string>* words) {
+        std::ifstream file(path, std::ios::binary);
+        std::string line;
+
+        while (std::getline(file, line)) {
+            words->insert(line.substr(0, line.find(' ')));
+        }
+
+        return file.eof();
+    }
+
+    // Adds the words of a voice line to `words`, as sherpa-onnx looks for them: in lower case, without the
+    // punctuation.
+    void AddWords(const char* line, std::set<std::string>* words) {
+        std::string word;
+
+        for (const char* c = line;; c++) {
+            if (std::isalnum(static_cast<unsigned char>(*c)) || *c == '\'') {
+                word += static_cast<char>(std::tolower(static_cast<unsigned char>(*c)));
+                continue;
+            }
+
+            if (!word.empty()) {
+                words->insert(word);
+                word.clear();
+            }
+
+            if (*c == 0) {
+                return;
+            }
+        }
+    }
+
+    // Checks that each accent's lexicons (the model's, and the coach's own beside the speech program) have
+    // each word that a voice line can have: every reason with every number, and every action. The speech
+    // program leaves a word out that is in no lexicon.
+    void CheckWords(const fs::path& repo) {
+        std::set<std::string> spoken;
+        size_t longest = 0;
+
+        for (int number = 1; number <= 1000; number++) {
+            const float value = static_cast<float>(number);
+            ZonePass passes[4] = {};
+
+            for (ZonePass& pass : passes) {
+                pass.compared = true;
+                pass.lost = value / 10;
+            }
+
+            passes[0].lostEntry = passes[2].lostEntry = value / 10;
+            passes[1].lostExit = passes[3].lostExit = value / 10;
+            passes[0].brakeEarlier = value;
+            passes[1].throttleLater = value;
+            passes[2].slowerApex = passes[3].slowerApex = value / 3.6f;
+
+            for (const ZonePass& pass : passes) {
+                for (int action = 0; action <= static_cast<int>(CornerAction::kLessEntrySpeed); action++) {
+                    CornerData corner = {};
+                    corner.action = static_cast<CornerAction>(action);
+                    char line[kVoiceLineSize];
+
+                    if (VoiceLine(pass, &corner, line, sizeof(line))) {
+                        longest = std::max(longest, strlen(line));
+                        AddWords(line, &spoken);
+                    }
+                }
+            }
+        }
+
+        Check(
+            longest > 0 && longest + 1 < kVoiceLineSize,
+            "the longest voice line has " + std::to_string(longest) + " characters, of "
+                + std::to_string(kVoiceLineSize - 2) + " at most"
+        );
+
+        for (const std::string accent : {"us", "gb"}) {
+            std::set<std::string> known;
+            const bool read = ReadLexicon(SpeechModelCopy(repo) / ("lexicon-" + accent + "-en.txt"), &known)
+                              && ReadLexicon(
+                                  repo / "overlays" / "speech" / ("coach_lexicon_" + accent + ".txt"),
+                                  &known
+                              );
+
+            if (!read) {
+                Check(false, "the " + accent + " lexicon was read (run speech_e2e first: it downloads it)");
+                continue;
+            }
+
+            std::string missing;
+
+            for (const std::string& word : spoken) {
+                missing += known.count(word) ? "" : " " + word;
+            }
+
             Check(
-                log.find(kVoiceReady) != std::string::npos,
-                "the speaker connected to Windows' text-to-speech"
-            );
-            Check(
-                log.find("ISpVoice::Speak failed") == std::string::npos,
-                "no failure of the text-to-speech"
+                missing.empty(),
+                "the " + accent + " lexicons have the voice lines' " + std::to_string(spoken.size())
+                    + " words" + (missing.empty() ? "" : ", except:" + missing)
             );
         }
     }
@@ -496,11 +605,11 @@ namespace {
 
             if (c.pass.count != lastPass) {
                 lastPass = c.pass.count;
-                char text[192];
+                char text[192], voice[kVoiceLineSize];
                 PassText(c.pass, text, sizeof(text));
                 log += std::string("Coach Overlay: ") + text + "\n";
-                if (VoiceLine(c.pass, c.ended ? &c : nullptr, text, sizeof(text))) {
-                    log += std::string(kVoice) + text + "\n";
+                if (VoiceLine(c.pass, c.ended ? &c : nullptr, voice, sizeof(voice))) {
+                    log += std::string(kVoice) + voice + "\n";
                 }
             }
         }
@@ -511,6 +620,10 @@ namespace {
 }
 
 int wmain(int argc, wchar_t** argv) {
+    wchar_t self[MAX_PATH];
+    GetModuleFileNameW(nullptr, self, MAX_PATH);
+    const fs::path repo = fs::path(self).parent_path().parent_path().parent_path().parent_path();
+
     if (argc > 1 && wcscmp(argv[1], L"--scripts") == 0) {
         printf("the corner scripts through the corner analysis, without OBS\n");
         if (CheckTable()) {
@@ -518,6 +631,7 @@ int wmain(int argc, wchar_t** argv) {
             CheckCorners(log);
             CheckPasses(log);
             CheckVoice(log, false);
+            CheckWords(repo);
         }
         printf("%s (%d failed)\n", g_failures ? "FAILED" : "passed", g_failures);
         return g_failures ? 1 : 0;
@@ -527,9 +641,6 @@ int wmain(int argc, wchar_t** argv) {
         printf("warning: a run stopped midway may leave OBS or a fake running\n");
     }
 
-    wchar_t self[MAX_PATH];
-    GetModuleFileNameW(nullptr, self, MAX_PATH);
-    const fs::path repo = fs::path(self).parent_path().parent_path().parent_path().parent_path();
     const fs::path out = repo / "overlays" / "e2e" / "out" / "coach";
     const fs::path fakeExe = repo / "shared" / "telemetry" / "games" / "lmu" / "fake" / "lmu_fake.exe";
 
@@ -574,9 +685,14 @@ int wmain(int argc, wchar_t** argv) {
 
     ObsRun run;
     run.sources = {"simoptix_coach_overlay"};
-    run.coachVoice = true;  // it speaks one line, on the default audio device
+    run.coachVoice = "af_heart";  // it speaks one line, on the default audio device
     run.localAppData = out / "appdata";
-    fs::create_directories(run.localAppData, ec);  // the reader makes only its own folder in it
+
+    if (!LinkSpeechModel(SpeechModelCopy(repo), run.localAppData)) {
+        printf("no voice model: run speech_e2e first, which downloads it\n");
+        return 2;
+    }
+
     // The scripts start once the reader waits for a game, so that no corner goes by before.
     run.cues.push_back({kWaiting, [&] {
                             fakeStarted = fake.Start(scriptsS + kAfterS, out / "lmu_fake.out");
@@ -600,6 +716,9 @@ int wmain(int argc, wchar_t** argv) {
     CheckPasses(log);
     CheckVoice(log, true);
     CheckReferenceFile(run.localAppData);
+
+    const fs::path script = repo / "overlays" / "e2e" / "coach_e2e" / "pick_voices.lua";
+    g_failures += CheckVoicePicks(obs, script, run.localAppData, out / "obs_voice_picks.log");
 
     printf(
         "%s (%d failed). The run's files: %ls\n",

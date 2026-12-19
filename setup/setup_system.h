@@ -11,6 +11,7 @@ std::wstring DescribeLastError();
 
 std::wstring ProgramFilesFolder();  // C:\Program Files
 std::wstring ProgramDataFolder();   // C:\ProgramData
+std::wstring LocalAppDataFolder();  // C:\Users\<user>\AppData\Local
 
 // The full path of the running exe.
 std::wstring OwnExePath();

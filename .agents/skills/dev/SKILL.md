@@ -15,7 +15,8 @@ terms are in `reference\terms.md`. If you do not know a word, read that file fir
 The rules apply to the whole repo:
 - `vr_mirror\`: VR Mirror with race auto-record, its frame sources, its core, the mirror app, e2e and
   the recording analysis
-- `overlays\`: the G-meter, the performance overlay and the Coach Overlay
+- `overlays\`: the G-meter, the performance overlay, the Coach Overlay and the speech program
+  (`overlays\speech\`)
 - `shared\`: the code that both plugins use, with the telemetry and the fake LMU, and the code that
   the tests of both plugins use (`shared\e2e\`)
 
@@ -34,7 +35,7 @@ details. The paths below are relative to this skill's folder, `.agents\skills\de
 |---|---|
 | `reference\terms.md` | The terms of this repo, general and coined, and the names that older builds used, which their findings, traces, logs and e2e results keep |
 | `reference\build.md` | What you need to build, what to build and test for each changed folder, and how to run the builds |
-| `reference\e2e.md` | How to run the e2e suite, `pipeline_replay`, the local files test and the coach test, their options, how to add a replay of a real session, how to tune the fake, how to measure angles |
+| `reference\e2e.md` | How to run the e2e suite, `pipeline_replay`, the local files test, the coach test and the speech test, their options, how to add a replay of a real session, how to tune the fake, how to measure angles |
 | `reference\e2e_results.md` | The numbers to compare an e2e run with |
 | `reference\recording_analysis.md` | How to analyse a recording frame by frame, how to measure by hand, and how to read the traces of older builds |
 | `reference\pipeline.md` | How to add an implementation of a pipeline stage |
@@ -91,13 +92,16 @@ hooks in `hooks\` adjacent to this file. The hooks block the commands that break
 - **Other games.** Before the support for a different game ships, read that game's terms about
   external tools.
 - **Licences.** The repo's licence is GPL-2.0-or-later (`LICENSE`, `THIRD_PARTY_NOTICES.md`).
-  Each item that you add must be compatible with it.
+  Each item that you add must be compatible with it. An item that is compatible only with version 3 of
+  the GPL goes only into a separate program that the plugins do not link, as sherpa-onnx in the speech
+  program.
   - LMU's SDK headers stay in the game folder (`LMU_SDK`). Do not copy them or Pimax's SDK headers
     into the repo. VR Mirror uses a part of Pimax's interface. The project declares that
     part in its own file, `vr_mirror\frame_sources\pimax\pvr_interface.h`, which is not a copy of the
     SDK. Only that file's layout check (`vr_mirror\frame_sources\pimax\check\`) reads Pimax's
     installed SDK.
-  - `third_party\` contains vendored code with no changes. Do not edit it.
+  - `third_party\` contains vendored code with no changes, and the licence texts of code that the build
+    downloads. Do not edit the vendored code.
   - Before you add new third-party code, ask the user. List the code in `THIRD_PARTY_NOTICES.md`, and
     put its licence text adjacent to it.
   - Each of the project's source files starts with `Copyright (C) 2026 Anton Podolsky` and
@@ -199,29 +203,43 @@ The tests and what each checks are in `vr_mirror\e2e\README.md` and `overlays\e2
   - Run it at the end of a change to `vr_mirror\obs_plugin\auto_sync\`, or to the fakes that it uses.
   - The speakers play its sound, no other sound may play, and nobody may use the PC, so ask the user
     before you start it.
-- **The coach test** (`overlays\e2e\bin\coach_e2e.exe`) runs the Coach Overlay, with Debug and Voice
-  on, in a private copy of OBS. The fake LMU plays the corner scripts
+- **The coach test** (`overlays\e2e\bin\coach_e2e.exe`) runs the Coach Overlay, with Debug on and a
+  voice selected, in a private copy of OBS. The fake LMU plays the corner scripts
   (`shared\telemetry\games\lmu\fake\corner_scripts.*`), with one made-up corner for each verdict and
   the corners that test the corner analysis's rules. Then it plays 3 laps for the corner reference.
   The test checks each corner's "Coach Overlay: corner" line against the table `kExpected` in
-  `coach_e2e.cpp`. It also checks the zone passes, the voice line and the corner reference's file.
+  `coach_e2e.cpp`. It also checks the zone passes, the voice line and the corner reference's file. In
+  a second run of OBS, it checks the voice sample.
   - Run it at the end of a change to the corner analysis, the lap distance or the corner reference
     (`shared\telemetry\analyses\`, `shared\telemetry\reference_file.*`), to the Coach Overlay, or to
     the fake LMU.
   - A new verdict, or a new rule of the corner analysis, gets a corner script and a row in
     `kExpected`. While you write the script, run `coach_e2e.exe --scripts`. It runs without OBS and
     the fake LMU, in less than a second. It makes the same checks, except the checks of the
-    reference file and the voice line.
-  - The speakers play one voice line.
+    reference file, of the voice sample and of the speech program.
+  - After a change to the words of the voice lines, also run it with `--scripts`, which checks that the
+    voice model's lexicons have each word that a voice line can have.
+  - The speakers play one voice line and 6 voice samples.
+- **The speech test** (`overlays\e2e\bin\speech_e2e.exe`) runs the speech program
+  (`overlays\speech\`) without OBS. It checks the download of the voice model, the time to the first
+  sound, the cut to a new line, the end of the program, the voice sample, and the plugin's client
+  (`overlays\coach\speech_client.*`).
+  - Run it at the end of a change to the speech program or to the client.
+  - The speakers play its lines for about two minutes.
 - **What gets a scenario:**
   - New behaviour in the pipeline gets a scenario, or a new measurement in a scenario that exists.
   - A pipeline bug gets a scenario that reproduces it before the fix, if the fake runtime can make
     its conditions. If it cannot, extend the fake: fake the boundary. Do not add test hooks to the
     mirror app.
 - **What e2e does not cover:** real hardware timing, and the OBS plugins (their sources, the G-meter,
-  LMU's telemetry). The exceptions are the files that the plugins write, and what the Coach Overlay
-  shows after each corner and zone pass, and its voice line. To check the rest, build, install, read
-  the logs and measure. Then tell the user exactly what to look at.
+  LMU's telemetry). The exceptions are:
+  - the files that the plugins write
+  - what the Coach Overlay shows after each corner and zone pass
+  - the Coach Overlay's voice line and voice sample
+  - the speech program
+
+  To check what e2e does not cover, build, install, read the logs and measure. Then tell the user
+  exactly what to look at.
 - **Visual output** (overlays, labels, layout): check it as step 5 describes ("Visual changes").
 - **Copies that change together.**
   - `vr_mirror\recording_analysis\replica.py` is a Python copy of the slot check's helpers
@@ -432,9 +450,11 @@ while LMU is closed. Thus, the plugins read it exactly as they read LMU (through
 - **The corner scripts:** `lmu_fake.exe 220 --corners` plays the corner scripts for the Coach
   Overlay, and then 3 laps for the corner reference. They take about 205 s, so give the time: the
   default of 60 s stops after the 8th script. With the overlay's Debug on, read the "Coach Overlay:
-  corner" and "Coach Overlay: zone" lines in OBS's log. With its Voice on too, the log also has the
-  "Coach Overlay: voice" lines. To hear a voice line, use the fake LMU: the Coach Overlay's demo lap
-  has no zone passes, so it speaks no voice line.
+  corner" and "Coach Overlay: zone" lines in OBS's log. When a voice is selected, the log also has the
+  "Coach Overlay: voice" and "Coach Overlay: speech" lines. To hear a voice line, use the fake
+  LMU: the Coach Overlay's demo lap has no zone passes, so it speaks no voice line.
+- **The voices:** to hear how a voice sounds, select it in the Coach Overlay's properties. It then
+  speaks the voice sample, without the fake LMU.
 
 ## 5c. Add a game to the telemetry
 
@@ -524,7 +544,7 @@ after the merge.
   sign. Do these items by hand, as steps 3 to 5 describe:
   - the builds with LMU's headers, the fake LMU and the PVR layout check
   - the signature
-  - the e2e suite and the local files test
+  - the e2e suite, the local files test, the coach test and the speech test
   - the checks in OBS and in the headset
 - **After the merge, the AI agent that opened the pull request cleans up.** It removes the worktree
   and the branch, prunes the remote-tracking branch, and updates the local `main`
