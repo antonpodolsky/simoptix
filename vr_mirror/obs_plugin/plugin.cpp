@@ -23,7 +23,7 @@
 
 #include "audio_sync.h"
 #include "common/settings.h"
-#include "empty_state_steps.h"
+#include "headset_steps.h"
 #include "mirror_view.h"
 #include "race_auto_record/auto_record.h"
 #include "recording_notes.h"
@@ -473,13 +473,7 @@ namespace {
                 s->openxr = frames.get();
             }
 
-            s->view = std::make_unique<MirrorView>(
-                std::move(frames),
-                HeadsetSteps<Frames>(),
-                GameStep<Frames>(),
-                st,
-                debug
-            );
+            s->view = std::make_unique<MirrorView>(std::move(frames), HeadsetSteps<Frames>(), st, debug);
 
             const ScopedLogGate gate(s->view->DebugFlag());
             FollowAutoRecord(s.get(), obs_data_get_bool(settings, "auto_record"));
