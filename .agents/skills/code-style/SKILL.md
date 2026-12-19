@@ -169,7 +169,7 @@ Names in the code have these forms.
 | Item | Form | Example |
 |---|---|---|
 | Types, functions, methods | `PascalCase` | `PimaxSource`, `Report()` |
-| GoogleTest tests ("Tests", below) | `Should<Behaviour>_<Condition>` | `ShouldLogRefusedHandshake_WhenDebugIsOff` |
+| GoogleTest tests ("Tests", below) | `PascalCase`, with underscores between the parts | `ShouldLogRefusedHandshake_WhenDebugIsOff` |
 | Variables, parameters, struct fields | `camelCase` | `lastPoseSample`, `frame.serial` |
 | Private and protected data members | `camelCase_` | `running_`, `stages_` |
 | Constants and enumerators | `kName` | `kIdleAfter`, `kStopped` |
@@ -286,17 +286,11 @@ a form of their own (below).
 
 - **A test's name starts with `Should` and states what must be true:**
   `ShouldLogRefusedHandshake_WhenDebugIsOff`, not `Layer` or `NoDebug`.
-  - An underscore separates the parts of the name. Each part is a short phrase in `PascalCase`. Use only
-    the parts that a reader needs. One part can be sufficient (`ShouldCorrectSoundLag`).
-  - The behaviour comes first, and then its conditions: the part that starts with `When` is the last one
-    (`ShouldNotStall_WithSlotCheckOnly_WhenFramesAreLate`). A second result starts with `And`
-    (`ShouldSmoothRacingShake_AndNotStall`).
-  - When two tests of a fixture differ in one condition, both names state it:
-    `ShouldWriteNoLog_AfterHandshake_WhenDebugIsOff` and
-    `ShouldWriteNoLog_WithoutHandshake_WhenDebugIsOff`.
-  - GoogleTest's documentation advises against underscores in a test's name, because some names then
-    clash. These names don't, because no fixture's name has an underscore. Do not start or end a name
-    with an underscore, and do not write two in a row.
+  - Underscores separate the parts of the name, where that makes it easier to read. Each part is a short
+    phrase in `PascalCase`. A name can also have one part (`ShouldCorrectSoundLag`).
+  - Do not start or end a name with an underscore, and do not write two in a row. GoogleTest's
+    documentation advises against underscores in names, because some names then clash. With this rule and
+    the next one, they don't.
 - **A fixture's name is the subject,** and ends with `Test` (`LayerLogTest`). It has no underscore,
   because GoogleTest joins the fixture's name and the test's name with an underscore.
 - **A pytest test's name is in `snake_case`, with the subject first:** `test_<subject>_should_<behaviour>`,
