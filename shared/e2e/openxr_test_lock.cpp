@@ -1,6 +1,6 @@
 // Copyright (C) 2026 Anton Podolsky
 // SPDX-License-Identifier: GPL-2.0-or-later
-#include "openxr_test_lock.h"
+#include "shared/e2e/openxr_test_lock.h"
 
 #include <windows.h>
 

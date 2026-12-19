@@ -360,11 +360,10 @@ name without `LocalFilesTest.` or `LayerLogTest.`.
 |---|---|
 | `CMakeLists.txt` | Builds the fake runtime, the fake OpenXR game, the runner, the local files test with its fake game, the auto sync test, `pipeline_replay` and the Pipeline output test into `bin\`, and adds each test to CTest, with its label |
 | `fake_game\` | What `fake_pvr\` and `fake_openxr\` share: the head motion (`fake_game_motion.h`) and the game's image (`fake_game_image.*`: the direction codes or the cockpit, stored as the faked source stores it) |
-| `fake_game\openxr_test_lock.*` | The OpenXR test lock, which lets only one OpenXR test run on the PC at a time |
 | `fake_layer_game\` | `fake_layer_game.exe`: the fake game that loads the real OpenXR layer's DLL, for the local files test |
 | `fake_openxr\` | `fake_openxr.exe`: the fake game with the OpenXR layer's frames, through the layer's own frame code (`fake_openxr_layer.*` makes the game's calls into it). Without its render thread, the layer also times its frames for the performance overlay while the overlay reads. With `scene=1`, each frame also draws a scene, so that the layer knows the GPU time. `cpu_ms` sets the CPU time. For the local files test, it starts the layer's own log, and four of its threads log 12 lines each at the same moment when VR Mirror connects with Debug on (`log_burst`). For the auto sync test, it plays a cut of a real recording (`fake_openxr_recording.*`) and its sound (`fake_openxr_sound.*`) |
 | `local_files\` | `local_files_e2e.exe`: the local files test (the table below) |
-| `fake_pvr\` | `libPVRClient64.dll`: the fake PVR runtime and game, with replays of real sessions (`fake_pvr_replay.h`) and their real thumbnails (`fake_pvr_thumbs.h`) |
+| `fake_pvr\` | `libPVRClient64.dll`: the fake PVR runtime and game, with replays of real sessions (`fake_pvr_replay.h`) and their real thumbnails (`fake_pvr_thumbs.h`). `fake_pvr_scenario.*` writes its settings for the tests that run OBS |
 | `runner\` | `e2e_runner.exe`: the scenarios' tests, and the code that runs, measures and grades the scenarios (the table below) |
 | `auto_sync_e2e\` | `auto_sync_e2e.exe`: the auto sync test (`auto_sync_test.cpp`). It reads the cut (`auto_sync_menu_cut.*`), writes the fake game's plan and runs OBS with the fake game (`auto_sync_fixture.*`), reads what auto sync logged (`auto_sync_log.*`), and grades what auto sync settled at (`auto_sync_expect.*`) |
 | `pipeline_replay\` | `pipeline_replay.exe`: one run per stage (`runs_*.cpp`), the whole pipeline (`runs_pipeline.cpp`), its scores (`scores.*`), the golden file (`golden.*`), `golden_compare.py`, which compares two golden files run by run, and `golden_expected.txt`, the SHA-256 of each run of the expected golden file. `pipeline_output.exe` (`pipeline_output_test.cpp`, `pipeline_output_fixture.*`, `pipeline_output_expect.*`) is the Pipeline output test, which compares the golden file with `golden_expected.txt` |
@@ -378,13 +377,17 @@ The files in `local_files\`:
 | `local_files_fixture.*` | Runs OBS, or the fake game with the layer, for a test |
 | `local_files_run.h` | What a run leaves, and which older files it started with |
 | `local_files_expect.*` | Checks a run: the `Expect` functions |
-| `local_files_folder.*` | Makes the older files and the fake runtime's settings, and reads the files that a run left |
+| `local_files_folder.*` | Makes the older files, and reads the files that a run left |
 
 The code that the tests of both plugins use is in `shared\e2e\`:
 
 | File | What |
 |---|---|
 | `private_obs.*` | Makes and runs the copy of OBS, with its settings |
+| `obs_test_setup.*` | Prepares a test that runs OBS with a fake OpenXR game: the test's folder and its OBS |
+| `test_requirements.*` | Checks that the programs that a test needs closed are closed |
+| `openxr_test_lock.*` | The OpenXR test lock, which lets only one OpenXR test run on the PC at a time |
+| `fake_game_process.*` | Starts and ends the fake OpenXR game |
 | `obs_test_main.cpp` | `main` of the tests that run OBS |
 | `child_processes.*` | Ends the programs that a test started when the test ends |
 
@@ -397,7 +400,7 @@ The files in `runner\`:
 | `scenario_fixture.*`, `replay_fixture.*` | Runs a scenario, or a replay, at both smoothings |
 | `scenario_expect.*` | Checks the runs: the `Expect` functions |
 | `compare.*` | Compares Look-ahead with Instant |
-| `tool_process.*` | Starts and ends the mirror app and the fake OpenXR game, and checks that the programs that a test needs closed are closed |
+| `tool_process.*` | Starts and ends the mirror app |
 | `capture.h`, `patches.h` | Captures the mirror app's window, and reads the image's patches |
 | `measures.*`, `analysis.*`, `fake_log.h` | Measures a run, from the captures and the files that it left |
 | `runner.cpp` | `main` |

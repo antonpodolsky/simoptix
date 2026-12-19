@@ -157,8 +157,8 @@ Check each change against these rules.
   swappable" (above) instructs this for a refactor.
 - **Code that two files need is one function.** Put the function in the file that both already use,
   or in a new file of the same part. Do not copy the code. For example, the local files test and the
-  auto sync test both call `ClaimOpenXrLayer` (`vr_mirror\e2e\runner\tool_process.*`). It checks
-  that no other OpenXR test runs, and that the VR games and apps that use OpenXR are closed.
+  auto sync test both call `ClaimOpenXrLayer` (`shared\e2e\test_requirements.*`). It checks
+  that no other OpenXR test runs, and that no game in VR publishes the OpenXR layer's frames.
 - **Guard clauses first.** Use an early return for each case that stops the function. Then the main
   path is not nested. Do not write `else` after a `return`.
 
@@ -248,11 +248,11 @@ Check each change against these rules.
 - **A Win32 call that writes a handle** (`DuplicateHandle`) writes it into
   `UniqueHandle::Receive()`.
 - **These handles do not use `UniqueHandle`, on purpose, and a comment in the code explains this:**
-  - The mutex of the OpenXR test lock (`vr_mirror\e2e\fake_game\openxr_test_lock.cpp`). It stays open
+  - The mutex of the OpenXR test lock (`shared\e2e\openxr_test_lock.cpp`). It stays open
     for the lifetime of the process. The function that opens it closes it only when another program
     holds the lock.
   - The job object that ends the programs that a test started when the test itself ends
-    (`vr_mirror\e2e\runner\tool_process.cpp`). It also stays open for the lifetime of the process.
+    (`shared\e2e\child_processes.cpp`). It also stays open for the lifetime of the process.
   - The file mapping that stays open for the lifetime of the process (`shared\shared_memory.cpp`).
 - **A class with RAII members declares no copy operations, no move operations and no destructor**
   (the rule of zero). A class that owns a thread or a handle and declares a destructor deletes its

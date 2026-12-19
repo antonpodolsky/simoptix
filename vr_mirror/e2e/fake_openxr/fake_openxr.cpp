@@ -81,8 +81,8 @@
 #include "fake_openxr_layer.h"
 #include "fake_openxr_recording.h"
 #include "fake_openxr_sound.h"
+#include "shared/e2e/openxr_test_lock.h"
 #include "shared/unique_handle.h"
-#include "vr_mirror/e2e/fake_game/openxr_test_lock.h"
 #include "vr_mirror/frame_sources/openxr/check/openxr_check_scene.h"
 
 using Microsoft::WRL::ComPtr;

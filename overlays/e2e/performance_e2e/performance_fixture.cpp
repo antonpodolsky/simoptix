@@ -7,9 +7,10 @@
 #include <fstream>
 #include <thread>
 
+#include "shared/e2e/fake_game_process.h"
+#include "shared/e2e/obs_test_setup.h"
 #include "shared/performance/performance_share.h"
 #include "shared/unique_handle.h"
-#include "tool_process.h"
 
 namespace {
 
@@ -129,14 +130,9 @@ namespace {
 }
 
 void PerformanceOverlayTest::SetUp() {
-    std::string error;
-    ASSERT_TRUE(ObsAndLmuClosed(&error)) << error;
-    ASSERT_TRUE(ClaimOpenXrLayer(&error)) << error;
-    ASSERT_FALSE(RepoFolder().empty()) << "Windows did not return this program's path";
-
     dir_ = OutFolder() / testing::UnitTest::GetInstance()->current_test_info()->name();
-    ASSERT_TRUE(MakeEmptyFolder(dir_, &error)) << error;
-    ASSERT_TRUE(PrepareObs(RepoFolder(), OutFolder(), {}, &obs_, &error)) << error;
+    std::string error;
+    ASSERT_TRUE(SetUpObsTest(OutFolder(), dir_, {}, &obs_, &error)) << error;
 }
 
 OverlayRun PerformanceOverlayTest::RecordOverlayWithTwoGames(

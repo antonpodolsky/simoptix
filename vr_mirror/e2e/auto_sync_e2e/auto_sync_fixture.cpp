@@ -5,9 +5,11 @@
 #include <algorithm>
 #include <cstdio>
 
+#include "fake_pvr_scenario.h"
 #include "local_files_folder.h"
+#include "shared/e2e/fake_game_process.h"
+#include "shared/e2e/obs_test_setup.h"
 #include "shared/unique_handle.h"
-#include "tool_process.h"
 
 namespace {
 
@@ -125,16 +127,10 @@ void AutoSyncTest::SetUp() {
             << "no menu cut: set SIMOPTIX_DATA, or AUTO_SYNC_MENU_CUT (export_menu_cut.py makes one)";
     }
 
-    std::string error;
-    ASSERT_TRUE(ObsAndLmuClosed(&error)) << error;
-    ASSERT_TRUE(ClaimOpenXrLayer(&error)) << error;
-    ASSERT_FALSE(RepoFolder().empty()) << "Windows did not return this program's path";
-
     dir_ = OutFolder() / testing::UnitTest::GetInstance()->current_test_info()->name();
-    ASSERT_TRUE(MakeEmptyFolder(dir_, &error)) << error;
-
-    const fs::path fakeRuntime = RepoFolder() / "vr_mirror" / "e2e" / "bin" / "libPVRClient64.dll";
-    ASSERT_TRUE(PrepareObs(RepoFolder(), OutFolder(), {fakeRuntime}, &obs_, &error)) << error;
+    const std::vector<fs::path> besideObs = {FakePvrRuntime(RepoFolder())};
+    std::string error;
+    ASSERT_TRUE(SetUpObsTest(OutFolder(), dir_, besideObs, &obs_, &error)) << error;
 }
 
 MenuRunResult AutoSyncTest::PlayMenus(const MenuRun& run) const {

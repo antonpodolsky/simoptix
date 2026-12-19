@@ -5,7 +5,8 @@
 #include "capture.h"
 #include "measures.h"
 #include "runner_options.h"
-#include "vr_mirror/e2e/fake_game/openxr_test_lock.h"
+#include "shared/e2e/openxr_test_lock.h"
+#include "shared/e2e/test_requirements.h"
 
 namespace {
 

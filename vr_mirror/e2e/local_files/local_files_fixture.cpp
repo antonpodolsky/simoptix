@@ -5,10 +5,12 @@
 #include <algorithm>
 #include <thread>
 
+#include "fake_pvr_scenario.h"
 #include "local_files_folder.h"
+#include "shared/e2e/fake_game_process.h"
+#include "shared/e2e/openxr_test_lock.h"
+#include "shared/e2e/test_requirements.h"
 #include "shared/unique_handle.h"
-#include "tool_process.h"
-#include "vr_mirror/e2e/fake_game/openxr_test_lock.h"
 
 namespace {
 
@@ -120,7 +122,7 @@ void RunFolderTest::SetUp() {
     ASSERT_FALSE(RepoFolder().empty()) << "Windows did not return this program's path";
 
     std::string error;
-    ASSERT_TRUE(ObsAndLmuClosed(&error)) << error;
+    ASSERT_TRUE(AreObsAndLmuClosed(&error)) << error;
 
     files_.dir = OutFolder() / testing::UnitTest::GetInstance()->current_test_info()->name();
     files_.appData = files_.dir / "appdata";
@@ -150,8 +152,11 @@ void LocalFilesTest::SetUp() {
     ASSERT_NO_FATAL_FAILURE(RunFolderTest::SetUp());
 
     std::string error;
-    const fs::path fakeRuntime = RepoFolder() / "vr_mirror" / "e2e" / "bin" / "libPVRClient64.dll";
-    ASSERT_TRUE(PrepareObs(RepoFolder(), OutFolder(), {fakeRuntime}, &obs_, &error)) << error;
+
+    const bool
+        prepared = PrepareObs(RepoFolder(), OutFolder(), {FakePvrRuntime(RepoFolder())}, &obs_, &error);
+
+    ASSERT_TRUE(prepared) << error;
 }
 
 void LocalFilesTest::SeedOlderTraces(int count) {

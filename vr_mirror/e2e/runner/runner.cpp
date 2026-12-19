@@ -12,7 +12,7 @@
 #include "capture.h"
 #include "runner_options.h"
 #include "shared/e2e/child_processes.h"
-#include "tool_process.h"
+#include "shared/e2e/test_requirements.h"
 
 namespace {
 

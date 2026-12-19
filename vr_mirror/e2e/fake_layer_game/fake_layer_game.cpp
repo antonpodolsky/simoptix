@@ -18,7 +18,7 @@
 
 #include "openxr/openxr.h"
 #include "openxr/openxr_loader_negotiation.h"
-#include "vr_mirror/e2e/fake_game/openxr_test_lock.h"
+#include "shared/e2e/openxr_test_lock.h"
 
 namespace {
 

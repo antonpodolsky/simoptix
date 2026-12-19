@@ -83,7 +83,7 @@ add_executable(
     check/openxr_check_game.cpp
     check/openxr_check_scene.cpp
     check/openxr_check_log.cpp
-    "${SIMOPTIX_ROOT}/vr_mirror/e2e/fake_game/openxr_test_lock.cpp"
+    "${SIMOPTIX_ROOT}/shared/e2e/openxr_test_lock.cpp"
     "${SIMOPTIX_ROOT}/shared/local_files.cpp"
     "${SIMOPTIX_ROOT}/shared/log.cpp"
     "${SIMOPTIX_ROOT}/shared/performance/performance_reader.cpp"

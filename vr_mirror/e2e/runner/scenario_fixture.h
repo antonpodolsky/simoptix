@@ -13,6 +13,7 @@
 #include "analysis.h"
 #include "capture.h"
 #include "scenario.h"
+#include "shared/e2e/fake_game_process.h"
 #include "tool_process.h"
 
 // A scenario's two runs: at Instant (0) and at Look-ahead (1).

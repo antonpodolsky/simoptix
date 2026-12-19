@@ -66,6 +66,5 @@ copies OBS (466 MB) into `shared\e2e\out\obs_portable\`. The test's files are in
 | `performance_e2e\performance_expect.*` | Checks a run: the `Expect` functions |
 | `performance_e2e\drawn_readings.*` | Reads the overlay's numbers from the recording |
 
-The code that makes and runs the private copy of OBS is in `shared\e2e\` (`private_obs.*`), as is the
-test program's `main` (`obs_test_main.cpp`), because VR Mirror's tests that run OBS use it too
-(`vr_mirror\e2e\README.md`, "The local files test").
+The test program's `main`, and the code that runs the private copy of OBS and the fake games, are in
+`shared\e2e\`, because VR Mirror's tests use them too (`vr_mirror\e2e\README.md`, "Files").

@@ -59,7 +59,7 @@ example in two worktrees, one of them gets the other one's frames. One test can 
 (`openxr_two_games` and the performance overlay test do).
 
 CTest knows only the tests of its own build. So each OpenXR test first takes the OpenXR test lock, a
-named Windows mutex (`vr_mirror\e2e\fake_game\openxr_test_lock.*`). It takes the lock before it starts
+named Windows mutex (`shared\e2e\openxr_test_lock.*`). It takes the lock before it starts
 a program (the mirror app, OBS or a fake OpenXR game) and before its first OpenXR call. A fake OpenXR
 game that the test starts does not take the lock again: it finds that its test holds the lock. The
 lock is in the Windows session's `Local` namespace, so all of the user's worktrees in that session
@@ -117,8 +117,8 @@ the `Expect` functions.
   OBS or a fake OpenXR game) or makes its first OpenXR call ("One OpenXR test at a time on the PC",
   above). When the function returns `false`, the test fails with the reason that the function gives. A
   test that runs OBS with the layer's frames calls `ClaimOpenXrLayer()` instead
-  (`vr_mirror\e2e\runner\tool_process.h`), which also fails while a game in VR publishes frames.
-- A fake OpenXR game calls the same function at its start. When a test started the game, the
+  (`shared\e2e\test_requirements.h`), which also fails while a game in VR publishes frames.
+- A fake OpenXR game calls `TakeOpenXrTestLock()` at its start. When a test started the game, the
   function finds that the test already holds the lock. When you start the game by hand, the function
   takes the lock.
 
