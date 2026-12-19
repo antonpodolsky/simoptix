@@ -243,8 +243,11 @@ Check each change against these rules.
 - **A Win32 call that writes a handle** (`DuplicateHandle`) writes it into
   `UniqueHandle::Receive()`.
 - **These handles do not use `UniqueHandle`, on purpose, and a comment in the code explains this:**
-  - A handle that the code transfers or closes in the same function (the process handles of a
-    program that the e2e runner starts and terminates).
+  - The mutex of the OpenXR test lock (`vr_mirror\e2e\fake_game\openxr_test_lock.cpp`). It stays open
+    for the lifetime of the process. The function that opens it closes it only when another program
+    holds the lock.
+  - The job object that ends the programs that a test started when the test itself ends
+    (`vr_mirror\e2e\runner\tool_process.cpp`). It also stays open for the lifetime of the process.
   - The file mapping that stays open for the lifetime of the process (`shared\shared_memory.cpp`).
 - **A class with RAII members declares no copy operations, no move operations and no destructor**
   (the rule of zero). A class that owns a thread or a handle and declares a destructor deletes its
@@ -343,8 +346,8 @@ SimOptix's logs are debug output, as the frame trace is.
   "Error handling across C APIs").
 - **Log a state change one time, never on each frame.** Numbers that the code collects over time go
   into the frame trace's 10 s stats as `#stats,` lines, not into OBS's log.
-- **A change to the logged lines gets a case or a check in the local files test,** with Debug on and
-  with Debug off (dev skill, "Tests").
+- **A change to the logged lines gets a test or an expectation in the local files test,** with Debug
+  on and with Debug off (dev skill, "Tests").
 
 ## libobs (OBS 32)
 

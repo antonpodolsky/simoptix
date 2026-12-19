@@ -2,8 +2,11 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // The measures: the tool's frame trace, captured views matched to the frames they show, and every
 // quantity a scenario is graded on (frame rate, jitter, stalls, lag, mismatch, wrong poses), plus
-// the result lines. Knows nothing about running the tool or capturing.
+// the result lines. Knows nothing about running the tool or capturing, nor about grading: a measure
+// carries its limit, and the test grades it.
 #pragma once
+
+#include <optional>
 
 #include "capture.h"
 #include "common.h"
@@ -125,11 +128,23 @@ struct Matched {
     std::vector<double> roll;
 };
 
-struct Result {
+// One measure of a run, and the limit it is graded against, if it has one.
+struct Measure {
+    // As the result lines show it. A name that starts with spaces belongs to the measure before it
+    // ("  its spread").
     std::string name;
-    bool pass = true;
-    std::vector<std::string> lines;
-    std::map<std::string, double> values;  // every measure by its name in the lines (Check)
+    double value = 0;
+    std::optional<double> limit;  // what the test grades the measure against
+    std::string unit;             // with a note after it where it needs one ("ms (median)")
+    bool lessIsBetter = true;     // the value must be at most the limit; else at least it
+};
+
+// What one run of a scenario left: its lines, its measures, and why it stopped early or couldn't run.
+struct Result {
+    std::vector<std::string> lines;  // its sections, measures and errors, in order, to show
+    std::vector<Measure> measures;
+    std::map<std::string, double> values;  // every measure's value by its name (compare.h)
+    std::vector<std::string> errors;
 };
 
 // What the tool meant to show at each of its frames (after the first second), and where the
@@ -204,15 +219,12 @@ double JitterDeg(const Series& s);
 int CountStalls(const Series& view, const Series& eye);
 // Stabilization off: the view should match the eye up to a small constant delay.
 double TrackErrorDeg(const Series& seen, const FakeLog& log, double* bestDelayMs);
-// Adds a result line; fails the result if a limit (>= 0) is set and not met.
-void Check(
-    Result& r,
-    const char* what,
-    double value,
-    double limit,
-    const char* unit,
-    bool lessIsBetter = true
-);
+// Adds a measure and its result line.
+void AddMeasure(Result& r, const Measure& measure);
+
+// Adds why the run failed for a reason that is not a measure (the tool did not start, too few frames),
+// and its result line.
+void AddError(Result& r, const std::string& why);
 
 // One row per captured tool frame: what was seen, what the tool intended, where the eye was.
 void WriteTrackCsv(const fs::path& path, const Matched& m);
