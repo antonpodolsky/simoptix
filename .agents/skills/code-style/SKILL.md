@@ -1,6 +1,6 @@
 ---
 name: code-style
-description: How SimOptix's code looks (C++, HLSL, Python, CMake, batch and PowerShell). The formatters that set the layout (clang-format, ruff), and the rules that the formatters cannot apply: paragraphs, names (also of the parts, the files and the programs) and comments. With examples from the repo. Use this skill when you write, change or review code.
+description: How SimOptix's code looks (C++, HLSL, Python, CMake, batch and PowerShell). The formatters that set the layout (clang-format, ruff), and the rules that the formatters cannot apply: paragraphs, names (also of the parts, the files and the programs), comments and tests. With examples from the repo. Use this skill when you write, change or review code.
 ---
 
 # How SimOptix's code looks
@@ -276,6 +276,68 @@ that breaks it (dev skill, "Consistency comes first").
   `.agents\skills\public-text\SKILL.md`).
 - **When you move code, do not change the words of its comments.** When you change code, update the
   comment above it in the same commit.
+
+## Tests
+
+A reader must find the tests at once, and see from a test alone what it checks. These rules are for
+the GoogleTest tests. The rules for names, bodies and comments also apply to the pytest tests.
+
+- **A test's name states what must be true:** `HandshakeWithoutDebugWritesNoLog`, not `Layer` or
+  `NoDebug`. A fixture's name is the subject, and ends with `Test` (`LayerLogTest`). In C++ neither
+  name has an underscore.
+- **A test has no comment that describes what it checks.** Its name and its body show it. A comment in
+  a test contains only a reason that the code cannot show, for example why a limit has its value. Only
+  the file's first comment describes the tests, together and in a few lines. It also states how to run
+  them, or which file states it.
+- **A file whose name ends with `_test.cpp` contains only tests** and their limits. The exception is
+  `openxr_headset_test.cpp`, which is a part of the OpenXR source and not a test program. The other code
+  of a test program is in files with these names:
+  - `<subject>_fixture.*`: the setup and the run
+  - `<subject>_expect.*`: the `Expect` functions
+  - A file named after its subject: each other part, for example `auto_sync_log.*`, and `main`
+- **A test's body has three parts, in this order:** the setup, the run, and the expectations. A long
+  setup can have more than one paragraph. The test sets each setting by name, in a struct
+  (`setup.debug = false;`), not as a row of unnamed arguments.
+- **Only the test and the functions with a name that starts with `Expect` check a result.** Such a
+  function checks one behaviour, which its name states, and the test calls it directly. An `Expect`
+  function does not call another one that a header declares.
+- **A run returns its results, and an error when one of its steps failed.** The test fails at that error
+  (`ASSERT_EQ(files.error, "");`). `SetUp` can also stop a test, when the PC is not ready for it.
+- **A test has no `if` that selects what it checks.** Write two tests instead. The exception is a
+  `GTEST_SKIP()` when the PC does not have what the test needs.
+- **Use a `TEST_P` only for tests that differ in their data,** with the same setup and the same
+  expectations, for example the replays. Each test has the name of its data.
+- **One slow run can have more than one expectation,** when all of them are about the behaviour in
+  the test's name.
+
+Bad: the test's name does not state what must be true. The checks are in a function whose name does
+not show that it checks, and unnamed arguments select them.
+
+```cpp
+    TEST_F(LocalFilesTest, OpenXrNoDebug) {
+        OpenXrCase(obs_, repo_, out_, "openxr_no_debug", 0, false, false);
+    }
+```
+
+Good (`local_files_test.cpp`):
+
+```cpp
+    TEST_F(LocalFilesTest, OpenXrGameWithDebugOffWritesNoTraceOrLayerLog) {
+        ObsRun setup;
+        setup.sources = {kOpenXrMirror, kPerformanceOverlay};
+        setup.debug = false;
+        setup.holdMs = 8000;  // long enough for both sources to read the layer
+
+        const RunFiles files = RunObsWithOpenXrGame(setup);
+
+        ASSERT_EQ(files.error, "");
+        ExpectBothSourcesReadTheLayer(files);
+        ExpectOnlyVersionLogged(files, kVrMirror);
+        ExpectOnlyVersionLogged(files, kOverlays);
+        ExpectNoTrace(files);
+        ExpectNoLayerLog(files);
+    }
+```
 
 ## Other rules for C++
 

@@ -70,18 +70,22 @@ checks pass. A check that fails makes the pull request fail.
 | Build | All parts, with no warnings (`shared\build\build.ps1`, `reference\build.md`) |
 | Format | clang-format and ruff, at the versions in `reference\build.md` |
 | Docs | `check_docs.py` |
-| Hooks | `test_hooks.py`: each of Claude Code's hooks on its cases (`reference\hooks.md`) |
+| Hooks | The tests of Claude Code's hooks, with pytest (`reference\hooks.md`) |
 | Public text | `check_public_text.py` on all files and on the pull request's commits |
-| Pipeline output | `pipeline_replay --golden` against `vr_mirror\e2e\pipeline_replay\golden_expected.txt`, run by run. Each change in the output makes it fail (`SKILL.md`, "Tests", "The pipeline's expected output") |
+| Pipeline output | The Pipeline output test, with CTest: `pipeline_replay`'s golden file against `vr_mirror\e2e\pipeline_replay\golden_expected.txt`, run by run. Each change in the output makes it fail (`SKILL.md`, "Tests", "The pipeline's expected output") |
 | Changelog | The type label and the Changelog section as a release reads them, and the title's form and type (`release.py --check-pr`) |
 | Description | `check_public_text.py` on the description |
 
 `.github\workflows\checks.yml` contains the first seven checks. They also run on each push to
-`main`. Build builds one time, and uploads what it built. Pipeline output waits for Build, and runs
-the files that Build uploaded, so it tests what Build built. Pipeline output is skipped when Build
-fails or is skipped. When Pipeline output fails, its run uploads the new golden file and its
-`golden_expected.txt`. Docs and Public text fail only on the errors of their scripts. The lines that
-the scripts list for review show in the run, and do not make the check fail.
+`main`. Build builds one time, and uploads what it built, with the files in which CTest lists the
+tests. Pipeline output waits for Build, and runs the files that Build uploaded, so it tests what
+Build built. Pipeline output is skipped when Build fails or is skipped. When Pipeline output
+fails, its run uploads the new golden file and its `golden_expected.txt`. Hooks and Pipeline
+output write each test's result into the summary of their job
+(`.agents\skills\dev\junit_summary.py`). GitHub shows a job's summary on the summary page of the
+run. To read it, open Details next to that check on the pull request, and then the run's
+Summary. Docs and Public text fail only on the errors of their scripts. The lines that the
+scripts list for review show in the run, and do not make the check fail.
 
 On a pull request that changes only Markdown files (`*.md`, in all of the repo), Build and Pipeline
 output are skipped, because no build reads these files. Each other changed file makes them run, also
@@ -93,11 +97,12 @@ Markdown files. GitHub counts a skipped check as passed.
 that the description or the label changes.
 
 GitHub's runners have no LMU, no Pimax SDK, no headset and no graphics card, and the checks never
-sign. So on GitHub the plugins build without LMU, and the fake LMU and the PVR layout check do not
-build. The layer and setup are unsigned. The e2e suite is not one of the checks, because on the
-runners the mirror app draws at frame rates that are much lower than its scenarios' frame rates
-(`findings\e2e.md`, "The tests on GitHub's runners"). The local files test is also not one of the
-checks, because its OpenXR case gets almost no game frames there (#41).
+sign. So on GitHub the plugins build without LMU, the fake LMU does not build, and
+`pvr_layout_check` builds without the comparison with Pimax's headers. The layer and setup are
+unsigned. The e2e suite is not one of the checks, because on the runners the mirror app draws at
+frame rates that are much lower than its scenarios' frame rates (`findings\e2e.md`, "The tests on
+GitHub's runners"). The local files test is also not one of the checks, because its
+tests with the fake OpenXR game get almost no game frames there (#41).
 
 ## After the merge
 

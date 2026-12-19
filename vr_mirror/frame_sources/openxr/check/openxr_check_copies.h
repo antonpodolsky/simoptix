@@ -28,6 +28,25 @@
 // index's low 11 bits and the eye.
 void CheckColour(int index, int eye, float rgba[4]);
 
+// What was read of one eye's images.
+struct EyeResults {
+    uint64_t framesSinceFirst = 0;  // the frames since the first with a copy, that one included
+    int copied = 0;                 // of those, the frames with a copy
+    int right = 0, wrong = 0;       // copies read back that show their frame and eye, or don't
+    int missed = 0;                 // copies not read back
+};
+
+struct CopyResults {
+    int records = 0, recordsWrong = 0, recordsLost = 0;
+    bool imagesCompared = false;
+    EyeResults eyes[openxr_share::kEyes];
+    bool canCompareClock = false;  // the instance has the runtime's own conversion
+    int clockReadings = 0;
+    int64_t clockWorstNs = 0;  // from the runtime's own conversion
+};
+
+void PrintResults(const CopyResults& results);
+
 class OpenXrCheckCopies {
 public:
     // A device of its own on the headset's adapter. `images`: the eyes' swapchains hold R8G8B8A8 (sRGB or
@@ -43,8 +62,7 @@ public:
     void Submitted(int index, XrTime displayTime, const XrPosef pose[2], const XrFovf fov[2]);
     // Signs, and reads what is new; call after every frame.
     void Poll();
-    // Prints the results; returns the number of failures.
-    int Report() const;
+    CopyResults Results() const;
 
 private:
     struct Sent {
@@ -77,7 +95,6 @@ private:
     void ReadRecords();
     void ReadWaiting(int eye);
     void ReadImage(int eye, const Waiting& w);
-    int ReportEye(int eye) const;
 
     Microsoft::WRL::ComPtr<ID3D11Device> device_;
     Microsoft::WRL::ComPtr<ID3D11DeviceContext> context_;

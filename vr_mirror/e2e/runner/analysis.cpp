@@ -526,30 +526,34 @@ double TrackErrorDeg(const Series& seen, const FakeLog& log, double* bestDelayMs
     return best;
 }
 
-void Check(Result& r, const char* what, double value, double limit, const char* unit, bool lessIsBetter) {
-    char buf[256];
-    if (limit < 0) {
-        snprintf(buf, sizeof(buf), "  %-26s %9.3f %s", what, value, unit);
-    } else {
-        const bool ok = lessIsBetter ? value <= limit : value >= limit;
-        if (!ok) {
-            r.pass = false;
-        }
+void AddMeasure(Result& r, const Measure& measure) {
+    const char* name = measure.name.c_str();
+    const char* unit = measure.unit.c_str();
+    char line[256];
+
+    if (measure.limit) {
         snprintf(
-            buf,
-            sizeof(buf),
-            "  %-26s %9.3f %s  (limit %s %.3f)  %s",
-            what,
-            value,
+            line,
+            sizeof(line),
+            "  %-26s %9.3f %s  (limit %s %.3f)",
+            name,
+            measure.value,
             unit,
-            lessIsBetter ? "<=" : ">=",
-            limit,
-            ok ? "ok" : "FAIL"
+            measure.lessIsBetter ? "<=" : ">=",
+            *measure.limit
         );
+    } else {
+        snprintf(line, sizeof(line), "  %-26s %9.3f %s", name, measure.value, unit);
     }
 
-    r.lines.push_back(buf);
-    r.values[what] = value;
+    r.lines.push_back(line);
+    r.measures.push_back(measure);
+    r.values[measure.name] = measure.value;
+}
+
+void AddError(Result& r, const std::string& why) {
+    r.lines.push_back("  " + why);
+    r.errors.push_back(why);
 }
 
 // One row per captured tool frame: what was seen, what the tool intended, where the eye was.

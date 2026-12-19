@@ -19,6 +19,13 @@ bool Touch(const fs::path& path, const char* text) {
     return file.good();
 }
 
+bool WriteFakePvrScenario(const fs::path& file, double gameStartS) {
+    const std::string text = "log=" + (file.parent_path() / "fake_pvr.log").string()
+                             + "\ngame_start_s=" + std::to_string(gameStartS) + "\n";
+
+    return Touch(file, text.c_str());
+}
+
 std::vector<std::wstring> TimedFiles(const fs::path& dir, const wchar_t* name, const wchar_t* extension) {
     std::vector<std::wstring> files;
     std::error_code ec;

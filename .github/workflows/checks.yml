@@ -6,19 +6,25 @@
 #   Build            every part, with no warnings (the CMake project, through shared\build\build.ps1)
 #   Format           clang-format and ruff
 #   Docs             check_docs.py
-#   Hooks            test_hooks.py: each of Claude Code's hooks (.agents\skills\dev\hooks\) on its cases
+#   Hooks            test_hooks.py with pytest: each of Claude Code's hooks (.agents\skills\dev\hooks\)
+#                    on commands that it must block or let run
 #   Public text      check_public_text.py on every file and on the pull request's commits
-#   Pipeline output  pipeline_replay's golden file against vr_mirror\e2e\pipeline_replay\golden_expected.txt.
-#                    Any change fails it. A change that is meant commits a new golden_expected.txt
-# Build builds once, and uploads what it built. Pipeline output waits for it, and runs those files, so
-# it tests what Build built, and is skipped when it fails or is skipped.
+#   Pipeline output  the Pipeline output test with CTest: pipeline_replay's golden file against
+#                    vr_mirror\e2e\pipeline_replay\golden_expected.txt. Any change fails it. A change
+#                    that is meant commits a new golden_expected.txt
+# Hooks and Pipeline output write their tests' results as JUnit XML, and junit_summary.py writes each
+# test's result into the job's summary, on the summary page of the run.
+# Build builds once, and uploads what it built, with the files that tell CTest the tests. Pipeline
+# output waits for it, and runs those files, so it tests what Build built, and is skipped when it fails
+# or is skipped.
 # Build and Pipeline output are skipped on a pull request that changes only Markdown files, which no
 # build reads (the Changes job). GitHub counts a skipped job as passed, also for a required check. A
 # workflow left out by on.pull_request.paths reports nothing, and a required check would wait forever.
 # Format, Docs, Hooks and Public text run on every pull request, and every job runs on each push to main.
 # The e2e suite isn't here: on GitHub's runners, with no graphics card, the mirror app drew 9.5 to 28.5
 # fps against the 75 to 85 its scenarios ask for (findings\e2e.md). It runs by hand (dev skill, step 5).
-# Nor is the local files test: its OpenXR case gets almost no game frames on the runners (issue #41).
+# Nor is the local files test: its tests with the fake OpenXR game get almost no game frames on the
+# runners (issue #41).
 # pull_request.yml checks the description and the label. Nothing here signs, and no job has a secret.
 name: Checks
 
@@ -102,7 +108,9 @@ jobs:
           powershell -NoProfile -ExecutionPolicy Bypass -File shared\build\build.ps1
           exit $LASTEXITCODE
 
-      # At their paths in the repo, for the jobs that test them.
+      # At their paths in the repo, for the jobs that test them. CTest's files (CTestTestfile.cmake, and
+      # the GoogleTest tests that gtest_discover_tests listed) hold the paths of this runner's checkout,
+      # which every job of the workflow has.
       - name: Upload build
         uses: actions/upload-artifact@v4
         with:
@@ -114,6 +122,9 @@ jobs:
             vr_mirror/frame_sources/openxr/bin/
             vr_mirror/e2e/bin/
             setup/bin/
+            build/**/CTestTestfile.cmake
+            build/**/*_include.cmake
+            build/**/*_tests.cmake
 
   format:
     name: Format
@@ -167,8 +178,15 @@ jobs:
         with:
           python-version: "3.13"
 
+      - name: Install pytest
+        run: python -m pip install pytest==9.2.0
+
       - name: Verify hooks
-        run: python -I .agents\skills\dev\hooks\test_hooks.py
+        run: python -m pytest .agents\skills\dev\hooks -p no:cacheprovider --junitxml="$env:RUNNER_TEMP\hooks.xml"
+
+      - name: Write summary
+        if: always()
+        run: python -I .agents\skills\dev\junit_summary.py Hooks "$env:RUNNER_TEMP\hooks.xml" --markdown $env:GITHUB_STEP_SUMMARY
 
   public_text:
     name: Public text
@@ -207,28 +225,30 @@ jobs:
         with:
           name: built
 
-      - name: Write golden file
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      # CTest comes with CMake.
+      - name: Install CMake
+        run: python -m pip install cmake==4.5.1
+
+      # The test writes the golden file, and when the output changed, the golden_expected.txt of this
+      # output, into vr_mirror\e2e\out\pipeline_output\, and its result into build\test_results\.
+      - name: Run the test
         run: |
-          vr_mirror\e2e\bin\pipeline_replay.exe --golden "$env:RUNNER_TEMP\golden.txt"
+          ctest --test-dir build -L pipeline_output --output-on-failure
           exit $LASTEXITCODE
 
-      - name: Compare with expected
-        run: |
-          python -I vr_mirror\e2e\pipeline_replay\golden_compare.py --expected "$env:RUNNER_TEMP\golden.txt" --markdown $env:GITHUB_STEP_SUMMARY
-          exit $LASTEXITCODE
+      - name: Write summary
+        if: always()
+        run: python -I .agents\skills\dev\junit_summary.py "Pipeline output" build\test_results\pipeline_output --markdown $env:GITHUB_STEP_SUMMARY
 
       # What changed, to read, and the golden_expected.txt of this output, to commit if it is meant.
-      - name: Write expected
-        if: failure()
-        run: |
-          python -I vr_mirror\e2e\pipeline_replay\golden_compare.py --write-expected "$env:RUNNER_TEMP\golden.txt"
-          exit $LASTEXITCODE
-
       - name: Upload golden file
         if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: pipeline_output
-          path: |
-            ${{ runner.temp }}/golden.txt
-            vr_mirror/e2e/pipeline_replay/golden_expected.txt
+          path: vr_mirror/e2e/out/pipeline_output/
