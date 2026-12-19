@@ -342,8 +342,9 @@ namespace {
         s.rearSlip = {{0, 0}, {kL + 1.4, 0.5}, {kL + 2, 1.8}, {kL + 5, 1.8}, {kL + 5.6, 0.5}, {9, 0}};
         all.push_back(s);
 
-        // A chicane at full throttle: the lateral G crosses zero at kL + 4.3, and the second part, to the
-        // other side, starts 0.25 s later. One corner, which ends after the second part.
+        // A chicane at full throttle: the lateral G crosses zero at kL + 4.3, and is below
+        // the limit that ends a corner for less than the 0.5 s that end one. One corner, which ends after
+        // the second part.
         s = AtLimit();
         s.name = "chicane at full throttle";
         s.length = 9;

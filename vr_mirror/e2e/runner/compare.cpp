@@ -13,14 +13,14 @@ namespace {
         bool lessIsBetter;
         bool view;  // a view or smoothing measure (Scenario::compareView)
         // Never a fail while this measure of the variant stays at or under `floor` (a ratio of jitter no
-        // one can see: Instant's dead zone holds a slow view perfectly still, so it reads 0 where the
+        // one can see: Instant's deadzone holds a slow view perfectly still, so it reads 0 where the
         // look-ahead leaves a few thousandths of a degree).
         const char* floorMeasure;
         double floor;
     };
 
     // head_still's limit: jitter under a tenth of a pixel. A view jitter (deg rms) may be that much
-    // above Instant's: where Instant's dead zone holds a slow view still, the look-ahead follows the
+    // above Instant's: where Instant's deadzone holds a slow view still, the look-ahead follows the
     // slow move, and a recording shows its judder (replay_false_retiming_short_hiccup: 0.021 against
     // 0.016 deg).
     constexpr double kInvisibleJitterDeg = 0.005;
