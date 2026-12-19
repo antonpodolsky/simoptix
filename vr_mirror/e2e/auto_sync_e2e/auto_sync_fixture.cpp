@@ -132,14 +132,15 @@ void AutoSyncTest::SetUp() {
     std::string error;
     ASSERT_TRUE(TakeOpenXrTestLock(&error)) << error;
     ASSERT_FALSE(RepoFolder().empty()) << "Windows did not return this program's path";
-    ASSERT_TRUE(MakeEmptyFolder(OutFolder(), &error)) << error;
+    dir_ = OutFolder() / testing::UnitTest::GetInstance()->current_test_info()->name();
+    ASSERT_TRUE(MakeEmptyFolder(dir_, &error)) << error;
     ASSERT_TRUE(PrepareObs(RepoFolder(), OutFolder(), &obs_, &error)) << error;
 }
 
 MenuRunResult AutoSyncTest::PlayMenus(const MenuRun& run) const {
     MenuRunResult result;
     result.run = run;
-    const fs::path dir = OutFolder() / run.folder;
+    const fs::path dir = dir_ / run.folder;
 
     if (!MakeEmptyFolder(dir / "appdata", &result.error)) {
         return result;

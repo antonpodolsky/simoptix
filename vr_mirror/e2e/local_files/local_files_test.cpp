@@ -12,9 +12,7 @@ namespace {
 
     constexpr int kLeftEye = 0, kRightEye = 1;
 
-    TEST_F(LocalFilesTest, WithoutAGameOnlyTheSettingsAreLoggedAndOldDumpsGo) {
-        SeedOlderCrashDumps(12);
-
+    TEST_F(LocalFilesTest, ShouldLogOnlySettings_WithoutGame) {
         ObsRun setup;
         setup.sources = {kPimaxMirror, kOpenXrMirror};
 
@@ -26,11 +24,22 @@ namespace {
         ExpectNoGameEyeLogged(files, kPimaxSession);
         ExpectNoGameEyeLogged(files, kOpenXrLayer);
         ExpectNoTrace(files);
+    }
+
+    TEST_F(LocalFilesTest, ShouldKeepOnlyNewestCrashDumps) {
+        SeedOlderCrashDumps(12);
+
+        ObsRun setup;
+        setup.sources = {kPimaxMirror, kOpenXrMirror};
+
+        const RunFiles files = RunObsWithoutGame(setup);
+
+        ASSERT_EQ(files.error, "");
         ExpectNewestCrashDumpsKept(files, 12);
         ExpectOtherCrashDumpsStay(files);
     }
 
-    TEST_F(LocalFilesTest, PimaxGameWithDebugOnWritesLogTraceAndNotes) {
+    TEST_F(LocalFilesTest, ShouldWriteLogTraceAndNotes_WithPimaxGame_WhenDebugIsOn) {
         SeedOlderTraces(12);
 
         ObsRun setup;
@@ -56,7 +65,7 @@ namespace {
         ExpectTelemetryReaderLogged(files);
     }
 
-    TEST_F(LocalFilesTest, PimaxGameWithDebugOffLogsOnlyTheVersions) {
+    TEST_F(LocalFilesTest, ShouldLogOnlyVersions_WithPimaxGame_WhenDebugIsOff) {
         ObsRun setup;
         setup.sources = {kPimaxMirror, kGMeterOverlay};
         setup.debug = false;
@@ -75,7 +84,7 @@ namespace {
         ExpectOneRecordingWithoutNotes(files);
     }
 
-    TEST_F(LocalFilesTest, OpenXrGameWithDebugOnWritesLogsAndTrace) {
+    TEST_F(LocalFilesTest, ShouldWriteLogsAndTrace_WithOpenXrGame_WhenDebugIsOn) {
         SeedOlderTraces(10);
 
         ObsRun setup;
@@ -104,7 +113,7 @@ namespace {
         ExpectLayerLogHasOverlay(files);
     }
 
-    TEST_F(LocalFilesTest, OpenXrGameWithDebugOffWritesNoTraceOrLayerLog) {
+    TEST_F(LocalFilesTest, ShouldLogOnlyVersions_WithOpenXrGame_WhenDebugIsOff) {
         ObsRun setup;
         setup.sources = {kOpenXrMirror, kPerformanceOverlay};
         setup.debug = false;
@@ -120,7 +129,7 @@ namespace {
         ExpectNoLayerLog(files);
     }
 
-    TEST_F(LocalFilesTest, DebugOnlyInTheOverlayKeepsVrMirrorQuiet) {
+    TEST_F(LocalFilesTest, ShouldKeepVrMirrorQuiet_WhenOnlyOverlayDebugIsOn) {
         ObsRun setup;
         setup.sources = {kOpenXrMirror, kPerformanceOverlay};
         setup.debugOff = {kOpenXrMirror};
@@ -137,7 +146,7 @@ namespace {
         ExpectLayerLogHasOverlay(files);
     }
 
-    TEST_F(LocalFilesTest, DebugOnlyInVrMirrorKeepsTheOverlayQuiet) {
+    TEST_F(LocalFilesTest, ShouldKeepOverlayQuiet_WhenOnlyVrMirrorDebugIsOn) {
         SeedOlderTraces(10);
 
         ObsRun setup;
@@ -164,7 +173,7 @@ namespace {
         ExpectLayerLogHasEveryBurstLine(files);
     }
 
-    TEST_F(LayerLogTest, HandshakeWithoutDebugWritesNoLog) {
+    TEST_F(LayerLogTest, ShouldWriteNoLog_WhenDebugIsOff) {
         SeedOlderLayerLogs(12);
 
         const RunFiles files = RunGameWithLayer(Handshake::kRight);
@@ -174,7 +183,7 @@ namespace {
         ExpectOtherLayerLogsStay(files);
     }
 
-    TEST_F(LayerLogTest, LoadWithoutHandshakeOrDebugWritesNoLog) {
+    TEST_F(LayerLogTest, ShouldWriteNoLog_WithoutHandshake_WhenDebugIsOff) {
         SeedOlderLayerLogs(12);
 
         const RunFiles files = RunGameWithLayer(Handshake::kNone);
@@ -184,7 +193,7 @@ namespace {
         ExpectOtherLayerLogsStay(files);
     }
 
-    TEST_F(LayerLogTest, RefusedHandshakeIsLoggedAlsoWithoutDebug) {
+    TEST_F(LayerLogTest, ShouldLogRefusedHandshake_EvenWhenDebugIsOff) {
         SeedOlderLayerLogs(12);
 
         const RunFiles files = RunGameWithLayer(Handshake::kOfAnotherLayer);

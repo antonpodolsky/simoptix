@@ -12,7 +12,7 @@
 
 namespace {
 
-    TEST_F(PipelineOutputTest, EveryRunHasTheExpectedOutput) {
+    TEST_F(PipelineOutputTest, ShouldMatchExpectedOutput_InEveryRun) {
         const PipelineOutput expected = ReadExpectedOutput();
         const PipelineOutput output = RunPipeline();
 

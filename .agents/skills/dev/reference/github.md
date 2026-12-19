@@ -102,7 +102,7 @@ sign. So on GitHub the plugins build without LMU, the fake LMU does not build, a
 unsigned. The e2e suite is not one of the checks, because on the runners the mirror app draws at
 frame rates that are much lower than its scenarios' frame rates (`findings\e2e.md`, "The tests on
 GitHub's runners"). The local files test is also not one of the checks, because its test
-`OpenXrGameWithDebugOnWritesLogsAndTrace` got almost no game frames there (#41).
+`ShouldWriteLogsAndTrace_WithOpenXrGame_WhenDebugIsOn` got almost no game frames there (#41).
 
 ## After the merge
 

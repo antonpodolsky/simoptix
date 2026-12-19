@@ -53,7 +53,7 @@ namespace {
         return other == kOtherLimits.end() ? kTarget : other->second;
     }
 
-    TEST_P(ReplayTest, FramesKeepThePosesTheyWereDrawnWith) {
+    TEST_P(ReplayTest, ShouldKeepDrawnPoses) {
         const Scenario scenario = ReplayScenario(GetParam());
 
         Limits instant;

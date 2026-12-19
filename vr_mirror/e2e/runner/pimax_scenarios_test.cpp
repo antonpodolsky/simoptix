@@ -10,7 +10,7 @@ namespace {
 
     class PimaxScenarioTest : public ScenarioTest {};
 
-    TEST_F(PimaxScenarioTest, RacingShakeIsSmoothedWithoutStalls) {
+    TEST_F(PimaxScenarioTest, ShouldSmoothRacingShake_WithoutStalls) {
         Scenario scenario;
         scenario.name = "stabilization";
         scenario.motion = "racing+heartbeat";
@@ -37,7 +37,7 @@ namespace {
         ExpectLookaheadNoWorseThanInstant(runs);
     }
 
-    TEST_F(PimaxScenarioTest, DroppedFramesDoNotStallTheView) {
+    TEST_F(PimaxScenarioTest, ShouldNotStall_WhenFramesAreDropped) {
         Scenario scenario;
         scenario.name = "dropped_frames";
         scenario.motion = "racing+heartbeat";
@@ -65,7 +65,7 @@ namespace {
         ExpectLookaheadNoWorseThanInstant(runs);
     }
 
-    TEST_F(PimaxScenarioTest, StillHeadShowsNoPulseOrTremor) {
+    TEST_F(PimaxScenarioTest, ShouldHidePulseAndTremor_WhenHeadIsStill) {
         Scenario scenario;
         scenario.name = "head_still";
         scenario.motion = "heartbeat+head_tremor";
@@ -90,7 +90,7 @@ namespace {
         ExpectLookaheadNoWorseThanInstant(runs);
     }
 
-    TEST_F(PimaxScenarioTest, StrengthZeroFollowsTheHeadWithALevelHorizon) {
+    TEST_F(PimaxScenarioTest, ShouldFollowHead_WithLevelHorizon_AtStrengthZero) {
         Scenario scenario;
         scenario.name = "no_smoothing";
         scenario.motion = "racing+heartbeat";
@@ -114,7 +114,7 @@ namespace {
         ExpectLookaheadNoWorseThanInstant(runs);
     }
 
-    TEST_F(PimaxScenarioTest, FastTurnsShowNoBlackBorders) {
+    TEST_F(PimaxScenarioTest, ShouldShowNoBlackBorders_InFastTurns) {
         Scenario scenario;
         scenario.name = "black_borders";
         scenario.motion = "edge_test+heartbeat";
@@ -143,7 +143,7 @@ namespace {
         ExpectLookaheadNoWorseThanInstant(runs);
     }
 
-    TEST_F(PimaxScenarioTest, FastTurnsAtLowZoomShowNoBlackBorders) {
+    TEST_F(PimaxScenarioTest, ShouldShowNoBlackBorders_InFastTurns_AtLowZoom) {
         Scenario scenario;
         scenario.name = "black_borders_low_zoom";
         scenario.motion = "edge_test+heartbeat";
@@ -174,7 +174,7 @@ namespace {
         ExpectLookaheadNoWorseThanInstant(runs);
     }
 
-    TEST_F(PimaxScenarioTest, CockpitCorrectionKeepsLateFramesFromJumping) {
+    TEST_F(PimaxScenarioTest, ShouldKeepLateFramesFromJumping_WithCockpitCorrection) {
         Scenario scenario;
         scenario.name = "queued_cockpit";
         scenario.motion = "glances+head_tremor+heartbeat";
@@ -203,7 +203,7 @@ namespace {
         ExpectLookaheadNoWorseThanInstant(runs);
     }
 
-    TEST_F(PimaxScenarioTest, SlotCheckAloneShowsLateFramesWithoutStalls) {
+    TEST_F(PimaxScenarioTest, ShouldNotStall_WhenFramesAreLate_WithSlotCheckOnly) {
         Scenario scenario;
         scenario.name = "queued_cockpit_slot_check";
         scenario.motion = "glances+head_tremor+heartbeat";
@@ -229,7 +229,7 @@ namespace {
         ExpectLookaheadNoWorseThanInstant(runs);
     }
 
-    TEST_F(PimaxScenarioTest, LateGameIsShownFromItsFirstFrames) {
+    TEST_F(PimaxScenarioTest, ShouldShowFirstFrames_WhenGameStartsLate) {
         Scenario scenario;
         scenario.name = "game_starts_late";
         scenario.motion = "heartbeat";

@@ -169,7 +169,7 @@ static_assert(SameCall<PvrGetInterface, getPvrInterface_Fn>::value, "getPvrInter
 
 namespace {
 
-    TEST(PvrLayoutTest, DeclarationsMatchPimaxSdk) {
+    TEST(PvrLayoutTest, ShouldMatchPimaxSdk) {
 #ifdef SIMOPTIX_PVR_SDK
         printf(
             "The PVR declarations match Pimax's SDK headers (interface %u.%u, function table %zu bytes).\n",

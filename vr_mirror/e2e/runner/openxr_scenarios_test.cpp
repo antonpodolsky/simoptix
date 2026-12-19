@@ -12,7 +12,7 @@ namespace {
 
     class OpenXrScenarioTest : public ScenarioTest {};
 
-    TEST_F(OpenXrScenarioTest, RacingShakeIsSmoothedWithoutStalls) {
+    TEST_F(OpenXrScenarioTest, ShouldSmoothRacingShake_WithoutStalls) {
         Scenario scenario;
         scenario.name = "openxr_stabilization";
         scenario.motion = "racing+heartbeat";
@@ -41,7 +41,7 @@ namespace {
         ExpectLookaheadNoWorseThanInstant(runs);
     }
 
-    TEST_F(OpenXrScenarioTest, DroppedFramesDoNotStallTheView) {
+    TEST_F(OpenXrScenarioTest, ShouldNotStall_WhenFramesAreDropped) {
         Scenario scenario;
         scenario.name = "openxr_dropped_frames";
         scenario.motion = "racing+heartbeat";
@@ -71,7 +71,7 @@ namespace {
         ExpectLookaheadNoWorseThanInstant(runs);
     }
 
-    TEST_F(OpenXrScenarioTest, LateFramesKeepTheirOwnPoses) {
+    TEST_F(OpenXrScenarioTest, ShouldKeepDrawnPoses_WhenFramesAreLate) {
         Scenario scenario;
         scenario.name = "openxr_game_behind";
         scenario.motion = "glances+head_tremor+heartbeat";
@@ -99,7 +99,7 @@ namespace {
         ExpectLookaheadNoWorseThanInstant(runs);
     }
 
-    TEST_F(OpenXrScenarioTest, StalledFramesShowTheirOwnImages) {
+    TEST_F(OpenXrScenarioTest, ShouldShowEachFramesOwnImage_WhenGameStalls) {
         Scenario scenario;
         scenario.name = "openxr_stall";
         scenario.motion = "racing+heartbeat";
@@ -128,7 +128,7 @@ namespace {
         ExpectLookaheadNoWorseThanInstant(runs);
     }
 
-    TEST_F(OpenXrScenarioTest, FastTurnsShowNoBlackBorders) {
+    TEST_F(OpenXrScenarioTest, ShouldShowNoBlackBorders_InFastTurns) {
         Scenario scenario;
         scenario.name = "openxr_black_borders";
         scenario.motion = "edge_test+heartbeat";
@@ -157,7 +157,7 @@ namespace {
         ExpectLookaheadNoWorseThanInstant(runs);
     }
 
-    TEST_F(OpenXrScenarioTest, LateGameIsShownFromItsFirstFrames) {
+    TEST_F(OpenXrScenarioTest, ShouldShowFirstFrames_WhenGameStartsLate) {
         Scenario scenario;
         scenario.name = "openxr_game_starts_late";
         scenario.motion = "heartbeat";

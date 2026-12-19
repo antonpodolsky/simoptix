@@ -17,7 +17,7 @@
 namespace fs = std::filesystem;
 
 struct MenuRun {
-    std::string folder;  // in vr_mirror\e2e\out\auto_sync\, for the run's files
+    std::string folder;  // in vr_mirror\e2e\out\auto_sync\<test>\, for the run's files
     double soundLagMs = 0;
     // The game's frames stop for a few seconds after auto sync is done, as when LMU restarts, and the menus
     // play again.
@@ -43,6 +43,7 @@ protected:
     MenuRunResult PlayMenus(const MenuRun& run) const;
 
 private:
+    fs::path dir_;  // of the test's runs
     MenuCut cut_;
     ObsCopy obs_;
 };

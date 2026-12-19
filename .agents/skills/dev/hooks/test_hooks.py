@@ -78,14 +78,14 @@ def call_id(call):
 
 
 @pytest.mark.parametrize(("tool", "command"), BLOCKED_COMMANDS, ids=map(call_id, BLOCKED_COMMANDS))
-def test_check_shell_command_blocks(tool, command):
+def test_check_shell_command_should_block(tool, command):
     code, stderr = run_hook("check_shell_command.py", tool, command)
 
     assert code == BLOCKED, stderr
 
 
 @pytest.mark.parametrize(("tool", "command"), ALLOWED_COMMANDS, ids=map(call_id, ALLOWED_COMMANDS))
-def test_check_shell_command_allows(tool, command):
+def test_check_shell_command_should_allow(tool, command):
     code, stderr = run_hook("check_shell_command.py", tool, command)
 
     assert code == ALLOWED, stderr

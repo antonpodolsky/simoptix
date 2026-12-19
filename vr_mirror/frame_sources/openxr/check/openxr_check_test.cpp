@@ -13,7 +13,7 @@ namespace {
 
     constexpr int kLeftEye = 0, kRightEye = 1;
 
-    TEST_F(OpenXrCheckTest, LayerPublishesAndLogsTheGamesFrames) {
+    TEST_F(OpenXrCheckTest, ShouldPublishAndLogGameFrames) {
         const GameResult game = PlayFrames(CheckOptions().frames);
 
         ASSERT_THAT(game.errors, testing::IsEmpty());

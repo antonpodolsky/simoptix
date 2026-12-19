@@ -10,16 +10,15 @@
 
 namespace {
 
-    TEST_F(AutoSyncTest, MeasuresAndCorrectsTheSoundLagAlsoAfterAGameRestart) {
+    TEST_F(AutoSyncTest, ShouldCorrectSoundLag) {
         MenuRun inStep;
         inStep.folder = "sound_0";
         inStep.soundLagMs = 0;
         inStep.userOffsetMs = -120;
 
         MenuRun late;
-        late.folder = "sound_60_again";
+        late.folder = "sound_60";
         late.soundLagMs = 60;
-        late.gameRestarts = true;
 
         const MenuRunResult inStepResult = PlayMenus(inStep);
         const MenuRunResult lateResult = PlayMenus(late);
@@ -33,7 +32,21 @@ namespace {
         ExpectSyncOffsetSaved(lateResult);
         ExpectUserSyncOffsetKept(inStepResult);
         ExpectUserSyncOffsetKept(lateResult);
-        ExpectSameLagAfterRestart(lateResult);
+    }
+
+    TEST_F(AutoSyncTest, ShouldFindSameLag_AfterGameRestart) {
+        MenuRun run;
+        run.folder = "sound_60_again";
+        run.soundLagMs = 60;
+        run.gameRestarts = true;
+
+        const MenuRunResult result = PlayMenus(run);
+
+        ASSERT_EQ(result.error, "");
+        ExpectSoundFound(result);
+        ExpectSameLagAfterRestart(result);
+        ExpectSyncOffsetSaved(result);
+        ExpectUserSyncOffsetKept(result);
     }
 
 }
