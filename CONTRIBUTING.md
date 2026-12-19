@@ -159,18 +159,18 @@ fails.
 A change only to comments or docs changes no program, so it needs no tests.
 
 The local files test (`vr_mirror\e2e\bin\local_files_e2e.exe`) checks the files the plugins and the
-OpenXR layer write under `%LOCALAPPDATA%\simoptix`: the traces and the telemetry file that VR Mirror's
-Debug writes, crash dumps and the layer's logs. It also checks the settings and the game's eye in OBS's
-log and the trace, the lines that OBS's log has with Debug on and with Debug off, and the file beside a
-recording. It runs the built plugins in a private copy of OBS, and the built layer in a fake game. In
-the tests of VR Mirror's telemetry file, a fake LMU publishes the telemetry. The build makes the fake
-LMU only when it finds LMU's headers.
+OpenXR layer write under `%LOCALAPPDATA%\simoptix`: crash dumps, the layer's logs, and the traces and
+the telemetry file that VR Mirror's Debug writes. It also checks the settings and the game's eye in
+OBS's log and the trace, the lines that OBS's log has with Debug on and with Debug off, and the file
+beside a recording. It runs the built plugins in a private copy of OBS, and the built layer in a fake
+game. In the tests of VR Mirror's telemetry file, a fake LMU publishes the telemetry. The build makes
+the fake LMU only when it finds LMU's headers.
 
 Build all parts first, or only the `local_files_e2e` target, which also builds both plugins, the layer
 and the fakes. Close OBS, LMU, and the other VR games and apps that use OpenXR, and run
-`ctest --test-dir build -L local_files --output-on-failure`. The tests take about 110 s together. The
-first time that a test runs OBS, the test takes longer, because it copies OBS (466 MB). Later tests and
-runs use the same copy.
+`ctest --test-dir build -L local_files --output-on-failure`. The tests take about 2 minutes together.
+The first time that a test runs OBS, the test takes longer, because it copies OBS (466 MB). Later tests
+and runs use the same copy.
 
 The performance overlay test (`overlays\e2e\bin\performance_e2e.exe`) runs the built Overlays plugin in
 a private copy of OBS, with fake OpenXR games. It reads the Performance Overlay's numbers back from

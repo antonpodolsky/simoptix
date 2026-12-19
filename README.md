@@ -79,8 +79,8 @@ native resolution") has more canvases and zooms.
 
 - **Pimax Mirror, the G-Meter Overlay and race auto-record** run in OBS, outside the game, and are
   unaffected by EAC. Pimax Mirror asks Pimax Play for its copy of the game's left eye, a signal for each new
-  frame, and the head poses. The G-Meter Overlay and race auto-record read the telemetry that LMU publishes
-  for outside tools.
+  frame, and the head poses. The G-Meter Overlay, race auto-record and, with Debug on, VR Mirror itself read
+  the telemetry that LMU publishes for outside tools.
 - **OpenXR Mirror and the Performance Overlay** need an API layer that OpenXR loads into each OpenXR game as
   it starts. The layer copies the image of the eye that each OpenXR Mirror source shows. The source's
   Headset Eye setting selects the left eye or the right eye. The layer makes the copy after each frame goes

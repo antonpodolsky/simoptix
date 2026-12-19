@@ -35,7 +35,7 @@ to run and write them.
 | patch | A small square (32×32 texels) cut from an eye image. The cockpit correction measures how patches move, and the e2e runner reads them from the captured window |
 | slot lead | The runtime's next display slot minus the moment a frame arrived. It shifts when the game queues frames |
 | observer | The debugging code beside the pipeline. It numbers the stamp and writes the frame trace |
-| full telemetry | Every field that the game publishes for the player's car, written to a CSV file with one row for each update of the game, while a VR Mirror source is shown with Debug on |
+| full telemetry | Every field that the game publishes for the player's car, written to a CSV file with one row each time the game publishes new data for the car, while a VR Mirror source is shown with Debug on |
 | frame trace | The CSV file that the Debug setting (or the mirror app's `SIMOPTIX_VR_MIRROR_TRACE`) writes, with one row per drawn frame: its poses and timing. With the Pimax source, Debug also writes a second file of head poses, predictions and arrivals. With the OpenXR source, the second file holds the frames the layer published and how the game handed their images over |
 | output delay | How far VR Mirror's view runs behind the game: about 0.5 s with Look-ahead, none with Instant, and 0 while the source is hidden. The G-meter, race auto-record and OBS's audio follow it |
 | fake runtime | The stand-in for Pimax's client library (`vr_mirror\e2e\fake_pvr\`) that the e2e tests use in place of a headset and a game |
@@ -367,7 +367,7 @@ whose names have another pattern. An example is `openxr_frame_source.log`, the n
 layers always had.
 
 OBS, LMU, and the other VR games and apps that use OpenXR must be closed. All the tests together take about
-110 s. The first time that a test runs OBS, the test takes longer, because it copies OBS (466 MB). Later
+2 minutes. The first time that a test runs OBS, the test takes longer, because it copies OBS (466 MB). Later
 tests and runs use the same copy. Each test's files, OBS's log among them, are in
 `out\local_files\<test>\`, where `<test>` is the test's name without `LocalFilesTest.`,
 `FullTelemetryTest.` or `LayerLogTest.`.

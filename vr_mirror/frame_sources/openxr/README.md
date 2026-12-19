@@ -120,9 +120,7 @@ signed with your own certificate, with SHA-256 and a timestamp, and installed wi
   that log later, but before the layer creates its own, the layer's log gets the time at which the layer
   creates it, also with a number if necessary.
 - **The newest 10 logs are kept.** When the layer creates a log, it deletes the oldest logs beyond 10,
-  and writes in the new log how many it deleted. A log's time is when the program loaded the layer.
-  When an earlier log already has that second, the new log has a number after the time, starting at 2
-  (`openxr_frame_source_<date>_<time>-2.log`).
+  and writes in the new log how many it deleted.
 - **The log's first line says that Windows loaded the DLL into the program,** before any OpenXR step.
   VR Mirror's OBS log, with Debug on, also shows that the layer runs in the game.
 - **After that line, the log holds:**

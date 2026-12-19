@@ -212,7 +212,7 @@ What it runs and checks: `vr_mirror\e2e\README.md`, "The local files test".
 2. Close OBS, LMU, and the other VR games and apps that use OpenXR. Each test fails while OBS or LMU
    runs, because it would share the plugins' memory with the OBS that the test starts. Each test with
    an OpenXR source also fails while the layer publishes the frames of a game in VR, because the source
-   would read them.
+   would read them. The full telemetry tests also fail while another fake LMU runs.
 3. Run the tests:
 
    ```

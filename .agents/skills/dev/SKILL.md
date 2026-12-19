@@ -468,8 +468,9 @@ of the game showed in `findings\openxr.md`.
 2. If the analysis reads a field that the telemetry model does not have, add the field to the model
    (`shared\telemetry\README.md`, "The telemetry model").
 3. Add the kind's analysis in `shared\telemetry\analyses\`: a class that gets the car's samples one
-   at a time, in sequence, and returns the values. It contains only logic (code-practices skill). Add
-   its `.cpp` file to `shared\telemetry\CMakeLists.txt`.
+   at a time, in sequence, and returns the values. It contains only logic (code-practices skill). It
+   is plain data that starts as all zeros, because the shared block holds it. Add its `.cpp` file to
+   `shared\telemetry\CMakeLists.txt`.
 4. In `CarAnalyses` (`car_analyses.*`), add a member for the analysis. In `Step`, when `needs`
    contains the kind's bit, run the analysis and add the bit to `data.computed`.
 5. Increase `TelemetryArea::kVersion` (`telemetry_area.h`), because the shared block changes.

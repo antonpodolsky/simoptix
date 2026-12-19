@@ -37,7 +37,7 @@ The two sources show the same view. They differ in where the game's image comes 
 | observer | The debugging code in VR Mirror that numbers the stamp and writes the frame trace |
 | stamp | The frame number drawn as 15 small squares in the top-left corner of the view, when Debug is on |
 | frame trace | The CSV file Debug writes, with one row per drawn frame: its poses and timing |
-| full telemetry | Every field that the game publishes for the player's car, in a CSV file that Debug writes, with one row for each update of the game |
+| full telemetry | Every field that the game publishes for the player's car, in a CSV file that Debug writes, with one row each time the game publishes new data for the car |
 | recorded lap | One full lap of the game that a VR Mirror source recorded for its demo. It contains the raw image of the source's eye in each frame, and the head pose that the game drew it with. The demo plays it in place of the game |
 | frame ring | The store that keeps a copy of each game frame until OBS shows it. The OBS log uses this name for it |
 
