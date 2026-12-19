@@ -193,12 +193,17 @@ It also checks these cases that the coach test does not cover:
   expects no log line and no voice line for that pass.
 - **A zone pass with no corner.** The car goes through the same zone with no lateral G, after a corner
   whose verdict has an action. The test expects that the voice line has no action.
-- **What the overlay reports of corner data that the corner scripts do not have**
-  (`coach_reports_test.cpp`). Each corner must be reported one time, also when the overlay reads it again
-  after the demo lap, or after the analysis dropped the next corner. A verdict must have the time of the
-  zone pass that its corner ended in, also when the corner's end is known only after the car left the zone.
-  It must not have the time of an earlier driving session or of an earlier zone. After OBS shows the
-  overlay again, the first zone pass that ends must be reported with its corner.
+- **Corner data that no corner script makes** (`coach_reports_test.cpp`). The test makes the corner data
+  itself, and checks what the overlay takes from it to log, speak and show. It expects that:
+  - the overlay logs each corner only once, even when it reads the corner again after the demo lap, or
+    after the analysis discards an unfinished corner that came next
+  - the overlay logs a corner of a new driving session even when it has the same number as the last corner
+    of the session before, because the numbers start again in each session
+  - the verdict has the time of the zone pass that its corner ended in, even when the analysis finds the
+    corner's end only after the car left the zone
+  - the verdict never has the time of a zone pass from an earlier driving session or through an earlier zone
+  - when OBS shows a hidden overlay again, the overlay ignores a zone pass that ended before the moment
+    that it shows, and takes the next one, with the corner that ended in it
 
 Run the coach scripts test after a change to the Coach Overlay, and while you write a corner script:
 
