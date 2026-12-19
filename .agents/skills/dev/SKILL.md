@@ -192,7 +192,7 @@ The tests and what each checks are in `vr_mirror\e2e\README.md` and `overlays\e2
   `simoptix_vr_mirror.exe`, with no changes, against the fake PVR runtime, or against a fake game with
   the OpenXR layer in it. It covers the `vr_mirror\core\` pipeline.
   - Run it one time, at the end of a change to `vr_mirror\core\` or `vr_mirror\mirror_app\`.
-  - Its 44 runs take about 10 minutes. Before the runs, close LMU, the other VR games and apps that
+  - Its 44 runs take about 11 minutes. Before the runs, close LMU, the other VR games and apps that
     use OpenXR, and the mirror app. Nobody may use the PC during the runs, so ask the user before you
     start the suite.
   - Only one OpenXR test may run on the PC at a time, across all sessions and worktrees, because

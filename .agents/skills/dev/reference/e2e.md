@@ -16,7 +16,7 @@ longer has a test that CTest still lists, that test fails. Each test has its pro
 
 | Label | Program | Tests | What the tests need |
 |---|---|---|---|
-| `e2e` | `e2e_runner` | One for each scenario | An idle PC for about 10 minutes ("Running the suite", below) |
+| `e2e` | `e2e_runner` | One for each scenario | An idle PC for about 11 minutes ("Running the suite", below) |
 | `local_files` | `local_files_e2e` | Thirteen | OBS, LMU, and the VR games and apps that use OpenXR closed ("The local files test", below) |
 | `performance` | `performance_e2e` | Two | OBS, LMU, and the VR games and apps that use OpenXR closed ("The performance overlay test", below) |
 | `auto_sync` | `auto_sync_e2e` | Two | The menu cut and the speakers (`vr_mirror\e2e\README.md`, "The auto sync test") |
@@ -154,7 +154,7 @@ The test's JUnit XML holds each measure of each run, as `<smoothing>: <measure>`
 each compared measure, as `Look-ahead compared with Instant: <measure>: allowed`.
 
 - Each scenario opens a small window (320×180) on top of everything, for about 15 s.
-- With every scenario at both smoothings, that is 44 runs, which take about 10 minutes.
+- With every scenario at both smoothings, that is 44 runs, which take about 11 minutes.
 - Before the runs, close LMU, the other VR games and apps that use OpenXR, and the mirror app. For
   consistent timing, also close Pimax Play and other heavy apps. Don't use the PC meanwhile.
 - A run stopped midway (Ctrl+C, or its window closed) ends the mirror app and the fake game it started
