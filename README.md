@@ -32,7 +32,7 @@
 1. Download the [latest release](https://github.com/antonpodolsky/simoptix/releases/latest) (this includes the signed OpenXR layer).
 2. Close OBS and the VR games and apps that use OpenXR, and run the installer.
 3. Click **Install all** or install individual parts. Note that the OpenXR layer is required for 
-   OpenXR Mirror to work.
+   OpenXR Mirror and the Performance Overlay to work.
 
 To uninstall SimOptix, run the installer and click **Uninstall all**.
 
@@ -86,7 +86,8 @@ native resolution") has more canvases and zooms.
   Headset Eye setting selects the left eye or the right eye. The layer makes the copy after each frame goes
   to the headset, and only while OBS shows the source. While a Performance Overlay source is shown, the
   layer also times the game's frames on the CPU and the GPU. It passes every OpenXR call on unchanged,
-  except that it asks the runtime for one time-conversion extension. More details in the README (`vr_mirror\frame_sources\openxr\README.md`).
+  except that it asks the runtime for one time-conversion extension. The layer's README
+  (`vr_mirror\frame_sources\openxr\README.md`) has more details.
 
 **The unsigned OpenXR layer is blocked by EAC.**
 - **Unsigned,** the layer is refused by EAC, and online play is disabled as a result.

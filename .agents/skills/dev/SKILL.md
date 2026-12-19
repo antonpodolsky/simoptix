@@ -212,9 +212,11 @@ The tests and what each checks are in `vr_mirror\e2e\README.md` and `overlays\e2
   - For such a change, add a test or an expectation.
 - **The performance overlay test** (label `performance`, `overlays\e2e\bin\performance_e2e.exe`) checks
   the numbers that the Performance Overlay shows in OBS, with fake OpenXR games.
-  - Run it at the end of a change to `overlays\performance\`, `shared\performance\`, the layer's frame
-    timing (`openxr_frame_timing.*`, `openxr_layer_timing.*` and `openxr_scene_check.*`), or
-    `shared\text_raster.*`.
+  - Run it at the end of a change to one of these items:
+    - `overlays\performance\`, `shared\performance\` or `shared\text_raster.*`
+    - the layer's timing (`openxr_layer_timing.*`, `openxr_frame_timing.*`, `openxr_scene_check.*` and
+      `openxr_session_device.*`)
+    - the code that the test uses: `overlays\e2e\`, `shared\e2e\` and `vr_mirror\e2e\fake_openxr\`
   - For such a change, add a test or an expectation.
 - **The auto sync test** (label `auto_sync`, `vr_mirror\e2e\bin\auto_sync_e2e.exe`) checks the
   value that auto sync settles at, on a clip of a real recording of LMU's menus.
@@ -228,7 +230,8 @@ The tests and what each checks are in `vr_mirror\e2e\README.md` and `overlays\e2
     mirror app.
 - **What e2e does not cover:** real hardware timing, and the OBS plugins (their sources, the G-meter,
   LMU's telemetry), except the files that they write, auto sync and the Performance Overlay's numbers.
-  To check these, build, install, read the logs and measure. Then tell the user exactly what to look at.
+  To check what e2e does not cover, build, install, read the logs and measure. Then tell the user exactly
+  what to look at.
 - **Visual output** (overlays, labels, layout): check it as step 5 describes ("Visual changes").
 - **Copies that change together.**
   - `vr_mirror\recording_analysis\replica.py` is a Python copy of the slot check's helpers

@@ -232,8 +232,8 @@ that breaks it (dev skill, "Consistency comes first").
   capitals (`SIMOPTIX_VR_MIRROR_TRACE`). Each file that a plugin or the layer writes goes into
   `%LOCALAPPDATA%\simoptix\` (traces go into its `traces\`). `shared\local_files.*` sets each such
   file's name to `<kind>_<date>_<time>...`. When a file of that kind already has the same second in its
-  name, it adds a number after the time (`-2`). It keeps the newest 10 files of each kind, but only the
-  newest recorded lap. Add a new kind of file in `shared\local_files.*`.
+  name, a number follows the new file's time (`-2`). `shared\local_files.*` keeps the newest 10 files of
+  each kind, but only the newest recorded lap. Add a new kind of file there.
   - The files on a GitHub Release are also an exception: `SimOptixSetup-<version>.exe`,
     `SimOptixOBSPlugins-<version>.zip` and `SimOptixOpenXRLayer-<version>.zip`. Their names have the
     usual form of the downloads of Windows programs (`OculusSetup.exe`, `SimHubSetup_<version>.exe`),

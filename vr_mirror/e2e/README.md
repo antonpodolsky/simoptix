@@ -231,7 +231,7 @@ The files of a scenario's runs are in `out\<scenario>\` (Instant) and `out\<scen
 | `openxr_black_borders` | `ShouldShowNoBlackBorders_InFastTurns` | `black_borders`' motion in the layer's field of view | As `black_borders`, and no frame from the wrong pose |
 | `openxr_game_starts_late` | `ShouldShowFirstFrames_WhenGameStartsLate` | The layer's memory appears 5 s after the mirror app starts (`game_start_s=5`) | At most 1 of the game's first frames missed (the first, because the layer learns the image's size from it), at most 1% of its later frames missed, and no frame from the wrong pose. Compared with Instant: its frame measures only |
 | `openxr_stall` | `ShouldShowEachFramesOwnImage_WhenGameStalls` | `stabilization`'s motion from a game with a render thread (`render_thread=1`), and a 64 ms stall every 3 s. Each frame's image is released before the frame it follows has left xrEndFrame | Each frame shows its own image: image/pose mismatch at most 0.2° rms and 0.5° in the worst frame, mirror app at least 80 fps |
-| `openxr_many_swapchains` | `ShouldShowFrames_WhenGameMakesManySwapchains` | A game that makes ten swapchains (the scene's and nine others, `other_swapchains=9`) in its session, after four earlier sessions with ten each (`earlier_sessions=4`) | At most 1% of the game's frames missed, and no frame from the wrong pose |
+| `openxr_many_swapchains` | `ShouldShowFrames_WhenGameMakesManySwapchains` | A game that makes ten swapchains (the scene's and nine others, `other_swapchains=9`) in its session, after four earlier sessions with nine each (`earlier_sessions=4`): 46 in all, and the layer tracks at most 32 at a time | At most 1% of the game's frames missed, and no frame from the wrong pose |
 | `openxr_two_games` | `ShouldShowOnlyNewerGame_WhenTwoGamesRun` | `stabilization`'s motion from a game that starts while an older game with the layer runs. The older game's head is still, its image is a quarter as wide and as high, and it closes halfway through the run | Only the newer game's frames are shown, also after the older game closes: no frame from the wrong pose, image/pose mismatch at most 0.2° rms and 0.5° in the worst frame, mirror app at least 85 fps, at most 1% of the game's frames missed |
 
 ## Smoothing compared with Instant
@@ -348,15 +348,18 @@ Where a test checks which older files stay, the folder already holds older files
 | `LayerLogTest.ShouldNumberNewLog_WhenOlderLogHasSameSecond` | The fake layer game, with the refused handshake. The folder already has a log for the current second and for each of the next 7 seconds | The new log has the same second in its name as one of the older logs, followed by the number 2 (`openxr_frame_source_<date>_<time>-2.log`). It starts with the failure. The older logs stay as they were |
 | `LayerLogTest.ShouldWriteOneLogForEachProgram_WhenTwoStartAtOnce` | Two fake layer games at the same moment, each with the refused handshake | Each game has a log of its own, with its failure |
 
-In the tests with the OpenXR source, `fake_openxr.exe` draws one triangle in each frame, except in
-`ShouldWriteLogsAndTrace_WithOpenXrGame_WhenDebugIsOn`, where it draws a scene.
+In the tests that run `fake_openxr.exe`, the fake game draws one triangle in each frame, except in
+`ShouldWriteLogsAndTrace_WithOpenXrGame_WhenDebugIsOn`, where it draws a scene. One triangle is not a
+scene, so in the other tests the layer's GPU times are unknown.
 
-Each test that checks which older files are deleted also checks that the plugins and the layer don't delete
-files whose names have another pattern. An example is `openxr_frame_source.log`, the name that the log of
-older layers always had. OBS, LMU, and the other VR games and apps that use OpenXR must be closed. All the tests
-together take about 80 s. The first test that runs OBS takes longer, while it copies OBS.
-Each test's files, OBS's log among them, are in `out\local_files\<test>\`, where `<test>` is the test's
-name without `LocalFilesTest.` or `LayerLogTest.`.
+Each test that checks which older files stay also checks that the plugins and the layer don't delete files
+whose names have another pattern. An example is `openxr_frame_source.log`, the name that the log of older
+layers always had.
+
+OBS, LMU, and the other VR games and apps that use OpenXR must be closed. All the tests together take about
+80 s. The first time that a test runs OBS, the test takes longer, because it copies OBS (466 MB). Later
+tests and runs use the same copy. Each test's files, OBS's log among them, are in
+`out\local_files\<test>\`, where `<test>` is the test's name without `LocalFilesTest.` or `LayerLogTest.`.
 
 ## Files
 
@@ -365,7 +368,7 @@ name without `LocalFilesTest.` or `LayerLogTest.`.
 | `CMakeLists.txt` | Builds the fake runtime, the fake OpenXR game, the runner, the local files test with its fake game, the auto sync test, `pipeline_replay` and the Pipeline output test into `bin\`, and adds each test to CTest, with its label |
 | `fake_game\` | What `fake_pvr\` and `fake_openxr\` share: the head motion (`fake_game_motion.h`) and the game's image (`fake_game_image.*`: the direction codes or the cockpit, stored as the faked source stores it) |
 | `fake_layer_game\` | `fake_layer_game.exe`: the fake game that loads the real OpenXR layer's DLL, for the local files test |
-| `fake_openxr\` | `fake_openxr.exe`: the fake game with the OpenXR layer's frames, through the layer's own frame code (`fake_openxr_layer.*` makes the game's calls into it). What it does for each test is below the table |
+| `fake_openxr\` | `fake_openxr.exe`: the fake game with the OpenXR layer's frames, through the layer's own frame code (`fake_openxr_layer.*` makes the game's calls into it). What it does for the tests that run OBS is below the table |
 | `local_files\` | `local_files_e2e.exe`: the local files test (the table below) |
 | `fake_pvr\` | `libPVRClient64.dll`: the fake PVR runtime and game, with replays of real sessions (`fake_pvr_replay.h`) and their real thumbnails (`fake_pvr_thumbs.h`). `fake_pvr_scenario.*` writes its settings for the tests that run OBS |
 | `runner\` | `e2e_runner.exe`: the scenarios' tests, and the code that runs, measures and grades the scenarios (the table below) |
@@ -374,12 +377,12 @@ name without `LocalFilesTest.` or `LayerLogTest.`.
 | `replay\` | The replays of real sessions (`<name>.csv`, each a scenario `replay_<name>`) and their real thumbnails (`<name>.thumbs.png`) |
 
 What `fake_openxr.exe` does for the tests that run OBS:
-- Without its render thread, the layer also times its frames for the performance overlay while the overlay
-  reads. With `scene=1`, each frame also draws a scene, so that the layer knows the GPU time. `cpu_ms` sets
-  the CPU time.
-- For the local files test, it starts the layer's own log. Four of its threads log 12 lines each at the same
-  moment when VR Mirror connects with Debug on (`log_burst`).
-- For the auto sync test, it plays a cut of a real recording (`fake_openxr_recording.*`) and its sound
+- When the fake game has no render thread, the layer also times the game's frames while the performance
+  overlay reads. With `scene=1`, the fake game also draws a scene in each frame, so that the layer knows the
+  GPU time. `cpu_ms` sets the CPU time of a frame.
+- For the local files test, the fake game starts the layer's own log. Four of the game's threads log 12 lines
+  each at the same moment when VR Mirror connects with Debug on (`log_burst`).
+- For the auto sync test, the fake game plays a cut of a real recording (`fake_openxr_recording.*`) and its sound
   (`fake_openxr_sound.*`).
 
 The files in `local_files\`:
@@ -398,12 +401,12 @@ The code that the tests of both plugins use is in `shared\e2e\`:
 |---|---|
 | `private_obs.*` | Makes and runs the copy of OBS, with its settings |
 | `obs_test_setup.*` | Prepares a test that runs OBS with a fake OpenXR game: the test's folder and its OBS |
-| `test_requirements.*` | Checks that no program that would disturb a test runs |
+| `test_requirements.*` | Checks, before a test, that the programs that would disturb it are closed |
 | `openxr_test_lock.*` | The OpenXR test lock, which lets only one OpenXR test run on the PC at a time |
 | `fake_game_process.*` | Starts and ends the fake OpenXR game |
 | `background_step.*` | Runs a step of a test beside the rest of the test |
 | `obs_test_main.cpp` | `main` of the tests that run OBS |
-| `child_processes.*` | When a test ends, ends the programs that it started |
+| `child_processes.*` | Ends the programs that a test started, when the test itself ends |
 
 The files in `runner\`:
 

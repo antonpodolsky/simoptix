@@ -18,8 +18,8 @@ sessions, and recordings made there were successful. `uninstall.bat` removes the
 | mirror app | `simoptix_vr_mirror.exe`, VR Mirror in a desktop window (`vr_mirror\mirror_app\`). The e2e tests run it |
 | drawn pose | The head pose a game frame was drawn with. Stage 2 of the pipeline answers it for each frame, and the code is named after it |
 | host | A program that runs VR Mirror's pipeline and shows its result: the OBS plugin or the mirror app |
-| projection layer | One of the layers that an OpenXR frame consists of, which are not API layers. It holds the scene's image for each eye |
-| quad layer | One of the layers that an OpenXR frame consists of, which are not API layers. It is a flat panel, which some games use for their menus |
+| projection layer | A layer of an OpenXR frame, not an API layer, that holds the scene's image for each eye |
+| quad layer | A layer of an OpenXR frame, not an API layer, that is a flat panel. Some games use it for their menus |
 | frame trace | The CSV file that the Debug setting (or the mirror app's `SIMOPTIX_VR_MIRROR_TRACE`) writes, with one row per drawn frame: its poses and timing. With the Pimax source, Debug also writes a second file of head poses, predictions and arrivals. With the OpenXR source, the second file holds the frames the layer published and how the game handed their images over |
 
 ## The two halves
@@ -115,9 +115,10 @@ signed with your own certificate, with SHA-256 and a timestamp, and installed wi
 - **Failures are always written,** even with Debug off: a refused handshake, a session or swapchain
   the runtime didn't make, or shared memory the layer couldn't make.
 - **Two programs that start in the same second have separate logs.** The time in a log's name is
-  the program's start. If a log with that time already exists when the layer creates the new log, the new
-  log gets the current time instead. If a log of that second exists too, a number follows the time
-  (`openxr_frame_source_<date>_<time>-2.log`).
+  the moment at which Windows loaded the layer into the program. If a log with that time already exists
+  then, a number follows the time (`openxr_frame_source_<date>_<time>-2.log`). If another program creates
+  that log later, but before the layer creates its own, the layer's log gets the time at which the layer
+  creates it, also with a number if necessary.
 - **The newest 10 logs are kept.** When the layer creates a log, it deletes the oldest logs beyond 10,
   and writes in the new log how many it deleted.
 - **The log's first line says that Windows loaded the DLL into the program,** before any OpenXR step.
@@ -217,7 +218,7 @@ signed with your own certificate, with SHA-256 and a timestamp, and installed wi
 | `openxr_frame_timing.*` | `OpenXrFrameTiming`: the game's CPU and GPU time per frame, written into `shared\performance\performance_share.h` while the performance overlay reads. It is plain D3D11 with no OpenXR calls. The e2e tests' fake game times its frames with it too |
 | `openxr_scene_check.*` | `OpenXrSceneCheck`: decides from each frame's primitives whether the game draws its scene in the context that the layer times (plain logic, no OpenXR calls) |
 | `openxr_share.h` | The memory the layer shares with VR Mirror: its layout, and the rules for reading it |
-| `openxr_d3d11.h` | The few Windows-specific OpenXR declarations that the layer and its check program use |
+| `openxr_d3d11.h` | The few Windows-specific OpenXR declarations that the layer, its check program, the headset test and the test game (`game\`) use |
 | `openxr_session_device.*` | The Direct3D 11 device that a program gives its session |
 | `openxr_frame_layout.*` | The summary of each frame's layout and the log lines (plain logic, no OpenXR calls) |
 | `openxr_layer_log.*` | The log file. `shared\local_files.*` names it and keeps the newest |

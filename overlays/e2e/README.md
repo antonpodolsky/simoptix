@@ -14,18 +14,19 @@ OBS, with fake OpenXR games, and checks the numbers that the Performance Overlay
 
 `bin\performance_e2e.exe` checks the Performance Overlay (`overlays\README.md`, "Performance Overlay")
 end to end. OBS has only this overlay in its scene, at 4 times its size, and records it. The fake games
-are `fake_openxr.exe` (`vr_mirror\e2e\README.md`, "How it works" and "Files"). They run the layer's own frame timing,
-so the numbers go the same way as in a real game: the layer, the shared memory (`shared\performance\`),
-the plugin and OBS's image. After the run, the test decodes the recording and reads the digits in each
-cell. It compares each digit with the digits 0 to 9 that the overlays' text code draws
-(`shared\text_raster.*`).
+are `fake_openxr.exe` (`vr_mirror\e2e\README.md`, "How it works" and "Files"). They run the layer's own
+frame timing, so the numbers go the same way as in a real game: the layer, the shared memory
+(`shared\performance\`), the plugin and OBS's image. After the run, the test decodes the recording and
+reads the digits in each cell. It compares each digit with the digits 0 to 9 that the overlays' text code
+draws (`shared\text_raster.*`).
 
 | Test | What runs | Checks |
 |---|---|---|
 | `PerformanceOverlayTest.ShouldShowOnlyNewerGame_WhenTwoGamesRun` | Two fake games, an older one and a newer one (below) | The overlay shows the numbers of the game that started last, and only those |
 | `PerformanceOverlayTest.ShouldShowNoNumbers_AfterGameCloses` | One fake game, which closes 5 s after the overlay first reads its frame times. OBS records for 4 s more | The overlay shows the game's numbers, and `--` in each cell at the end |
 
-**The test with two games.** The older game starts first, and also closes first:
+**The test with two games.** The older game starts first, and also closes first. The two games differ in these
+settings:
 
 | Game | Runs at | CPU time of a frame | Draws | The overlay must show |
 |---|---|---|---|---|
@@ -44,7 +45,8 @@ The test checks that:
 - the older game's numbers do not come back after the newer game starts
 - the overlay changes to the newer game's numbers in 2.5 s or less
 - the overlay then shows only the newer game's numbers, also while the older game closes
-- the overlay shows them for as long as the newer game runs, less 5 s at most for its start and its end.
+- the overlay shows the newer game's numbers for at least that game's run time minus 5 s. The 5 s allow for
+  the game's start and its end.
 
 The rates make an error visible. If both games wrote their frame times, the overlay would show the
 times of the game that wrote last. At 120 Hz, that is the older game most of the time.
@@ -56,9 +58,9 @@ that use OpenXR. Then run this command from the repo's root:
 ctest --test-dir build -L performance --output-on-failure
 ```
 
-The tests take about a minute. The first test that runs OBS copies it (466 MB) into
-`shared\e2e\out\obs_portable\`, so it takes longer. Later runs use the same copy. Each test's files are
-in `out\performance\<test>\`: OBS's recording, OBS's log and the fake games' logs.
+The tests take about a minute. The first time that a test runs OBS, the test takes longer, because it
+copies OBS (466 MB) into `shared\e2e\out\obs_portable\`. Later tests and runs use the same copy. Each
+test's files are in `out\performance\<test>\`: OBS's recording, OBS's log and the fake games' logs.
 
 ## Files
 

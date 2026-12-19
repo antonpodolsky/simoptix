@@ -53,7 +53,8 @@ game. The examples are from this repo.
   - These are standalone programs: `vr_mirror\e2e\`, `overlays\e2e\`,
     `vr_mirror\recording_analysis\`, the fake LMU, the OpenXR layer's check program, the test game
     (`game\`) and SimOptix Setup (`setup\`). The test game includes only the layer's OpenXR
-    declarations for Direct3D 11 (`openxr_d3d11.h`). Setup contains the plugins' and the layer's built DLLs, and includes none of their code.
+    declarations for Direct3D 11 (`openxr_d3d11.h`). Setup contains the plugins' and the layer's
+    built DLLs, and includes none of their code.
   - In core and its hosts, includes are relative to core's root. `shared\` and the frame sources are
     included from the repo root (code-style skill, "Other rules for C++").
 - **The pipeline's folders** (`vr_mirror\core\pipeline\`):
@@ -156,9 +157,9 @@ Check each change against these rules.
   `pipeline_replay --golden` byte for byte before and after the change. "Keep every stage
   swappable" (above) instructs this for a refactor.
 - **Code that two files need is one function.** Put the function in the file that both already use,
-  or in a new file of the same part. Do not copy the code. For example, the local files test and the
-  auto sync test both call `ClaimOpenXrLayer` (`shared\e2e\test_requirements.*`). It checks
-  that no other OpenXR test runs, and that no game in VR publishes the OpenXR layer's frames.
+  or in a new file of the same part. Do not copy the code. For example, the auto sync test and
+  the performance overlay test both call `SetUpObsTest` (`shared\e2e\obs_test_setup.*`). It checks that no
+  program that would disturb the test runs, and makes the test's folder and its OBS.
 - **Guard clauses first.** Use an early return for each case that stops the function. Then the main
   path is not nested. Do not write `else` after a `return`.
 

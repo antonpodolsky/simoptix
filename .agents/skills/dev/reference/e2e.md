@@ -47,8 +47,8 @@ ctest --test-dir build -L local_files --output-on-failure
 - Each test writes its result as JUnit XML into `build\test_results\<label>\`: a file for each test,
   with each failure and its message. The e2e suite's tests also write each measure into it
   ("Running the suite", below).
-- While one of the e2e suite's tests, one of the auto sync tests, the performance overlay test or the
-  OpenXR check program's test runs, CTest runs no other test, because these tests measure timing, play
+- While one of the e2e suite's tests, one of the auto sync tests, one of the performance overlay tests or
+  the OpenXR check program's test runs, CTest runs no other test, because these tests measure timing, play
   sound or use the headset.
 - Of the OpenXR tests, CTest starts only one at a time (below).
 
@@ -56,7 +56,7 @@ ctest --test-dir build -L local_files --output-on-failure
 OpenXR check program, or OBS with an OpenXR Mirror source. All of these use the OpenXR layer's shared
 memory, which belongs to the game whose session started last. So if two OpenXR tests ran at the same
 time, for example in two worktrees, one of them would get the other one's frames. One test can run two
-fake games, as `openxr_two_games` and the performance overlay test do.
+fake games, as `openxr_two_games` and one of the performance overlay tests do.
 
 CTest knows only the tests of its own build. So each OpenXR test first takes the OpenXR test lock, a
 named Windows mutex (`shared\e2e\openxr_test_lock.*`). It takes the lock before it starts
@@ -115,8 +115,8 @@ the `Expect` functions.
   CTest shows a real failure as not run.
 - An OpenXR test calls `TakeOpenXrTestLock()` before it starts its first program (the mirror app,
   OBS or a fake OpenXR game) or makes its first OpenXR call ("One OpenXR test at a time on the PC",
-  above). When the function returns `false`, the test fails with the reason in the function's `error`. A
-  test that runs OBS with the layer's frames calls `ClaimOpenXrLayer()` instead
+  above). When the function returns `false`, the test fails with the reason that the function writes into
+  its `error` parameter. A test that runs OBS with the layer's frames calls `ClaimOpenXrLayer()` instead
   (`shared\e2e\test_requirements.h`), which also fails while a game in VR publishes frames.
 - A fake OpenXR game calls `TakeOpenXrTestLock()` at its start. When a test started the game, the
   function finds that the test already holds the lock. When you start the game by hand, the function
@@ -158,7 +158,7 @@ each compared measure, as `Look-ahead compared with Instant: <measure>: allowed`
 - Before the runs, close LMU, the other VR games and apps that use OpenXR, and the mirror app. For
   consistent timing, also close Pimax Play and other heavy apps. Don't use the PC meanwhile.
 - A run stopped midway (Ctrl+C, or its window closed) ends the mirror app and the fake game it started
-  too. The tests that run OBS end OBS and their fake games the same way.
+  too. When a test that runs OBS is stopped midway, OBS and its fake games end too.
 - Never leave a shell's working directory in `vr_mirror\e2e\out\<scenario>\`. The runner deletes
   this folder before the scenario runs. Windows cannot delete a shell's working directory, so the
   scenario's test fails.
@@ -213,8 +213,9 @@ What it runs and checks: `vr_mirror\e2e\README.md`, "The local files test".
    ctest --test-dir build -L local_files --output-on-failure
    ```
 
-   The first test that runs OBS copies the installed OBS into `shared\e2e\out\obs_portable\`
-   (466 MB). Later runs use the same copy. To copy another OBS folder, set `OBS_DIR` to it.
+   The first time that a test runs OBS, the test takes longer, because it copies the installed OBS
+   (466 MB) into `shared\e2e\out\obs_portable\`. Later tests and runs use the same copy. To use
+   another OBS folder, delete the copy, and set `OBS_DIR` to that folder.
 4. Each test's files are in `vr_mirror\e2e\out\local_files\<test>\`: the test `%LOCALAPPDATA%` (the
    folder `appdata`), OBS's log (`obs.log`) and the fakes' logs.
 
@@ -227,17 +228,17 @@ What it runs and checks: `overlays\e2e\README.md`, "The performance overlay test
 
 1. Build all parts (`shared\build\build.ps1`), or only the `performance_e2e` target, which also builds
    both plugins and the fake OpenXR game.
-2. Close OBS, LMU, and the other VR games and apps that use OpenXR. The test fails while OBS or
+2. Close OBS, LMU, and the other VR games and apps that use OpenXR. Each test fails while OBS or
    LMU runs, or while the layer publishes the frames of a game in VR.
-3. Run the test. `-V` shows each change of the overlay's numbers, with the time in the recording:
+3. Run the tests. `-V` shows each change of the overlay's numbers, with the time in the recording:
 
    ```
    ctest --test-dir build -L performance -V
    ```
 
-4. The test's files are in `overlays\e2e\out\performance\<test>\`: OBS's recording of the overlay (the
-   folder `recording`), OBS's log (`obs.log`) and the fake games' logs (the folders `older` and
-   `newer`).
+4. Each test's files are in `overlays\e2e\out\performance\<test>\`: OBS's recording of the overlay (the
+   folder `recording`), OBS's log (`obs.log`) and the fake games' logs (the folders
+   `older` and `newer`, or `game` in the test with one game).
 
 A `?` in a printed number is a digit that the test could not read. Open the recording to see it.
 

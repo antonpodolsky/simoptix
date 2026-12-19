@@ -29,7 +29,7 @@ this out from the delay alone, not by looking at the view. Without VR Mirror the
 |---|---|
 | `obs_plugin\` | The OBS module (`plugin.cpp` registers the sources), the DLL's version resource (`version.rc`), `CMakeLists.txt`, and the icons OBS shows beside the sources (`data\icons\`, one SVG for OBS's dark themes and one for its light themes) |
 | `gmeter\` | The G-meter: the source (`gmeter_source.cpp`), its two themes (`meter_theme.h`: Chrono in `meter_chrono.*`, OLED in `meter_oled.*`), the dot both draw (`meter_dot.*`), the values it draws (`meter_view.h`), and its image layers, embedded by `gmeter.rc` from `design\` |
-| `performance\` | The performance overlay: the source (`performance_source.cpp`), its Chrono and OLED themes (`performance_theme.*`), what each cell shows (`performance_view.*`), and its image layers, embedded by `performance.rc` from `design\`. The frame times it reads are in `shared\performance\` |
+| `performance\` | The performance overlay: the source (`performance_source.cpp`), its Chrono and OLED themes (`performance_theme.*`), where each reading is (`performance_layout.h`), what each cell shows (`performance_view.*`), and its image layers, embedded by `performance.rc` from `design\`. The frame times it reads are in `shared\performance\` |
 | `common\` | What any overlay can reuse: shapes (`meter_draw.*`), labels (`meter_text.*`), image layers (`meter_image.*`), the box on the canvas that keeps an overlay drawn at its shown size and places a new one (`overlay_box.*`), and the 1:1 properties preview (`properties_preview.*`). Text is rasterised by `shared\text_raster.*`, which VR Mirror uses too |
 | `e2e\` | The plugin's end-to-end tests (`e2e\README.md`) |
 
@@ -212,9 +212,10 @@ segmented bars). Three cells sit side by side:
 The OpenXR API layer times the game's frames, and only while a Performance Overlay source is shown.
 The source signs in a small piece of shared memory (`shared\performance\performance_share.h`), and the
 layer stops timing 1.5 s after it stops signing. While it times, the layer reads the clock three times
-per frame and puts two timestamps in the game's graphics queue. The layer also counts what each frame
-draws with the graphics device that it times, until one frame draws a scene there
+per frame and puts two timestamps in the game's graphics queue. Until one frame draws a scene on
+the graphics device that the layer times, the layer also counts what each frame draws on that device
 (`vr_mirror\frame_sources\openxr\README.md`).
+
 With Debug on, the plugin logs when it finds the layer's frame times ("performance: reading the game's
 frame times").
 

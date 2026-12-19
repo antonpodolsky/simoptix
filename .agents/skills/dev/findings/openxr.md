@@ -244,8 +244,8 @@ first two starts and of `d4488a8` in the third.
   the track are in the projection layer, and OpenXR Mirror shows them.
 - **The copies** (third start, 132 periods of 10 s, right eye): 116,883 of 116,886 frames were copied. Two
   were skipped because VR Mirror was still reading the texture. The third skipped frame was in the first
-  period, and the log states no cause for it. Each period has a median copy time on the GPU. These medians
-  were 0.045 to 0.66 ms, and the middle one was 0.45 ms.
+  period, and the log states no cause for it. The median copy time on the GPU in each period was 0.045 to
+  0.66 ms. The median of these values was 0.45 ms.
 - **The game draws its scene outside the immediate context** of the Direct3D 11 device that it gave to
   OpenXR. In the third start, no frame in the 132 periods drew a primitive in that context, in the menus
   or on track. So GPU HR was unknown for the whole session.
@@ -295,13 +295,13 @@ first two starts and of `d4488a8` in the third.
 LMU can also start in its OpenVR mode, with OpenComposite, which passes the game's OpenVR calls to OpenXR.
 
 - **The layer worked with Easy Anti-Cheat** (signed build `d4488a8`, Pimax Dream Air, Pimax OpenXR
-  0.1.0), and copied each frame after OpenXR Mirror connected. The instance's app
-  name was `OpenComposite_Le Mans Ultimate`. The instance had two sessions, the second 7 s after the
-  first, and OpenXR Mirror and the performance overlay read the second.
+  0.1.0), and copied each frame after OpenXR Mirror connected. The instance's app name was
+  `OpenComposite_Le Mans Ultimate`. The instance had two sessions, the second 7 s after the first, and
+  OpenXR Mirror and the performance overlay read the second.
 - **One `xrEndFrame` call failed** at the start of the second session, with −25
-  (`XR_ERROR_SWAPCHAIN_RECT_INVALID`). The only swapchain then was 1080×1080. The game made the two
-  swapchains of 5084×4168 2.5 s later. The frames after it succeeded. The layer passes each frame
-  on unchanged. Whether the call also fails without the layer was not checked.
+  (`XR_ERROR_SWAPCHAIN_RECT_INVALID`). The only swapchain then was 1080×1080. 2.5 s later, the
+  game made the two swapchains of 5084×4168. The frames after the failed call succeeded. The layer passes
+  each frame on unchanged. Whether the call also fails without the layer was not checked.
 
 ## The installed DLL in use
 
