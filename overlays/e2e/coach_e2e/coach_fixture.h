@@ -1,0 +1,39 @@
+// Copyright (C) 2026 Anton Podolsky
+// SPDX-License-Identifier: GPL-2.0-or-later
+// The fixture of the coach test: the built Overlays plugin in a private copy of OBS
+// (shared\e2e\private_obs.h), with the fake LMU (shared\e2e\fake_lmu.h) playing the corner scripts. Knows
+// nothing about what the overlay must log (coach_expect.h).
+#pragma once
+
+#include <gtest/gtest.h>
+
+#include <filesystem>
+#include <string>
+
+#include "coach_log.h"
+#include "shared/e2e/private_obs.h"
+
+constexpr const char* kCoachOverlay = "simoptix_coach_overlay";  // the source id, as OBS knows it
+
+// The test's folder, and what its run left.
+struct CoachFiles {
+    std::filesystem::path dir;
+    std::filesystem::path appData;  // the test %LOCALAPPDATA%
+    std::string obsLog;
+    CoachLog log;       // the overlay's lines in obsLog
+    std::string error;  // why the run failed, or empty
+};
+
+// OBS and LMU must be closed. Skips the test without the fake LMU: a build without LMU's headers has none,
+// and its plugins read no game.
+class CoachOverlayTest : public testing::Test {
+protected:
+    void SetUp() override;
+
+    // Plays each corner script once, and ends the run in the lap after the scripts' last one.
+    CoachFiles RunObsWithCornerScripts(ObsRun setup) const;
+
+private:
+    ObsCopy obs_;
+    CoachFiles files_;
+};

@@ -5,8 +5,8 @@
 //
 // Each script drives the car through one corner, or through a lift that isn't one. The verdict that the
 // corner analysis (shared\telemetry\analyses\corner_analysis.h) must find for each is in the coach test's
-// table (kExpected in overlays\e2e\coach_e2e\coach_e2e.cpp), under the script's name. The car's G is set as a
-// share of its grip (the analysis's own limits at its speed) and a direction (0 degrees braking, 90
+// table (kExpected in overlays\e2e\coach_e2e\coach_expect.cpp), under the script's name. The car's G is set
+// as a share of its grip (the analysis's own limits at its speed) and a direction (0 degrees braking, 90
 // cornering, 180 accelerating), so a script says where the car is at, under or over its limit. Every
 // value goes in straight lines between a script's keys. The corners turn left and right in turn.
 //

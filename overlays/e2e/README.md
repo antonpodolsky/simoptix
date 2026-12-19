@@ -1,8 +1,14 @@
 # Overlays: end-to-end tests
 
-The coach test in this folder runs the real, built plugins in a private copy of OBS, with the fake LMU
-in place of LMU, and checks what the Coach Overlay shows after each corner and each zone pass, and
-what it speaks.
+The tests in this folder check what the Coach Overlay shows after each corner and each zone pass, and
+what it speaks:
+- **The coach test** runs the real, built plugins in a private copy of OBS, with the fake LMU in place
+  of LMU.
+- **The coach scripts test** runs the same corners through the corner analysis alone, in less than a
+  second.
+
+Each test is a GoogleTest test. CTest runs them, and selects them by their program's label: `coach_obs`
+and `coach_scripts`. `.agents\skills\dev\reference\e2e.md` describes how to run and write them.
 
 ## Terms
 
@@ -18,9 +24,9 @@ what it speaks.
 
 ## The coach test
 
-`bin\coach_e2e.exe` checks the Coach Overlay (`overlays\README.md`, "Coach Overlay") end to end. It runs
-the plugins as built in a private copy of OBS, with only the Coach Overlay in its scene, with the
-overlay's Debug and Voice on.
+`bin\coach_e2e.exe` (label `coach_obs`) checks the Coach Overlay (`overlays\README.md`, "Coach
+Overlay") end to end. It runs the plugins as built in a private copy of OBS, with only the Coach Overlay
+in its scene, with the overlay's Debug and Voice on.
 When the OBS log has `telemetry: waiting for a game`, the test starts the fake LMU with `--corners`. The
 fake LMU then plays the corner scripts on LMU's interface, after a straight of 4 s. The overlay reads
 them through the real telemetry reader. When the verdict of a corner can no longer change, the overlay
@@ -30,7 +36,7 @@ writes the corner to the OBS log:
 [simoptix_overlays] Coach Overlay: corner 3: 4.15 s, under 0.69 s, over 0.00 s: Spare grip on entry, 17 %: Turn in earlier, carry more speed
 ```
 
-| Scripts | What the car does | Checks |
+| Scripts | What the car does | What the test expects |
 |---|---|---|
 | One for each verdict (12) | A corner at the limit, or with 0.5 s to 1 s under or over the limit in one stage (below) | The corner's line has the next number, and the finding and the action of its row in `kExpected` |
 | A short lift | The throttle off for 0.3 s, at 0.7 of the grip | No line, and the next corner gets the next number: the corner analysis counts a lift of 0.5 s or more |
@@ -87,33 +93,39 @@ The test checks that:
 In lap 1, no zone has a best pass. In laps 2 and 3, the other passes are faster, or less than 0.05 s
 slower.
 
-With `--scripts`, the test makes the same checks in less than a second, without OBS or the fake LMU,
-except the checks of the reference file and of Windows' text-to-speech. It runs the scripts through
-the corner analysis, as the fake LMU publishes them and the reader converts them. Then it writes each
-corner's line, each zone pass's line and each voice line as the overlay does. Use it while you write a
-script.
-
 A new verdict, or a new rule of the corner analysis, gets a script and a row in two files:
 - **What the car does** in each script is in `shared\telemetry\games\lmu\fake\corner_scripts.cpp`,
   because the fake LMU plays the scripts.
 - **What the overlay must log** for each script is in the table `kExpected` at the top of
-  `coach_e2e\coach_e2e.cpp`. Each row has the script's name, if the script is a corner, the finding,
-  the action and the minimum time of the corner (0 for no minimum). The test first checks that the
-  table has a row for each script, in the scripts' order.
+  `coach_e2e\coach_expect.cpp`. Each row has the script's name, if the script is a corner, the finding,
+  the action and the minimum time of the corner (0 for no minimum). The coach scripts test
+  checks that the table has a row for each script, in the scripts' order.
 
-The run in OBS needs the fake LMU, which is built only with LMU's headers. Without it, the test says so
-and stops. It needs OBS installed, and OBS and LMU closed. A run takes about four minutes. The run in
-OBS also speaks the voice line one time, on Windows' default audio device. The first run of any test
-that runs OBS takes longer, because it copies OBS (466 MB) into `shared\e2e\out\obs_portable\`. The
-coach test's files are in `out\coach\`: the test `%LOCALAPPDATA%` (the folder `appdata`, with the
-reference file), OBS's log and the fake LMU's output.
+The test needs the fake LMU. The build makes the fake LMU only when it finds LMU's headers. Without the
+fake LMU, the test shows as not run, and its output says why. The test needs OBS installed, and OBS and
+LMU closed. A run takes about four minutes, and speaks the voice line one time, on Windows' default
+audio device. The first run of any test that runs OBS takes longer, because it copies OBS (466 MB) into
+`shared\e2e\out\obs_portable\`. The coach test's files are in `out\coach\`: the test `%LOCALAPPDATA%`
+(the folder `appdata`, with the reference file) and OBS's log.
+
+## The coach scripts test
+
+`bin\coach_scripts.exe` (label `coach_scripts`) has the same expectations as the coach test, except for
+the reference file and Windows' text-to-speech. It needs no OBS, no LMU and no fake LMU. It runs the
+scripts through the corner analysis, as the fake LMU publishes them and the reader converts them. Then
+it writes each corner's line, each zone pass's line and each voice line as the overlay does. Use it
+while you write a script.
 
 ## Files
 
 | Folder or file | What |
 |---|---|
-| `CMakeLists.txt` | Builds the coach test into `bin\` (the `coach_e2e` target) |
-| `coach_e2e\` | `coach_e2e.exe`: the coach test. It has the table of the lines that the overlay must log (`kExpected`), the run in OBS, and the run of the scripts through the corner analysis (`--scripts`) |
+| `CMakeLists.txt` | Builds both tests into `bin\` (the `coach_e2e` and `coach_scripts` targets) |
+| `coach_e2e\coach_test.cpp`, `coach_fixture.*` | The coach test, and its run in OBS with the fake LMU |
+| `coach_e2e\coach_scripts_test.cpp`, `coach_scripts_fixture.*` | The coach scripts test, and its run of the scripts through the corner analysis |
+| `coach_e2e\coach_expect.*` | The expectations of both tests, with the table of the verdicts that the overlay must log (`kExpected`) |
+| `coach_e2e\coach_log.*` | Reads the overlay's lines from OBS's log |
 
-The code that makes and runs the private copy of OBS is in `shared\e2e\` (`private_obs.*`), because
-VR Mirror's tests that run OBS use it too (`vr_mirror\e2e\README.md`, "The local files test").
+`shared\e2e\` has the code that makes and runs the private copy of OBS (`private_obs.*`) and that runs
+the fake LMU (`fake_lmu.*`), because VR Mirror's tests that run OBS use it too
+(`vr_mirror\e2e\README.md`, "The local files test").
