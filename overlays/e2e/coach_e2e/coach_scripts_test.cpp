@@ -51,4 +51,11 @@ namespace {
         ExpectOnlyPassSpoken(log, kSlowerPass);
     }
 
+    TEST_F(CoachScriptsTest, ShouldNotLogOrSpeakPass_WhenItEndsWhileHidden) {
+        const CoachLog log = RunScriptsHiddenAtEndOf(kSlowerPass);
+
+        ExpectOnlyPassNotLogged(log, kSlowerPass);
+        ExpectNothingSpoken(log);
+    }
+
 }

@@ -21,7 +21,7 @@ longer has a test that CTest still lists, that test fails. Each test has its pro
 | `performance` | `performance_e2e` | Two | OBS, LMU, and the VR games and apps that use OpenXR closed ("The performance overlay test", below) |
 | `auto_sync` | `auto_sync_e2e` | Two | The menu cut and the speakers (`vr_mirror\e2e\README.md`, "The auto sync test") |
 | `coach_obs` | `coach_e2e` | One | The speakers, and OBS, LMU, and the VR games and apps that use OpenXR closed ("The coach test", below). It also needs LMU's headers on the PC that builds the fake LMU |
-| `coach_scripts` | `coach_scripts` | Seven | Nothing ("The coach test", below) |
+| `coach_scripts` | `coach_scripts` | Eight | Nothing ("The coach test", below) |
 | `openxr_check` | `openxr_check` | One | A headset and its OpenXR runtime (`reference\openxr.md`) |
 | `pipeline_output` | `pipeline_output` | One | Nothing. The Pipeline output check on GitHub runs it ("Every output: `--golden` and the refactor guard", below) |
 | `layout_check` | `pvr_layout_check` | One | Pimax's SDK on the PC that builds the program (`reference\build.md`, "What to build, and the tests at the end") |

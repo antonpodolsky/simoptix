@@ -183,7 +183,12 @@ and OBS's log.
 for the corner reference's file and Windows' text-to-speech. It needs no OBS, no LMU and no fake LMU. It
 makes the car's samples that the reader would get from the fake LMU, and runs them through the
 telemetry's analyses. Then it writes each corner's line, each zone pass's line and each voice line
-as the overlay does. Use it while you write a script:
+as the overlay does.
+
+It also checks one case that the coach test does not have: OBS hides the overlay just before the end of
+the slower zone pass, and shows it again 3 s after that. The overlay then does not log or speak this pass.
+
+Use the test while you write a script:
 
 ```
 ctest --test-dir build -L coach_scripts --output-on-failure

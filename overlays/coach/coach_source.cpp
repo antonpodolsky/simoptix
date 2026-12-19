@@ -28,6 +28,7 @@
 #include "coach_view.h"
 #include "coach_voice.h"
 #include "meter_draw.h"
+#include "new_passes.h"
 #include "overlay_box.h"
 #include "sapi_speaker.h"
 #include "shared/guarded.h"
@@ -78,8 +79,7 @@ namespace {
         std::vector<CarData> samples = std::vector<CarData>(Telemetry::kRing);  // a buffer for each read
         double lastSample = 0;                                                  // the newest sample read
         CornerData corner{};                                                    // the newest corner data
-        bool passKnown = false;  // the overlay has read a sample's zone pass: a new count is a new pass
-        unsigned lastPass = 0;   // the zone pass that the overlay read last (ZonePass::count)
+        NewPasses passes;  // which zone passes it logs, shows and speaks
         // The zone pass that ended after the newest corner ended, if `passed`: its time goes in the verdict.
         bool passed = false;
         ZonePass pass{};
@@ -147,7 +147,7 @@ namespace {
             o->demoTelemetry.Start(now);
             o->corner = {};
             o->loggedCorner = 0;
-            o->passKnown = false;
+            o->passes.StartAt(now);
             o->passed = false;
             o->history = CoachHistory();
             CoreLog("Coach Overlay: demo %s", demo ? "started" : "stopped");
@@ -172,18 +172,11 @@ namespace {
                 o->passed = false;
             }
             o->corner = data.corner;
-            if (!o->passKnown) {
-                // A pass from before the overlay read the telemetry isn't new.
-                o->passKnown = true;
-                o->lastPass = data.corner.pass.count;
-            } else if (data.corner.pass.count != o->lastPass) {
-                o->lastPass = data.corner.pass.count;
-                if (data.corner.pass.count > 0) {
-                    LogPass(data.corner.pass);
-                    o->passed = data.corner.ended;
-                    o->pass = data.corner.pass;
-                    SpeakPass(o, data.corner.pass, data.corner.ended ? &data.corner : nullptr);
-                }
+            if (o->passes.Read(data.sample.t, data.corner.pass)) {
+                LogPass(data.corner.pass);
+                o->passed = data.corner.ended;
+                o->pass = data.corner.pass;
+                SpeakPass(o, data.corner.pass, data.corner.ended ? &data.corner : nullptr);
             }
             if (data.corner.hasMoment) {
                 o->history.Add(data.corner);
@@ -358,10 +351,16 @@ namespace {
                 return;
             }
 
+            const bool appeared = !o->started;
             HoldTelemetry(o);
 
             // The demo lap has no view to follow.
             const double now = o->demo ? clock : Telemetry::Shown();
+
+            if (appeared) {
+                o->passes.StartAt(now);
+            }
+
             ReadCorner(o, now);
             o->view = ViewOf(o->corner, o->passed ? &o->pass : nullptr, o->history, now);
 

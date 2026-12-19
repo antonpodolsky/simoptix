@@ -84,11 +84,6 @@ namespace {
         return nullptr;
     }
 
-    // The place of a pass in the log, from 0.
-    size_t PassIndex(ScriptPass pass) {
-        return static_cast<size_t>(pass.lap - 1) * kScriptZones + (pass.zone - 1);
-    }
-
 }
 
 void ExpectRowForEachScript() {
@@ -166,8 +161,8 @@ void ExpectOnlyFirstLapNotCompared(const CoachLog& log) {
 }
 
 void ExpectSlowerPassWithLowerSpeed(const CoachLog& log, ScriptPass pass) {
-    ASSERT_GT(log.passes.size(), PassIndex(pass));
-    const CoachPass& logged = log.passes[PassIndex(pass)];
+    ASSERT_GT(log.passes.size(), ScriptPassIndex(pass));
+    const CoachPass& logged = log.passes[ScriptPassIndex(pass)];
 
     EXPECT_GE(logged.lost, kMinTimeS) << logged.line;
     EXPECT_GE(logged.slowerApexKmh, kMinSpeedKmh) << logged.line;
@@ -175,8 +170,8 @@ void ExpectSlowerPassWithLowerSpeed(const CoachLog& log, ScriptPass pass) {
 }
 
 void ExpectFasterPassIsTheBest(const CoachLog& log, ScriptPass pass) {
-    ASSERT_GT(log.passes.size(), PassIndex(pass));
-    const CoachPass& logged = log.passes[PassIndex(pass)];
+    ASSERT_GT(log.passes.size(), ScriptPassIndex(pass));
+    const CoachPass& logged = log.passes[ScriptPassIndex(pass)];
 
     EXPECT_LE(logged.lost, -kMinTimeS) << logged.line;
     EXPECT_LE(logged.slowerApexKmh, -kMinSpeedKmh) << logged.line;
@@ -187,9 +182,26 @@ void ExpectOnlyPassSpoken(const CoachLog& log, ScriptPass pass) {
     ASSERT_EQ(log.voiceLines.size(), 1u);
     const CoachVoiceLine& voice = log.voiceLines[0];
 
-    EXPECT_EQ(voice.afterPass, PassIndex(pass) + 1) << voice.line;
+    EXPECT_EQ(voice.afterPass, ScriptPassIndex(pass) + 1) << voice.line;
     EXPECT_THAT(voice.line, HasSubstr("kilometres an hour lower"));
     EXPECT_THAT(voice.line, Not(HasSubstr("not spoken")));
+}
+
+void ExpectOnlyPassNotLogged(const CoachLog& log, ScriptPass pass) {
+    ASSERT_EQ(log.passes.size(), kScriptZones * kScriptLaps - 1);
+
+    for (size_t i = 0; i < log.passes.size(); i++) {
+        const size_t place = i < ScriptPassIndex(pass) ? i : i + 1;
+
+        EXPECT_EQ(log.passes[i].zone, place % kScriptZones + 1)
+            << "zone pass " << i + 1 << ": " << log.passes[i].line;
+    }
+}
+
+void ExpectNothingSpoken(const CoachLog& log) {
+    for (const CoachVoiceLine& voice : log.voiceLines) {
+        ADD_FAILURE() << "voice line: " << voice.line;
+    }
 }
 
 void ExpectSpeakerConnected(const std::string& obsLog) {

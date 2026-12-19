@@ -7,8 +7,8 @@
 # drawn by performance_theme.cpp, its image layers embedded by performance.rc, the frame times it
 # reads from shared\performance) and the Coach Overlay (overlays\coach\coach_source.cpp: SimOptix:
 # Coach Overlay, drawn by coach_theme.cpp from coach_view.cpp, its image layers embedded by coach.rc,
-# its voice's lines from coach_voice.cpp, spoken with Windows' speech by sapi_speaker.cpp). What any
-# overlay uses is in overlays\common: shapes
+# the zone passes that it reports from new_passes.cpp, its voice's lines from coach_voice.cpp, spoken
+# with Windows' speech by sapi_speaker.cpp). What any overlay uses is in overlays\common: shapes
 # (meter_draw.cpp), labels (meter_text.cpp, their text rasterised by shared\text_raster.cpp with
 # DirectWrite), image layers (meter_image.cpp), the box on the canvas (overlay_box.cpp) and the
 # Properties preview (properties_preview.cpp).
@@ -46,6 +46,7 @@ add_library(
     "${coach}/coach_theme.cpp"
     "${coach}/coach_view.cpp"
     "${coach}/coach_voice.cpp"
+    "${coach}/new_passes.cpp"
     "${coach}/sapi_speaker.cpp"
     "${SIMOPTIX_ROOT}/shared/performance/performance_reader.cpp"
     "${SIMOPTIX_ROOT}/shared/performance/performance_reading.cpp"

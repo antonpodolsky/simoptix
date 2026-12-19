@@ -79,6 +79,7 @@ add_executable(
     "${telemetry}/analyses/lap_distance_analysis.cpp"
     "${SIMOPTIX_ROOT}/overlays/coach/coach_view.cpp"
     "${SIMOPTIX_ROOT}/overlays/coach/coach_voice.cpp"
+    "${SIMOPTIX_ROOT}/overlays/coach/new_passes.cpp"
     "${googletest_root}/googletest/src/gtest_main.cc"
 )
 

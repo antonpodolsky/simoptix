@@ -40,7 +40,7 @@ and does not look at the view. Without VR Mirror the delay is 0.
 | `obs_plugin\` | The OBS module (`plugin.cpp` registers the sources), the DLL's version resource (`version.rc`), `CMakeLists.txt`, and the icons OBS shows beside the sources (`data\icons\`, one SVG for OBS's dark themes and one for its light themes) |
 | `gmeter\` | The G-meter: the source (`gmeter_source.cpp`), its two themes (`meter_theme.h`: Chrono in `meter_chrono.*`, OLED in `meter_oled.*`), the dot both draw (`meter_dot.*`), the values it draws (`meter_view.h`), and its image layers, embedded by `gmeter.rc` from `design\` |
 | `performance\` | The performance overlay: the source (`performance_source.cpp`), its Chrono and OLED themes (`performance_theme.*`), where each reading is (`performance_layout.h`), what each cell shows (`performance_view.*`), and its image layers, embedded by `performance.rc` from `design\`. The frame times it reads are in `shared\performance\` |
-| `coach\` | The Coach Overlay: the source (`coach_source.cpp`), its Chrono and OLED themes (`coach_theme.*`), what it shows of the corner and the verdict's words (`coach_view.*`), its voice line (`coach_voice.*`), the adapter to Windows' text-to-speech (`sapi_speaker.*`), and its image layers, embedded by `coach.rc` from `design\`. The corner analysis that it reads is in `shared\telemetry\analyses\` |
+| `coach\` | The Coach Overlay: the source (`coach_source.cpp`), its Chrono and OLED themes (`coach_theme.*`), what it shows of the corner and the verdict's words (`coach_view.*`), which zone passes it reports (`new_passes.*`), its voice line (`coach_voice.*`), the adapter to Windows' text-to-speech (`sapi_speaker.*`), and its image layers, embedded by `coach.rc` from `design\`. The corner analysis that it reads is in `shared\telemetry\analyses\` |
 | `common\` | What any overlay can reuse: shapes (`meter_draw.*`), labels (`meter_text.*`), image layers (`meter_image.*`), the box on the canvas that keeps an overlay drawn at its shown size and places a new one (`overlay_box.*`), and the 1:1 properties preview (`properties_preview.*`). Text is rasterised by `shared\text_raster.*`, which VR Mirror uses too |
 | `e2e\` | The plugin's end-to-end tests: the performance overlay test, the coach test and the coach scripts test (`e2e\README.md`) |
 
@@ -353,7 +353,8 @@ off the road, so a locked or spinning wheel is not over.
 
 With **Voice** on, the Coach Overlay speaks one voice line when the car leaves a corner's zone. It speaks
 only when the zone has a best pass and the zone pass was 0.05 s or more slower than it. The Coach Overlay
-speaks only while OBS shows it. A new voice line interrupts one that the overlay is still speaking.
+speaks only while OBS shows it. When OBS shows it again, it does not speak, show or log the zone passes
+that ended while it was hidden. A new voice line interrupts one that the overlay is still speaking.
 
 Windows' text-to-speech speaks the voice line in Windows' default voice, on Windows' default audio
 device, for example the headset. The recording and the stream have the voice line only when OBS

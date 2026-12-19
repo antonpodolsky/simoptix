@@ -26,9 +26,11 @@ void ExpectEachZonePassedOnceALap(const CoachLog& log);
 void ExpectOnlyFirstLapNotCompared(const CoachLog& log);
 void ExpectSlowerPassWithLowerSpeed(const CoachLog& log, ScriptPass pass);
 void ExpectFasterPassIsTheBest(const CoachLog& log, ScriptPass pass);
+void ExpectOnlyPassNotLogged(const CoachLog& log, ScriptPass pass);
 
 // The voice lines: one, right after the line of `pass`, with the lower slowest speed as its cause.
 void ExpectOnlyPassSpoken(const CoachLog& log, ScriptPass pass);
+void ExpectNothingSpoken(const CoachLog& log);
 // The speaker, from OBS's log.
 void ExpectSpeakerConnected(const std::string& obsLog);
 void ExpectNoSpeechFailure(const std::string& obsLog);
