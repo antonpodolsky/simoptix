@@ -64,10 +64,12 @@ The first paragraph of the root README states these facts, and no other facts:
 - The type of software that SimOptix is
 - The users that SimOptix is for
 - The OBS Studio plugins that contain SimOptix
-- The item that each plugin adds
-- The games and the headsets that the plugins operate with.
+- The item that each plugin adds.
 
-Information about how a part operates goes in the section "What you get" of the root README, or
+The section "What's included" of the root README states the games and the headsets that each source
+and race auto-record operate with, in the list item of each.
+
+Information about how a part operates goes in the section "What's included" of the root README, or
 in the README of that part. Examples are the level horizon, and the G-meter that stays
 synchronized with the video.
 

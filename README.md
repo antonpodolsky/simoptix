@@ -3,17 +3,16 @@
 [SimOptix](https://simoptix.com/) is a suite of sim racing tools for capturing stabilized VR footage (plus some overlays).
 
 - The tools are available as OBS Studio plugins: `VR Mirror` and `Overlays`.
-- OpenXR Mirror and the Performance Overlay work with any DX11 OpenXR game, on any OpenXR headset.
-- Pimax Mirror works with any VR game, on any Pimax headset.
-- The G-Meter Overlay and race auto-record currently work only with `Le Mans Ultimate`.
 
 ## What's included
 
 - OBS VR Mirror plugin which adds two sources that provide a stabilized view:
   - **SimOptix: Pimax Mirror** reads left eye frames from Pimax.
+    - Works with any VR game, on any Pimax headset.
     - Frames are half the size.
     - No OpenXR layer is required.
   - **SimOptix: OpenXR Mirror** reads left eye or right eye frames from the SimOptix OpenXR layer.
+    - Works with any DX11 OpenXR game, on any OpenXR headset.
     - Frames are full resolution.
     - The layer works with Easy Anti-Cheat (EAC) only when it is signed (below).
 - Two stabilization methods:
@@ -21,11 +20,14 @@
   - **Look-ahead:** prioritizes smoothness (0.5s delay, higher VRAM usage), best for
     recording.
 - Auto-record option:
+  - Currently works only with `Le Mans Ultimate`.
   - Race is recorded from the starting lights to 5s after the car stops past the finish line.
 - OBS Overlays plugin which adds two sources:
   - **SimOptix: G-Meter Overlay** shows the car's G-forces, brake and throttle.
+    - Currently works only with `Le Mans Ultimate`.
     - No OpenXR layer is required.
   - **SimOptix: Performance Overlay** shows FPS and GPU/CPU headroom.
+    - Works with any DX11 OpenXR game, on any OpenXR headset.
     - The SimOptix OpenXR layer is required to measure the performance.
 
 ## Installation
