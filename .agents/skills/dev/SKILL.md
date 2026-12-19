@@ -34,7 +34,7 @@ details. The paths below are relative to this skill's folder, `.agents\skills\de
 |---|---|
 | `reference\terms.md` | The terms of this repo, general and coined, and the names that older builds used, which their findings, traces, logs and e2e results keep |
 | `reference\build.md` | What you need to build, what to build and test for each changed folder, and how to run the builds |
-| `reference\e2e.md` | The tests in CTest and how to write a test, how to run the e2e suite, `pipeline_replay`, the local files test and the performance overlay test, their options, how to add a replay of a real session, how to tune the fake, how to measure angles |
+| `reference\e2e.md` | The tests in CTest and how to write a test, how to run the e2e suite, `pipeline_replay`, the local files test, the coach test and the performance overlay test, their options, how to add a replay of a real session, how to tune the fake, how to measure angles |
 | `reference\e2e_results.md` | The numbers to compare an e2e run with |
 | `reference\recording_analysis.md` | How to analyse a recording frame by frame, how to measure by hand, and how to read the traces of older builds |
 | `reference\pipeline.md` | How to add an implementation of a pipeline stage |
@@ -198,9 +198,9 @@ The tests and what each checks are in `vr_mirror\e2e\README.md` and `overlays\e2
   - Its 44 runs take about 11 minutes. Before the runs, close LMU, the other VR games and apps that
     use OpenXR, and the mirror app. Nobody may use the PC during the runs, so ask the user before you
     start the suite.
-  - Only one OpenXR test may run on the PC at a time, across all sessions and worktrees, because
-    their programs use the OpenXR layer's shared memory. A second one fails at once, before it
-    starts a program.
+  - Only one OpenXR test or test that runs OBS may run on the PC at a time, across all sessions and
+    worktrees, because their programs use the OpenXR layer's shared memory or OBS. A second one fails at
+    once, before it starts a program.
   - For runs whose numbers you compare, also close Pimax Play. Its compositor changes the timing.
   - Compare the results with the numbers in `reference\e2e_results.md`. When the numbers change for
     a known cause, update them in that file.
@@ -242,16 +242,17 @@ The tests and what each checks are in `vr_mirror\e2e\README.md` and `overlays\e2
   - A new verdict, or a new rule of the corner analysis, gets a corner script and a row in
     `kExpected`. While you write the script, run the coach scripts test (label `coach_scripts`). It
     runs without OBS and the fake LMU, in less than a second. It makes the same checks, except the
-    checks of the reference file and of Windows' text-to-speech.
+    checks of the corner reference's file and of Windows' text-to-speech.
   - The speakers play one voice line.
 - **What gets a scenario:**
   - New behaviour in the pipeline gets a scenario, or a new measurement in a scenario that exists.
   - A pipeline bug gets a scenario that reproduces it before the fix, if the fake runtime can make
     its conditions. If it cannot, extend the fake: fake the boundary. Do not add test hooks to the
     mirror app.
-- **What e2e does not cover:** real hardware timing, and the OBS plugins (their sources, the G-meter,
-  what the Coach Overlay draws, LMU's telemetry), except the files that they write, auto sync, the
-  Performance Overlay's numbers and the Coach Overlay's log lines. To check what e2e does not cover,
+- **What e2e does not cover:** real hardware timing, and most of the OBS plugins: their sources, the
+  G-meter, what the Coach Overlay draws, and LMU's telemetry. Of the plugins, the tests cover only the
+  files that they write, auto sync, the Performance Overlay's numbers, and the Coach Overlay's log
+  lines. To check what e2e does not cover,
   build, install, read the logs and measure. Then tell the user exactly what to look at.
 - **Visual output** (overlays, labels, layout): check it as step 5 describes ("Visual changes").
 - **Copies that change together.**
@@ -457,17 +458,17 @@ the scripts that do them.
 while LMU is closed. Thus, the plugins read it exactly as they read LMU (through the shared reader,
 `shared\telemetry\`).
 
-- **The demo lap:** `lmu_fake.exe` plays the G-meter's 12 s demo lap for 60 s. This checks the
-  meter's real telemetry path. To only watch the meter, use **Start demo** in its properties.
+- **The demo lap:** `lmu_fake.exe` plays the 12 s demo lap for 60 s. This checks the real telemetry path
+  of the G-meter and the Coach Overlay. To only watch the meter, use **Start demo** in its properties.
 - **A race:** `lmu_fake.exe --race` also plays a race's start and finish, for VR Mirror's
   race auto-record. Select **Record races automatically** in the Pimax source, and read the
   "LMU race auto-record:" lines in OBS's log.
-- **The corner scripts:** `lmu_fake.exe 220 --corners` plays the corner scripts for the Coach
-  Overlay, and then 3 laps for the corner reference. They take about 205 s, so set the run time,
-  220 s here: with the default of 60 s, the fake LMU stops after the 8th script. With the overlay's
-  Debug on, read the "Coach Overlay: corner" and "Coach Overlay: zone" lines in OBS's log. With its
-  Voice on too, the log also has the "Coach Overlay: voice" lines. To hear a voice line, use the
-  fake LMU: the Coach Overlay's demo lap has no zone passes, so it speaks no voice line.
+- **The corner scripts:** `lmu_fake.exe 220 --corners` plays the corner scripts for the Coach Overlay,
+  and then 3 laps for the corner reference. They take about 205 s, so the command sets the run time to
+  220 s. With the default of 60 s, the fake LMU stops after the 8th script. With the overlay's Debug on,
+  read the "Coach Overlay: corner" and "Coach Overlay: zone" lines in OBS's log. With its Voice on too,
+  the log also has the "Coach Overlay: voice" lines. To hear a voice line, use the fake LMU: the Coach
+  Overlay's demo lap has no zone passes, so it speaks no voice line.
 
 ## 5c. Add a game to the telemetry
 

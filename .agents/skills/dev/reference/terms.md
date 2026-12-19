@@ -49,7 +49,7 @@ each.
 | full telemetry | Every field that the game publishes for the player's car, written to a CSV file with one row each time the game publishes new data for the car, while a VR Mirror source is shown with Debug on (`shared\telemetry\README.md`, "The full telemetry") |
 | computed data | Data that the telemetry reader computes from the car's samples, one time for all the users that read it, for example the G-force (`shared\telemetry\README.md`, "The data that each user reads") |
 | grip use | The car's G as a share of its grip limit at its speed. The limit is an ellipse of the car's lateral and braking limits, which increase with the square of the speed. 100 % is the limit (`shared\telemetry\analyses\corner_analysis.h`) |
-| under, over | Under: a moment of a corner in which the car uses less grip than it has. Over: a moment in which a tyre slides more than the analysis allows, or a wheel is off the road (`overlays\README.md`, "What it shows") |
+| under, over | Under: a moment of a corner in which the car uses less than 85 % of its grip, with no pedal fully pressed, no ABS or TC acting, and no quick change of the G. Over: a moment in which a tyre slides more than the analysis allows, or a wheel is off the road (`overlays\README.md`, "What it shows") |
 | verdict | What the Coach Overlay shows after a corner: the finding (what happened, for example "Spare grip on entry") and the action (what to do, for example "Turn in earlier, carry more speed") |
 | lap distance | The car's distance along the lap from the start line, in metres, at each sample of the car |
 | zone | The part of the track around one corner: from halfway between the previous corner and this corner, to halfway between this corner and the next corner |

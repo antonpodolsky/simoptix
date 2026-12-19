@@ -1,7 +1,7 @@
 // Copyright (C) 2026 Anton Podolsky
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Demo lap: a made-up 12 s lap's telemetry, for showing the G-meter without the game: braking with ABS
-// (2.75-3.45 s), a long right-hander, an exit with TC (6.05-6.85 s), a shorter brake into a left-hander,
+// (2.75-3.45 s), a long left-hander, an exit with TC (6.05-6.85 s), a shorter brake into a right-hander,
 // then throttle again. Used by the G-meter's demo (demo_telemetry.h) and by the fake LMU
 // (games\lmu\fake).
 //

@@ -338,7 +338,7 @@ already holds older files of that kind.
   that VR Mirror copied the frames and that the layer timed them for the performance overlay, so the
   test knows that both sources read the layer even when neither of them logged anything.
 - **The game's telemetry** comes from the fake LMU (`shared\telemetry\games\lmu\fake\lmu_fake.exe`),
-  which plays a race in the tests whose names start with `FullTelemetryTest.`, and drives the laps
+  which plays a race in the tests whose names start with `FullTelemetryTest.`, and plays the laps
   of `--corners` in the test whose name starts with `CornerReferenceTest.`. The build makes the fake
   LMU only when it finds LMU's headers. Without the fake LMU, these tests show as not run, and their
   output says why.
@@ -353,7 +353,7 @@ already holds older files of that kind.
 | `FullTelemetryTest.ShouldKeepOnlyNewestFullTelemetry` | The Pimax source with Debug on, with the fake runtime's game and the fake LMU | Of the new full telemetry file and 12 older files, the newest 10 are left |
 | `FullTelemetryTest.ShouldWriteAndLogNoTelemetry_WhenDebugIsOff` | As in `ShouldWriteFullTelemetry_WhenDebugIsOn`, with Debug off in the Pimax source and the G-meter | No full telemetry is written, and the OBS log has no telemetry line |
 | `FullTelemetryTest.ShouldWriteNoFullTelemetry_WhenOnlyGMeterDebugIsOn` | As in `ShouldWriteFullTelemetry_WhenDebugIsOn`, with only the G-meter's Debug on | The telemetry reader connects to the fake LMU, and no full telemetry is written |
-| `CornerReferenceTest.ShouldSaveReference_AfterFirstLap` | The Coach Overlay with Debug on, and the fake LMU, which starts 14 s before lap 1 of its laps. The run ends when the overlay logs 3 zone passes | The OBS log says that the corner reference of the fake LMU's car and track is new (`telemetry: corner reference for lmu_fake car at lmu_fake: new`). At the start of lap 2, its file is written in the test `%LOCALAPPDATA%\simoptix\references`. An older file, with the corner reference of another car and track, stays |
+| `CornerReferenceTest.ShouldSaveReference_AfterFirstLap` | The Coach Overlay with Debug on, and the fake LMU, which starts 14 s before its first lap. The run ends when the overlay logs 3 zone passes | The OBS log says that the corner reference of the fake LMU's car and track is new (`telemetry: corner reference for lmu_fake car at lmu_fake: new`). At the start of lap 2, its file is written in the test `%LOCALAPPDATA%\simoptix\references`. An older file, with the corner reference of another car and track, stays |
 | `LocalFilesTest.ShouldWriteLogsAndTrace_WithOpenXrGame_WhenDebugIsOn` | The OpenXR source set to the right eye and a performance overlay with `fake_openxr.exe`, both with Debug on | The OBS log has the settings, the eye and the performance overlay's lines. It also has `OpenXR: the layer runs in the game (process <n>); reading its right eye`. One new trace is written as with the Pimax source. Of the new trace and 10 older traces, the newest 10 are left. One layer log is written, which starts with the load line and has both readers' lines. The layer log has `frame source: VR Mirror reads the right eye`. It says that the GPU times are known, because the fake game draws a scene in each frame. It also has all 48 lines that four threads of the fake game log at the same moment, and no line that says that lines were skipped |
 | `LocalFilesTest.ShouldLogOnlyVersions_WithOpenXrGame_WhenDebugIsOff` | The OpenXR source set to the left eye and a performance overlay with `fake_openxr.exe`, both with Debug off | No frame trace and no layer log are written. The OBS log has no line of either plugin except its version |
 | `LocalFilesTest.ShouldLogOnlyOverlay_WhenOnlyOverlayDebugIsOn` | The same, with only the performance overlay's Debug on | No frame trace is written, and the OBS log has no VR Mirror line except its version. The OBS log has the performance overlay's lines. One layer log is written, with the overlay's line. The log says that the GPU times are unknown |
@@ -409,7 +409,7 @@ The files in `local_files\`:
 | `local_files_test.cpp` | The tests |
 | `local_files_fixture.*` | Runs OBS, or the fake game with the layer, for a test |
 | `local_files_run.h` | What a run leaves, which older files it started with, and the names and numbers that the fixtures and the `Expect` functions share |
-| `local_files_expect.*` | The `Expect` functions that check a run, except those in the two files below |
+| `local_files_expect.*` | The `Expect` functions that check a run, except those for the full telemetry and the corner reference |
 | `full_telemetry_expect.*` | The `Expect` functions that check a run's full telemetry |
 | `corner_reference_expect.*` | The `Expect` functions that check a run's corner reference |
 | `local_files_folder.*` | Makes the older files, and reads the files that a run left |

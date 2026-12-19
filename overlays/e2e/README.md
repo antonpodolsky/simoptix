@@ -6,8 +6,8 @@ after each corner and each zone pass. They do not check what the Coach Overlay d
 - **The performance overlay test** runs the real, built Overlays plugin in a private copy of OBS, with
   fake OpenXR games, and checks the numbers that the Performance Overlay shows.
 - **The coach test** runs the real, built plugins in a private copy of OBS, with the fake LMU in
-  place of LMU. It checks the lines that the Coach Overlay writes to OBS's log, also the line that it
-  speaks.
+  place of LMU. It checks the Coach Overlay's lines in OBS's log, among them the line that it passes
+  to Windows' text-to-speech. It also checks the file with the car's best passes.
 - **The coach scripts test** runs the same corners and laps through the telemetry's analyses,
   without OBS, in less than a second.
 
@@ -26,7 +26,7 @@ run and write them.
 | zone pass | One pass of the car through a zone, from the zone's start to its end |
 | best pass | The fastest zone pass through a zone. A pass with 2 or more wheels off the road at any point does not count |
 | corner reference | The zones of one car on one track, and the best pass through each zone. The telemetry reader keeps them in one file for each car and track |
-| under, over | Under: a moment of a corner in which the car uses less grip than it has. Over: a moment in which a tyre slides more than the analysis allows, or a wheel is off the road (`overlays\README.md`, "What it shows") |
+| under, over | Under: a moment of a corner in which the car uses less than 85 % of its grip, with no pedal fully pressed, no ABS or TC acting, and no quick change of the G. Over: a moment in which a tyre slides more than the analysis allows, or a wheel is off the road (`overlays\README.md`, "What it shows") |
 | verdict | What the Coach Overlay shows after a corner: the finding (what happened, for example "Spare grip on entry") and the action (what to do, for example "Turn in earlier, carry more speed") |
 | voice line | What the Coach Overlay speaks with Voice on, after a zone pass that was 0.05 s or more slower than the zone's best pass, for example "3 tenths on entry. Braked 8 metres early. Brake harder and shorter." |
 
@@ -99,13 +99,13 @@ overlay writes the corner to the OBS log:
 
 | Scripts | What the car does | What the test expects |
 |---|---|---|
-| One for each verdict (12) | A corner at the limit, or with 0.5 s to 1 s of under or over time in one stage (below) | The corner's line has the next number, and the finding and the action of its row in `kExpected` |
-| A short lift | The throttle off for 0.3 s, with the car at 70 % of its grip limit | No line, and the next corner gets the next number: the corner analysis counts only a lift of 0.5 s or more |
-| Low G | The throttle off for 3 s at 0.55 G | No line, and the next corner gets the next number: the corner analysis counts only a lift that gets to 0.8 G |
-| Two lifts, one corner | A corner at the limit with a full-throttle burst of 0.6 s in it, with the lateral G below 0.5 G, the limit that ends a corner | One line, at the limit, with a time of 4.5 s or more, so it holds both lifts |
+| One for each verdict (12 scripts) | A corner at the limit, or with 0.5 s to 1 s of under or over time in one stage (below) | The corner's line has the next number, and the finding and the action of its row in `kExpected` |
+| A short lift | The throttle off for 0.3 s, with the car at 70 % of its grip limit | No line and no number, so the next corner's number follows the previous corner's: the corner analysis counts only a lift of 0.5 s or more |
+| Low G | The throttle off for 3 s at 0.55 G | No line and no number, as for the short lift: the corner analysis counts only a lift that gets to 0.8 G |
+| Two lifts, one corner | A corner at the limit. In it, the throttle is full for 0.6 s, with the lateral G below the 0.5 G at which a corner ends | One line, at the limit, with a time of 4.5 s or more, so it holds both lifts |
 | Rear breaks away on exit | The rear's slip angle at 4.5° for 0.6 s: below 6° (2 times the peak), but 2.5° more than the front's | A rear slide on exit |
 | Chicane at full throttle | A corner at the limit, then at full throttle the lateral G goes through 0 G to the other side, and is below 0.5 G for less than 0.5 s | One line, at the limit, with a time of 5.5 s or more, so it holds both parts |
-| 3 laps (9) | 3 laps of a track with 3 corners at the limit. In lap 2, the second corner's slowest speed is 3 m/s (10.8 km/h) lower than in lap 1. In lap 3, it is 3 m/s higher than in lap 1 | A line at the limit for each corner, the zone passes and the voice line (below) |
+| 3 laps (9 scripts) | 3 laps of a track with 3 corners at the limit. In lap 2, the second corner's slowest speed is 3 m/s (10.8 km/h) lower than in lap 1. In lap 3, it is 3 m/s higher than in lap 1 | A line at the limit for each corner, the zone passes and the voice line (below) |
 
 The 11 verdict scripts with under or over time:
 - spare grip under braking, on entry and on exit
@@ -117,9 +117,10 @@ The 11 verdict scripts with under or over time:
 The share in each line is not checked, because the analysis averages the samples, which changes the
 share a little at the start and the end of a stage.
 
-The laps are for the corner reference (`shared\telemetry\README.md`, "The corner reference"). The
-scripts before the laps have no track, so the corner reference ignores them. After lap 3, the car
-crosses the start line into lap 4, and after 1 s it has no track again. Thus lap 4 has no zone
+The laps are for the corner reference (`shared\telemetry\README.md`, "The corner reference"). In the
+scripts before the laps, the fake LMU publishes no track (a lap length of 0), so the corner reference
+ignores them. After lap 3, the car crosses the start line into lap 4, and after 1 s the fake LMU
+publishes no track again. Thus lap 4 has no zone
 passes. With a track, lap 4 would go through the zones on a straight at full speed, and its passes
 would become the best passes. For each zone pass, the overlay writes a line:
 
@@ -134,8 +135,8 @@ The test checks that:
 - in lap 2, the second zone is 0.05 s or more slower, with a slowest speed 5 km/h or more lower
 - in lap 3, the second zone is 0.05 s or more faster, with a higher slowest speed, and becomes the
   best pass
-- after the run, the reference file of `lmu_fake car` at `lmu_fake` in the test `%LOCALAPPDATA%` has
-  3 zones, each with a best pass
+- after the run, the corner reference's file for the car `lmu_fake car` and the track `lmu_fake`, in the
+  test `%LOCALAPPDATA%`, has 3 zones, each with a best pass
 
 With Voice on, the overlay writes each voice line after the line of its zone pass
 (`overlays\README.md`, "What it says"):
@@ -147,8 +148,8 @@ With Voice on, the overlay writes each voice line after the line of its zone pas
 The test checks that:
 - only the second zone in lap 2 gets a voice line, 1 line in all, with the lower slowest speed as its
   cause
-- the overlay connected to Windows' text-to-speech (`Coach Overlay: voice: ready`), and the speaker
-  took the line: the line does not end with "(not spoken)"
+- the overlay connected to Windows' text-to-speech (`Coach Overlay: voice: ready`), and passed the line
+  to it: the line does not end with "(not spoken)"
 - the log has no failure of the text-to-speech (`ISpVoice::Speak failed`)
 
 No other zone pass gets a voice line: in lap 1, no zone has a best pass, and in laps 2 and 3, the
@@ -162,21 +163,31 @@ A new verdict, or a new rule of the corner analysis, gets a script in one file a
   corner, the finding, the action and the minimum time of the corner (0 for no minimum). The coach
   scripts test checks that the table has a row for each script, in the scripts' order.
 
-The test needs the fake LMU. The build makes the fake LMU only when it finds LMU's headers. Without the
-fake LMU, the test shows as not run, and its output says why. The test needs OBS installed. Close OBS,
-LMU, and the other VR games and apps that use OpenXR. A run takes about four minutes, and speaks the
-voice line one time, on Windows' default audio device. The first time that a test runs OBS, the test
-takes longer, because it copies OBS (466 MB) into `shared\e2e\out\obs_portable\`. The coach test's files
-are in `out\coach\`: the test `%LOCALAPPDATA%` (the folder `appdata`, with the reference file) and OBS's
-log.
+**To run the test,** install OBS, and build all parts with LMU installed: the build makes the fake LMU
+only when it finds LMU's headers. Without the fake LMU, the test shows as not run, and its output says
+why. Close OBS, LMU, and the other VR games and apps that use OpenXR. Then run this command from the
+repo's root:
+
+```
+ctest --test-dir build -L coach_obs --output-on-failure
+```
+
+The test takes about four minutes, and longer when it makes the copy of OBS ("The performance overlay
+test"). The overlay speaks the voice line one time, on Windows' default audio device. The test's files
+are in `out\coach\`: the test `%LOCALAPPDATA%` (the folder `appdata`, with the corner reference's file)
+and OBS's log.
 
 ## The coach scripts test
 
 `bin\coach_scripts.exe` (label `coach_scripts`) has the same expectations as the coach test, except
-for the reference file and Windows' text-to-speech. It needs no OBS, no LMU and no fake LMU. It
+for the corner reference's file and Windows' text-to-speech. It needs no OBS, no LMU and no fake LMU. It
 makes the car's samples that the reader would get from the fake LMU, and runs them through the
 telemetry's analyses. Then it writes each corner's line, each zone pass's line and each voice line
-as the overlay does. Use it while you write a script.
+as the overlay does. Use it while you write a script:
+
+```
+ctest --test-dir build -L coach_scripts --output-on-failure
+```
 
 ## Files
 
@@ -194,6 +205,5 @@ as the overlay does. Use it while you write a script.
 | `coach_e2e\coach_expect.*` | The expectations of both tests, with the table of the verdicts that the overlay must log (`kExpected`) |
 | `coach_e2e\coach_log.*` | Reads the overlay's lines from OBS's log |
 
-The `main` of the tests that run OBS, and the code that runs the private copy of OBS, the fake games and
-the fake LMU, are in `shared\e2e\`, because VR Mirror's tests use them too (`vr_mirror\e2e\README.md`,
-"Files").
+`shared\e2e\` has the `main` of the tests that run OBS, and the code that runs the private copy of OBS,
+the fake games and the fake LMU. VR Mirror's tests use them too (`vr_mirror\e2e\README.md`, "Files").

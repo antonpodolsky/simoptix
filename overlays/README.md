@@ -13,7 +13,7 @@ the game (`vr_mirror\frame_sources\openxr\README.md`).
 | output delay | How far VR Mirror's view runs behind the game: about 0.5 s with Look-ahead, none with Instant, and 0 while the source is hidden. The G-meter, the Coach Overlay, race auto-record and OBS's audio follow it |
 | computed data | Data that the telemetry reader computes from the car's samples, one time for all the users that read it, for example the G-force (`shared\telemetry\README.md`, "The data that each user reads") |
 | grip use | The car's G as a share of its grip limit at its speed. The limit is an ellipse of the car's lateral and braking limits, which increase with the square of the speed. 100 % is the limit |
-| under, over | Under: a moment of a corner in which the car uses less grip than it has. Over: a moment in which a tyre slides more than the analysis allows, or a wheel is off the road ("What it shows") |
+| under, over | Under: a moment of a corner in which the car uses less than 85 % of its grip, with no pedal fully pressed, no ABS or TC acting, and no quick change of the G. Over: a moment in which a tyre slides more than the analysis allows, or a wheel is off the road ("What it shows") |
 | verdict | What the Coach Overlay shows after a corner: the finding (what happened, for example "Spare grip on entry") and the action (what to do, for example "Turn in earlier, carry more speed") |
 | zone | The part of the track around one corner: from halfway between the previous corner and this corner, to halfway between this corner and the next corner |
 | zone pass | One pass of the car through a zone, from the zone's start to its end |
@@ -41,9 +41,8 @@ and does not look at the view. Without VR Mirror the delay is 0.
 | `gmeter\` | The G-meter: the source (`gmeter_source.cpp`), its two themes (`meter_theme.h`: Chrono in `meter_chrono.*`, OLED in `meter_oled.*`), the dot both draw (`meter_dot.*`), the values it draws (`meter_view.h`), and its image layers, embedded by `gmeter.rc` from `design\` |
 | `performance\` | The performance overlay: the source (`performance_source.cpp`), its Chrono and OLED themes (`performance_theme.*`), where each reading is (`performance_layout.h`), what each cell shows (`performance_view.*`), and its image layers, embedded by `performance.rc` from `design\`. The frame times it reads are in `shared\performance\` |
 | `coach\` | The Coach Overlay: the source (`coach_source.cpp`), its Chrono and OLED themes (`coach_theme.*`), what it shows of the corner and the verdict's words (`coach_view.*`), its voice line (`coach_voice.*`), the adapter to Windows' text-to-speech (`sapi_speaker.*`), and its image layers, embedded by `coach.rc` from `design\`. The corner analysis that it reads is in `shared\telemetry\analyses\` |
-| `e2e\` | The Overlays plugin's end-to-end tests: the performance overlay test, the coach test and the coach scripts test (`e2e\README.md`) |
 | `common\` | What any overlay can reuse: shapes (`meter_draw.*`), labels (`meter_text.*`), image layers (`meter_image.*`), the box on the canvas that keeps an overlay drawn at its shown size and places a new one (`overlay_box.*`), and the 1:1 properties preview (`properties_preview.*`). Text is rasterised by `shared\text_raster.*`, which VR Mirror uses too |
-| `e2e\` | The plugin's end-to-end tests (`e2e\README.md`) |
+| `e2e\` | The plugin's end-to-end tests: the performance overlay test, the coach test and the coach scripts test (`e2e\README.md`) |
 
 The demo lap that the G-meter and the Coach Overlay can play without the game is in
 `shared\telemetry\demo_lap.*`, beside the telemetry it stands in for.
@@ -152,9 +151,9 @@ Rebuilding the four highest values and the live G at once takes 0.3–0.6 ms on 
 - **Start demo / Stop demo:** the meter plays a made-up 12 s lap instead of the game's telemetry. It
   lets you see the meter or set it up without driving. The lap has:
   - full braking from about 2.4 s, with ABS at about 3 s
-  - a long right-hander
+  - a long left-hander
   - an exit with TC at about 6.5 s
-  - a shorter brake into a left-hander
+  - a shorter brake into a right-hander
 
   The demo works with or without the game running. It isn't saved, so it is off again when OBS
   restarts. Starting or stopping it clears the tail. The demo has its own highest values, which start
@@ -269,7 +268,7 @@ so they don't shift as the numbers change.
 ## Coach Overlay
 
 The corner analysis rates each moment of a corner against a grip limit, not against a reference lap.
-The limit is that of one GT3 car (below). The Coach Overlay shows the result, and after the corner
+The limit is that of one GT3 car ("What it shows"). The Coach Overlay shows the result, and after the corner
 it shows what to change. Separately, the telemetry reader compares each zone pass with the zone's
 best pass. After each zone, the overlay shows the time against the best pass. With the **Voice**
 setting on, after a slower zone pass it also speaks the time lost, the main cause and what to
@@ -278,16 +277,16 @@ computed data (`shared\telemetry\README.md`, "The data that each user reads").
 
 ### What it shows
 
-A lift (throttle below 98 %) starts a corner. The corner counts only when it is 0.5 s long or more
-and the lateral G gets to 0.8 G. After full throttle, the corner ends when the lateral G stays at
-0.5 G or less for 0.5 s. The end is the first moment of that 0.5 s. In a chicane at full throttle,
-the lateral G goes through 0 G in less than 0.5 s, so the chicane is one corner. A lift less than
-1.5 s after full throttle continues the same corner.
+A lift (throttle below 98 %) starts a corner. The corner counts only when the lift lasts 0.5 s or more
+and the lateral G gets to 0.8 G. Once the throttle is full again, the corner ends when the lateral G
+stays at 0.5 G or less for 0.5 s. The end is the first moment of that 0.5 s. In a chicane at full
+throttle, the lateral G goes through 0 G in less than 0.5 s, so the chicane is one corner. A new lift
+less than 1.5 s after the throttle became full continues the same corner.
 
-- **The trace** shows the last 12 s, one column for each 1/200 of it. Its right edge is the moment
-  that the overlay shows, so the trace moves to the left as time goes on. A column shows its worst
-  moment, and the table lists the states in that order. The tyre's peak is the slip angle at which
-  it has the most grip:
+- **The trace** shows the last 12 s in 200 columns. Its right edge is the moment that the overlay
+  shows, so the trace moves to the left as time goes on. The tyre's peak, in the table, is the slip
+  angle at which it has the most grip. A column shows its worst moment. The table lists the states with
+  the worst one first, and Not rated last:
 
   | State | Rule | Column |
   |---|---|---|
@@ -296,22 +295,25 @@ the lateral G goes through 0 G in less than 0.5 s, so the chicane is one corner.
   | At the limit | Grip use 85 % or more | Green, just below the line, in the faint band round it |
   | Not rated | Grip use below 85 %, but a pedal is fully pressed, ABS or TC acts, or the G changes at more than 1.5 G/s | White, at 16 % opacity, with the same depth as Under |
 
-- **The stage line** above the trace runs from the lift to now, or to the corner's end. It moves to
+- **The stage line** above the trace runs from the lift to the trace's right edge, or to the corner's
+  end. It moves to
   the left with the trace, and its start goes out of view at the trace's left edge. Its notches mark
   the turn-in, the slowest point and full throttle, and cut it into four stages: braking, entry,
   exit and full throttle. The turn-in is where the steering first gets to 30 % of its largest value
-  before the slowest point. The car can still become slower after a slow moment, so the analysis
-  confirms the slowest point only 0.3 s after it. It finds the turn-in from the slowest point, so
-  both notches appear at that time. Until then, it cannot separate braking from entry, and the rows
-  count all the time from the lift as entry. Notches stay at least 2 columns apart.
+  before the slowest point. The analysis confirms the slowest point 0.3 s after it, because until then
+  the car can become slower again. It confirms it sooner when the throttle gets full or the corner ends.
+  It needs the slowest point to find the turn-in, so both notches appear at that time. Until then, it
+  cannot separate braking from entry, and the rows count all the time from the lift as entry. Notches
+  stay at least 2 columns apart.
 - **During the corner, the UNDER and OVER rows** show the under and over time as a share of the
   corner's time from the lift. Under time is counted only up to full throttle. Each row also shows
   the stage that holds most of that time, for example "On entry". The OVER row also shows the kind
   of over, for example "Front slide on exit". A share turns amber (under) or red (over) when one
   stage holds 0.3 s or more of that time. Before the first corner, the rows show a dash.
 - **After the corner, the verdict** replaces the rows: the finding in the colour of its state (amber,
-  red or green), with its share, and below it the action. The finding's stage is marked in the same
-  colour on the stage line. The verdict stays until the next corner counts.
+  red or green), with its share, and below it the action. At the limit has no share. The finding's stage
+  is marked in the same colour on the stage line. The verdict stays until the next corner counts, or
+  until a new lift continues the same corner. Then the rows come back.
 - **When the car leaves the corner's zone, the time** replaces the verdict's share. It is the
   difference between the time through the zone and the zone's best pass, for example "+0.15 s"
   (slower) or "–0.04 s" (faster). It is in the finding's colour. The telemetry reader keeps the
@@ -323,7 +325,7 @@ The finding comes from the under time or the over time. Only a time with 0.3 s o
 counts, and when both count, the larger one decides. The finding's stage is the stage that holds
 most of that time. When neither counts, the finding is At the limit. Under time is understeer when
 the front axle's slip angle is more than 1° above the rear axle's, on average over that stage. Under
-time under braking is always spare grip.
+time in the braking stage is always spare grip.
 
 The findings and their actions:
 
@@ -349,10 +351,9 @@ off the road, so a locked or spinning wheel is not over.
 
 ### What it says
 
-With **Voice** on, the Coach Overlay speaks one voice line when the car leaves a corner's zone. It
-speaks only when the zone has a best pass and the zone pass was 0.05 s or more slower than it, so
-the first pass through a zone gets no voice line. The Coach Overlay speaks only while OBS shows it.
-A new voice line interrupts one that the overlay is still speaking.
+With **Voice** on, the Coach Overlay speaks one voice line when the car leaves a corner's zone. It speaks
+only when the zone has a best pass and the zone pass was 0.05 s or more slower than it. The Coach Overlay
+speaks only while OBS shows it. A new voice line interrupts one that the overlay is still speaking.
 
 Windows' text-to-speech speaks the voice line in Windows' default voice, on Windows' default audio
 device, for example the headset. The recording and the stream have the voice line only when OBS
@@ -363,18 +364,17 @@ The voice line has these parts, in this sequence. Each voice line has the first 
 
 - The time that the pass lost, rounded to a tenth of a second. Less than 1 s is in tenths
   ("3 tenths"), and 1 s or more is in seconds ("1 second", "1.4 seconds").
-- The part of the zone that lost more of the time: "on entry" or "on exit". The entry part is the zone
-  before the best pass's slowest point, with the braking. The exit part is the zone after that point.
-  These two parts are different from the stages of the stage line.
-- One cause in that part, from the table that follows, if its value, rounded as the voice line
-  states it, is at or above the limit. The voice line states distances in whole metres and the speed
-  in whole km/h.
+- The part of the zone in which the pass lost more of the time: "on entry" or "on exit". The entry part
+  is the zone up to the best pass's slowest point, and includes the braking. The exit part is the zone
+  after that point. These two parts are different from the stages of the stage line.
+- One cause in that part, when it meets its condition in the table that follows. The values are first
+  rounded to whole metres and whole km/h, as the voice line states them.
 - The action of the corner's verdict, if the corner ended before the car left the zone and its verdict
   has an action.
 
 For example: "1.4 seconds on exit. Full throttle 12 metres later. Full throttle sooner."
 
-| Cause | Limit | Words, for example |
+| Cause | Condition | Words, for example |
 |---|---|---|
 | Braking point | On entry: 5 m or more before the best pass's braking point | "Braked 8 metres early." |
 | Full throttle | On exit: 5 m or more after the best pass's full throttle | "Full throttle 12 metres later." |
@@ -391,27 +391,27 @@ rows' stage text and the verdict in Bahnschrift SemiCondensed.
 ### Properties
 
 - **Theme:** **Chrono** or **OLED**. Chrono is the default.
-- **Start demo / Stop demo:** the overlay shows the G-meter's demo lap
-  (`shared\telemetry\demo_lap.cpp`) in place of the game's telemetry. The lap has a right-hander and
-  a left-hander. The overlay counts them as one corner of 9.4 s, because the lift for the second
-  comes less than 1.5 s after full throttle. Its verdict is spare grip on exit. The demo works with
+- **Start demo / Stop demo:** the overlay shows the same demo lap as the G-meter
+  (`shared\telemetry\demo_lap.cpp`) in place of the game's telemetry. The lap has a left-hander and
+  a right-hander. The overlay counts them as one corner of 9.4 s, because the lift for the second
+  comes less than 1.5 s after the throttle became full. Its verdict is spare grip on exit. The demo works with
   or without the game running. It is not saved, so it is off again when OBS restarts. When you start
   or stop the demo, the trace, the rows and the verdict are cleared.
 - **Voice:** while it is ticked, the Coach Overlay speaks the voice lines ("What it says"). It is off by
   default.
 - **Debug:** while it is ticked, the Coach Overlay writes its lines to the OBS log, and so does the
   telemetry reader while the overlay is shown (`shared\telemetry\README.md`). The Coach Overlay
-  writes each corner when its verdict can no longer change: 1.5 s after full throttle with no new
-  lift, once the corner has ended, or at the next corner's lift:
+  writes each corner when its verdict can no longer change: when the corner has ended and the throttle
+  has been full for 1.5 s or more, or, if the corner does not end, at the next lift:
 
   ```
   [simoptix_overlays] Coach Overlay: corner 3: 4.15 s, under 0.69 s, over 0.00 s: Spare grip on entry, 17 %: Turn in earlier, carry more speed
   ```
 
-  It also writes each zone pass when the car leaves the zone, with its differences from the zone's
-  best pass. A negative difference is the opposite: "-2.0 m later" is 2.0 m earlier. The first pass
-  through a zone has no best pass to compare with. The line of a later pass that becomes the zone's
-  best pass ends with ", the best pass":
+  It also writes each zone pass when the car leaves the zone, with its differences from the zone's best
+  pass. A negative difference is the opposite: "-2.0 m later" is 2.0 m earlier. The line of the first
+  pass through a zone ends with ", the first pass". The line of a later pass that becomes the zone's best
+  pass ends with ", the best pass":
 
   ```
   [simoptix_overlays] Coach Overlay: zone 2: 7.02 s, the first pass
@@ -426,9 +426,9 @@ rows' stage text and the verdict in Bahnschrift SemiCondensed.
   [simoptix_overlays] Coach Overlay: voice: 3 tenths on entry. Braked 8 metres early. Brake harder and shorter.
   ```
 
-  A voice line that the speaker did not take ends with "(not spoken)": the speaker was busy, or
-  Windows' text-to-speech did not start. When the text-to-speech fails, the overlay also writes a
-  line that starts with "Coach Overlay: voice:" and contains the error.
+  A voice line ends with "(not spoken)" when the overlay could not pass it to Windows' text-to-speech,
+  for example because the text-to-speech did not start. When the text-to-speech fails, the overlay also
+  writes a line that starts with "Coach Overlay: voice:" and contains the error.
 
   With Debug off, the plugin writes only its version when OBS loads it, and a line when something
   fails, for example the text-to-speech.

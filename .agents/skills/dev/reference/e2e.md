@@ -1,8 +1,8 @@
 # Running and extending the e2e suite
 
 Terms: `reference\terms.md`. What the suite is, its scenarios and what it checks:
-`vr_mirror\e2e\README.md`. The Coach Overlay's tests: `overlays\e2e\README.md`. The numbers to
-compare a run with: `reference\e2e_results.md`. What was found with it: `findings\e2e.md`.
+`vr_mirror\e2e\README.md`. The numbers to compare a run with: `reference\e2e_results.md`. What was
+found with the suite: `findings\e2e.md`. The Overlays plugin's tests: `overlays\e2e\README.md`.
 
 ## The tests in CTest
 
@@ -20,7 +20,7 @@ longer has a test that CTest still lists, that test fails. Each test has its pro
 | `local_files` | `local_files_e2e` | Eighteen | OBS, LMU, and the VR games and apps that use OpenXR closed ("The local files test", below). The four full telemetry tests and the corner reference test also need LMU's headers on the PC that builds the fake LMU |
 | `performance` | `performance_e2e` | Two | OBS, LMU, and the VR games and apps that use OpenXR closed ("The performance overlay test", below) |
 | `auto_sync` | `auto_sync_e2e` | Two | The menu cut and the speakers (`vr_mirror\e2e\README.md`, "The auto sync test") |
-| `coach_obs` | `coach_e2e` | One | OBS, LMU, and the VR games and apps that use OpenXR closed, and the speakers ("The coach test", below). It also needs LMU's headers on the PC that builds the fake LMU |
+| `coach_obs` | `coach_e2e` | One | The speakers, and OBS, LMU, and the VR games and apps that use OpenXR closed ("The coach test", below). It also needs LMU's headers on the PC that builds the fake LMU |
 | `coach_scripts` | `coach_scripts` | Seven | Nothing ("The coach test", below) |
 | `openxr_check` | `openxr_check` | One | A headset and its OpenXR runtime (`reference\openxr.md`) |
 | `pipeline_output` | `pipeline_output` | One | Nothing. The Pipeline output check on GitHub runs it ("Every output: `--golden` and the refactor guard", below) |
@@ -72,7 +72,7 @@ game that the test starts does not take the lock again: it finds that its test h
 coach test takes the lock too, because only one test may run OBS at a time. The lock is in the
 Windows session's `Local` namespace, so all of the user's worktrees in that session share it.
 
-When a second OpenXR test starts while another test holds the lock, the second test starts no
+When a second test that takes the lock starts while another test holds it, the second test starts no
 program, writes this line and fails:
 
 ```
@@ -120,11 +120,12 @@ the `Expect` functions.
   built mirror app or OBS, the test fails. Make this check in the test or in `SetUp`, not in
   `SetUpTestSuite`. GoogleTest marks the tests as skipped after a failure in `SetUpTestSuite`, so
   CTest shows a real failure as not run.
-- An OpenXR test calls `TakeOpenXrTestLock()` before it starts its first program (the mirror app,
-  OBS or a fake OpenXR game) or makes its first OpenXR call ("One OpenXR test at a time on the PC",
-  above). When the function returns `false`, the test fails with the reason that the function writes into
-  its `error` parameter. A test that runs OBS with the layer's frames calls `ClaimOpenXrLayer()` instead
-  (`shared\e2e\test_requirements.h`), which also fails while a game in VR publishes frames.
+- An OpenXR test, or a test that runs OBS, calls `TakeOpenXrTestLock()` before it starts its first
+  program (the mirror app, OBS or a fake OpenXR game) or makes its first OpenXR call ("One OpenXR test at
+  a time on the PC", above). When the function returns `false`, the test fails with the reason that the
+  function writes into its `error` parameter. A test that runs OBS with the layer's frames calls
+  `ClaimOpenXrLayer()` instead (`shared\e2e\test_requirements.h`), which also fails while a game in VR
+  publishes frames.
 - A fake OpenXR game calls `TakeOpenXrTestLock()` at its start. When a test started the game, the
   function finds that the test already holds the lock. When you start the game by hand, the function
   takes the lock.
@@ -245,7 +246,7 @@ What it runs and checks: `overlays\e2e\README.md`, "The coach test".
    ```
 
 4. The run's files are in `overlays\e2e\out\coach\`: the test `%LOCALAPPDATA%` (the folder
-   `appdata`, with the reference file) and OBS's log (`obs.log`).
+   `appdata`, with the corner reference's file) and OBS's log (`obs.log`).
 
 While you write a corner script, run the coach scripts test. It needs no OBS and no fake LMU, and it
 takes less than a second (`overlays\e2e\README.md`, "The coach scripts test"):

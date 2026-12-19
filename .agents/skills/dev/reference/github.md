@@ -105,8 +105,8 @@ GitHub's runners"). The local files test is also not one of the checks, because 
 `ShouldWriteLogsAndTrace_WithOpenXrGame_WhenDebugIsOn` got almost no game frames there (#41). The
 performance overlay test and the auto sync test are not among the checks either, because they also run
 OBS with a fake OpenXR game. The auto sync test also needs its recording and a sound output device.
-The coach test needs the fake LMU, which the runners cannot build. The coach scripts test is not one
-of the checks: run it on the PC.
+The coach test is not one of the checks, because it needs the fake LMU, which the runners cannot build.
+No check runs the coach scripts test. Run both on the PC.
 
 ## After the merge
 

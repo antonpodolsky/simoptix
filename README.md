@@ -29,6 +29,7 @@ The tools are available as OBS Studio plugins: `VR Mirror` and `Overlays`.
     - Works with any DX11 OpenXR game, on any OpenXR headset.
     - The SimOptix OpenXR layer is required to measure the performance.
   - **SimOptix: Coach Overlay** analyzes grip usage during cornering and suggests what to improve.
+    - Currently works only with `Le Mans Ultimate`.
     - No OpenXR layer is required.
     - With its **Voice** setting on, after a corner that was slower than the fastest time through it,
       it speaks the time lost, the main cause and what to change. It plays on Windows' default audio
@@ -51,7 +52,7 @@ To uninstall SimOptix, run the installer and click **Uninstall all**.
 |---|---|
 | Any VR game, on a Pimax headset | Pimax Mirror |
 | Any DX11 OpenXR game | OpenXR Mirror and the Performance Overlay |
-| Le Mans Ultimate | Also the G-Meter Overlay and race auto-record |
+| Le Mans Ultimate | Also the G-Meter Overlay, the Coach Overlay and race auto-record |
 
 - Pimax Mirror is tested only in Le Mans Ultimate. OpenXR Mirror and the Performance Overlay are tested in
   two games.
@@ -86,10 +87,10 @@ native resolution") has more canvases and zooms.
 
 ## SimOptix and EAC
 
-- **Pimax Mirror, the G-Meter Overlay and race auto-record** run in OBS, outside the game, and are
-  unaffected by EAC. Pimax Mirror asks Pimax Play for its copy of the game's left eye, a signal for each new
-  frame, and the head poses. The G-Meter Overlay, race auto-record and, with Debug on, VR Mirror itself read
-  the telemetry that the game publishes for outside tools.
+- **Pimax Mirror, the G-Meter Overlay, the Coach Overlay and race auto-record** run in OBS, outside the
+  game, and are unaffected by EAC. Pimax Mirror asks Pimax Play for its copy of the game's left eye, a
+  signal for each new frame, and the head poses. The G-Meter Overlay, the Coach Overlay, race auto-record
+  and, with Debug on, VR Mirror itself read the telemetry that the game publishes for outside tools.
 - **OpenXR Mirror and the Performance Overlay** need an API layer that OpenXR loads into each OpenXR game as
   it starts. The layer copies the image of the eye that each OpenXR Mirror source shows. The source's
   Headset Eye setting selects the left eye or the right eye. The layer makes the copy after each frame goes
