@@ -1,8 +1,7 @@
 # SimOptix
 
 [SimOptix](https://simoptix.com/) is a suite of sim racing tools for capturing stabilized VR footage (plus some overlays).
-
-- The tools are available as OBS Studio plugins: `VR Mirror` and `Overlays`.
+The tools are available as OBS Studio plugins: `VR Mirror` and `Overlays`.
 
 ## What's included
 
@@ -19,7 +18,7 @@
   - **Instant:** prioritizes low latency (no delay, low VRAM usage), best for live streams.
   - **Look-ahead:** prioritizes smoothness (0.5s delay, higher VRAM usage), best for
     recording.
-- Auto-record option:
+- Race auto-record:
   - Currently works only with `Le Mans Ultimate`.
   - Race is recorded from the starting lights to 5s after the car stops past the finish line.
 - OBS Overlays plugin which adds two sources:

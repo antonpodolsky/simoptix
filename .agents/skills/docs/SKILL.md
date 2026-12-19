@@ -66,8 +66,9 @@ The first paragraph of the root README states these facts, and no other facts:
 - The OBS Studio plugins that contain SimOptix
 - The item that each plugin adds.
 
-The section "What's included" of the root README states the games and the headsets that each source
-and race auto-record operate with, in the list item of each.
+In the section "What's included" of the root README, the list item of each OBS source states the
+games that the source works with, and the headsets if the source depends on them. The list item of
+race auto-record states its games.
 
 Information about how a part operates goes in the section "What's included" of the root README, or
 in the README of that part. Examples are the level horizon, and the G-meter that stays
@@ -236,7 +237,8 @@ Some items are only in one game, and the docs mention them with the name of that
 are LMU's telemetry, race auto-record, auto sync and Easy Anti-Cheat. The items that a test simulates
 also have the name of their headset and game. The e2e fakes are copies of a measured headset and game.
 
-When SimOptix gets a new headset or a new game, add its rows to these tables.
+When SimOptix gets a new headset or a new game, add its rows to these tables, and correct the
+list items in "What's included".
 
 ## Facts for more than one variation
 
