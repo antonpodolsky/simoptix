@@ -162,6 +162,10 @@ Check each change against these rules.
   examine the function. This number is not a rule. The paragraphs of a long function show where to
   split it. A paragraph that starts with a comment is the first paragraph to examine for a new
   function.
+- **Code that two places need is one function.** When you need code that another file already has, move
+  it to the place that both can include, and call it from both. Two copies become different when only
+  one of them changes. For example, the fixtures of all the tests that run OBS call `IsReadyForObs`
+  (`shared\e2e\private_obs.h`), which checks that OBS and LMU are closed.
 - **A split changes no output.** This rule applies to a split and to all other changes that must not
   change the behavior. Build all targets. The build must show no new warnings. Compare the output of
   `pipeline_replay --golden` byte for byte before and after the change. "Keep every stage
@@ -224,7 +228,8 @@ Check each change against these rules.
 - **Use `constexpr` for values that are known at build time,** and `static constexpr` for the
   constants of a class.
 - **A value that two places must agree on has one definition.** Make it a constant in the header that
-  both include. This applies to file names, log texts, sizes and limits.
+  both include. This applies to file names, log texts, sizes and limits. The exception is a log text
+  that a test looks for: the tests have their own copy (code-style skill, "Tests").
 
   ```cpp
   // local_files_run.h: the fixtures make files with this name, and the Expect functions look for it

@@ -249,9 +249,11 @@ and `.agents\skills\code-style\SKILL.md` (how it reads). The rules for the whole
   default (`.agents\skills\dev\reference\pipeline.md`).
 - **One responsibility per file.** Each header starts with a comment that says what the file is and
   what it deliberately doesn't know. Split files past about 500 lines.
+- **One copy.** Code or a value that two places need is written one time, and both use it.
 - **Tests.** A test's name starts with `Should` and states what must be true
-  (`ShouldLogRefusedHandshake_WhenDebugIsOff`). Its body shows the settings, the run and each check. Don't
-  add a comment that describes what the test checks (`.agents\skills\code-style\SKILL.md`, "Tests").
+  (`ShouldLogRefusedHandshake_WhenDebugIsOff`). Its body shows the settings, the run and each check. The
+  `Expect` functions, which do the checks, only read the run's results and change nothing. Don't add a
+  comment that describes what the test checks (`.agents\skills\code-style\SKILL.md`, "Tests").
 - **Threads.** Comment which thread owns each member. Share only through `std::atomic` or a briefly
   held mutex. Threads catch everything, log it and stop cleanly.
 - **Consistency comes first.** One thing has one name everywhere: in the code, the comments, the docs
@@ -271,6 +273,7 @@ and `.agents\skills\code-style\SKILL.md` (how it reads). The rules for the whole
   - "PVR" is the name for the code that wraps Pimax's client interface. "Pimax" is the name for the
     rest: the frame source, the headset and Pimax's software.
   - What OBS shows is "SimOptix: <what>", matching the id.
+  - A number's name has its unit (`kIdleWaitMs`), unless it is in seconds, metres or metres per second.
 
   The details are in `.agents\skills\code-style\SKILL.md`, "Names".
 - **Logging.** Log state changes once. Periodic stats go out at most every 10 s.

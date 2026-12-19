@@ -180,7 +180,8 @@ Names in the code have these forms.
   it does.** The name of a function that changes something starts with a verb
   (`Reset`, `Publish`). The name of a predicate is a question (`IsOpen`, `HasSignal`).
 - **A number with a unit has the unit in its name,** unless the type defines the unit: `delayS`,
-  `kIdleWaitMs`, `maxPoseErrorRmsDeg`. Times are in seconds, unless the name contains a different unit.
+  `kIdleWaitMs`, `maxPoseErrorRmsDeg`. A name without a unit means seconds for a time, metres for a
+  distance and metres per second for a speed, so a speed in km/h is `slowerApexKmh`.
 - **Use short names only where they are a convention:**
   - `t` for a time, and `dt`
   - `q` for a quaternion, `v` and `w` for vectors, and `x`, `y` and `z`
@@ -332,6 +333,15 @@ a form of their own (below).
   function checks one behaviour, which its name states, and the test calls it directly. An `Expect`
   function does not call another `Expect` function from a header. It can call a helper in its own `.cpp`
   file.
+- **An `Expect` function only reads the results of the run:** what the run returned, and the files that
+  it left. It does not change a file, an environment variable or a setting, because the expectations
+  after it would then check something else. A step that the check needs first, for example loading a
+  file with the product's own code, belongs to the run.
+- **The tests have their own copy of each log text that they look for.** A test must fail when the
+  product's text changes by mistake, and it cannot if it uses the product's constant. All the files of
+  the tests share one copy, in a header (`shared\e2e\obs_names.h`, `coach_log.h`). Code that writes a
+  log in place of the product, as the coach scripts test does, calls the product's function for the
+  text (`CornerText`).
 - **A run returns its results, and an error when one of its steps failed.** The test fails at that error
   (`ASSERT_EQ(files.error, "");`). `SetUp` can also stop a test, when the PC is not ready for it.
 - **A test has no `if` that selects what it checks.** Write two tests instead. The exception is a
@@ -375,10 +385,14 @@ Good (`local_files_test.cpp`):
 
 - **`#pragma once`** in each header. A header includes the header of each type and function
   that it uses. It forward-declares a type that it uses only through a pointer or a reference.
-- **The path in a project include.** Include `shared\` and the frame sources with a path from the
-  repo root (`#include "shared/log.h"`, `#include "vr_mirror/frame_sources/pimax/pimax_source.h"`).
-  In core and its hosts, include with a path from `vr_mirror\core\` (`#include "common/rot.h"`,
-  `#include "pipeline/4_smoothing/smoothing.h"`). In the same folder, include only the file name.
+- **The path in a project include:**
+  - Include `shared\` and the frame sources with a path from the repo root (`#include "shared/log.h"`,
+    `#include "vr_mirror/frame_sources/pimax/pimax_source.h"`). A file in `shared\` also includes the
+    headers of its own folder in this way.
+  - In core and its hosts, include with a path from `vr_mirror\core\` (`#include "common/rot.h"`,
+    `#include "pipeline/4_smoothing/smoothing.h"`).
+  - Outside `shared\`, include a header of the same folder with only its file name.
+
   Each target that uses core adds the repo root and `vr_mirror\core\` to its include folders (its
   `CMakeLists.txt`). If the order of an include is important, a comment above it
   explains the reason.
