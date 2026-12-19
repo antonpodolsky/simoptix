@@ -23,7 +23,7 @@
 
 #include "audio_sync.h"
 #include "common/settings.h"
-#include "empty_state_steps.h"
+#include "headset_steps.h"
 #include "mirror_view.h"
 #include "race_auto_record/auto_record.h"
 #include "recording_notes.h"

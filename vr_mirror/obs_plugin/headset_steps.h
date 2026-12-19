@@ -1,7 +1,7 @@
 // Copyright (C) 2026 Anton Podolsky
 // SPDX-License-Identifier: GPL-2.0-or-later
-// The steps that each source's empty state asks for to get the headset read (empty_state.h), by the source's
-// frame source. Knows nothing about when they are shown, or how they are drawn.
+// The steps that a source's empty state (empty_state.h) shows when the source can't read the headset, for
+// each frame source. Knows nothing about when they are shown, or how they are drawn.
 #pragma once
 
 #include <string>
