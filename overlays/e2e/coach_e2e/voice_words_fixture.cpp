@@ -17,7 +17,7 @@
 namespace {
 
     constexpr int kMaxNumber = 1000;  // the overlay speaks a larger one as 999
-    constexpr int kLastAction = static_cast<int>(CornerAction::kLessEntrySpeed);
+    constexpr int kLastAction = static_cast<int>(kLastCornerAction);
 
     // Passes that each have one cause, with `number` in its unit. The lost time is that many tenths.
     std::array<ZonePass, 4> PassesWithNumber(int number) {
@@ -92,7 +92,7 @@ std::vector<std::string> WordsNotIn(const LexiconWords& lexicon, const VoiceWord
     return missing;
 }
 
-VoiceWords VoiceWordsTest::MakeAllVoiceLines() const {
+VoiceWords VoiceWordsTest::WordsOfAllVoiceLines() const {
     VoiceWords words;
 
     for (int number = 1; number <= kMaxNumber; number++) {
@@ -117,7 +117,7 @@ LexiconWords VoiceWordsTest::ReadLexicons(const std::string& accent) const {
     LexiconWords lexicon;
 
     if (!HasSpeechModelCopy()) {
-        lexicon.error = NoSpeechModelCopy();
+        lexicon.error = MissingSpeechModelMessage();
         return lexicon;
     }
 

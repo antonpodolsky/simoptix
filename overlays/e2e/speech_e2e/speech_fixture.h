@@ -13,11 +13,24 @@
 
 #include "speech_reports.h"
 
-constexpr double kReadyS = 60;  // the model's check and load, on a busy PC
-constexpr double kLineS = 20;   // a whole line, spoken
+constexpr double kReadyS = 60;    // the model's check and load, on a busy PC
+constexpr double kLineS = 20;     // a whole line, spoken
+constexpr double kEndWaitS = 10;  // for the program's end, longer than a test allows (speech_expect.cpp)
 
 // Some of the overlay's lines (overlays\coach\coach_voice.h), of different lengths.
-extern const std::vector<std::string> kVoiceLines;
+constexpr const char* kVoiceLines[] = {
+    "Three tenths on entry. Braked twelve metres early. Brake harder and shorter.",
+    "One tenth on exit. Full throttle sooner.",
+    "One point four seconds on entry. Slowest speed six kilometres an hour lower. Turn in earlier, carry "
+    "more speed.",
+    "Five tenths on exit. Full throttle eighteen metres later. Rotate the car, then full throttle.",
+    "Two tenths on entry. Less lock: the front is scrubbing.",
+    "One second on entry. Braked twenty five metres early. Brake off before the slowest point.",
+    "Seven tenths on exit. Slowest speed four kilometres an hour lower. Less lock before the throttle.",
+    "Four tenths on entry. Turn in slower, with less lock.",
+    "Two point three seconds on entry. Braked forty metres early. Release the brake more slowly.",
+    "Six tenths on exit. Full throttle eight metres later. Less throttle, later.",
+};
 
 // Checks that no speech program runs, and makes the test's folder and the tests' copy of the voice model. The
 // first run downloads the copy (366 MB).

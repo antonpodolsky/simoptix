@@ -9,17 +9,24 @@ local obs = obslua
 local TICK_MS = 250
 
 local ticks = 0
-local before_pick = nil  -- the Voice setting before the last pick
-local next_tick = nil    -- what the next tick does first
+local before_selection = nil  -- the Voice setting before the last selection
+local next_tick = nil         -- what the next tick does first
 
-local function find_coach()
-    for _, source in ipairs(obs.obs_enum_sources() or {}) do
+-- Calls `run` with the Coach Overlay. The list has a reference to each source, so it is released after that.
+local function with_coach(run)
+    local sources = obs.obs_enum_sources()
+
+    if sources == nil then
+        return
+    end
+
+    for _, source in ipairs(sources) do
         if obs.obs_source_get_unversioned_id(source) == "simoptix_coach_overlay" then
-            return source
+            run(source)
         end
     end
 
-    return nil
+    obs.source_list_release(sources)
 end
 
 -- Sets one setting as the window does: in the source's settings, then the source's update, then the
@@ -44,10 +51,10 @@ local function change(source, key, set, late)
     end
 end
 
-local function pick(voice, late)
+local function select_voice(voice, late)
     return function(source)
         local settings = obs.obs_source_get_settings(source)
-        before_pick = obs.obs_data_get_string(settings, "voice")
+        before_selection = obs.obs_data_get_string(settings, "voice")
         obs.obs_data_release(settings)
 
         change(source, "voice", function(data)
@@ -78,7 +85,7 @@ end
 -- Cancel only updates the source, with the settings from before.
 local function cancel(source)
     local settings = obs.obs_data_create()
-    obs.obs_data_set_string(settings, "voice", before_pick)
+    obs.obs_data_set_string(settings, "voice", before_selection)
     obs.obs_source_update(source, settings)
     obs.obs_data_release(settings)
 end
@@ -91,21 +98,21 @@ local function undo(source)
 end
 
 -- Each step's time, in seconds after the script's start. A sample is about 5 s long, and starts about 2 s
--- after its pick.
+-- after the selection of its voice.
 local steps = {
     {at = 5, name = "open", run = open_properties},
     {at = 6, name = "theme", run = set_theme},
     {at = 7, name = "debug off", run = set_debug(false)},
     {at = 8, name = "debug on", run = set_debug(true)},
-    {at = 16, name = "pick", run = pick("bm_george")},
-    {at = 27, name = "pick two: the first", run = pick("bf_emma")},
-    {at = 27.5, name = "pick two: the second", run = pick("bm_fable")},
-    {at = 38, name = "pick before cancel", run = pick("af_bella")},
+    {at = 16, name = "select", run = select_voice("bm_george")},
+    {at = 27, name = "select two: the first", run = select_voice("bf_emma")},
+    {at = 27.5, name = "select two: the second", run = select_voice("bm_fable")},
+    {at = 38, name = "select before cancel", run = select_voice("af_bella")},
     {at = 41.5, name = "cancel", run = cancel},
-    {at = 49, name = "pick before off", run = pick("am_michael")},
-    {at = 52.5, name = "off", run = pick("off")},
-    {at = 55, name = "late pick", run = pick("af_heart", true)},
-    {at = 66, name = "pick before undo", run = pick("bm_george")},
+    {at = 49, name = "select before off", run = select_voice("am_michael")},
+    {at = 52.5, name = "off", run = select_voice("off")},
+    {at = 55, name = "late callback", run = select_voice("af_heart", true)},
+    {at = 66, name = "select before undo", run = select_voice("bm_george")},
     {at = 69.5, name = "undo", run = undo},
     {at = 77, name = "end", run = function() end},
 }
@@ -121,11 +128,7 @@ local function tick()
     for _, step in ipairs(steps) do
         if step.at * 1000 == ticks * TICK_MS then
             print("STEP " .. step.name)
-            local source = find_coach()
-
-            if source ~= nil then
-                step.run(source)
-            end
+            with_coach(step.run)
         end
     end
 end

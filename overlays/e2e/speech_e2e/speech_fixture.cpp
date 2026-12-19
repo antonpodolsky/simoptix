@@ -14,7 +14,6 @@
 namespace {
 
     constexpr double kDownloadS = 1500;  // 366 MB on a slow connection
-    constexpr double kEndS = 10;         // longer than a test allows (speech_expect.cpp)
     constexpr double kSpeakingS = 0.5;
 
     void SleepS(double seconds) {
@@ -40,31 +39,14 @@ namespace {
 
 }
 
-const std::vector<std::string> kVoiceLines = {
-    "Three tenths on entry. Braked twelve metres early. Brake harder and shorter.",
-    "One tenth on exit. Full throttle sooner.",
-    "One point four seconds on entry. Slowest speed six kilometres an hour lower. Turn in earlier, carry "
-    "more "
-    "speed.",
-    "Five tenths on exit. Full throttle eighteen metres later. Rotate the car, then full throttle.",
-    "Two tenths on entry. Less lock: the front is scrubbing.",
-    "One second on entry. Braked twenty five metres early. Brake off before the slowest point.",
-    "Seven tenths on exit. Slowest speed four kilometres an hour lower. Less lock before the throttle.",
-    "Four tenths on entry. Turn in slower, with less lock.",
-    "Two point three seconds on entry. Braked forty metres early. Release the brake more slowly.",
-    "Six tenths on exit. Full throttle eight metres later. Less throttle, later.",
-};
-
-fs::path SpeechTest::OutFolder() {
-    return RepoFolder() / "overlays" / "e2e" / "out" / "speech";
-}
-
 void SpeechTest::SetUp() {
     ASSERT_FALSE(RepoFolder().empty()) << "Windows did not return this program's path";
-    ASSERT_TRUE(RunningSpeechPrograms().empty())
-        << "a speech program runs: close OBS first, because its Coach Overlay can run one";
 
+    std::vector<DWORD> programs;
     std::string error;
+    ASSERT_TRUE(RunningSpeechPrograms(&programs, &error)) << error;
+
+    ASSERT_TRUE(programs.empty()) << "a speech program runs: close OBS first, which can run one";
     ASSERT_TRUE(MakeEmptyFolder(OutFolder(), &error)) << error;
     ASSERT_TRUE(HasSpeechModelCopy() || DownloadModelCopy(&error)) << error;
 }
@@ -72,6 +54,10 @@ void SpeechTest::SetUp() {
 void SpeechTest::TearDown() {
     std::error_code ec;
     fs::remove_all(OutFolder(), ec);  // the next test empties it again if a file stays
+}
+
+fs::path SpeechTest::OutFolder() {
+    return RepoFolder() / "overlays" / "e2e" / "out" / "speech";
 }
 
 SpeechRun SpeechProgramTest::RunSpeechProgram(const SpeechSetup& setup) const {
@@ -106,7 +92,7 @@ SpeechRun SpeechProgramTest::RunSpeechProgram(const SpeechSetup& setup) const {
     const double closedT = SpeechClock();
     program.CloseInput();
 
-    if (!program.WaitForEnd(kEndS, &run.exitCode)) {
+    if (!program.WaitForEnd(kEndWaitS, &run.exitCode)) {
         run.error = "the program did not end after its input closed";
         return run;
     }

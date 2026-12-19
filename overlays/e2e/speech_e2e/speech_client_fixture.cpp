@@ -8,6 +8,7 @@
 
 #include "overlays/coach/speech_client.h"
 #include "overlays/e2e/speech_model.h"
+#include "shared/e2e/test_environment.h"
 #include "shared/log.h"
 #include "shared/unique_handle.h"
 #include "speech_process.h"
@@ -15,22 +16,36 @@
 namespace {
 
     constexpr double kStopS = 2;
-    constexpr DWORD kEndMs = 5000;
 
     // What the client logs. Static, because the log's function has no context.
     SpeechReports g_log;
 
-    bool EndRunningProgram() {
-        const std::vector<DWORD> programs = RunningSpeechPrograms();
+    bool EndRunningProgram(std::string* error) {
+        std::vector<DWORD> programs;
+
+        if (!RunningSpeechPrograms(&programs, error)) {
+            return false;
+        }
 
         if (programs.size() != 1) {
+            *error = std::to_string(programs.size()) + " speech programs run";
             return false;
         }
 
         const UniqueHandle process(OpenProcess(PROCESS_TERMINATE | SYNCHRONIZE, FALSE, programs[0]));
 
-        return process && TerminateProcess(process.Get(), 1)
-               && WaitForSingleObject(process.Get(), kEndMs) == WAIT_OBJECT_0;
+        if (!process || !TerminateProcess(process.Get(), 1)) {
+            *error = "the test could not end the speech program (error " + std::to_string(GetLastError())
+                     + ")";
+            return false;
+        }
+
+        if (WaitForSingleObject(process.Get(), kKilledProgramMs) != WAIT_OBJECT_0) {
+            *error = "the speech program did not end";
+            return false;
+        }
+
+        return true;
     }
 
     void Call(const ClientStep& step, SpeechClient* client, ClientStepResult* out) {
@@ -52,13 +67,11 @@ namespace {
         const size_t logged = g_log.Count();
         Call(step, client, out);
 
-        if (step.action == ClientStep::Action::kEndProgram && !EndRunningProgram()) {
-            *error = "the test could not end the speech program";
+        if (step.action == ClientStep::Action::kEndProgram && !EndRunningProgram(error)) {
             return false;
         }
 
-        if (step.action == ClientStep::Action::kStop && !WaitForNoSpeechProgram(kStopS)) {
-            *error = "the speech program did not end";
+        if (step.action == ClientStep::Action::kStop && !WaitForNoSpeechProgram(kStopS, error)) {
             return false;
         }
 
@@ -68,9 +81,8 @@ namespace {
         }
 
         std::this_thread::sleep_for(std::chrono::duration<double>(step.thenWaitS));
-        out->programs = RunningSpeechPrograms();
 
-        return true;
+        return RunningSpeechPrograms(&out->programs, error);
     }
 
 }
@@ -107,8 +119,7 @@ ClientRun SpeechClientTest::RunClient(const std::vector<ClientStep>& steps) cons
         return run;
     }
 
-    if (!SetEnvironmentVariableW(L"LOCALAPPDATA", appData.c_str())) {
-        run.error = "%LOCALAPPDATA% was not set (error " + std::to_string(GetLastError()) + ")";
+    if (!SetLocalAppData(appData, &run.error)) {
         return run;
     }
 
@@ -130,9 +141,14 @@ ClientRun SpeechClientTest::RunClient(const std::vector<ClientStep>& steps) cons
     const double start = SpeechClock();
     client.reset();
     run.destroyS = SpeechClock() - start;
-    run.programsAfter = RunningSpeechPrograms();
     run.log = g_log.From(logged);
     SetCoreLog(nullptr);
+
+    std::string listError;
+
+    if (!RunningSpeechPrograms(&run.programsAfter, &listError) && run.error.empty()) {
+        run.error = listError;
+    }
 
     return run;
 }

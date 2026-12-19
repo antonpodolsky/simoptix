@@ -75,7 +75,6 @@ namespace {
         ExpectNoFailure(run);
     }
 
-    // The first voice is replaced while its sample plays, and the next ones before their programs are ready.
     TEST_F(SpeechClientTest, ShouldSpeakOnlyLastSample_WhenVoicesChangeQuickly) {
         ClientStep first = StartVoiceWithSample("bm_fable");
         first.waitFor = kSpeechReady;

@@ -17,7 +17,7 @@ namespace {
     using testing::Not;
 
     TEST_F(VoiceWordsTest, ShouldFitInBuffer_ForLongestLine) {
-        const VoiceWords words = MakeAllVoiceLines();
+        const VoiceWords words = WordsOfAllVoiceLines();
 
         ASSERT_THAT(words.spoken, Not(IsEmpty()));
         // A line that is cut short has kVoiceLineSize - 1 characters.
@@ -25,7 +25,7 @@ namespace {
     }
 
     TEST_F(VoiceWordsTest, ShouldBeInAmericanLexicons) {
-        const VoiceWords words = MakeAllVoiceLines();
+        const VoiceWords words = WordsOfAllVoiceLines();
         const LexiconWords lexicon = ReadLexicons("us");
 
         ASSERT_EQ(lexicon.error, "");
@@ -34,7 +34,7 @@ namespace {
     }
 
     TEST_F(VoiceWordsTest, ShouldBeInBritishLexicons) {
-        const VoiceWords words = MakeAllVoiceLines();
+        const VoiceWords words = WordsOfAllVoiceLines();
         const LexiconWords lexicon = ReadLexicons("gb");
 
         ASSERT_EQ(lexicon.error, "");

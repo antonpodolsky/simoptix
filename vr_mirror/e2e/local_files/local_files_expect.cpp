@@ -9,16 +9,13 @@
 #include <cstring>
 
 #include "local_files_folder.h"
+#include "shared/e2e/log_lines.h"
 #include "shared/e2e/obs_names.h"
 #include "vr_mirror/frame_sources/openxr/openxr_share.h"
 
 namespace {
 
     constexpr int kBurstThreads = 4;  // of the fake OpenXR game (FakeOpenXrLayer::StartLog)
-
-    bool StartsWith(const std::string& text, const char* start) {
-        return text.compare(0, strlen(start), start) == 0;
-    }
 
     size_t LinesWith(const std::vector<std::string>& lines, const std::string& part) {
         size_t count = 0;

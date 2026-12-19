@@ -5,12 +5,13 @@
 #pragma once
 
 #include <condition_variable>
+#include <cstddef>
 #include <mutex>
 #include <string>
 #include <vector>
 
-// What the speech program reports (speech_main.cpp), as the tests look for it: the start
-// of a report.
+// What the speech program reports (speech_main.cpp), as the tests look for it: the start of a report, or a
+// part of it.
 constexpr const char* kReady = "ready";
 constexpr const char* kHalfDownloaded = "downloading the voice model: 50 %";
 constexpr const char* kSpoken = "spoken (";
@@ -18,6 +19,7 @@ constexpr const char* kCutOff = "cut off";
 constexpr const char* kSample = "sample ";
 constexpr const char* kSampleSpoken = "sample spoken (";
 constexpr const char* kSampleCutOff = "sample cut off";
+constexpr const char* kFirstSound = "first sound after ";  // in a report of a line or of the sample
 constexpr const char* kError = "error: ";
 constexpr const char* kRefusedFile = "the download isn't the expected file";  // in an error
 
@@ -39,12 +41,12 @@ public:
     // within `seconds`.
     bool Wait(const std::string& text, size_t from, double seconds);
 
-    size_t Count();
+    size_t Count() const;
     // The lines from line number `from` on.
-    std::vector<SpeechReport> From(size_t from);
+    std::vector<SpeechReport> From(size_t from) const;
 
 private:
-    std::mutex mutex_;  // for the members below
+    mutable std::mutex mutex_;  // for the members below
     std::condition_variable wake_;
     std::vector<SpeechReport> lines_;
     bool closed_ = false;

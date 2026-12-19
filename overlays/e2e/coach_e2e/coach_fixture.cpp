@@ -10,6 +10,7 @@
 #include "shared/e2e/fake_lmu_process.h"
 #include "shared/e2e/obs_names.h"
 #include "shared/e2e/obs_test_setup.h"
+#include "shared/e2e/test_environment.h"
 #include "shared/e2e/test_files.h"
 #include "shared/telemetry/games/lmu/fake/corner_scripts.h"
 #include "shared/telemetry/reference_file.h"
@@ -33,8 +34,7 @@ namespace {
     // the plugin's own code, which looks in %LOCALAPPDATA%. `hasBest` stays empty without a file that this
     // build can read.
     bool ReadReference(const fs::path& appData, std::vector<bool>* hasBest, std::string* error) {
-        if (!SetEnvironmentVariableW(L"LOCALAPPDATA", appData.c_str())) {
-            *error = "%LOCALAPPDATA% was not set (error " + std::to_string(GetLastError()) + ")";
+        if (!SetLocalAppData(appData, error)) {
             return false;
         }
 

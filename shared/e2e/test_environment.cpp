@@ -39,3 +39,12 @@ std::wstring EnvironmentWith(const std::vector<std::wstring>& set) {
 
     return environment + L'\0';
 }
+
+bool SetLocalAppData(const std::filesystem::path& folder, std::string* error) {
+    if (!SetEnvironmentVariableW(L"LOCALAPPDATA", folder.c_str())) {
+        *error = "%LOCALAPPDATA% was not set (error " + std::to_string(GetLastError()) + ")";
+        return false;
+    }
+
+    return true;
+}

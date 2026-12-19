@@ -2,9 +2,10 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Builds every part of SimOptix: both OBS plugins, the Coach Overlay's speech program, the mirror app,
 # the e2e tests and their fakes, the fake LMU, the OpenXR layer and its check program, SimOptix Setup,
-# the recording analysis's programs, the demo game and the PVR layout check. Each part's CMakeLists.txt builds its own files with the
-# same cl and link options for each target. Visual Studio 2019 or later, 64-bit, with the Ninja
-# generator (CMakePresets.json). shared\build\build.ps1 sets up the compiler and runs the build.
+# the recording analysis's programs, the demo game and the PVR layout check. Each part's
+# CMakeLists.txt builds its own files with the same cl and link options for each target. Visual Studio
+# 2019 or later, 64-bit, with the Ninja generator (CMakePresets.json). shared\build\build.ps1 sets up
+# the compiler and runs the build.
 # What each part builds stays in its own folder, where the tests, setup and the install steps read
 # it: in its bin\, or for the mirror app, the fake LMU and the analysis programs, beside its sources.
 # The objects and the generated files go into the build folder, with CTest's list of the tests:

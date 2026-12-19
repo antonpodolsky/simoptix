@@ -244,7 +244,7 @@ What it runs and checks: `overlays\e2e\README.md`, "The coach test".
 3. If `overlays\e2e\out\kokoro_v1_0\` is not there, run the speech test (below) one time. It downloads
    the voice model, which the test needs.
 4. Run the test. The label also has the voice sample test (`overlays\e2e\README.md`, "The voice sample
-   test"). Together they take about COACH_MIN minutes, and the speakers play one voice line and 6 voice
+   test"). Together they take about 5 minutes, and the speakers play one voice line and 6 voice
    samples:
 
    ```

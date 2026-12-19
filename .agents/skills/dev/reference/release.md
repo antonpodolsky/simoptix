@@ -206,5 +206,5 @@ licence.
 
 Never change or remove a file of this release, because each installed speech program accepts only these
 files. A new voice model gets a new release with a new tag, a new folder name in
-`overlays\speech\speech_main.cpp`, and new sizes and SHA-256 values. Create the release with
+`overlays\speech\model_files.h`, and new sizes and SHA-256 values. Create the release with
 `--latest=false`, so that GitHub's "Latest" stays on SimOptix's own release.

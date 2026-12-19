@@ -4,13 +4,7 @@
 
 #include <chrono>
 
-namespace {
-
-    bool StartsWith(const std::string& line, const std::string& text) {
-        return line.compare(0, text.size(), text) == 0;
-    }
-
-}
+#include "shared/e2e/log_lines.h"
 
 double SpeechClock() {
     using Seconds = std::chrono::duration<double>;
@@ -51,13 +45,13 @@ bool SpeechReports::Wait(const std::string& text, size_t from, double seconds) {
     return found;
 }
 
-size_t SpeechReports::Count() {
+size_t SpeechReports::Count() const {
     const std::lock_guard<std::mutex> lock(mutex_);
 
     return lines_.size();
 }
 
-std::vector<SpeechReport> SpeechReports::From(size_t from) {
+std::vector<SpeechReport> SpeechReports::From(size_t from) const {
     const std::lock_guard<std::mutex> lock(mutex_);
 
     if (from >= lines_.size()) {

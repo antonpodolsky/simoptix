@@ -17,11 +17,15 @@
 // The built speech program.
 std::filesystem::path SpeechProgramPath();
 
-// The process ids of the speech programs that run on this PC.
-std::vector<DWORD> RunningSpeechPrograms();
+// How long the test waits for the end of a program that it has ended.
+constexpr DWORD kKilledProgramMs = 5000;
 
-// Waits until no speech program runs. False if one still runs after `seconds`.
-bool WaitForNoSpeechProgram(double seconds);
+// The process ids of the speech programs that run on this PC. False, with the reason, if Windows did not
+// list the programs.
+bool RunningSpeechPrograms(std::vector<DWORD>* ids, std::string* error);
+
+// Waits until no speech program runs. False, with the reason, if one still runs after `seconds`.
+bool WaitForNoSpeechProgram(double seconds, std::string* error);
 
 struct SpeechOptions {
     std::filesystem::path model;  // the voice model's folder
@@ -45,7 +49,7 @@ public:
     void CloseInput() { input_.Reset(); }
 
     // Waits for its end. False if it still runs after `seconds`.
-    bool WaitForEnd(double seconds, DWORD* exitCode);
+    bool WaitForEnd(double seconds, DWORD* exitCode) const;
 
     // What it reports. Closed at its end.
     SpeechReports reports;
@@ -55,6 +59,6 @@ private:
 
     UniqueHandle process_;
     UniqueHandle input_;
-    UniqueHandle output_;
+    UniqueHandle output_;  // Launch sets it, and then the reader thread reads it
     std::thread reader_;
 };

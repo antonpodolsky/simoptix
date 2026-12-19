@@ -203,7 +203,7 @@ to the corner analysis, the lap distance, the corner reference, the Coach Overla
 `shared\e2e\`. Build all parts first, or only `coach_e2e`, whose target also builds both plugins and,
 when the build finds LMU's headers, the fake LMU. Run the speech test (below) one time, because it
 downloads the voice model that the coach test needs. Close the same programs as for the local files
-test, and run `ctest --test-dir build -L coach_obs --output-on-failure`. It takes about COACH_MIN
+test, and run `ctest --test-dir build -L coach_obs --output-on-failure`. It takes about 5
 minutes, and the Coach Overlay speaks 7 lines on Windows' default audio device.
 
 The coach scripts test (`overlays\e2e\bin\coach_scripts.exe`) checks the same corners and laps without

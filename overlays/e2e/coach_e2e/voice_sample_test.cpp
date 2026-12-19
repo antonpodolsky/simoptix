@@ -11,7 +11,7 @@
 namespace {
 
     TEST_F(VoiceSampleTest, ShouldSpeakSampleOnce_OnlyWhenUserSelectsVoice) {
-        const VoiceSampleRun run = RunObsWithVoicePicks();
+        const VoiceSampleRun run = RunObsWithVoiceSelections();
 
         ASSERT_EQ(run.error, "");
         ExpectNoSample(run, "");
@@ -22,10 +22,10 @@ namespace {
             ExpectSpeechReady(run, step, 0);
         }
 
-        ExpectOneSample(run, "pick");
-        ExpectSampleReplaced(run, "pick two: the first");
-        ExpectOneSample(run, "pick two: the second");
-        ExpectOneSample(run, "late pick");
+        ExpectOneSample(run, "select");
+        ExpectSampleReplaced(run, "select two: the first");
+        ExpectOneSample(run, "select two: the second");
+        ExpectOneSample(run, "late callback");
 
         ExpectSampleCutOff(run, "cancel");
         ExpectSpeechReady(run, "cancel", 1);

@@ -4,8 +4,8 @@
 
 #include <cstdlib>
 #include <cstring>
-#include <sstream>
 
+#include "shared/e2e/log_lines.h"
 #include "shared/e2e/obs_names.h"
 
 namespace {
@@ -56,10 +56,8 @@ namespace {
 
 CoachLog ReadCoachLog(const std::string& log) {
     CoachLog out;
-    std::istringstream lines(log);
-    std::string line;
 
-    while (std::getline(lines, line)) {
+    for (const std::string& line : LinesOf(log)) {
         // OBS puts the time and the plugin's tag before the overlay's text.
         const size_t start = line.find(kOverlayLine);
 
@@ -67,17 +65,13 @@ CoachLog ReadCoachLog(const std::string& log) {
             continue;
         }
 
-        std::string text = line.substr(start);
+        const std::string text = line.substr(start);
 
-        while (!text.empty() && text.back() == '\r') {
-            text.pop_back();
-        }
-
-        if (text.rfind(kCornerLine, 0) == 0) {
+        if (StartsWith(text, kCornerLine)) {
             out.corners.push_back(ReadCorner(text));
-        } else if (text.rfind(kZonePassLine, 0) == 0) {
+        } else if (StartsWith(text, kZonePassLine)) {
             out.passes.push_back(ReadPass(text));
-        } else if (text.rfind(kSpokenLine, 0) == 0) {
+        } else if (StartsWith(text, kSpokenLine)) {
             out.voiceLines.push_back({static_cast<unsigned>(out.passes.size()), text});
         }
     }

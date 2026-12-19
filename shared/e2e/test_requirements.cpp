@@ -9,26 +9,30 @@
 #include "shared/performance/performance_share.h"
 #include "shared/unique_handle.h"
 
-std::vector<DWORD> RunningPrograms(const wchar_t* exe) {
-    std::vector<DWORD> ids;
+bool RunningPrograms(const wchar_t* exe, std::vector<DWORD>* ids, std::string* error) {
+    ids->clear();
     const UniqueHandle snapshot(CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0));
     PROCESSENTRY32W entry = {sizeof(entry)};
 
     if (!snapshot || !Process32FirstW(snapshot.Get(), &entry)) {
-        return ids;
+        *error = "Windows did not list the programs that run (error " + std::to_string(GetLastError()) + ")";
+        return false;
     }
 
     do {
         if (_wcsicmp(entry.szExeFile, exe) == 0) {
-            ids.push_back(entry.th32ProcessID);
+            ids->push_back(entry.th32ProcessID);
         }
     } while (Process32NextW(snapshot.Get(), &entry));
 
-    return ids;
+    return true;
 }
 
 bool IsRunning(const wchar_t* exe) {
-    return !RunningPrograms(exe).empty();
+    std::vector<DWORD> ids;
+    std::string error;
+
+    return RunningPrograms(exe, &ids, &error) && !ids.empty();
 }
 
 bool AreObsAndLmuClosed(std::string* error) {

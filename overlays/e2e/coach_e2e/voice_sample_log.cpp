@@ -3,32 +3,15 @@
 #include "voice_sample_log.h"
 
 #include <cstring>
-#include <sstream>
 
 #include "coach_log.h"
 #include "overlays/e2e/speech_log.h"
-
-namespace {
-
-    constexpr const char* kStepLine = "STEP ";
-    constexpr const char* kSampleLine = "Coach Overlay: voice sample: ";
-
-    bool StartsWith(const std::string& line, const char* text) {
-        return line.rfind(text, 0) == 0;
-    }
-
-}
+#include "shared/e2e/log_lines.h"
 
 std::vector<VoiceSampleStep> ReadVoiceSampleLog(const std::string& obsLog) {
     std::vector<VoiceSampleStep> steps(1);
-    std::istringstream lines(obsLog);
-    std::string line;
 
-    while (std::getline(lines, line)) {
-        while (!line.empty() && line.back() == '\r') {
-            line.pop_back();
-        }
-
+    for (const std::string& line : LinesOf(obsLog)) {
         // OBS puts the time, and the script's name or the plugin's tag, before the text.
         const size_t step = line.find(kStepLine);
 

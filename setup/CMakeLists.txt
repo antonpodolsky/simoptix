@@ -3,9 +3,10 @@
 # SimOptix Setup, bin\simoptix_setup.exe (setup): one file that carries VR Mirror, Overlays and the
 # OpenXR layer inside it, each with its manifest, the plugins with their sources' icons, and Overlays
 # with the speech program and the files beside it (setup.rc), and installs them. setup_main.cpp starts
-# it, setup_window.cpp is its window and setup_look.cpp draws it, setup_status.cpp decides from what setup_probe.cpp reads, and setup_install.cpp and
-# setup_uninstall.cpp make the changes, through setup_payload.cpp, setup_signature.cpp,
-# setup_registry.cpp and setup_system.cpp. setup_places.cpp says where each part goes.
+# it, setup_window.cpp is its window and setup_look.cpp draws it, setup_status.cpp decides from what
+# setup_probe.cpp reads, and setup_install.cpp and setup_uninstall.cpp make the changes, through
+# setup_payload.cpp, setup_signature.cpp, setup_registry.cpp and setup_system.cpp. setup_places.cpp
+# says where each part goes.
 # It depends on both plugins, because they check that they come from one build, and on the layer. It
 # carries the layer as it is in vr_mirror\frame_sources\openxr\bin. A signed layer there stays as it
 # is while nothing that the layer is built from changes, because the build then doesn't link it

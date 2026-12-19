@@ -10,7 +10,32 @@
 #include <mutex>
 #include <string>
 #include <thread>
+#include <utility>
 #include <vector>
+
+// The owner of a socket. It closes the socket when it goes out of scope.
+class UniqueSocket {
+public:
+    UniqueSocket() = default;
+    explicit UniqueSocket(SOCKET socket) : socket_(socket) {}
+    UniqueSocket(const UniqueSocket&) = delete;
+    UniqueSocket& operator=(const UniqueSocket&) = delete;
+    ~UniqueSocket() { Reset(); }
+
+    SOCKET Get() const { return socket_; }
+    explicit operator bool() const { return socket_ != INVALID_SOCKET; }
+
+    void Reset(SOCKET socket = INVALID_SOCKET) {
+        if (socket_ != INVALID_SOCKET) {
+            closesocket(socket_);
+        }
+
+        socket_ = socket;
+    }
+
+private:
+    SOCKET socket_ = INVALID_SOCKET;
+};
 
 class SpeechFileServer {
 public:
@@ -26,18 +51,21 @@ public:
     std::wstring Address() const { return L"http://127.0.0.1:" + std::to_wstring(port_); }
 
     // The files that it sent, in their order.
-    std::vector<std::string> Sent();
+    std::vector<std::string> Sent() const;
 
 private:
-    void Run();
+    bool Listen(std::string* error);
+    void Run(SOCKET listener);
     void Serve(SOCKET client);
 
+    // Start sets these before the thread runs.
     const std::filesystem::path folder_;
     std::string damaged_;
-    bool socketsStarted_ = false;
-    SOCKET listener_ = INVALID_SOCKET;
     unsigned short port_ = 0;
+
+    bool socketsStarted_ = false;
+    UniqueSocket listener_;
     std::thread thread_;
-    std::mutex mutex_;  // for sent_
+    mutable std::mutex mutex_;  // for sent_
     std::vector<std::string> sent_;
 };

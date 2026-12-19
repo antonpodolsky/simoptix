@@ -1,12 +1,16 @@
 // Copyright (C) 2026 Anton Podolsky
 // SPDX-License-Identifier: GPL-2.0-or-later
 // What the Coach Overlay did in each step of the voice sample test, read from OBS's log. Before each step,
-// the script in OBS (pick_voices.lua) writes the step's name to the log. Knows nothing about what must happen
-// in a step (voice_sample_expect.h).
+// the script in OBS (select_voices.lua) writes the step's name to the log. Knows nothing about what must
+// happen in a step (voice_sample_expect.h).
 #pragma once
 
 #include <string>
 #include <vector>
+
+// Before each step's name in the log, and the name of the last step, which does nothing.
+constexpr const char* kStepLine = "STEP ";
+constexpr const char* kLastStep = "end";
 
 struct VoiceSampleStep {
     std::string name;                  // "" before the script's first step

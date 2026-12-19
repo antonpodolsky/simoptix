@@ -4,8 +4,6 @@
 // Knows nothing about how the program was run (speech_fixture.h).
 #pragma once
 
-#include <cstddef>
-
 #include "speech_fixture.h"
 
 // The program has one report for each line: that it was spoken to its end, or cut off.

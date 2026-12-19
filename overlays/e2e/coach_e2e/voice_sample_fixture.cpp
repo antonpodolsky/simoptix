@@ -16,12 +16,12 @@ void VoiceSampleTest::SetUp() {
     ASSERT_TRUE(LinkSpeechModel(appData_, &error)) << error;
 }
 
-VoiceSampleRun VoiceSampleTest::RunObsWithVoicePicks() const {
+VoiceSampleRun VoiceSampleTest::RunObsWithVoiceSelections() const {
     ObsRun setup;
     setup.sources = {kCoachOverlay};
     setup.coachVoice = "af_heart";
-    setup.script = RepoFolder() / "overlays" / "e2e" / "coach_e2e" / "pick_voices.lua";
-    setup.holdUntilLogged = "STEP end";
+    setup.script = RepoFolder() / "overlays" / "e2e" / "coach_e2e" / "select_voices.lua";
+    setup.holdUntilLogged = std::string(kStepLine) + kLastStep;
     setup.holdUntilMs = 120000;
     setup.holdMs = 500;
     setup.localAppData = appData_;

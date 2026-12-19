@@ -15,7 +15,7 @@ std::filesystem::path SpeechModelCopy();
 // Whether the tests' copy has all its files.
 bool HasSpeechModelCopy();
 // The message of a test that needs the copy when it isn't there.
-std::string NoSpeechModelCopy();
+std::string MissingSpeechModelMessage();
 
 // Puts the files of the tests' copy where the speech program looks for them in `localAppData`, as hard links.
 // Don't write into them: that changes the tests' copy too. False, with the reason, if the copy isn't there or

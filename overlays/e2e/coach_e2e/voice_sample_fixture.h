@@ -1,7 +1,7 @@
 // Copyright (C) 2026 Anton Podolsky
 // SPDX-License-Identifier: GPL-2.0-or-later
 // The fixture of the voice sample test: the built Overlays plugin in a private copy of OBS
-// (shared\e2e\private_obs.h), without a game. A script in OBS (pick_voices.lua) makes the calls that OBS
+// (shared\e2e\private_obs.h), without a game. A script in OBS (select_voices.lua) makes the calls that OBS
 // makes when the user changes a setting in the properties window, or presses Cancel or Undo. Knows nothing
 // about what the overlay must do (voice_sample_expect.h).
 #pragma once
@@ -28,7 +28,7 @@ protected:
     void SetUp() override;
 
     // Runs OBS until the script's last step, with the voice af_heart selected from the start.
-    VoiceSampleRun RunObsWithVoicePicks() const;
+    VoiceSampleRun RunObsWithVoiceSelections() const;
 
 private:
     ObsCopy obs_;

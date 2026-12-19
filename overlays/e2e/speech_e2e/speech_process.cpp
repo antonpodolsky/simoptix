@@ -9,8 +9,6 @@
 
 namespace {
 
-    constexpr DWORD kEndMs = 5000;
-
     // A pipe whose end for the program is `child`, and whose other end stays here.
     bool MakePipe(UniqueHandle* read, UniqueHandle* write, const UniqueHandle* child) {
         return CreatePipe(read->Receive(), write->Receive(), nullptr, 0)
@@ -23,28 +21,36 @@ fs::path SpeechProgramPath() {
     return RepoFolder() / "overlays" / "speech" / "bin" / "simoptix_speech.exe";
 }
 
-std::vector<DWORD> RunningSpeechPrograms() {
-    return RunningPrograms(SpeechProgramPath().filename().c_str());
+bool RunningSpeechPrograms(std::vector<DWORD>* ids, std::string* error) {
+    return RunningPrograms(SpeechProgramPath().filename().c_str(), ids, error);
 }
 
-bool WaitForNoSpeechProgram(double seconds) {
+bool WaitForNoSpeechProgram(double seconds, std::string* error) {
     const double end = SpeechClock() + seconds;
+    std::vector<DWORD> programs;
 
     while (SpeechClock() < end) {
-        if (RunningSpeechPrograms().empty()) {
+        if (!RunningSpeechPrograms(&programs, error)) {
+            return false;
+        }
+
+        if (programs.empty()) {
             return true;
         }
 
         std::this_thread::sleep_for(std::chrono::milliseconds(20));
     }
 
+    *error = "a speech program still runs";
+
     return false;
 }
 
 SpeechProcess::~SpeechProcess() {
     if (process_) {
-        TerminateProcess(process_.Get(), 0);
-        WaitForSingleObject(process_.Get(), kEndMs);
+        (void)TerminateProcess(process_.Get(), 0);  // it can have ended already
+        // The next test checks that no speech program runs.
+        (void)WaitForSingleObject(process_.Get(), kKilledProgramMs);
     }
 
     if (reader_.joinable()) {
@@ -56,13 +62,18 @@ bool SpeechProcess::Launch(const SpeechOptions& options, std::string* error) {
     UniqueHandle programInput;
     UniqueHandle programOutput;
 
-    if (!MakePipe(&programInput, &input_, &programInput)
-        || !MakePipe(&output_, &programOutput, &programOutput)) {
-        *error = "no pipes for the speech program (error " + std::to_string(GetLastError()) + ")";
+    if (!MakePipe(&programInput, &input_, &programInput)) {
+        *error = "no pipe for the speech program's input (error " + std::to_string(GetLastError()) + ")";
+        return false;
+    }
+
+    if (!MakePipe(&output_, &programOutput, &programOutput)) {
+        *error = "no pipe for the speech program's output (error " + std::to_string(GetLastError()) + ")";
         return false;
     }
 
     const fs::path exe = SpeechProgramPath();
+
     std::wstring command = L"\"" + exe.wstring() + L"\" --voice af_heart --model \"" + options.model.wstring()
                            + L"\"";
 
@@ -103,7 +114,17 @@ bool SpeechProcess::Launch(const SpeechOptions& options, std::string* error) {
 
     const UniqueHandle thread(process.hThread);
     process_.Reset(process.hProcess);
-    reader_ = std::thread([this] { ReadReports(); });
+
+    reader_ = std::thread([this] {
+        // An exception that escapes a thread would end the test program, and its other tests with it.
+        try {
+            ReadReports();
+        } catch (...) {
+            // The test finds no more reports, and fails.
+        }
+
+        reports.Close();
+    });
 
     return true;
 }
@@ -113,10 +134,10 @@ void SpeechProcess::Say(const std::string& line) {
     DWORD written = 0;
 
     // A program that has ended takes no line. The test then finds no report of the line.
-    WriteFile(input_.Get(), text.data(), static_cast<DWORD>(text.size()), &written, nullptr);
+    (void)WriteFile(input_.Get(), text.data(), static_cast<DWORD>(text.size()), &written, nullptr);
 }
 
-bool SpeechProcess::WaitForEnd(double seconds, DWORD* exitCode) {
+bool SpeechProcess::WaitForEnd(double seconds, DWORD* exitCode) const {
     return WaitForSingleObject(process_.Get(), static_cast<DWORD>(seconds * 1000)) == WAIT_OBJECT_0
            && GetExitCodeProcess(process_.Get(), exitCode);
 }
@@ -134,6 +155,4 @@ void SpeechProcess::ReadReports() {
             pending.erase(0, end + 1);
         }
     }
-
-    reports.Close();
 }

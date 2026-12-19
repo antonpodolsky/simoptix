@@ -90,7 +90,7 @@ namespace {
             return {};
         }
 
-        return fs::path(folder) / "simoptix" / "speech" / "kokoro_v1_0";
+        return fs::path(folder) / kModelFolder;
     }
 
     fs::path OwnFolder() {

@@ -28,7 +28,7 @@ std::vector<std::string> WordsNotIn(const LexiconWords& lexicon, const VoiceWord
 class VoiceWordsTest : public testing::Test {
 protected:
     // Makes the line of each cause with each number, and with each action.
-    VoiceWords MakeAllVoiceLines() const;
+    VoiceWords WordsOfAllVoiceLines() const;
     // Reads the two lexicons of an accent, "us" or "gb": the voice model's, and the overlay's own.
     LexiconWords ReadLexicons(const std::string& accent) const;
 };

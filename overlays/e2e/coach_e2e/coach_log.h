@@ -13,6 +13,7 @@
 constexpr const char* kOverlayLine = "Coach Overlay: ";
 constexpr const char* kCornerLine = "Coach Overlay: corner ";
 constexpr const char* kSpokenLine = "Coach Overlay: voice: ";
+constexpr const char* kSampleLine = "Coach Overlay: voice sample: ";
 
 struct CoachCorner {
     unsigned number = 0;

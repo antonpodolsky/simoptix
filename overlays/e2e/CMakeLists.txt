@@ -116,6 +116,7 @@ add_executable(
     speech_model.cpp
     "${SIMOPTIX_ROOT}/overlays/coach/speech_client.cpp"
     "${SIMOPTIX_ROOT}/shared/e2e/openxr_test_lock.cpp"
+    "${SIMOPTIX_ROOT}/shared/e2e/test_environment.cpp"
     "${SIMOPTIX_ROOT}/shared/e2e/test_files.cpp"
     "${SIMOPTIX_ROOT}/shared/e2e/test_requirements.cpp"
     "${SIMOPTIX_ROOT}/shared/log.cpp"

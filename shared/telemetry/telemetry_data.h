@@ -89,6 +89,9 @@ enum class CornerAction : uint8_t {
     kLessEntrySpeed,  // less entry speed, or a later apex
 };
 
+// The last action above: a test makes the voice line of each one.
+constexpr CornerAction kLastCornerAction = CornerAction::kLessEntrySpeed;
+
 // The car's last pass through a zone: the stretch of track around one corner, against the best pass
 // through it with this car on this track (analyses\corner_reference.h).
 struct ZonePass {

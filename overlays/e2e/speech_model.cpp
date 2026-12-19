@@ -1,9 +1,10 @@
 // Copyright (C) 2026 Anton Podolsky
 // SPDX-License-Identifier: GPL-2.0-or-later
-#include "overlays/e2e/speech_model.h"
+#include "speech_model.h"
 
 #include <system_error>
 
+#include "overlays/speech/model_files.h"
 #include "shared/e2e/test_files.h"
 
 fs::path SpeechModelCopy() {
@@ -16,18 +17,18 @@ bool HasSpeechModelCopy() {
     return fs::exists(SpeechModelCopy() / "model.onnx", ec);  // the program downloads it last
 }
 
-std::string NoSpeechModelCopy() {
+std::string MissingSpeechModelMessage() {
     return "no voice model in " + SpeechModelCopy().string()
            + ": run the speech test first, which downloads it (ctest -L speech)";
 }
 
 bool LinkSpeechModel(const fs::path& localAppData, std::string* error) {
     if (!HasSpeechModelCopy()) {
-        *error = NoSpeechModelCopy();
+        *error = MissingSpeechModelMessage();
         return false;
     }
 
-    const fs::path folder = localAppData / "simoptix" / "speech" / "kokoro_v1_0";
+    const fs::path folder = localAppData / kModelFolder;
     std::error_code ec;
     fs::create_directories(folder, ec);
 

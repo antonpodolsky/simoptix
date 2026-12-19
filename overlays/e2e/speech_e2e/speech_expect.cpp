@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cstdlib>
+#include <cstring>
 #include <string>
 
 namespace {
@@ -23,10 +24,10 @@ namespace {
 
     // The seconds in "... (first sound after 0.17 s)", or a large number for a report without them.
     double FirstSoundS(const SpeechReport& report) {
-        const std::string before = "first sound after ";
-        const size_t at = report.text.find(before);
+        const size_t at = report.text.find(kFirstSound);
 
-        return at == std::string::npos ? 1000 : strtod(report.text.c_str() + at + before.size(), nullptr);
+        return at == std::string::npos ? 1000
+                                       : strtod(report.text.c_str() + at + strlen(kFirstSound), nullptr);
     }
 
 }

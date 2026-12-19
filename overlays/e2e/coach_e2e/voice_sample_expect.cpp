@@ -16,17 +16,15 @@ namespace {
     constexpr const char* kSampleText = "Three tenths on entry. Braked twelve metres early. Brake harder and "
                                         "shorter.";
 
-    // The step with the name `name`. Without one, the test fails, and the step is empty.
-    VoiceSampleStep StepWithName(const VoiceSampleRun& run, const std::string& name) {
+    // The step with the name `name`, or null.
+    const VoiceSampleStep* StepWithName(const VoiceSampleRun& run, const std::string& name) {
         for (const VoiceSampleStep& step : run.steps) {
             if (step.name == name) {
-                return step;
+                return &step;
             }
         }
 
-        ADD_FAILURE() << "no step \"" << name << "\" in OBS's log";
-
-        return {};
+        return nullptr;
     }
 
     // For a test's message.
@@ -37,39 +35,44 @@ namespace {
 }
 
 void ExpectOneSample(const VoiceSampleRun& run, const std::string& step) {
-    const VoiceSampleStep logged = StepWithName(run, step);
+    const VoiceSampleStep* const logged = StepWithName(run, step);
+    ASSERT_NE(logged, nullptr) << "no step \"" << step << "\" in OBS's log";
 
-    EXPECT_THAT(logged.samples, ElementsAre(kSampleText)) << TextOf(logged);
-    EXPECT_EQ(logged.spoken, 1) << TextOf(logged);
+    EXPECT_THAT(logged->samples, ElementsAre(kSampleText)) << TextOf(*logged);
+    EXPECT_EQ(logged->spoken, 1) << TextOf(*logged);
 }
 
 void ExpectSampleReplaced(const VoiceSampleRun& run, const std::string& step) {
-    const VoiceSampleStep logged = StepWithName(run, step);
+    const VoiceSampleStep* const logged = StepWithName(run, step);
+    ASSERT_NE(logged, nullptr) << "no step \"" << step << "\" in OBS's log";
 
-    EXPECT_THAT(logged.samples, ElementsAre(kSampleText)) << TextOf(logged);
-    EXPECT_EQ(logged.spoken, 0) << TextOf(logged);
+    EXPECT_THAT(logged->samples, ElementsAre(kSampleText)) << TextOf(*logged);
+    EXPECT_EQ(logged->spoken, 0) << TextOf(*logged);
 }
 
 void ExpectNoSample(const VoiceSampleRun& run, const std::string& step) {
-    const VoiceSampleStep logged = StepWithName(run, step);
+    const VoiceSampleStep* const logged = StepWithName(run, step);
+    ASSERT_NE(logged, nullptr) << "no step \"" << step << "\" in OBS's log";
 
-    EXPECT_THAT(logged.samples, IsEmpty()) << TextOf(logged);
-    EXPECT_EQ(logged.spoken, 0) << TextOf(logged);
-    EXPECT_EQ(logged.cutOff, 0) << TextOf(logged);
+    EXPECT_THAT(logged->samples, IsEmpty()) << TextOf(*logged);
+    EXPECT_EQ(logged->spoken, 0) << TextOf(*logged);
+    EXPECT_EQ(logged->cutOff, 0) << TextOf(*logged);
 }
 
 void ExpectSampleCutOff(const VoiceSampleRun& run, const std::string& step) {
-    const VoiceSampleStep logged = StepWithName(run, step);
+    const VoiceSampleStep* const logged = StepWithName(run, step);
+    ASSERT_NE(logged, nullptr) << "no step \"" << step << "\" in OBS's log";
 
-    EXPECT_THAT(logged.samples, IsEmpty()) << TextOf(logged);
-    EXPECT_EQ(logged.spoken, 0) << TextOf(logged);
-    EXPECT_EQ(logged.cutOff, 1) << TextOf(logged);
+    EXPECT_THAT(logged->samples, IsEmpty()) << TextOf(*logged);
+    EXPECT_EQ(logged->spoken, 0) << TextOf(*logged);
+    EXPECT_EQ(logged->cutOff, 1) << TextOf(*logged);
 }
 
 void ExpectSpeechReady(const VoiceSampleRun& run, const std::string& step, int times) {
-    const VoiceSampleStep logged = StepWithName(run, step);
+    const VoiceSampleStep* const logged = StepWithName(run, step);
+    ASSERT_NE(logged, nullptr) << "no step \"" << step << "\" in OBS's log";
 
-    EXPECT_EQ(logged.ready, times) << TextOf(logged);
+    EXPECT_EQ(logged->ready, times) << TextOf(*logged);
 }
 
 void ExpectNoSpeechFailure(const VoiceSampleRun& run) {

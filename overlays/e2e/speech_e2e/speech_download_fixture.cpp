@@ -12,8 +12,6 @@
 
 namespace {
 
-    constexpr double kEndS = 10;
-
     // The discard port: nothing listens on it.
     constexpr const wchar_t* kNoServer = L"http://127.0.0.1:9";
 
@@ -57,17 +55,21 @@ namespace {
         return true;
     }
 
-    std::vector<std::string> PartFiles(const fs::path& folder) {
-        std::vector<std::string> names;
+    bool ListPartFiles(const fs::path& folder, std::vector<std::string>* names, std::string* error) {
         std::error_code ec;
 
         for (const fs::directory_entry& file : fs::directory_iterator(folder, ec)) {
             if (file.path().extension() == ".part") {
-                names.push_back(file.path().filename().string());
+                names->push_back(file.path().filename().string());
             }
         }
 
-        return names;
+        if (ec) {
+            *error = "could not list " + folder.u8string() + ": " + ec.message();
+            return false;
+        }
+
+        return true;
     }
 
 }
@@ -78,22 +80,31 @@ DownloadRun SpeechDownloadTest::RunDownload(const DownloadSetup& setup) const {
     SpeechFileServer server(SpeechModelCopy());
     SpeechProcess program;
 
-    if (!MakeModelFolder(folder, setup, &run.error) || !server.Start(setup.damagedByServer, &run.error)
-        || !program.Launch({folder, setup.serverAnswers ? server.Address() : kNoServer, ""}, &run.error)) {
+    if (!MakeModelFolder(folder, setup, &run.error)) {
+        return run;
+    }
+
+    if (!server.Start(setup.damagedByServer, &run.error)) {
+        return run;
+    }
+
+    const std::wstring address = setup.serverAnswers ? server.Address() : kNoServer;
+
+    if (!program.Launch({folder, address, ""}, &run.error)) {
         return run;
     }
 
     run.ready = program.reports.Wait(kReady, 0, kReadyS);
     program.CloseInput();
 
-    if (!program.WaitForEnd(kEndS, &run.exitCode)) {
+    if (!program.WaitForEnd(kEndWaitS, &run.exitCode)) {
         run.error = "the program did not end. " + TextOf(program.reports.From(0));
         return run;
     }
 
     run.reports = program.reports.From(0);
     run.downloaded = server.Sent();
-    run.partFiles = PartFiles(folder);
+    (void)ListPartFiles(folder, &run.partFiles, &run.error);  // a failure is in run.error
 
     return run;
 }

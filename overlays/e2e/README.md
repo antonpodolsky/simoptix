@@ -185,7 +185,7 @@ root:
 ctest --test-dir build -L coach_obs --output-on-failure
 ```
 
-The command runs the voice sample test too. Together the two tests take about COACH_MIN minutes, and longer
+The command runs the voice sample test too. Together the two tests take about 5 minutes, and longer
 when they make the copy of OBS ("The performance overlay test"). On Windows' default audio device, the
 overlay speaks the voice line one time. The coach test's files are in `out\coach\`: the test
 `%LOCALAPPDATA%` (the folder `appdata`, with the corner reference's file) and OBS's log.
@@ -193,7 +193,7 @@ overlay speaks the voice line one time. The coach test's files are in `out\coach
 ## The voice sample test
 
 This test is also in `bin\coach_e2e.exe`, and runs with the coach test. It needs no fake LMU. The voice
-`af_heart` is already selected when the scene opens. Then a script in OBS (`coach_e2e\pick_voices.lua`)
+`af_heart` is already selected when the scene opens. Then a script in OBS (`coach_e2e\select_voices.lua`)
 makes the same calls as OBS when the user opens the properties, changes Theme, Debug or Voice there, or
 uses Cancel or Undo. Before each of these steps, it writes the step's name to the OBS log. From the lines
 that the overlay logs after each step, the test checks that:
@@ -288,7 +288,7 @@ its other files, in `out\speech\`, at the end of each test.
 | `performance_e2e\performance_recording.*` | Decodes the recording |
 | `coach_e2e\coach_test.cpp`, `coach_fixture.*` | The coach test, and its run in OBS with the fake LMU |
 | `coach_e2e\voice_sample_test.cpp`, `voice_sample_fixture.*`, `voice_sample_expect.*` | The voice sample test, its run in OBS, and its expectations |
-| `coach_e2e\voice_sample_log.*`, `pick_voices.lua` | Reads what the overlay did in each step from OBS's log, and the script in OBS that takes the steps |
+| `coach_e2e\voice_sample_log.*`, `select_voices.lua` | Reads what the overlay did in each step from OBS's log, and the script in OBS that takes the steps |
 | `coach_e2e\coach_scripts_test.cpp`, `coach_scripts_fixture.*` | The coach scripts test, and its run of the scripts through the telemetry's analyses |
 | `coach_e2e\voice_words_test.cpp`, `voice_words_fixture.*` | The voice words test, which makes all the voice lines and reads the lexicons |
 | `coach_e2e\coach_expect.*` | The expectations of the coach test and the coach scripts test, with the table of the verdicts that the overlay must log (`kExpected`) |

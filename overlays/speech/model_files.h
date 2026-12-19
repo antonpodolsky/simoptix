@@ -12,6 +12,10 @@
 #include <functional>
 #include <string>
 
+// The model's folder in %LOCALAPPDATA%, if the caller has none of its own. It has the model's name and
+// version, so a new model goes into a new folder.
+inline constexpr const wchar_t* kModelFolder = L"simoptix\\speech\\kokoro_v1_0";
+
 struct ModelFilesRequest {
     std::filesystem::path folder;                 // made if it isn't there
     std::wstring address;                         // the files' address on the web, without the last slash

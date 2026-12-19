@@ -1,8 +1,8 @@
 // Copyright (C) 2026 Anton Podolsky
 // SPDX-License-Identifier: GPL-2.0-or-later
 // The expectations of the voice sample test: which voice samples the Coach Overlay must speak in a step of
-// pick_voices.lua. `step`: the step's name, or "" for the time before the first step. Knows nothing about how
-// the steps were taken.
+// select_voices.lua. `step`: the step's name, or "" for the time before the first step. Knows nothing about
+// how the steps were taken.
 #pragma once
 
 #include <string>

@@ -18,7 +18,7 @@ namespace {
 
         SpeechSetup setup;
 
-        for (const std::string& line : kVoiceLines) {
+        for (const char* line : kVoiceLines) {
             setup.lines.push_back({line, kBetweenLinesS});
         }
 
@@ -80,11 +80,14 @@ namespace {
         ExpectNoSample(run);
     }
 
-    // Right after the program is ready, the model makes the sample's first sentence.
-    TEST_F(SpeechProgramTest, ShouldCutOffSample_WhenLineComesAtOnce) {
+    TEST_F(SpeechProgramTest, ShouldCutOffSample_WhenLineComesBeforeItsFirstSound) {
+        // The program reports that it is ready before it takes the sample. A line that comes before that
+        // replaces the sample.
+        constexpr double kAfterReadyS = 0.05;
+
         SpeechSetup setup;
         setup.sample = kVoiceLines[0];
-        setup.lines = {{kVoiceLines[1], 0}};
+        setup.lines = {{kVoiceLines[1], kAfterReadyS}};
 
         const SpeechRun run = RunSpeechProgram(setup);
 
