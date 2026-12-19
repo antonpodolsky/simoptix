@@ -33,8 +33,9 @@ The patterns are dark and light around a mid-grey background, with a light line 
 Every pattern is averaged over each pixel it falls in, as a well anti-aliased game draws. So how sharp
 it looks depends only on the image's size, and on what the runtime and the headset do with the image.
 
-The image's pixels per degree differ across the view and between headsets. The root README's "Recording
-in OBS" has each measured headset's eye image size.
+The image's pixels per degree differ across the view and between headsets. The table in the root
+README's "Recording in OBS" lists the size of the eye image for each measured headset. The OpenXR Mirror
+rows have the full size.
 
 ## How to use it
 
