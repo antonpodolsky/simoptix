@@ -2,14 +2,16 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "coach_scripts_fixture.h"
 
+#include <algorithm>
 #include <cmath>
+#include <functional>
 #include <memory>
 #include <string>
 #include <vector>
 
+#include "overlays/coach/coach_reports.h"
 #include "overlays/coach/coach_view.h"
 #include "overlays/coach/coach_voice.h"
-#include "overlays/coach/new_passes.h"
 #include "shared/telemetry/analyses/car_analyses.h"
 #include "shared/telemetry/games/lmu/fake/corner_scripts.h"
 #include "shared/telemetry/games/lmu/lmu_convert.h"
@@ -19,6 +21,7 @@ namespace {
     // The corner data of the sample at `t`.
     struct CornerSample {
         double t;
+        unsigned session;
         CornerData corner;
     };
 
@@ -30,6 +33,10 @@ namespace {
     // How long before and after the end of a pass OBS hides the overlay: less than the 10 s of samples that
     // the telemetry keeps, so the overlay reads all of them when OBS shows it again.
     constexpr double kHiddenBeforeS = 1, kHiddenAfterS = 3;
+
+    // This share of a corner's lateral G: under the limit, so that the corner's verdict has an action, but
+    // enough G for the corner to count.
+    constexpr double kUnderShare = 0.7;
 
     // The sample at `t` as the fake LMU publishes it (lmu_fake.cpp, PublishStep) and the reader converts it
     // (lmu_convert.h).
@@ -59,27 +66,32 @@ namespace {
 
     // The overlay's line for a closed corner (coach_source.cpp, LogCorner).
     std::string CornerLine(const CornerData& corner) {
-        char text[192];
+        char text[kCoachTextSize];
         CornerText(corner, text, sizeof(text));
 
         return std::string(kOverlayLine) + text + "\n";
     }
 
-    // The overlay's lines for a zone pass (coach_source.cpp, LogPass and SpeakPass).
-    std::string PassLines(const CornerData& corner) {
-        char text[192];
-        PassText(corner.pass, text, sizeof(text));
+    // The overlay's line for a zone pass, and its voice line if it has one (coach_source.cpp, LogPass and
+    // SpeakPass). `corner`: the corner that the pass goes with, or null.
+    std::string PassLines(const ZonePass& pass, const CornerData* corner) {
+        char text[kCoachTextSize];
+        PassText(pass, text, sizeof(text));
         std::string lines = std::string(kOverlayLine) + text + "\n";
+        char voice[kVoiceLineSize];
 
-        if (VoiceLine(corner.pass, corner.ended ? &corner : nullptr, text, sizeof(text))) {
-            lines += std::string(kSpokenLine) + text + "\n";
+        if (VoiceLine(pass, corner, voice, sizeof(voice))) {
+            lines += std::string(kSpokenLine) + voice + "\n";
         }
 
         return lines;
     }
 
-    // Returns the corner data of each sample of the scripts.
-    std::vector<CornerSample> AnalyseScripts() {
+    // Changes the car of the sample at `t`, for a test that needs a lap that the scripts don't have.
+    using CarChange = std::function<void(double t, DemoSample* car)>;
+
+    // Returns the corner data of each sample of the scripts, after `change`.
+    std::vector<CornerSample> AnalyseScripts(const CarChange& change) {
         const double end = kScriptLeadS + CornerScriptStart(CornerScriptCount()) + kAfterS;
         const auto analyses = std::make_unique<CarAnalyses>();  // about 1 MB: not on the stack
         std::vector<CornerSample> samples;
@@ -87,55 +99,65 @@ namespace {
 
         for (int i = 0; i * kScriptStepS < end; i++) {
             const double t = i * kScriptStepS;
-            const ScriptSample sample = CornerScriptsAt(t);
+            ScriptSample sample = CornerScriptsAt(t);
+            change(t, &sample.car);
 
             if (i % kScriptDistanceSteps == 0) {
                 lapDistance = sample.lapDistance;
             }
 
             const CarSample car = SampleOf(t, sample, lapDistance);
-            samples.push_back({t, analyses->Step(car, kTelemetryCorner).corner});
+            samples.push_back({t, car.session, analyses->Step(car, kTelemetryCorner).corner});
         }
 
         return samples;
     }
 
-    // Returns the moment that the zone pass with the place `index` (from 0) ends at, or 0 if none does.
-    double PassEnd(const std::vector<CornerSample>& samples, size_t index) {
+    std::vector<CornerSample> AnalyseScripts() {
+        return AnalyseScripts([](double, DemoSample*) {});
+    }
+
+    // Seconds from the start of the run to the start of the laps' corner that `pass` goes through.
+    double CornerStart(ScriptPass pass) {
+        const size_t first = CornerScriptCount() - kScriptLaps * kScriptZones;
+
+        return kScriptLeadS + CornerScriptStart(first + ScriptPassIndex(pass));
+    }
+
+    // Finds the moment that the zone pass `index` (from 0) ends at. False if it never ends.
+    bool FindPassEnd(const std::vector<CornerSample>& samples, size_t index, double* end) {
         for (const CornerSample& sample : samples) {
             if (sample.corner.pass.count == index + 1) {
-                return sample.t;
+                *end = sample.t;
+                return true;
             }
         }
 
-        return 0;
+        return false;
     }
 
-    // Returns the lines of an overlay that OBS hides at the moment `hiddenAt` and shows again at `shownAt`,
-    // while another overlay keeps the reader on the corner data. When OBS shows the overlay again, it reads
-    // the samples since its last read (coach_source.cpp, ReadCorner).
-    CoachLog LogOf(const std::vector<CornerSample>& samples, double hiddenAt, double shownAt) {
-        NewPasses passes;
-        unsigned lastCorner = 0;
-        bool hidden = false;
+    // Returns the lines that the overlay writes as it reads the sample (coach_source.cpp, TakeSample).
+    std::string LinesOf(const CornerSample& sample, CoachReports* reports) {
+        const CoachReport report = reports->Read(sample.t, sample.session, sample.corner);
+        std::string lines;
+
+        if (report.passEnded) {
+            lines += PassLines(sample.corner.pass, report.passHasCorner ? &sample.corner : nullptr);
+        }
+
+        if (report.cornerClosed) {
+            lines += CornerLine(sample.corner);
+        }
+
+        return lines;
+    }
+
+    CoachLog LogOf(const std::vector<CornerSample>& samples) {
+        CoachReports reports;
         std::string log;
 
         for (const CornerSample& sample : samples) {
-            if (!hidden && sample.t >= hiddenAt) {
-                hidden = true;
-                passes.StartAt(shownAt);
-            }
-
-            const CornerData& corner = sample.corner;
-
-            if (corner.closed && corner.corner != lastCorner) {
-                lastCorner = corner.corner;
-                log += CornerLine(corner);
-            }
-
-            if (passes.Read(sample.t, corner.pass)) {
-                log += PassLines(corner);
-            }
+            log += LinesOf(sample, &reports);
         }
 
         return ReadCoachLog(log);
@@ -144,15 +166,63 @@ namespace {
 }
 
 CoachLog CoachScriptsTest::RunScripts() const {
-    const std::vector<CornerSample> samples = AnalyseScripts();
-    const double end = samples.back().t;
-
-    return LogOf(samples, end, end);
+    return LogOf(AnalyseScripts());
 }
 
-CoachLog CoachScriptsTest::RunScriptsHiddenAtEndOf(ScriptPass pass) const {
-    const std::vector<CornerSample> samples = AnalyseScripts();
-    const double end = PassEnd(samples, ScriptPassIndex(pass));
+CoachScriptsRun CoachScriptsTest::RunScriptsWithoutCornerIn(ScriptPass pass) const {
+    const double start = CornerStart(pass);
+    const double before = CornerStart({pass.lap, pass.zone - 1});
+    const double after = CornerStart({pass.lap, pass.zone + 1});
 
-    return LogOf(samples, end - kHiddenBeforeS, end + kHiddenAfterS);
+    const std::vector<CornerSample> samples = AnalyseScripts([=](double t, DemoSample* car) {
+        if (t >= before && t < start) {
+            car->lateralG *= kUnderShare;
+        } else if (t >= start && t < after) {
+            car->lateralG = 0;
+        }
+    });
+
+    const auto atStart = std::find_if(samples.begin(), samples.end(), [=](const CornerSample& s) {
+        return s.t >= start;
+    });
+    CoachScriptsRun run;
+
+    if (atStart == samples.end() || !atStart->corner.ended || atStart->corner.action == CornerAction::kNone) {
+        run.error = "the corner before the zone has no verdict with an action";
+        return run;
+    }
+
+    run.log = LogOf(samples);
+
+    return run;
+}
+
+CoachScriptsRun CoachScriptsTest::RunScriptsHiddenAtEndOf(ScriptPass pass) const {
+    const std::vector<CornerSample> samples = AnalyseScripts();
+    CoachScriptsRun run;
+    double passEnd = 0;
+
+    if (!FindPassEnd(samples, ScriptPassIndex(pass), &passEnd)) {
+        run.error = "the zone pass never ended";
+        return run;
+    }
+
+    // While another overlay keeps the reader on the corner data, the telemetry keeps the samples that the
+    // hidden overlay doesn't read. When OBS shows it again, it reads them all (coach_source.cpp, Tick).
+    CoachReports reports;
+    bool hidden = false;
+    std::string log;
+
+    for (const CornerSample& sample : samples) {
+        if (!hidden && sample.t >= passEnd - kHiddenBeforeS) {
+            hidden = true;
+            reports.StartAt(passEnd + kHiddenAfterS);
+        }
+
+        log += LinesOf(sample, &reports);
+    }
+
+    run.log = ReadCoachLog(log);
+
+    return run;
 }

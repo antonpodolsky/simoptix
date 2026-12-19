@@ -185,10 +185,21 @@ makes the car's samples that the reader would get from the fake LMU, and runs th
 telemetry's analyses. Then it writes each corner's line, each zone pass's line and each voice line
 as the overlay does.
 
-It also checks one case that the coach test does not have: OBS hides the overlay just before the end of
-the slower zone pass, and shows it again 3 s after that. The overlay then does not log or speak this pass.
+It also checks these cases that the coach test does not cover:
 
-Use the test while you write a script:
+- **A zone pass that ends while the overlay is hidden.** The test simulates an overlay that OBS hides 1 s
+  before the end of the second zone's pass in lap 2, the slower one, and shows again 3 s after the end of
+  that pass. Another Coach Overlay keeps the telemetry reader on the corner data meanwhile. The test
+  expects no log line and no voice line for that pass.
+- **A zone pass with no corner.** The car goes through the same zone with no lateral G, after a corner
+  whose verdict has an action. The test expects that the voice line has no action.
+- **What the overlay reports of corner data that the corner scripts do not have**
+  (`coach_reports_test.cpp`). Each corner must be reported one time, also when the overlay reads it again
+  after the demo lap, or after the analysis dropped the next corner. A verdict must have the time of the
+  zone pass that its corner ended in, also when the corner's end is known only after the car left the zone.
+  It must not have the time of an earlier driving session or of an earlier zone.
+
+Run the coach scripts test after a change to the Coach Overlay, and while you write a corner script:
 
 ```
 ctest --test-dir build -L coach_scripts --output-on-failure
@@ -207,6 +218,7 @@ ctest --test-dir build -L coach_scripts --output-on-failure
 | `performance_e2e\performance_recording.*` | Decodes the recording |
 | `coach_e2e\coach_test.cpp`, `coach_fixture.*` | The coach test, and its run in OBS with the fake LMU |
 | `coach_e2e\coach_scripts_test.cpp`, `coach_scripts_fixture.*` | The coach scripts test, and its run of the scripts through the telemetry's analyses |
+| `coach_e2e\coach_reports_test.cpp` | The coach scripts test's checks of what the overlay reports, with corner data that the corner scripts do not have |
 | `coach_e2e\coach_expect.*` | The expectations of both tests, with the table of the verdicts that the overlay must log (`kExpected`) |
 | `coach_e2e\coach_log.*` | Reads the overlay's lines from OBS's log |
 

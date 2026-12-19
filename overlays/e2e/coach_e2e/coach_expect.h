@@ -28,8 +28,10 @@ void ExpectSlowerPassWithLowerSpeed(const CoachLog& log, ScriptPass pass);
 void ExpectFasterPassIsTheBest(const CoachLog& log, ScriptPass pass);
 void ExpectOnlyPassNotLogged(const CoachLog& log, ScriptPass pass);
 
-// The voice lines: one, right after the line of `pass`, with the lower slowest speed as its cause.
+// The voice lines. ExpectOnlyPassSpoken: one, right after the line of `pass`, with the lower slowest speed as
+// its cause. ExpectNoActionSpoken: no line has more after its cause.
 void ExpectOnlyPassSpoken(const CoachLog& log, ScriptPass pass);
+void ExpectNoActionSpoken(const CoachLog& log);
 void ExpectNothingSpoken(const CoachLog& log);
 // The speaker, from OBS's log.
 void ExpectSpeakerConnected(const std::string& obsLog);

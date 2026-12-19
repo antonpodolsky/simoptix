@@ -204,7 +204,9 @@ Overlay speaks one line on Windows' default audio device.
 The coach scripts test (`overlays\e2e\bin\coach_scripts.exe`) checks the same corners and laps without
 OBS and the fake LMU, in less than a second. Run it with
 `ctest --test-dir build -L coach_scripts --output-on-failure`. It makes the same checks, except the
-checks of the corner reference's file and of Windows' text-to-speech.
+checks of the corner reference's file and of Windows' text-to-speech. It also checks cases that the coach
+test does not cover, for example a zone pass that ends while OBS hides the overlay
+(`overlays\e2e\README.md`, "The coach scripts test").
 
 The pipeline replay (`vr_mirror\e2e\bin\pipeline_replay.exe`) runs in about a second. Use it to find out why
 a scenario fails, to check that a refactor changes nothing, and to see what another setting would have

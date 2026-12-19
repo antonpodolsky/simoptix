@@ -242,7 +242,9 @@ The tests and what each checks are in `vr_mirror\e2e\README.md` and `overlays\e2
   - A new verdict, or a new rule of the corner analysis, gets a corner script and a row in
     `kExpected`. While you write the script, run the coach scripts test (label `coach_scripts`). It
     runs without OBS and the fake LMU, in less than a second. It makes the same checks, except the
-    checks of the corner reference's file and of Windows' text-to-speech.
+    checks of the corner reference's file and of Windows' text-to-speech. It also checks
+    cases that the coach test does not cover, so run it also at the end of a change to the Coach
+    Overlay.
   - The speakers play one voice line.
 - **What gets a scenario:**
   - New behaviour in the pipeline gets a scenario, or a new measurement in a scenario that exists.

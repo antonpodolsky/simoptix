@@ -15,6 +15,9 @@
 
 #include "shared/telemetry/telemetry_data.h"
 
+// The longest line, with its end, fits in this many characters.
+inline constexpr size_t kVoiceLineSize = 192;
+
 // The line for `pass`, the zone pass that has just ended. `corner`: the corner data with the corner that the
 // pass went with, if that corner had ended when the pass ended, or null. False, with no line, when the pass
 // gets none.

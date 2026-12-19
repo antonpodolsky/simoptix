@@ -191,10 +191,16 @@ void ExpectOnlyPassNotLogged(const CoachLog& log, ScriptPass pass) {
     ASSERT_EQ(log.passes.size(), kScriptZones * kScriptLaps - 1);
 
     for (size_t i = 0; i < log.passes.size(); i++) {
-        const size_t place = i < ScriptPassIndex(pass) ? i : i + 1;
+        const size_t index = i < ScriptPassIndex(pass) ? i : i + 1;
 
-        EXPECT_EQ(log.passes[i].zone, place % kScriptZones + 1)
+        EXPECT_EQ(log.passes[i].zone, index % kScriptZones + 1)
             << "zone pass " << i + 1 << ": " << log.passes[i].line;
+    }
+}
+
+void ExpectNoActionSpoken(const CoachLog& log) {
+    for (const CoachVoiceLine& voice : log.voiceLines) {
+        EXPECT_THAT(voice.line, EndsWith("kilometres an hour lower."));
     }
 }
 

@@ -8,12 +8,22 @@
 
 #include <gtest/gtest.h>
 
+#include <string>
+
 #include "coach_log.h"
 #include "shared/telemetry/games/lmu/fake/corner_scripts.h"
+
+struct CoachScriptsRun {
+    CoachLog log;
+    std::string error;  // why the run failed, or empty
+};
 
 class CoachScriptsTest : public testing::Test {
 protected:
     CoachLog RunScripts() const;
     // OBS hides the overlay shortly before the end of `pass`, and shows it again shortly after.
-    CoachLog RunScriptsHiddenAtEndOf(ScriptPass pass) const;
+    CoachScriptsRun RunScriptsHiddenAtEndOf(ScriptPass pass) const;
+    // The car goes through the zone of `pass` with no lateral G, so no corner counts there. The corner before
+    // it in the same lap has a verdict with an action.
+    CoachScriptsRun RunScriptsWithoutCornerIn(ScriptPass pass) const;
 };

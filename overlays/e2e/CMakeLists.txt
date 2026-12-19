@@ -72,14 +72,15 @@ endif()
 add_executable(
     coach_scripts
     coach_e2e/coach_scripts_test.cpp
+    coach_e2e/coach_reports_test.cpp
     coach_e2e/coach_scripts_fixture.cpp
     ${coach_expectations}
     "${telemetry}/analyses/car_analyses.cpp"
     "${telemetry}/analyses/g_force_analysis.cpp"
     "${telemetry}/analyses/lap_distance_analysis.cpp"
+    "${SIMOPTIX_ROOT}/overlays/coach/coach_reports.cpp"
     "${SIMOPTIX_ROOT}/overlays/coach/coach_view.cpp"
     "${SIMOPTIX_ROOT}/overlays/coach/coach_voice.cpp"
-    "${SIMOPTIX_ROOT}/overlays/coach/new_passes.cpp"
     "${googletest_root}/googletest/src/gtest_main.cc"
 )
 

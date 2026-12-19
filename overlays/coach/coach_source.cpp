@@ -8,13 +8,12 @@
 // 2 minutes for its trace. Only holds telemetry while the source is shown.
 //
 // Its properties hold the theme, Chrono or OLED (coach_theme.h), the demo lap's button, Voice and Debug.
-// With Voice on, it speaks a line for each zone pass (coach_voice.h) through Windows' speech
-// (sapi_speaker.h). With Debug on, it writes each corner to OBS's log once its verdict is final: its times
-// and its verdict, and each line that it speaks. Always
-// drawn at the size it is shown on the canvas (overlay_box.h). In OBS it is 208 x 133, its size on a
-// 1080-pixel canvas: two thirds of the design's 312 x 200 box, which it scales into that size. A new one
-// starts at the right, below the performance overlay, with its bezel's right edge in line with the
-// G-meter's rim.
+// With Voice on, it speaks a line for each zone pass that lost time (coach_voice.h) through Windows' speech
+// (sapi_speaker.h). With Debug on, it writes to OBS's log each corner once its verdict is final, each zone
+// pass, and each line that it speaks (coach_reports.h says which are new). Always drawn at the size it is
+// shown on the canvas (overlay_box.h). In OBS it is 208 x 133, its size on a 1080-pixel canvas: two thirds
+// of the design's 312 x 200 box, which it scales into that size. A new one starts at the right, below the
+// performance overlay, with its bezel's right edge in line with the G-meter's rim.
 
 #include <graphics/vec2.h>
 #include <obs-module.h>
@@ -24,11 +23,11 @@
 #include <memory>
 #include <vector>
 
+#include "coach_reports.h"
 #include "coach_theme.h"
 #include "coach_view.h"
 #include "coach_voice.h"
 #include "meter_draw.h"
-#include "new_passes.h"
 #include "overlay_box.h"
 #include "sapi_speaker.h"
 #include "shared/guarded.h"
@@ -56,10 +55,11 @@ namespace {
     constexpr float kRimFromRight = 47, kTopFromTop = 42 + 68 * kSize + 10;
 
     struct CoachOverlay {
-        obs_source_t* source = nullptr;
+        obs_source_t* source = nullptr;  // set before OBS's first callback with the overlay
+        // OBS shows the overlay. OBS's Show and Hide set it, and the graphics thread reads it.
         std::atomic<bool> wanted{false};
         std::atomic<int> choice{static_cast<int>(CoachThemeChoice::kChrono)};  // set by the UI thread
-        // the demo lap instead of the game: set by the properties button, not saved
+        // The demo lap instead of the game. The UI thread sets it, by the properties button. Not saved.
         std::atomic<bool> demo{false};
         // The overlay's Debug setting, which the UI thread sets. The overlay's callbacks use it as their log
         // gate flag (ScopedLogGate, shared\log.h). While the overlay uses the telemetry, the telemetry
@@ -69,9 +69,9 @@ namespace {
         // line for each zone pass (coach_voice.h).
         std::atomic<bool> voice{false};
         SapiSpeaker speaker;  // started and stopped by the UI thread, given lines by the graphics thread
-        OverlayBox box{kLayoutWidth, kLayoutHeight, "Coach Overlay"};
 
         // Graphics thread.
+        OverlayBox box{kLayoutWidth, kLayoutHeight, "Coach Overlay"};
         bool started = false;    // the overlay holds the telemetry (Telemetry::Acquire)
         bool heldDebug = false;  // the value that it last passed to Telemetry::SetDebug
         bool demoRunning = false;
@@ -79,11 +79,7 @@ namespace {
         std::vector<CarData> samples = std::vector<CarData>(Telemetry::kRing);  // a buffer for each read
         double lastSample = 0;                                                  // the newest sample read
         CornerData corner{};                                                    // the newest corner data
-        NewPasses passes;  // which zone passes it logs, shows and speaks
-        // The zone pass that ended after the newest corner ended, if `passed`: its time goes in the verdict.
-        bool passed = false;
-        ZonePass pass{};
-        unsigned loggedSession = 0, loggedCorner = 0;  // the last corner written to the log
+        CoachReports gameReports, demoReports;  // what it logs, speaks and shows of each telemetry
         CoachHistory history;
         CoachView view;
         CoachTheme theme;
@@ -97,9 +93,10 @@ namespace {
     }
 
     vec2 DefaultPosition(uint32_t canvasW, uint32_t canvasH) {
-        const float k = canvasH / 1080.0f;
+        const float scale = canvasH / 1080.0f;
         vec2 pos;
-        vec2_set(&pos, canvasW - (kRimFromRight + kBezelRight) * k, (kTopFromTop - kBezelTop) * k);
+        vec2_set(&pos, canvasW - (kRimFromRight + kBezelRight) * scale, (kTopFromTop - kBezelTop) * scale);
+
         return pos;
     }
 
@@ -109,10 +106,15 @@ namespace {
         return drawHeight * kSize / kLayoutHeight;
     }
 
+    // Returns the reports of the telemetry that the overlay reads now: the demo lap's or the game's.
+    CoachReports* ReportsOf(CoachOverlay* o) {
+        return o->demoRunning ? &o->demoReports : &o->gameReports;
+    }
+
     // With Voice on, speaks the line for a zone pass that has just ended (coach_voice.h), and writes it to
     // the log. `corner`: the corner data with the pass's ended corner, or null.
     void SpeakPass(CoachOverlay* o, const ZonePass& pass, const CornerData* corner) {
-        char line[192];
+        char line[kVoiceLineSize];
 
         if (!o->voice || !VoiceLine(pass, corner, line, sizeof(line))) {
             return;
@@ -124,69 +126,66 @@ namespace {
 
     // Writes a closed corner to the log, as CornerText has it.
     void LogCorner(const CornerData& corner) {
-        char text[192];
+        char text[kCoachTextSize];
         CornerText(corner, text, sizeof(text));
         CoreLog("Coach Overlay: %s", text);
     }
 
     // Writes a zone pass to the log, as PassText has it.
-    void LogPass(const ZonePass& p) {
-        char text[192];
-        PassText(p, text, sizeof(text));
+    void LogPass(const ZonePass& pass) {
+        char text[kCoachTextSize];
+        PassText(pass, text, sizeof(text));
         CoreLog("Coach Overlay: %s", text);
     }
 
-    // Reads the samples since the last read: keeps each rated moment and the newest corner data.
-    void ReadCorner(CoachOverlay* o, double now) {
-        const bool demo = o->demo;
+    // Starts or stops the demo, at the moment `now`: the overlay starts again, with only telemetry from `now`
+    // on. The game's corners go on after the demo, so they keep their reports.
+    void SwitchDemo(CoachOverlay* o, bool demo, double now) {
+        o->demoRunning = demo;
+        o->demoTelemetry.Start(now);
+        o->demoReports = {};
+        ReportsOf(o)->StartAt(now);
+        o->lastSample = now;
+        o->corner = {};
+        o->history = CoachHistory();
+        CoreLog("Coach Overlay: demo %s", demo ? "started" : "stopped");
+    }
 
-        // The demo starting or stopping starts afresh, with only telemetry newer than the switch.
-        if (demo != o->demoRunning) {
-            o->demoRunning = demo;
-            o->lastSample = now;
-            o->demoTelemetry.Start(now);
-            o->corner = {};
-            o->loggedCorner = 0;
-            o->passes.StartAt(now);
-            o->passed = false;
-            o->history = CoachHistory();
-            CoreLog("Coach Overlay: demo %s", demo ? "started" : "stopped");
+    // Keeps a sample's corner data and its rated moment, and logs and speaks what is new in it.
+    void TakeSample(CoachOverlay* o, const CarData& data) {
+        const CornerData& corner = data.corner;
+        const CoachReport report = ReportsOf(o)->Read(data.sample.t, data.sample.session, corner);
+        o->corner = corner;
+
+        if (corner.hasMoment) {
+            o->history.Add(corner);
         }
 
+        if (report.passEnded) {
+            LogPass(corner.pass);
+            SpeakPass(o, corner.pass, report.passHasCorner ? &corner : nullptr);
+        }
+
+        if (report.cornerClosed) {
+            LogCorner(corner);
+        }
+    }
+
+    // Takes the samples since the last read, up to the moment `now`: the demo lap's or the game's.
+    void ReadCorner(CoachOverlay* o, double now) {
         CarData* samples = o->samples.data();
         const size_t max = o->samples.size();
-        const size_t count = demo ? o->demoTelemetry.Since(o->lastSample, now, kCoachNeeds, samples, max)
-                                  : Telemetry::Since(o->lastSample, now, samples, max);
+
+        const size_t count = o->demoRunning
+                                 ? o->demoTelemetry.Since(o->lastSample, now, kCoachNeeds, samples, max)
+                                 : Telemetry::Since(o->lastSample, now, samples, max);
 
         for (size_t i = 0; i < count; i++) {
-            const CarData& data = samples[i];
-            o->lastSample = data.sample.t;
+            o->lastSample = samples[i].sample.t;
 
             // A sample from before the reader computed the corner (the overlay has just appeared) has none.
-            if (!(data.computed & kTelemetryCorner)) {
-                continue;
-            }
-
-            // A new corner hides the last one's pass. A pass that ends after the corner's end goes with it.
-            if (data.corner.corner != o->corner.corner) {
-                o->passed = false;
-            }
-            o->corner = data.corner;
-            if (o->passes.Read(data.sample.t, data.corner.pass)) {
-                LogPass(data.corner.pass);
-                o->passed = data.corner.ended;
-                o->pass = data.corner.pass;
-                SpeakPass(o, data.corner.pass, data.corner.ended ? &data.corner : nullptr);
-            }
-            if (data.corner.hasMoment) {
-                o->history.Add(data.corner);
-            }
-            const bool logged = data.sample.session == o->loggedSession
-                                && data.corner.corner == o->loggedCorner;
-            if (data.corner.closed && !logged) {
-                o->loggedSession = data.sample.session;
-                o->loggedCorner = data.corner.corner;
-                LogCorner(data.corner);
+            if (samples[i].computed & kTelemetryCorner) {
+                TakeSample(o, samples[i]);
             }
         }
     }
@@ -234,8 +233,8 @@ namespace {
         return Guarded("light icon", [] { return FindSourceIcon("coach_light.svg"); });
     }
 
-    void GetDefaults(obs_data_t* s) {
-        Guarded("defaults", [&] { obs_data_set_default_string(s, "theme", "chrono"); });
+    void GetDefaults(obs_data_t* settings) {
+        Guarded("defaults", [&] { obs_data_set_default_string(settings, "theme", "chrono"); });
     }
 
     // UI thread: starts or stops the demo lap, and sets the button's text to what it does next.
@@ -245,34 +244,34 @@ namespace {
             const bool demo = !o->demo;
             o->demo = demo;
             obs_property_set_description(button, demo ? "Stop demo" : "Start demo");
+
             return true;  // the button's text changed
         });
     }
 
-    obs_properties_t* GetProperties(void* data) {
-        return Guarded("properties", [&] {
-            obs_properties_t* p = obs_properties_create();
-            obs_property_t* theme = obs_properties_add_list(
-                p,
-                "theme",
-                "Theme",
-                OBS_COMBO_TYPE_LIST,
-                OBS_COMBO_FORMAT_STRING
-            );
+    // Returns the overlay's properties. `o`: the overlay, or null when OBS asks for a new source's.
+    obs_properties_t* MakeProperties(CoachOverlay* o) {
+        obs_properties_t* p = obs_properties_create();
 
-            obs_property_list_add_string(theme, "Chrono", "chrono");
-            obs_property_list_add_string(theme, "OLED", "oled");
-            obs_properties_add_button2(
-                p,
-                "demo",
-                data && static_cast<CoachOverlay*>(data)->demo ? "Stop demo" : "Start demo",
-                ToggleDemo,
-                data
-            );
-            obs_properties_add_bool(p, "voice", "Voice");
-            obs_properties_add_bool(p, "debug", "Debug");
-            return p;
-        });
+        obs_property_t* theme = obs_properties_add_list(
+            p,
+            "theme",
+            "Theme",
+            OBS_COMBO_TYPE_LIST,
+            OBS_COMBO_FORMAT_STRING
+        );
+
+        obs_property_list_add_string(theme, "Chrono", "chrono");
+        obs_property_list_add_string(theme, "OLED", "oled");
+        obs_properties_add_button2(p, "demo", o && o->demo ? "Stop demo" : "Start demo", ToggleDemo, o);
+        obs_properties_add_bool(p, "voice", "Voice");
+        obs_properties_add_bool(p, "debug", "Debug");
+
+        return p;
+    }
+
+    obs_properties_t* GetProperties(void* data) {
+        return Guarded("properties", [&] { return MakeProperties(static_cast<CoachOverlay*>(data)); });
     }
 
     // UI thread: reads the Voice setting, and starts or stops the speaker with it.
@@ -305,13 +304,14 @@ namespace {
             o->debug = obs_data_get_bool(settings, "debug");
             SetVoice(o.get(), settings);
             o->shapes.reserve(1 << 14);
+
             return o.release();  // OBS keeps the pointer as a void* until it passes it back to Destroy
         });
     }
 
     void Destroy(void* data) {
         Guarded("destroy", [&] {
-            // the one place that frees a CoachOverlay
+            // The one place that frees a CoachOverlay.
             std::unique_ptr<CoachOverlay> o(static_cast<CoachOverlay*>(data));
             const ScopedLogGate gate(&o->debug);  // destroyed before `o` frees the overlay
             o->speaker.Stop();                    // its thread reads `o->debug` as its log gate flag
@@ -336,57 +336,68 @@ namespace {
         static_cast<CoachOverlay*>(data)->wanted = false;
     }
 
-    // Each callback sets the overlay's Debug setting as its thread's log gate flag (shared\log.h), because
-    // OBS calls the callbacks of every source on the same threads.
+    // Places the overlay, reads the telemetry while OBS shows it, and prepares what it draws.
+    void Tick(CoachOverlay* o) {
+        const double clock = QpcNow();
+        o->box.Tick(clock);
+        o->box.Place(o->source, clock, DefaultPosition);
+
+        if (!o->wanted) {
+            ReleaseTelemetry(o);
+            return;
+        }
+
+        const bool appeared = !o->started;
+        HoldTelemetry(o);
+
+        const bool demo = o->demo;                             // one read: the UI thread can change it
+        const double now = demo ? clock : Telemetry::Shown();  // the demo lap has no view to follow
+
+        if (demo != o->demoRunning) {
+            SwitchDemo(o, demo, now);
+        } else if (appeared) {
+            ReportsOf(o)->StartAt(now);
+        }
+
+        ReadCorner(o, now);
+        o->view = ViewOf(o->corner, ReportsOf(o)->VerdictPass(), o->history, now);
+
+        if (o->box.DrawHeight() > 0) {
+            const CoachThemeChoice choice = static_cast<CoachThemeChoice>(o->choice.load());
+            o->theme.Tick(choice, DesignScale(o->box.DrawHeight()), clock);
+        }
+    }
+
+    // The tick and the render set the overlay's Debug setting as their thread's log gate flag
+    // (shared\log.h), because OBS calls the callbacks of every source on the same threads.
     void VideoTick(void* data, float) {
         Guarded("tick", [&] {
             CoachOverlay* o = static_cast<CoachOverlay*>(data);
             const ScopedLogGate gate(&o->debug);
-            const double clock = QpcNow();
-            o->box.Tick(clock);
-            o->box.Place(o->source, clock, DefaultPosition);
-
-            if (!o->wanted) {
-                ReleaseTelemetry(o);
-                return;
-            }
-
-            const bool appeared = !o->started;
-            HoldTelemetry(o);
-
-            // The demo lap has no view to follow.
-            const double now = o->demo ? clock : Telemetry::Shown();
-
-            if (appeared) {
-                o->passes.StartAt(now);
-            }
-
-            ReadCorner(o, now);
-            o->view = ViewOf(o->corner, o->passed ? &o->pass : nullptr, o->history, now);
-
-            if (o->box.DrawHeight() > 0) {
-                const CoachThemeChoice choice = static_cast<CoachThemeChoice>(o->choice.load());
-                o->theme.Tick(choice, DesignScale(o->box.DrawHeight()), clock);
-            }
+            Tick(o);
         });
+    }
+
+    // Draws what Tick prepared, at the size that the overlay is shown on the canvas.
+    void Render(CoachOverlay* o) {
+        if (!o->box.Fit()) {
+            return;
+        }
+
+        const CoachThemeChoice choice = static_cast<CoachThemeChoice>(o->choice.load());
+        gs_blend_state_push();
+        gs_enable_blending(true);
+        gs_blend_function(GS_BLEND_SRCALPHA, GS_BLEND_INVSRCALPHA);
+        o->theme.Draw(o->view, choice, DesignScale(o->box.DrawHeight()), o->batch, o->shapes);
+        gs_blend_state_pop();
+        gs_matrix_pop();
     }
 
     void VideoRender(void* data, gs_effect_t*) {
         Guarded("render", [&] {
             CoachOverlay* o = static_cast<CoachOverlay*>(data);
             const ScopedLogGate gate(&o->debug);
-
-            if (!o->box.Fit()) {
-                return;
-            }
-
-            const CoachThemeChoice choice = static_cast<CoachThemeChoice>(o->choice.load());
-            gs_blend_state_push();
-            gs_enable_blending(true);
-            gs_blend_function(GS_BLEND_SRCALPHA, GS_BLEND_INVSRCALPHA);
-            o->theme.Draw(o->view, choice, DesignScale(o->box.DrawHeight()), o->batch, o->shapes);
-            gs_blend_state_pop();
-            gs_matrix_pop();
+            Render(o);
         });
     }
 

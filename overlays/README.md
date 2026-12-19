@@ -40,7 +40,7 @@ and does not look at the view. Without VR Mirror the delay is 0.
 | `obs_plugin\` | The OBS module (`plugin.cpp` registers the sources), the DLL's version resource (`version.rc`), `CMakeLists.txt`, and the icons OBS shows beside the sources (`data\icons\`, one SVG for OBS's dark themes and one for its light themes) |
 | `gmeter\` | The G-meter: the source (`gmeter_source.cpp`), its two themes (`meter_theme.h`: Chrono in `meter_chrono.*`, OLED in `meter_oled.*`), the dot both draw (`meter_dot.*`), the values it draws (`meter_view.h`), and its image layers, embedded by `gmeter.rc` from `design\` |
 | `performance\` | The performance overlay: the source (`performance_source.cpp`), its Chrono and OLED themes (`performance_theme.*`), where each reading is (`performance_layout.h`), what each cell shows (`performance_view.*`), and its image layers, embedded by `performance.rc` from `design\`. The frame times it reads are in `shared\performance\` |
-| `coach\` | The Coach Overlay: the source (`coach_source.cpp`), its Chrono and OLED themes (`coach_theme.*`), what it shows of the corner and the verdict's words (`coach_view.*`), which zone passes it reports (`new_passes.*`), its voice line (`coach_voice.*`), the adapter to Windows' text-to-speech (`sapi_speaker.*`), and its image layers, embedded by `coach.rc` from `design\`. The corner analysis that it reads is in `shared\telemetry\analyses\` |
+| `coach\` | The Coach Overlay: the source (`coach_source.cpp`), its Chrono and OLED themes (`coach_theme.*`), what it shows of the corner and the verdict's words (`coach_view.*`), what it logs, speaks and shows as it reads the telemetry (`coach_reports.*`), its voice line (`coach_voice.*`), the adapter to Windows' text-to-speech (`sapi_speaker.*`), and its image layers, embedded by `coach.rc` from `design\`. The corner analysis that it reads is in `shared\telemetry\analyses\` |
 | `common\` | What any overlay can reuse: shapes (`meter_draw.*`), labels (`meter_text.*`), image layers (`meter_image.*`), the box on the canvas that keeps an overlay drawn at its shown size and places a new one (`overlay_box.*`), and the 1:1 properties preview (`properties_preview.*`). Text is rasterised by `shared\text_raster.*`, which VR Mirror uses too |
 | `e2e\` | The plugin's end-to-end tests: the performance overlay test, the coach test and the coach scripts test (`e2e\README.md`) |
 
@@ -316,7 +316,8 @@ less than 1.5 s after the throttle became full continues the same corner.
   until a new lift continues the same corner. Then the rows come back.
 - **When the car leaves the corner's zone, the time** replaces the verdict's share. It is the
   difference between the time through the zone and the zone's best pass, for example "+0.15 s"
-  (slower) or "–0.04 s" (faster). It is in the finding's colour. The telemetry reader keeps the
+  (slower) or "–0.04 s" (faster). It is in the finding's colour. If no corner counted in the zone, for
+  example because the car was slow, the last verdict stays as it is. The telemetry reader keeps the
   zones and their best passes for each car and track (`shared\telemetry\README.md`, "The corner
   reference"). The first pass through a zone has no best pass to compare with, so the verdict keeps
   its share.
@@ -353,8 +354,9 @@ off the road, so a locked or spinning wheel is not over.
 
 With **Voice** on, the Coach Overlay speaks one voice line when the car leaves a corner's zone. It speaks
 only when the zone has a best pass and the zone pass was 0.05 s or more slower than it. The Coach Overlay
-speaks only while OBS shows it. When OBS shows it again, it does not speak, show or log the zone passes
-that ended while it was hidden. A new voice line interrupts one that the overlay is still speaking.
+speaks only while OBS shows it. It ignores each zone pass that ended while OBS hid it: after OBS shows the
+overlay again, it speaks no voice line for that pass, does not show its time and does not write it to the
+log. A new voice line interrupts one that the overlay is still speaking.
 
 Windows' text-to-speech speaks the voice line in Windows' default voice, on Windows' default audio
 device, for example the headset. The recording and the stream have the voice line only when OBS
@@ -370,8 +372,10 @@ The voice line has these parts, in this sequence. Each voice line has the first 
   after that point. These two parts are different from the stages of the stage line.
 - One cause in that part, when it meets its condition in the table that follows. The values are first
   rounded to whole metres and whole km/h, as the voice line states them.
-- The action of the corner's verdict, if the corner ended before the car left the zone and its verdict
-  has an action.
+- The action of the corner's verdict, if the corner ended in this zone pass and its verdict has an action.
+  If no corner counted in the zone, for example because the car was slow, the voice line has no action.
+  The corner analysis knows the end of a corner about 0.6 s late. If the car leaves the zone before that,
+  the voice line has no action, and the verdict shows the pass's time when the end is known.
 
 For example: "1.4 seconds on exit. Full throttle 12 metres later. Full throttle sooner."
 
@@ -395,9 +399,9 @@ rows' stage text and the verdict in Bahnschrift SemiCondensed.
 - **Start demo / Stop demo:** the overlay shows the same demo lap as the G-meter
   (`shared\telemetry\demo_lap.cpp`) in place of the game's telemetry. The lap has a left-hander and
   a right-hander. The overlay counts them as one corner of 9.4 s, because the lift for the second
-  comes less than 1.5 s after the throttle became full. Its verdict is spare grip on exit. The demo works with
-  or without the game running. It is not saved, so it is off again when OBS restarts. When you start
-  or stop the demo, the trace, the rows and the verdict are cleared.
+  comes less than 1.5 s after the throttle became full. Its verdict is spare grip on exit. The demo
+  works with or without the game running. It is not saved, so it is off again when OBS restarts. When
+  you start or stop the demo, the trace, the rows and the verdict are cleared.
 - **Voice:** while it is ticked, the Coach Overlay speaks the voice lines ("What it says"). It is off by
   default.
 - **Debug:** while it is ticked, the Coach Overlay writes its lines to the OBS log, and so does the
@@ -409,10 +413,11 @@ rows' stage text and the verdict in Bahnschrift SemiCondensed.
   [simoptix_overlays] Coach Overlay: corner 3: 4.15 s, under 0.69 s, over 0.00 s: Spare grip on entry, 17 %: Turn in earlier, carry more speed
   ```
 
-  It also writes each zone pass when the car leaves the zone, with its differences from the zone's best
-  pass. A negative difference is the opposite: "-2.0 m later" is 2.0 m earlier. The line of the first
-  pass through a zone ends with ", the first pass". The line of a later pass that becomes the zone's best
-  pass ends with ", the best pass":
+  It also writes each zone pass when the car leaves the zone, except one that ended while OBS hid the
+  overlay ("What it says"). The line has the pass's differences from the zone's best pass. A negative
+  difference is the opposite: "-2.0 m later" is 2.0 m earlier. The line of the first pass through a zone
+  ends with ", the first pass". The line of a later pass that becomes the zone's best pass ends with
+  ", the best pass":
 
   ```
   [simoptix_overlays] Coach Overlay: zone 2: 7.02 s, the first pass
