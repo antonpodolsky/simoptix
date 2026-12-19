@@ -11,8 +11,7 @@
 set(bin "${CMAKE_CURRENT_SOURCE_DIR}/bin")
 set(telemetry "${SIMOPTIX_ROOT}/shared/telemetry")
 
-# What both programs expect of the overlay's lines, and the scripts and the reference that they compare
-# them with.
+# What both programs expect of the overlay's lines, and the scripts that they compare them with.
 set(
     coach_expectations
     coach_e2e/coach_expect.cpp
@@ -21,8 +20,6 @@ set(
     "${telemetry}/analyses/corner_analysis.cpp"
     "${telemetry}/analyses/corner_reference.cpp"
     "${telemetry}/demo_lap.cpp"
-    "${telemetry}/reference_file.cpp"
-    "${SIMOPTIX_ROOT}/shared/local_files.cpp"
 )
 
 add_executable(
@@ -30,6 +27,8 @@ add_executable(
     coach_e2e/coach_test.cpp
     coach_e2e/coach_fixture.cpp
     ${coach_expectations}
+    "${telemetry}/reference_file.cpp"
+    "${SIMOPTIX_ROOT}/shared/local_files.cpp"
     "${SIMOPTIX_ROOT}/shared/e2e/obs_test_main.cpp"
     "${SIMOPTIX_ROOT}/shared/e2e/private_obs.cpp"
     "${SIMOPTIX_ROOT}/shared/e2e/fake_lmu.cpp"

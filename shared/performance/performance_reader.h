@@ -16,8 +16,8 @@
 
 #include <vector>
 
-#include "performance_reading.h"
-#include "performance_share.h"
+#include "shared/performance/performance_reading.h"
+#include "shared/performance/performance_share.h"
 #include "shared/unique_handle.h"
 
 class PerformanceReader {

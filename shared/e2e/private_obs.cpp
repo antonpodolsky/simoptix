@@ -10,6 +10,7 @@
 #include <sstream>
 
 #include "shared/e2e/obs_names.h"
+#include "shared/e2e/test_processes.h"
 #include "shared/unique_handle.h"
 
 namespace {
@@ -291,6 +292,20 @@ fs::path RepoFolder() {
     return fs::path(self).parent_path().parent_path().parent_path().parent_path();
 }
 
+bool IsReadyForObs(std::string* error) {
+    if (RepoFolder().empty()) {
+        *error = "Windows did not return this program's path";
+        return false;
+    }
+
+    if (IsRunning(L"obs64.exe") || IsRunning(L"Le Mans Ultimate.exe")) {
+        *error = "close OBS and LMU first";
+        return false;
+    }
+
+    return true;
+}
+
 bool MakeEmptyFolder(const fs::path& folder, std::string* error) {
     std::error_code ec;
     fs::remove_all(folder, ec);
@@ -499,6 +514,10 @@ bool RunObs(const ObsCopy& obs, const ObsRun& run, std::string* log, std::string
     }
 
     return true;
+}
+
+void KeepObsLog(const fs::path& dir, const std::string& log) {
+    (void)Write(dir / "obs.log", log);  // no test reads the file
 }
 
 std::string SavedSceneCollection(const ObsCopy& obs) {

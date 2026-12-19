@@ -1,10 +1,10 @@
 // Copyright (C) 2026 Anton Podolsky
 // SPDX-License-Identifier: GPL-2.0-or-later
-#include "demo_telemetry.h"
+#include "shared/telemetry/demo_telemetry.h"
 
 #include <algorithm>
 
-#include "demo_lap.h"
+#include "shared/telemetry/demo_lap.h"
 
 void DemoTelemetry::Start(double start) {
     start_ = start;

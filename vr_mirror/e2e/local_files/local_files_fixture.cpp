@@ -8,7 +8,6 @@
 #include "local_files_folder.h"
 #include "shared/e2e/fake_lmu.h"
 #include "shared/e2e/obs_names.h"
-#include "shared/e2e/test_processes.h"
 #include "shared/telemetry/games/lmu/fake/corner_scripts.h"
 #include "shared/unique_handle.h"
 #include "tool_process.h"
@@ -73,8 +72,8 @@ namespace {
 }
 
 void RunFolderTest::SetUp() {
-    ASSERT_FALSE(RepoFolder().empty()) << "Windows did not return this program's path";
-    ASSERT_FALSE(IsRunning(L"obs64.exe") || IsRunning(L"Le Mans Ultimate.exe")) << "close OBS and LMU first";
+    std::string error;
+    ASSERT_TRUE(IsReadyForObs(&error)) << error;
 
     files_.dir = OutFolder() / testing::UnitTest::GetInstance()->current_test_info()->name();
     files_.appData = files_.dir / "appdata";
@@ -82,8 +81,6 @@ void RunFolderTest::SetUp() {
     files_.traces = files_.simoptix / "traces";
     files_.references = files_.simoptix / "references";
     files_.recordings = files_.dir / "recordings";
-
-    std::string error;
 
     const bool made = MakeEmptyFolder(files_.dir, &error) && MakeEmptyFolder(files_.traces, &error)
                       && MakeEmptyFolder(files_.recordings, &error);
@@ -190,7 +187,7 @@ RunFiles LocalFilesTest::Run(ObsRun setup, double gameStartS) const {
     }
 
     const bool ran = RunObs(obs_, setup, &files.obsLog, &files.error);
-    (void)Touch(files.dir / "obs.log", files.obsLog.c_str());  // for a person: the test reads files.obsLog
+    KeepObsLog(files.dir, files.obsLog);
 
     if (!ran) {
         files.error = "OBS did not run: " + files.error;
@@ -208,7 +205,7 @@ RunFiles LocalFilesTest::Run(ObsRun setup, double gameStartS) const {
 
 void LmuTest::SetUp() {
     if (!IsFakeLmuBuilt()) {
-        GTEST_SKIP() << "the fake LMU (lmu_fake.exe) isn't built: the build didn't find LMU's headers";
+        GTEST_SKIP() << kFakeLmuNotBuilt;
     }
 
     ASSERT_NO_FATAL_FAILURE(LocalFilesTest::SetUp());

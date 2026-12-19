@@ -1,6 +1,6 @@
 // Copyright (C) 2026 Anton Podolsky
 // SPDX-License-Identifier: GPL-2.0-or-later
-#include "lap_distance_analysis.h"
+#include "shared/telemetry/analyses/lap_distance_analysis.h"
 
 #include <algorithm>
 #include <cmath>

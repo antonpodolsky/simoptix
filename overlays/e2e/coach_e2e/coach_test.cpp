@@ -29,7 +29,7 @@ namespace {
         ExpectOnlyPassSpoken(files.log, kSlowerPass);
         ExpectSpeakerConnected(files.obsLog);
         ExpectNoSpeechFailure(files.obsLog);
-        ExpectReferenceHasBestPasses(files.appData);
+        ExpectReferenceHasBestPasses(files.referenceHasBest);
     }
 
 }

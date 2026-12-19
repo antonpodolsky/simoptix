@@ -9,6 +9,7 @@
 
 #include <filesystem>
 #include <string>
+#include <vector>
 
 #include "coach_log.h"
 #include "shared/e2e/private_obs.h"
@@ -18,7 +19,10 @@ struct CoachFiles {
     std::filesystem::path dir;
     std::filesystem::path appData;  // the test %LOCALAPPDATA%
     std::string obsLog;
-    CoachLog log;       // the overlay's lines in obsLog
+    CoachLog log;  // the overlay's lines in obsLog
+    // Whether each zone of the reference file of the scripts' car and track has a best pass. Empty without a
+    // file that this build can read.
+    std::vector<bool> referenceHasBest;
     std::string error;  // why the run failed, or empty
 };
 

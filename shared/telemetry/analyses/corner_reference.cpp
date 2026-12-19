@@ -1,6 +1,6 @@
 // Copyright (C) 2026 Anton Podolsky
 // SPDX-License-Identifier: GPL-2.0-or-later
-#include "corner_reference.h"
+#include "shared/telemetry/analyses/corner_reference.h"
 
 #include <algorithm>
 #include <cmath>

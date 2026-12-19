@@ -6,8 +6,8 @@
 // scripts were run.
 #pragma once
 
-#include <filesystem>
 #include <string>
+#include <vector>
 
 #include "coach_log.h"
 #include "shared/telemetry/games/lmu/fake/corner_scripts.h"
@@ -33,5 +33,5 @@ void ExpectOnlyPassSpoken(const CoachLog& log, ScriptPass pass);
 void ExpectSpeakerConnected(const std::string& obsLog);
 void ExpectNoSpeechFailure(const std::string& obsLog);
 
-// The reference file of the scripts' car and track in the test %LOCALAPPDATA%.
-void ExpectReferenceHasBestPasses(const std::filesystem::path& appData);
+// The reference file of the scripts' car and track. `hasBest`: whether each of its zones has a best pass.
+void ExpectReferenceHasBestPasses(const std::vector<bool>& hasBest);

@@ -2,15 +2,11 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "coach_expect.h"
 
-#include <windows.h>
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
 #include <iterator>
-#include <memory>
 #include <vector>
-
-#include "shared/telemetry/reference_file.h"
 
 namespace {
 
@@ -205,17 +201,11 @@ void ExpectNoSpeechFailure(const std::string& obsLog) {
     EXPECT_EQ(obsLog.find("ISpVoice::Speak failed"), std::string::npos) << "the text-to-speech failed";
 }
 
-void ExpectReferenceHasBestPasses(const std::filesystem::path& appData) {
-    ASSERT_TRUE(SetEnvironmentVariableW(L"LOCALAPPDATA", appData.c_str()));
+void ExpectReferenceHasBestPasses(const std::vector<bool>& hasBest) {
+    ASSERT_EQ(hasBest.size(), kScriptZones)
+        << "zones in the corner reference of " << kScriptCar << " at " << kScriptTrack << " (0: no file)";
 
-    const auto track = std::make_unique<CornerReference::Track>();  // about 160 kB: not on the stack
-
-    ASSERT_TRUE(LoadReference(kScriptCar, kScriptTrack, track.get()))
-        << "no corner reference of " << kScriptCar << " at " << kScriptTrack;
-
-    ASSERT_EQ(track->zoneCount, kScriptZones);
-
-    for (unsigned i = 0; i < kScriptZones; i++) {
-        EXPECT_TRUE(track->zones[i].hasBest) << "zone " << i + 1 << " has no best pass";
+    for (size_t i = 0; i < hasBest.size(); i++) {
+        EXPECT_TRUE(hasBest[i]) << "zone " << i + 1 << " has no best pass";
     }
 }

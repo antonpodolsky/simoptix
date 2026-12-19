@@ -33,8 +33,8 @@
 #include <cstring>
 #include <optional>
 
-#include "corner_scripts.h"
 #include "shared/telemetry/demo_lap.h"
+#include "shared/telemetry/games/lmu/fake/corner_scripts.h"
 #include "shared/telemetry/games/lmu/lmu_convert.h"
 #include "shared/unique_handle.h"
 #include "SharedMemoryInterface.hpp"  // from LMU's Support\SharedMemoryInterface (see CMakeLists.txt)

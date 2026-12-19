@@ -21,6 +21,10 @@ namespace fs = std::filesystem;
 // Windows doesn't return the program's path.
 fs::path RepoFolder();
 
+// Whether a test that runs OBS, or a fake game with LMU's file name, can run on this PC now: OBS and LMU are
+// closed, and the repo's folder is known. False, with the reason.
+bool IsReadyForObs(std::string* error);
+
 // Makes `folder`, empty: what an earlier run left in it is deleted. False, with the reason, when it can't.
 bool MakeEmptyFolder(const fs::path& folder, std::string* error);
 
@@ -73,6 +77,10 @@ struct ObsRun {
 // within 30 s, or OBS didn't close within 30 s, in which case the test ends OBS. With Debug off, the sources
 // log nothing, so "didn't start" then means that OBS's window didn't appear.
 bool RunObs(const ObsCopy& obs, const ObsRun& run, std::string* log, std::string* error);
+
+// Writes `log`, OBS's log of a run, into `dir`, as obs.log. It is for a person to read: the tests read the
+// log that RunObs returns, so a file that can't be written fails no test.
+void KeepObsLog(const fs::path& dir, const std::string& log);
 
 // Returns the scene collection JSON that OBS saved at exit, after RunObs closed it.
 std::string SavedSceneCollection(const ObsCopy& obs);

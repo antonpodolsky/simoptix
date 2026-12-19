@@ -1,6 +1,6 @@
 // Copyright (C) 2026 Anton Podolsky
 // SPDX-License-Identifier: GPL-2.0-or-later
-#include "corner_scripts.h"
+#include "shared/telemetry/games/lmu/fake/corner_scripts.h"
 
 #include <cmath>
 #include <iterator>

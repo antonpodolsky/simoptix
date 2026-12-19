@@ -13,6 +13,10 @@
 // doesn't count, because without LMU's headers the plugins of this build read no game.
 bool IsFakeLmuBuilt();
 
+// Why a test that needs the fake LMU is skipped without it.
+constexpr const char*
+    kFakeLmuNotBuilt = "the fake LMU (lmu_fake.exe) isn't built: LMU's headers were not found";
+
 // A running lmu_fake.exe. It owns the process: destroying it ends the fake LMU.
 class FakeLmuProcess {
 public:

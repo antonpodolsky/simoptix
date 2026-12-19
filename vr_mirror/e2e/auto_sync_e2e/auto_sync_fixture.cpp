@@ -8,7 +8,6 @@
 #include "fake_pvr_obs.h"
 #include "local_files_folder.h"
 #include "shared/e2e/obs_names.h"
-#include "shared/e2e/test_processes.h"
 #include "shared/unique_handle.h"
 #include "tool_process.h"
 #include "vr_mirror/e2e/fake_game/openxr_test_lock.h"
@@ -129,11 +128,9 @@ void AutoSyncTest::SetUp() {
             << "no menu cut: set SIMOPTIX_DATA, or AUTO_SYNC_MENU_CUT (export_menu_cut.py makes one)";
     }
 
-    ASSERT_FALSE(IsRunning(L"obs64.exe") || IsRunning(L"Le Mans Ultimate.exe")) << "close OBS and LMU first";
-
     std::string error;
+    ASSERT_TRUE(IsReadyForObs(&error)) << error;
     ASSERT_TRUE(TakeOpenXrTestLock(&error)) << error;
-    ASSERT_FALSE(RepoFolder().empty()) << "Windows did not return this program's path";
 
     dir_ = OutFolder() / testing::UnitTest::GetInstance()->current_test_info()->name();
     ASSERT_TRUE(MakeEmptyFolder(dir_, &error)) << error;
@@ -183,7 +180,7 @@ MenuRunResult AutoSyncTest::PlayMenus(const MenuRun& run) const {
 
     const bool ran = RunObs(obs_, setup, &result.log, &result.error);
     game.Stop();
-    (void)Touch(dir / "obs.log", result.log.c_str());  // for a person: the test reads result.log
+    KeepObsLog(dir, result.log);
 
     if (!ran) {
         result.error = "OBS did not run: " + result.error;
