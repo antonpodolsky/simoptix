@@ -142,7 +142,7 @@ To run the e2e suite:
    in `build\test_results\e2e\`.
 
 Each scenario is one test, which runs it at both smoothings. To run some scenarios only, replace
-`-L e2e` with `-R` and a part of a test's name, for example `-R StillHead`. `vr_mirror\e2e\README.md`
+`-L e2e` with `-R` and a part of a test's name, for example `-R HeadIsStill`. `vr_mirror\e2e\README.md`
 ("Scenarios") lists the tests.
 
 Some tests run a fake OpenXR game, the OpenXR layer's check program, or OBS with an OpenXR Mirror source.
@@ -164,7 +164,7 @@ The auto sync test (`vr_mirror\e2e\bin\auto_sync_e2e.exe`) checks auto sync in t
 private copy of OBS, with a fake game that plays a cut of a real recording of LMU's menus. The cut
 stays in the data folder, so it runs only where it is. After a change to
 `vr_mirror\obs_plugin\auto_sync\`, run it with `ctest --test-dir build -L auto_sync --output-on-failure`.
-It takes about half a minute, and its sound is heard. Play no other sound meanwhile: it drowns the ticks.
+It takes less than a minute, and its sound is heard. Play no other sound meanwhile: it drowns the ticks.
 
 The pipeline replay (`vr_mirror\e2e\bin\pipeline_replay.exe`) runs in about a second. Use it to find out why
 a scenario fails, to check that a refactor changes nothing, and to see what another setting would have
@@ -215,8 +215,8 @@ and `.agents\skills\code-style\SKILL.md` (how it reads). The rules for the whole
   default (`.agents\skills\dev\reference\pipeline.md`).
 - **One responsibility per file.** Each header starts with a comment that says what the file is and
   what it deliberately doesn't know. Split files past about 500 lines.
-- **Tests.** A test's name states what must be true, and its body shows the settings, the run and each
-  check. Don't add a comment that describes what the test checks
+- **Tests.** A test's name states what must be true (`ShouldWriteNoLog_WhenDebugIsOff`), and its body
+  shows the settings, the run and each check. Don't add a comment that describes what the test checks
   (`.agents\skills\code-style\SKILL.md`, "Tests").
 - **Threads.** Comment which thread owns each member. Share only through `std::atomic` or a briefly
   held mutex. Threads catch everything, log it and stop cleanly.

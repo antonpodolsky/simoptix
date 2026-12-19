@@ -282,9 +282,14 @@ that breaks it (dev skill, "Consistency comes first").
 A reader must find the tests at once, and see from a test alone what it checks. These rules are for
 the GoogleTest tests. The rules for names, bodies and comments also apply to the pytest tests.
 
-- **A test's name states what must be true:** `HandshakeWithoutDebugWritesNoLog`, not `Layer` or
-  `NoDebug`. A fixture's name is the subject, and ends with `Test` (`LayerLogTest`). In C++ neither
-  name has an underscore.
+- **A test's name starts with `Should` and states what must be true.** An underscore separates the
+  parts of the name, for example the behaviour and its condition: `ShouldWriteNoLog_WhenDebugIsOff`, not
+  `Layer` or `NoDebug`. Each part is a short phrase in CamelCase. The name has only the parts that a
+  reader needs, so it can also have one part (`ShouldCorrectSoundLag`). A test that checks two behaviours
+  that don't depend on each other is two tests.
+- **A fixture's name is the subject,** and ends with `Test` (`LayerLogTest`). It has no underscore,
+  because GoogleTest joins it and the test's name with one.
+- **A pytest test's name has the subject first,** in pytest's form: `test_<subject>_should_<behaviour>`.
 - **A test has no comment that describes what it checks.** Its name and its body show it. A comment in
   a test contains only a reason that the code cannot show, for example why a limit has its value. Only
   the file's first comment describes the tests: a few lines about all of them, and how to run them or
@@ -326,7 +331,7 @@ not show that it checks, and unnamed arguments select them.
 Good (`local_files_test.cpp`):
 
 ```cpp
-    TEST_F(LocalFilesTest, OpenXrGameWithDebugOffWritesNoTraceOrLayerLog) {
+    TEST_F(LocalFilesTest, ShouldLogOnlyVersions_WithOpenXrGame_WhenDebugIsOff) {
         ObsRun setup;
         setup.sources = {kOpenXrMirror, kPerformanceOverlay};
         setup.debug = false;
