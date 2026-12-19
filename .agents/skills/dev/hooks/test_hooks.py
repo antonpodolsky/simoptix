@@ -23,71 +23,53 @@ HOOKS_DIR = os.path.dirname(os.path.abspath(__file__))
 BLOCKED = 2
 ALLOWED = 0
 
-# (hook, tool, command, expected exit code)
-CASES = (
+# Each call: the tool, and its command.
+BLOCKED_COMMANDS = (
     # unquoted heredoc
-    ("check_shell_command.py", "Bash", "python - <<EOF\nprint('vr_mirror\\\\auto_sync')\nEOF", BLOCKED),
-    ("check_shell_command.py", "Bash", "cat <<-EOF > notes.txt\n\tC:\\Program Files\nEOF", BLOCKED),
-    ("check_shell_command.py", "Bash", "git commit -s -F - <<EOF\nfix(dev): shared\\build\nEOF", BLOCKED),
-    ("check_shell_command.py", "Bash", "python - <<<\"print('a\\\\b')\"", BLOCKED),
-    ("check_shell_command.py", "Bash", "cat <<EOF > notes.txt\nplain text\nEOF", ALLOWED),
-    ("check_shell_command.py", "Bash", "echo $((1<<3)) shared\\build", ALLOWED),
-    # quoted heredoc
-    (
-        "check_shell_command.py",
-        "Bash",
-        "python - <<'EOF'\nopen('vr_mirror/obs_plugin/auto_sync.cpp')\nEOF",
-        ALLOWED,
-    ),
-    ("check_shell_command.py", "Bash", "python - <<'EOF'\nprint(\"done\\n\")\nEOF", ALLOWED),
-    (
-        "check_shell_command.py",
-        "Bash",
-        "python - <<'EOF'\nprint('shared\\\\build\\\\version.cmake')\nEOF",
-        ALLOWED,
-    ),
-    (
-        "check_shell_command.py",
-        "Bash",
-        "git commit -s -F - <<'EOF'\nfix(dev): shared\\build\\version.cmake\nEOF",
-        ALLOWED,
-    ),
-    ("check_shell_command.py", "Bash", 'cat << "EOF"\na\\b\nEOF', ALLOWED),
+    ("Bash", "python - <<EOF\nprint('vr_mirror\\\\auto_sync')\nEOF"),
+    ("Bash", "cat <<-EOF > notes.txt\n\tC:\\Program Files\nEOF"),
+    ("Bash", "git commit -s -F - <<EOF\nfix(dev): shared\\build\nEOF"),
+    ("Bash", "python - <<<\"print('a\\\\b')\""),
     # Windows path in Python
-    (
-        "check_shell_command.py",
-        "Bash",
-        "python - <<'EOF'\nopen('vr_mirror\\obs_plugin\\auto_sync.cpp')\nEOF",
-        BLOCKED,
-    ),
-    (
-        "check_shell_command.py",
-        "Bash",
-        'python3 - <<"EOF"\nimport os\nos.listdir("C:\\Program Files")\nEOF',
-        BLOCKED,
-    ),
-    ("check_shell_command.py", "Bash", "py - <<\\EOF\nopen('shared\\build\\x.txt')\nEOF", BLOCKED),
-    ("check_shell_command.py", "Bash", "python - <<<'open(\"shared\\build\\x.txt\")'", BLOCKED),
+    ("Bash", "python - <<'EOF'\nopen('vr_mirror\\obs_plugin\\auto_sync.cpp')\nEOF"),
+    ("Bash", 'python3 - <<"EOF"\nimport os\nos.listdir("C:\\Program Files")\nEOF'),
+    ("Bash", "py - <<\\EOF\nopen('shared\\build\\x.txt')\nEOF"),
+    ("Bash", "python - <<<'open(\"shared\\build\\x.txt\")'"),
     # python -c
-    ("check_shell_command.py", "Bash", "python -c \"print('a\\\\b')\"", BLOCKED),
-    ("check_shell_command.py", "Bash", "python -I -c \"open('shared\\\\log.cpp')\"", BLOCKED),
-    ("check_shell_command.py", "PowerShell", "py -3 -c \"print('shared\\x')\"", BLOCKED),
-    ("check_shell_command.py", "PowerShell", 'tools\\python\\python.exe -c "print(1)"', ALLOWED),
-    ("check_shell_command.py", "Bash", "python3 -c 'print(1)'", ALLOWED),
-    ("check_shell_command.py", "PowerShell", "python -I .agents\\skills\\docs\\check_docs.py", ALLOWED),
-    ("check_shell_command.py", "Bash", "ruff check -c shared\\x", ALLOWED),
+    ("Bash", "python -c \"print('a\\\\b')\""),
+    ("Bash", "python -I -c \"open('shared\\\\log.cpp')\""),
+    ("PowerShell", "py -3 -c \"print('shared\\x')\""),
     # PowerShell writes
-    ("check_shell_command.py", "PowerShell", "Set-Content -Path notes.txt -Value 'x'", BLOCKED),
-    ("check_shell_command.py", "PowerShell", "Get-Process | Out-File procs.txt", BLOCKED),
-    ("check_shell_command.py", "PowerShell", "$x = 1; set-content notes.txt $x", BLOCKED),
-    ("check_shell_command.py", "PowerShell", "if ($a) { Out-File -FilePath a.txt }", BLOCKED),
-    ("check_shell_command.py", "PowerShell", 'git grep -n "Set-Content"', ALLOWED),
-    ("check_shell_command.py", "Bash", "grep -n 'Out-File' .agents/skills/dev/SKILL.md", ALLOWED),
-    ("check_shell_command.py", "PowerShell", "Get-Content notes.txt", ALLOWED),
+    ("PowerShell", "Set-Content -Path notes.txt -Value 'x'"),
+    ("PowerShell", "Get-Process | Out-File procs.txt"),
+    ("PowerShell", "$x = 1; set-content notes.txt $x"),
+    ("PowerShell", "if ($a) { Out-File -FilePath a.txt }"),
+)
+
+ALLOWED_COMMANDS = (
+    # unquoted heredoc
+    ("Bash", "cat <<EOF > notes.txt\nplain text\nEOF"),
+    ("Bash", "echo $((1<<3)) shared\\build"),
+    # quoted heredoc
+    ("Bash", "python - <<'EOF'\nopen('vr_mirror/obs_plugin/auto_sync.cpp')\nEOF"),
+    ("Bash", "python - <<'EOF'\nprint(\"done\\n\")\nEOF"),
+    ("Bash", "python - <<'EOF'\nprint('shared\\\\build\\\\version.cmake')\nEOF"),
+    ("Bash", "git commit -s -F - <<'EOF'\nfix(dev): shared\\build\\version.cmake\nEOF"),
+    ("Bash", 'cat << "EOF"\na\\b\nEOF'),
+    # python -c
+    ("PowerShell", 'tools\\python\\python.exe -c "print(1)"'),
+    ("Bash", "python3 -c 'print(1)'"),
+    ("PowerShell", "python -I .agents\\skills\\docs\\check_docs.py"),
+    ("Bash", "ruff check -c shared\\x"),
+    # PowerShell writes
+    ("PowerShell", 'git grep -n "Set-Content"'),
+    ("Bash", "grep -n 'Out-File' .agents/skills/dev/SKILL.md"),
+    ("PowerShell", "Get-Content notes.txt"),
 )
 
 
 def run_hook(hook, tool, command):
+    """The hook's exit code, and what it wrote to stderr."""
     call = {"hook_event_name": "PreToolUse", "tool_name": tool, "tool_input": {"command": command}}
     result = subprocess.run(
         [sys.executable, "-I", os.path.join(HOOKS_DIR, hook)],
@@ -98,14 +80,20 @@ def run_hook(hook, tool, command):
     return result.returncode, result.stderr.decode("utf-8", errors="replace")
 
 
-def case_id(case):
-    """A case's test name: the hook, the tool, what the hook must decide, and the command."""
-    hook, tool, command, expected = case
-    decision = "blocked" if expected == BLOCKED else "allowed"
-    return f"{hook[:-3]} {tool} {decision}: {command}"
+def call_id(call):
+    """A call's test name: the tool and the command."""
+    return ": ".join(call)
 
 
-@pytest.mark.parametrize(("hook", "tool", "command", "expected"), CASES, ids=[case_id(c) for c in CASES])
-def test_hook(hook, tool, command, expected):
-    code, stderr = run_hook(hook, tool, command)
-    assert code == expected, f"exit code {code}, stderr: {stderr.strip()}"
+@pytest.mark.parametrize(("tool", "command"), BLOCKED_COMMANDS, ids=map(call_id, BLOCKED_COMMANDS))
+def test_check_shell_command_blocks(tool, command):
+    code, stderr = run_hook("check_shell_command.py", tool, command)
+
+    assert code == BLOCKED, stderr
+
+
+@pytest.mark.parametrize(("tool", "command"), ALLOWED_COMMANDS, ids=map(call_id, ALLOWED_COMMANDS))
+def test_check_shell_command_allows(tool, command):
+    code, stderr = run_hook("check_shell_command.py", tool, command)
+
+    assert code == ALLOWED, stderr

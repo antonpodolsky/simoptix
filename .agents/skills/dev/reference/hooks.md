@@ -47,8 +47,8 @@ the command alone, such as a command that writes a file with `Set-Content`. A ru
 3. Match the command as it is run, not a mention of it. `git grep "Set-Content"` mentions the cmdlet and
    runs `git`, so the pattern for `Set-Content` matches it only at the start of a statement or a
    pipeline stage.
-4. Add cases to `CASES` in `hooks\test_hooks.py`: commands the rule blocks, and commands close to
-   them that it lets run. pytest runs each case as a test. `reference\build.md`, "What you
+4. In `hooks\test_hooks.py`, add commands that the rule blocks to `BLOCKED_COMMANDS`, and commands
+   close to them that it lets run to `ALLOWED_COMMANDS`. pytest runs each command as a test. `reference\build.md`, "What you
    need", says how to install pytest. Run the tests from the repo's root:
 
    ```
@@ -65,7 +65,7 @@ the command alone, such as a command that writes a file with `Set-Content`. A ru
    ```
 
 6. A hook for another tool or another moment is a script of its own in `hooks\`, with its own entry
-   in `.claude\settings.json` and its cases in `test_hooks.py`. Add its row to the table above.
+   in `.claude\settings.json` and its tests in `test_hooks.py`. Add its row to the table above.
 
 The Hooks check on GitHub runs the tests of `test_hooks.py` on each pull request, and shows each
 test's result (`reference\github.md`, "The checks on GitHub").
