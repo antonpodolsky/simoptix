@@ -31,9 +31,9 @@ The tools are available as OBS Studio plugins: `VR Mirror` and `Overlays`.
   - **SimOptix: Coach Overlay** analyzes grip usage during cornering and suggests what to improve.
     - Currently works only with `Le Mans Ultimate`.
     - No OpenXR layer is required.
-    - It can also speak. After a corner that was slower than your fastest time through it, the overlay
-      speaks the time lost, the main cause and what to change. Select a voice in its **Voice** setting.
-      You then hear a sample of the voice.
+    - It can also speak. Select a voice in its **Voice** setting, and you hear a sample of that voice.
+      After each corner that was slower than your fastest time through it, the overlay then speaks the
+      time lost, the main cause and what to change.
     - The speech plays on Windows' default audio device. A recording has the speech only when OBS
       captures that device.
     - When you select a voice for the first time, the overlay downloads a voice model (366 MB).
@@ -141,6 +141,6 @@ with this program; if not, see <https://www.gnu.org/licenses/>.
 
 Each source file carries the copyright line and `SPDX-License-Identifier: GPL-2.0-or-later`, which
 points to this notice. The licence is GPL-2.0-or-later (`LICENSE`), and the OBS plugins build on OBS's
-own GPL code. The program that speaks for the Coach Overlay contains Apache-2.0 code, so that program as
-built is under the GPL, version 3 or later (`overlays\speech\LICENSE.txt`). `THIRD_PARTY_NOTICES.md`
-lists the third-party code included.
+own GPL code. The program that speaks for the Coach Overlay contains Apache-2.0 code. Therefore, that
+program as built is under the GPL, version 3 or later (`overlays\speech\LICENSE.txt`).
+`THIRD_PARTY_NOTICES.md` lists the third-party code included.

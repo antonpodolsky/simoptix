@@ -2,7 +2,7 @@
 
 Terms: `reference\terms.md`. SimOptix has one version for all its parts, a changelog for its users,
 and releases on GitHub that tie them together. This file has what carries the version, when to bump
-it, how a pull request feeds the changelog, and the steps of a release.
+it, how a pull request feeds the changelog, the steps of a release, and the voice model's own release.
 
 ## What carries the version
 
@@ -198,13 +198,13 @@ Work in a worktree from `main` (`SKILL.md`, step 0), named `release_v<version>`.
 
 ## The voice model's release
 
-The speech program downloads the voice model from a GitHub release of its own, with the tag `kokoro-v1.0`.
-It is not a version of SimOptix. The scripts and the builds look only for tags like `v0.2.0`, so they
-ignore it. `overlays\speech\model_files.cpp` has the size and the SHA-256 of each of its 5 files, and
-the default address is in `overlays\speech\speech_main.cpp`. The release also has the text of the model's
-licence.
+The voice model has its own GitHub release, with the tag `kokoro-v1.0`. The speech program downloads the
+model from it. This release is not a version of SimOptix. The scripts and the builds look only for tags
+like `v0.2.0`, so they ignore it. `overlays\speech\model_files.cpp` has the size and the SHA-256 of each
+of the model's 5 files, and `overlays\speech\speech_main.cpp` has the default address. The release also
+has the text of the model's licence.
 
 Never change or remove a file of this release, because each installed speech program accepts only these
 files. A new voice model gets a new release with a new tag, a new folder name in
-`overlays\speech\model_files.h`, and new sizes and SHA-256 values. Create the release with
+`overlays\speech\model_files.h`, and new sizes and SHA-256 values. Create the new release with
 `--latest=false`, so that GitHub's "Latest" stays on SimOptix's own release.

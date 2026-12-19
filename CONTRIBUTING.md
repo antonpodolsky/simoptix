@@ -61,12 +61,13 @@ command that breaks one of the dev skill's rules for the shell, and explains to 
   - no waiting on the GPU
   - no work while hidden or idle
   - never making the game, Pimax or OBS's render thread wait
-- **Third-party code.** Open an issue before adding any. It must be compatible with GPL-2.0, and it is
-  listed in `THIRD_PARTY_NOTICES.md` with its licence text. Code that is compatible only with version 3
-  of the GPL goes only into a separate program, which the plugins do not link, as sherpa-onnx does.
-  Never copy LMU's or Pimax's SDK headers into the repo. The builds find LMU's in the game's folder. The
-  part of Pimax's interface that VR Mirror uses is declared in the project's own
-  `vr_mirror\frame_sources\pimax\pvr_interface.h`, written from scratch.
+- **Third-party code.** Open an issue before adding any. It must be compatible with GPL-2.0, with one
+  exception: code that is compatible only with version 3 of the GPL can go into a separate program that
+  the plugins do not link. An example is sherpa-onnx, in `simoptix_speech.exe`. All third-party code is
+  listed in `THIRD_PARTY_NOTICES.md` with its licence text. Never copy LMU's or Pimax's SDK headers into
+  the repo. The builds find LMU's in the game's folder. The part of Pimax's interface that VR Mirror
+  uses is declared in the project's own `vr_mirror\frame_sources\pimax\pvr_interface.h`, written from
+  scratch.
 
 ## What you need
 
@@ -104,11 +105,11 @@ the linker or the resource compiler stops the build.
 | Changed | Build (targets) | e2e tests at the end |
 |---|---|---|
 | `vr_mirror\core\`, `vr_mirror\frame_sources\pimax\` | Both plugins, `mirror_app` and the e2e targets (`e2e_runner`, `fake_pvr`, `fake_openxr`, `fake_layer_game`, `local_files_e2e`, `auto_sync_e2e`, `pipeline_replay`, `pipeline_output`) | Yes |
-| `shared\` | The same, and `performance_e2e`. Also `lmu_fake`, `coach_e2e` and `coach_scripts` for a telemetry change, `coach_e2e` for `shared\local_files.*`, and `openxr_layer` for `shared\log.*`, `shared\local_files.*`, `shared\unique_handle.h` and `shared\performance\` | If the mirror app or the tests use the file. The local files test for a change to `shared\local_files.*`, `shared\trace_writer.*`, the crash dump, the telemetry file that VR Mirror's Debug writes or the corner reference's file. The performance overlay test for `shared\performance\` and `shared\text_raster.*`. The coach test and the coach scripts test for the corner analysis, the lap distance, the corner reference or the fake LMU |
+| `shared\` | The same, and `performance_e2e`. Also `lmu_fake`, `coach_e2e` and `coach_scripts` for a telemetry change, `coach_e2e` for `shared\local_files.*`, `speech` and `speech_e2e` for `shared\log.*` and `shared\unique_handle.h`, and `openxr_layer` for `shared\log.*`, `shared\local_files.*`, `shared\unique_handle.h` and `shared\performance\` | If the mirror app or the tests use the file. The local files test for a change to `shared\local_files.*`, `shared\trace_writer.*`, the crash dump, the telemetry file that VR Mirror's Debug writes or the corner reference's file. The performance overlay test for `shared\performance\` and `shared\text_raster.*`. The speech test for `shared\log.*` and `shared\unique_handle.h`. The coach test and the coach scripts test for the corner analysis, the lap distance, the corner reference or the fake LMU |
 | `vr_mirror\obs_plugin\`, `overlays\` | Both plugins (`vr_mirror_obs_plugin`, `overlays_obs_plugin`), `coach_e2e` and `coach_scripts` for `overlays\coach\`, and `speech_e2e` for `overlays\speech\` and `overlays\coach\speech_client.*` | The local files test for a change to the trace files or the telemetry file that VR Mirror's Debug writes, to what a plugin logs with Debug on or off, to the lines that log a source's settings and the game's eye, or to the file beside a recording. The auto sync test for `vr_mirror\obs_plugin\auto_sync\`. The performance overlay test for `overlays\performance\`. The coach test and the coach scripts test for `overlays\coach\`. The speech test for `overlays\speech\` and `overlays\coach\speech_client.*`. No tests for other changes. Check in OBS (below) |
 | `vr_mirror\mirror_app\` | `mirror_app` | Yes, for a change in behaviour |
 | `vr_mirror\e2e\` | The e2e targets, and `performance_e2e` for `fake_openxr\` | The scenarios that changed. The performance overlay test for `fake_openxr\` |
-| `overlays\e2e\`, `shared\e2e\` | `performance_e2e`, `coach_e2e`, `coach_scripts` and `speech_e2e`, and for `shared\e2e\` also the e2e targets | The tests that changed. For `shared\e2e\`, the local files test, the auto sync test, the performance overlay test and the coach test, for `test_requirements.*` and `test_files.*` also the speech test, and for the files that `e2e_runner` uses too (`vr_mirror\e2e\CMakeLists.txt`) also the e2e suite |
+| `overlays\e2e\`, `shared\e2e\` | `performance_e2e`, `coach_e2e`, `coach_scripts` and `speech_e2e`, and for `shared\e2e\` also the e2e targets | The tests that changed. For `shared\e2e\`, the local files test, the auto sync test, the performance overlay test and the coach test. Also the speech test and the coach scripts test for `test_files.*`, `log_lines.h` and the other files that their programs use too (`overlays\e2e\CMakeLists.txt`), and the e2e suite for the files that `e2e_runner` uses too (`vr_mirror\e2e\CMakeLists.txt`) |
 | `vr_mirror\frame_sources\pimax\pvr_interface.h` | As for `vr_mirror\frame_sources\pimax\`. A build of all parts also builds `pvr_layout_check`, whose build checks the declarations against Pimax's headers. Without the SDK the configure step says so, and its test shows as not run | Yes, and `ctest --test-dir build -L layout_check` |
 | `vr_mirror\frame_sources\openxr\` | The same as for `vr_mirror\core\`, and `performance_e2e`, `openxr_layer` and `openxr_check`. Then run the check program, and sign the layer if it goes into the game | The local files test for the layer's log. The e2e suite's OpenXR scenarios (`-R OpenXrScenarioTest`) for the layer's frames (`openxr_layer_frames.*`, `openxr_publisher.*`), the reader (`openxr_source.*`, `openxr_images.*`) and `openxr_share.h`. The performance overlay test for the layer's timing (`openxr_layer_timing.*`, `openxr_frame_timing.*`, `openxr_scene_check.*`). Both for `openxr_session_device.*`. None for the other files |
 | `vr_mirror\recording_analysis\` | `patch_shift`, `grid_shift` | No |
@@ -118,8 +119,8 @@ the linker or the resource compiler stops the build.
 To install the plugins, build them, then run `cmake --install build`. It copies each plugin's DLL to
 `C:\ProgramData\obs-studio\plugins\<its name>\bin\64bit`. It copies the plugin's `manifest.json`, from
 which OBS 32 reads the plugin's name and version, to `data` beside `bin`. It also copies the sources'
-icons from the plugin's `data\icons` folder to `data\icons` there, and `simoptix_speech.exe`, with the
-files that it needs, to the `speech` folder in the Overlays plugin's `data`.
+icons from the plugin's `data\icons` folder to `data\icons` there. For Overlays, it also copies
+`simoptix_speech.exe` and the files that it needs to the `speech` folder in `data`.
 `--component simoptix_vr_mirror` or `--component simoptix_overlays` installs only that plugin. OBS must
 be closed, because it holds the DLLs. Install both from the same build, because the telemetry they share
 checks that they match. Plugins that SimOptix Setup installed belong to the administrators: the install
@@ -135,7 +136,7 @@ OBS does and measure what a viewer would see. `vr_mirror\e2e\README.md` says wha
 
 Each C++ test is a GoogleTest test (`third_party\googletest\`). CTest runs the tests, and selects them
 by their program's label: `e2e`, `local_files`, `performance`, `auto_sync`, `coach_obs`,
-`coach_scripts`, `openxr_check`, `pipeline_output` and `layout_check`.
+`coach_scripts`, `speech`, `openxr_check`, `pipeline_output` and `layout_check`.
 `ctest --test-dir build -N -L <label>` lists a label's tests.
 
 Some tests show as not run when the PC doesn't have what they need:
@@ -200,11 +201,11 @@ the fake LMU's made-up corners and laps. It checks what the Coach Overlay logs a
 each zone pass, the line that it speaks, and the corner reference's file. A second test in the program
 checks the sample that the Coach Overlay speaks when the user selects a voice. Run them after a change
 to the corner analysis, the lap distance, the corner reference, the Coach Overlay, the fake LMU or
-`shared\e2e\`. Build all parts first, or only `coach_e2e`, whose target also builds both plugins and,
-when the build finds LMU's headers, the fake LMU. Run the speech test (below) one time, because it
-downloads the voice model that the coach test needs. Close the same programs as for the local files
-test, and run `ctest --test-dir build -L coach_obs --output-on-failure`. It takes about 5
-minutes, and the Coach Overlay speaks 7 lines on Windows' default audio device.
+`shared\e2e\`. Build all parts first, or only `coach_e2e`, whose target also builds both plugins,
+`simoptix_speech.exe` and, when the build finds LMU's headers, the fake LMU. Run the speech test (below)
+one time, because it downloads the voice model that the coach test needs. Close the same programs as for
+the local files test, and run `ctest --test-dir build -L coach_obs --output-on-failure`. It takes about
+5 minutes, and the Coach Overlay speaks 7 lines on Windows' default audio device.
 
 The coach scripts test (`overlays\e2e\bin\coach_scripts.exe`) checks the same corners and laps without
 OBS and the fake LMU, in less than a second. Run it with
@@ -216,10 +217,10 @@ model too.
 The speech test (`overlays\e2e\bin\speech_e2e.exe`) runs `simoptix_speech.exe` without OBS. It checks
 the download of the voice model, the time from a line to its first sound, the sample that a voice speaks
 when the user selects it, and the plugin's client. It also checks that a new line cuts off the line
-before it, and that the program ends when its input closes. Run it after a change to `overlays\speech\`
-or `overlays\coach\speech_client.*`. Close OBS, and run
-`ctest --test-dir build -L speech --output-on-failure`. It takes about 2 minutes and plays lines
-on Windows' default audio device. Its first run downloads the voice model (366 MB).
+before it, and that the program ends when its input closes. Run it after a change to `overlays\speech\`,
+to `overlays\coach\speech_client.*`, or to the files in `shared\` that it uses (the table in "Build").
+Close OBS, and run `ctest --test-dir build -L speech --output-on-failure`. It takes about 2 minutes and
+plays lines on Windows' default audio device. Its first run downloads the voice model (366 MB).
 
 The pipeline replay (`vr_mirror\e2e\bin\pipeline_replay.exe`) runs in about a second. Use it to find out why
 a scenario fails, to check that a refactor changes nothing, and to see what another setting would have

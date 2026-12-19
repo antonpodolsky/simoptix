@@ -18,23 +18,24 @@ corner and each zone pass, and what it speaks. They do not check what the Coach 
 | verdict | What the Coach Overlay shows after a corner: the finding (what happened, for example "Spare grip on entry") and the action (what to do, for example "Turn in earlier, carry more speed") |
 | voice line | What the Coach Overlay speaks, when a voice is selected, after a zone pass that was 0.05 s or more slower than the zone's best pass, for example "Three tenths on entry. Braked eight metres early. Brake harder and shorter." |
 | voice sample | The line that the Coach Overlay speaks when the user selects a voice, so that they hear how the voice sounds: "Three tenths on entry. Braked twelve metres early. Brake harder and shorter." |
-| speech program | `simoptix_speech.exe`, which speaks the voice lines and the voice sample. The Coach Overlay starts it and ends it (`overlays\speech\README.md`) |
+| speech program | `simoptix_speech.exe`, which speaks the voice lines and the voice sample with Kokoro v1.0, a voice model that runs on the PC's CPU. The Coach Overlay starts it and ends it (`overlays\speech\README.md`) |
 | lexicon | A text file with the words that the voice model can speak, one on each line, and the sounds of each word (`overlays\speech\README.md`, "The words") |
 
 ## The tests
 
 - **The performance overlay test** runs the real, built Overlays plugin in a private copy of OBS, with
   fake OpenXR games, and checks the numbers that the Performance Overlay shows.
-- **The coach test** runs the real, built plugins in a private copy of OBS, with the fake LMU in
-  place of LMU. It checks the Coach Overlay's lines in OBS's log, among them what the overlay speaks.
-  It also checks the file with the car's best passes.
+- **The coach test** runs the real, built plugins in a private copy of OBS, with the fake LMU in place
+  of LMU. It checks the Coach Overlay's lines in OBS's log, among them the voice line. It also checks
+  the corner reference's file.
 - **The voice sample test** runs the same plugins in OBS, without a game. It checks what the Coach
   Overlay speaks when the user selects a voice.
 - **The coach scripts test** runs the coach test's corners and laps through the telemetry's analyses,
   without OBS, in less than a second.
-- **The voice words test** checks that the voice model knows each word that the Coach Overlay can speak.
-- **The speech test** runs the real, built `simoptix_speech.exe`, the program that speaks for the Coach
-  Overlay, without OBS. It checks the program, its downloads and the plugin's client for it.
+- **The voice words test** checks that the voice model, with which the speech program speaks, knows each
+  word that the Coach Overlay can speak.
+- **The speech test** runs the real, built speech program without OBS. It checks the program, its download
+  of the voice model, and the plugin's client, which starts the program and sends it the lines.
 
 Each test is a GoogleTest test. CTest runs them, and selects them by their program's label:
 `performance`, `coach_obs` (the coach test and the voice sample test), `coach_scripts` (the coach
@@ -177,9 +178,9 @@ A new verdict, or a new rule of the corner analysis, gets a script in one file a
 
 **To run the test,** install OBS, and build all parts with LMU installed: the build makes the fake LMU
 only when it finds LMU's headers. Without the fake LMU, the test shows as not run, and its output says
-why. Run the speech test one time, which downloads the voice model: without the model, the test fails.
-Close OBS, LMU, and the other VR games and apps that use OpenXR. Then run this command from the repo's
-root:
+why. The coach test also needs the voice model, and fails without it. The speech test downloads the model,
+so run that test one time first. Close OBS, LMU, and the other VR games and apps that use OpenXR. Then
+run this command from the repo's root:
 
 ```
 ctest --test-dir build -L coach_obs --output-on-failure
@@ -223,45 +224,49 @@ ctest --test-dir build -L coach_scripts --output-on-failure
 
 ## The voice words test
 
-This test is also in `bin\coach_scripts.exe`. It checks the words of all the voice lines that the
-overlay can speak: every value of the time lost, every cause with every number up to 1000, and every
-action. The speech program leaves out each word that the lexicons of its voice do not have. So each word
-must be in the American lexicons and in the British ones (`overlays\speech\README.md`, "The words").
-The test also checks that the longest voice line fits in the overlay's buffer. It needs the voice
-model, which the speech test downloads.
+This test is also in `bin\coach_scripts.exe`, and runs with the coach scripts test. It checks the words
+of all the voice lines that the overlay can speak: every value of the time lost, every cause with every
+number up to 1000, and every action. The speech program leaves out each word that the lexicons of its
+voice do not have. So each word must be in the American lexicons and in the British ones
+(`overlays\speech\README.md`, "The words"). The test also checks that the longest voice line fits in the
+overlay's buffer. It needs the voice model, which the speech test downloads.
 
 ## The speech test
 
-`bin\speech_e2e.exe` (label `speech`) runs the speech program as built, without OBS. It checks these
-items:
+The speech test is the set of tests in `bin\speech_e2e.exe` (label `speech`). They run the speech program
+as built, without OBS, and check these items:
 - **The download.**
-  - Into an empty folder whose name has non-ASCII letters, the program downloads the 5 files, reports the
+  - The program downloads the 5 files into an empty folder whose name has non-ASCII letters, reports the
     progress, and becomes ready.
-  - With a changed byte in two files, the program downloads only those two files again.
-  - The program refuses a file that the server changed, and leaves no part of it.
+  - When two of the files in the folder each have one changed byte, the program downloads only those two
+    files again.
+  - When the server sends a file with changed content, the program refuses the file, and leaves no part of
+    it.
   - The program ends with an error when no server answers. With the whole model in its folder, it
     needs no server.
 - **The time to the first sound.** Over 10 voice lines, it is 0.3 s or less on average.
-- **A new line.** It cuts off the line before it within 0.2 s, and the program speaks it to its end.
+- **A new line.** A new line cuts off the line before it within 0.2 s. The program then speaks the new
+  line to its end.
 - **The end.** The program ends within 2 s when its standard input closes.
 - **The voice sample** (the program's `--sample` option).
   - When the program is ready, it speaks the sample one time, and its report states that the line was a
     sample.
-  - When a line comes while the sample waits, the program speaks the line in place of the sample. A line
-    that comes after that cuts off the sample.
+  - When a line comes while the sample waits, the program speaks the line in place of the sample. When a
+    line comes after the program started the sample, the line cuts off the sample.
 - **The plugin's client** (`overlays\coach\speech_client.*`).
   - It starts the program, sends it a line, and logs the reports.
   - When the voice changes, the client starts the program again with the new voice.
   - When the test starts the client with 3 more voices, 0.1 s apart, while a voice sample plays, only the
     last voice speaks its voice sample to the end.
-  - When the test starts the client again with the same voice and a voice sample, it speaks that too.
+  - When the test starts the client again with the same voice and a voice sample, the voice speaks the
+    sample.
   - The client's calls that start and stop the program return within 5 ms. In OBS, the graphics thread
     makes these calls, so they must not wait for the program.
   - After the program ended by itself, the client takes no line, and a new start of the client runs the
     program again.
   - When the client stops, the program ends.
 
-**To run the test,** build all parts, and close OBS: its Coach Overlay can run the speech program too,
+**To run the tests,** build all parts, and close OBS: its Coach Overlay can run the speech program too,
 and each test fails while a speech program already runs. Then run this command from the repo's root:
 
 ```
@@ -272,14 +277,14 @@ The first run downloads the voice model (366 MB) from its GitHub release into `o
 model stays there for later runs and for the coach tests. The test's own web server, which only this PC
 can reach, then serves this copy to the speech program.
 
-The test plays the lines on Windows' default audio device, and takes about 2 minutes. It deletes
-its other files, in `out\speech\`, at the end of each test.
+The tests play the lines on Windows' default audio device, and take about 2 minutes. Each test deletes its
+other files, in `out\speech\`, when it ends.
 
 ## Files
 
 | Folder or file | What |
 |---|---|
-| `CMakeLists.txt` | Builds the four tests' programs into `bin\` (the `performance_e2e`, `coach_e2e`, `coach_scripts` and `speech_e2e` targets) |
+| `CMakeLists.txt` | Builds the four test programs into `bin\` (the `performance_e2e`, `coach_e2e`, `coach_scripts` and `speech_e2e` targets) |
 | `performance_e2e\performance_test.cpp` | The tests, with the games' settings |
 | `performance_e2e\performance_fixture.*` | Runs OBS and the games for a test |
 | `performance_e2e\performance_run.h` | A game's settings, and what a run leaves |
@@ -293,9 +298,9 @@ its other files, in `out\speech\`, at the end of each test.
 | `coach_e2e\voice_words_test.cpp`, `voice_words_fixture.*` | The voice words test, which makes all the voice lines and reads the lexicons |
 | `coach_e2e\coach_expect.*` | The expectations of the coach test and the coach scripts test, with the table of the verdicts that the overlay must log (`kExpected`) |
 | `coach_e2e\coach_log.*` | Reads the overlay's lines from OBS's log |
-| `speech_e2e\speech_test.cpp`, `speech_fixture.*`, `speech_expect.*` | The speech test's tests of the lines, the voice sample and the program's end |
-| `speech_e2e\speech_download_test.cpp`, `speech_download_fixture.*`, `speech_file_server.*` | Its tests of the downloads, with the test's web server |
-| `speech_e2e\speech_client_test.cpp`, `speech_client_fixture.*`, `speech_client_expect.*` | Its tests of the plugin's client |
+| `speech_e2e\speech_test.cpp`, `speech_fixture.*`, `speech_expect.*` | The tests of the lines, the voice sample and the program's end |
+| `speech_e2e\speech_download_test.cpp`, `speech_download_fixture.*`, `speech_file_server.*` | The tests of the download, with their web server |
+| `speech_e2e\speech_client_test.cpp`, `speech_client_fixture.*`, `speech_client_expect.*` | The tests of the plugin's client |
 | `speech_e2e\speech_process.*`, `speech_reports.*` | Starts the speech program, and keeps the lines that it reports with their times |
 | `speech_model.*` | Where the tests keep the voice model, and how a test gets it into its own `%LOCALAPPDATA%` |
 | `speech_log.h` | What the overlay logs about the speech program, as the tests look for it |

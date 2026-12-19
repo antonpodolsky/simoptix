@@ -140,14 +140,14 @@ the plugin's glass.
 
 ## The Coach Overlay's voice
 
-Kokoro v1.0 speaks the voice lines. sherpa-onnx 2.0.4 runs it on the CPU, with ONNX Runtime 1.28.2.
-The measurements are from the pull request that added the speech program, on a 16-core desktop CPU
-(32 threads), without the game running. The times with LMU running are not measured.
+Kokoro v1.0 speaks the voice lines. sherpa-onnx 2.0.4 runs it on the CPU, with ONNX Runtime 1.28.2. The
+measurements are from pull request #126, on a 16-core desktop CPU (32 threads), without the game
+running. The times with LMU running are not measured.
 
 - **The models and the number of threads.** `model.onnx` is the full model, and `model.int8.onnx` is the
   smaller int8 model. The table is from 10 voice lines with the voice `af_heart`, with the model kept
-  loaded. "First audio" is the time from the line to the first sentence's samples, without playing them.
-  "Share" is the time to make a line divided by the length of its sound:
+  loaded. "First audio" is the time from the line until the first sentence's sound data is ready. The
+  sound is not played. "Share" is the time to make a line divided by the length of its sound:
 
   | Threads | `model.onnx`: first audio | Share | `model.int8.onnx`: first audio | Share |
   |---|---|---|---|---|
@@ -159,20 +159,22 @@ The measurements are from the pull request that added the speech program, on a 1
   The int8 model is slower at each number of threads. The default is the full model with 4 threads. With
   8 threads, the first audio comes only 0.04 s sooner, and the program takes twice as many cores from the
   game.
-- **The speech program from the line to the sound device:** 0.19 s on average over the 10 lines of the
-  speech test with 4 threads, without OBS, and 0.23 s at most. In OBS, the one line of the coach test
-  took 0.28 s and 0.32 s in two runs. A wait before the line is not the cause: without OBS, the first
-  sound came 0.17 s after the line, also after 20 s without a line. The device opens while the model
-  makes the first sentence, so opening it adds little time.
+- **The time from the line to the first sound:** 0.19 s and 0.20 s on average over the 10 lines of the
+  speech test in two runs, with 4 threads and without OBS. The longest times were 0.23 s and 0.25 s. In
+  OBS, the one line of the coach test took 0.28 s and 0.32 s in two runs. The longer time in OBS does
+  not come from the wait before the line: without OBS, the first sound came 0.17 s after the line, also
+  after 20 s without a line. The device opens while the model makes the first sentence, so opening it
+  adds little time.
 - **The model stays loaded.** It loads in about 0.9 s. When a new program started for each line, each
-  line took 1.4 s to 3.3 s. The first line after loading is as fast as the next ones (first audio 0.16 s
-  with 4 threads, and 0.16 s with two lines made before it), so the program makes no line in advance.
-- **The speech program takes up to 1 s to end,** because it cannot stop while it loads the model or makes
-  a sentence. After its input closed, it ended in 0.06 s when it was idle, in 0.23 s to 0.30 s when it
-  made a sentence, and in 0.93 s to 0.99 s when it had just started to load the model (3 runs of each,
-  without OBS). OBS calls the Coach Overlay's `update` on OBS's graphics thread. If `update` waited for the
-  program's end, OBS's video would stop for that time. So the client waits for the end on a separate
-  thread. In the speech test, a call that started the program took 0.02 ms at most.
+  line took 1.4 s to 3.3 s. The notes do not say if that is the time to the first sound or to the end.
+  The first line after loading is as fast as the next ones (first audio 0.16 s with 4 threads, and 0.16
+  s with two lines made before it), so the program makes no line in advance.
+- **The speech program takes up to 1 s to end,** because it cannot stop while it loads the model or
+  makes a sentence. After its input closed, it ended in 0.06 s when it was idle, in 0.23 s to 0.30 s
+  when it made a sentence, and in 0.93 s to 0.99 s when it had just started to load the model (3 runs of
+  each, without OBS). OBS calls the Coach Overlay's `update` on OBS's graphics thread. If `update`
+  waited for the program's end, OBS's video would stop for that time. So the client waits for the end on
+  a separate thread. In two runs of the speech test, the longest call to the client took 0.03 ms.
 - **A voice sample delays a voice line that comes right after "ready".** The model first finishes the
   sample's sentence. In two runs of the speech test, the first sound of such a line came 0.34 s and 0.54 s
   after the line. A line that came 1 s after "ready" also cut off the sample, and its first sound came

@@ -2,8 +2,8 @@
 
 `simoptix_speech.exe` speaks the lines that it reads from its standard input, on Windows' default audio
 device. It uses Kokoro v1.0, a voice model that runs on the PC's CPU, through the library sherpa-onnx.
-The Coach Overlay starts it to speak its voice lines and its voice sample (`overlays\README.md`, "What
-it says").
+The Coach Overlay starts it to speak after a slow corner, and to let the user hear a voice that they
+select (`overlays\README.md`, "What it says").
 
 It is a separate program, not a part of the Overlays plugin, for these reasons:
 - ONNX Runtime is the library that runs the model. OBS can have a different version of it loaded, and two
@@ -19,11 +19,11 @@ It is a separate program, not a part of the Overlays plugin, for these reasons:
 |---|---|
 | voice line | What the Coach Overlay speaks, when a voice is selected, after a zone pass that was 0.05 s or more slower than the zone's best pass, for example "Three tenths on entry. Braked eight metres early. Brake harder and shorter." |
 | voice sample | The line that the Coach Overlay speaks when the user selects a voice, so that they hear how the voice sounds: "Three tenths on entry. Braked twelve metres early. Brake harder and shorter." |
-| zone | The part of the track around one corner: from halfway between the last corner and this corner, to halfway between this corner and the next corner |
+| zone | The part of the track around one corner: from halfway between the previous corner and this corner, to halfway between this corner and the next corner |
 | zone pass | One pass of the car through a zone, from the zone's start to its end |
-| best pass | The fastest zone pass of a zone in which no point had 2 wheels or more off the road |
+| best pass | The fastest zone pass through a zone. A pass with 2 or more wheels off the road at any point does not count |
 | speech program | This program, `simoptix_speech.exe` |
-| lexicon | A text file with the words that the model can speak, one on each line, and the sounds of each word |
+| lexicon | A text file with the words that the voice model can speak, one on each line, and the sounds of each word |
 
 ## How it runs
 
@@ -59,22 +59,22 @@ the sound has Windows' priority for audio. While it waits for a line, it uses no
 audio device. It opens the default device again for each line, so it follows a change of the default
 device.
 
-With 4 threads, the first sound comes about 0.2 s after the line without OBS, and about 0.3 s after it
-beside OBS. These times were measured without the game running
+With 4 threads, the first sound comes about 0.2 s after the line when OBS does not run, and about 0.3 s
+after it when OBS runs. These times were measured without the game running
 (`.agents\skills\dev\findings\overlays.md`, "The Coach Overlay's voice").
 
 The program reports each event as one line on its standard output:
 
 | Report | When |
 |---|---|
-| `downloading the voice model: 10 %` | At each 10 % of the download |
+| `downloading the voice model: 10 %` | At 0 % of the download, and at each 10 % after it |
 | `ready` | The model is loaded, and the program can speak |
-| `spoken (first sound after 0.17 s)` | A spoken line played to its end. The time is from the line's arrival to its first sound |
-| `cut off (first sound after 0.17 s)` | A new line cut off the spoken line, or the program exits |
-| `cut off before its first sound` | The same, before the spoken line had a sound |
-| `sample spoken (first sound after 0.27 s)` | The sample played to its end. The time is from `ready` to its first sound |
-| `sample cut off (first sound after 0.27 s)`, `sample cut off before its first sound` | A line cut off the sample, or the program exits |
-| `error: <what failed>` | Something failed. When it cannot get or load the model, it then exits with 1. After an error of the audio device, it tries again with the next line |
+| `spoken (first sound after 0.17 s)` | A line from the standard input played to its end. The time is from the line's arrival to its first sound |
+| `cut off (first sound after 0.17 s)` | A new line cut off a line from the standard input, or the program exited while it spoke that line |
+| `cut off before its first sound` | The same, before the line had a sound |
+| `sample spoken (first sound after 0.27 s)` | The `--sample` line played to its end. The time is from `ready` to its first sound |
+| `sample cut off (first sound after 0.27 s)`, `sample cut off before its first sound` | A line cut off the `--sample` line, or the program exited while it spoke that line |
+| `error: <what failed>` | Something failed. When the program cannot download or load the model, it exits with 1 after this report. After an error of the audio device, or when the model makes no speech for a line, it continues with the next line |
 
 ## The voice model
 
@@ -104,8 +104,9 @@ Overlay's own lexicons, `coach_lexicon_us.txt` and `coach_lexicon_gb.txt`, add t
 lines use and that Kokoro's lexicons do not have: "kilometres" in both, and "seconds" in the British one.
 The lexicons have no digits, so the voice lines have their numbers in words.
 
-After a change to the voice lines, run the voice words test. It checks that the lexicons of both accents
-have each word that a voice line can have (`overlays\e2e\README.md`, "The voice words test").
+After a change to the voice lines or to the Coach Overlay's lexicons, run the voice words test. It
+checks that the lexicons of both accents have each word that a voice line can have
+(`overlays\e2e\README.md`, "The voice words test").
 
 ## Licences
 

@@ -23,9 +23,9 @@ A change is done when it passes the gates that apply to it.
   with the OpenXR layer. These tests capture the app's window the way OBS does and measure what a viewer
   would see. A change to `vr_mirror\core\` or the desktop app ends with a run of all of them. Others run
   the plugins in OBS. They check, for example, the files that the plugins write, the numbers that the
-  Performance Overlay shows, and what the Coach Overlay logs and speaks after each corner. Some run the
-  code without OBS, for example the program that speaks for the Coach Overlay. A test's limits are never
-  loosened to get a pass without the author's approval.
+  Performance Overlay shows, and what the Coach Overlay logs and speaks after each corner. Some run
+  without OBS, for example the tests of the program that speaks for the Coach Overlay. A test's limits
+  are never loosened to get a pass without the author's approval.
 - **Real recordings.** A problem seen in a real recording first becomes a test that plays the recorded
   session back.
 - **The refactor guard.** A change meant to keep behaviour, such as moving code or splitting it into

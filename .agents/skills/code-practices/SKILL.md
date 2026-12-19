@@ -384,9 +384,9 @@ SimOptix's logs are debug output, as the frame trace is.
   "Error handling across C APIs").
 - **Log a state change one time, never on each frame.** Numbers that the code collects over time go
   into the frame trace's 10 s stats as `#stats,` lines, not into OBS's log.
-- **A change to the logged lines gets a test or an expectation** in the local files test, with Debug
-  on and with Debug off. For the Coach Overlay's corners, zone passes and voice lines, it is in the
-  coach tests (dev skill, "Tests").
+- **A change to the logged lines gets a test or an expectation** in the local files test, with Debug on
+  and with Debug off. For the Coach Overlay's corners, zone passes, voice lines and voice samples, it is
+  in the coach tests. For the speech program's reports, it is in the speech test (dev skill, "Tests").
 
 ## libobs (OBS 32)
 
@@ -399,11 +399,12 @@ SimOptix's logs are debug output, as the frame trace is.
   first"). OBS calls `create` on the thread that makes the source.
 - **OBS calls a property's "modified" callback when the user changes the property, and also each time
   that it creates the properties,** for example when the properties window opens, or after Undo while that
-  window is open. After Cancel, and when it loads a scene, OBS calls only `update` or `create`. To find
-  out if the user changed the property, compare the value in the callback with the value in the first
-  callback of the same properties (`OnListChanged` in `overlays\coach\coach_voice_setting.cpp`). Do not
-  compare it with the value that the source has: OBS asks for `update` before it calls the callback, so
-  `update` can run before or after it.
+  window is open. After Cancel, and when it loads a scene, OBS calls only `update` or `create`. OBS makes a new
+  properties object each time, and calls the callback on it one time before the user can change anything.
+  To find out if the user changed the property, compare the value in the callback with the value in that
+  first call (`OnListChanged` in `overlays\coach\coach_voice_setting.cpp`). Do not compare it with the
+  value that the source has: OBS asks for `update` before it calls the callback, so `update` can run
+  before or after the callback.
 - **The plugins can link only the functions in `shared\obs_lib\obs.def`.** Add each new function
   there.
 

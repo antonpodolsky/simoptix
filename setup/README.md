@@ -83,7 +83,7 @@ running program can't delete its own file. Windows deletes that temporary copy a
 | `setup_payload.cpp` | The files inside the exe: finding, comparing and writing them |
 | `setup_signature.cpp` | A file's code signature, by Windows' own check |
 | `setup_registry.cpp`, `setup_system.cpp` | The registry, folders, processes, whether a program has a file loaded, and the versions of OBS and of installed files |
-| `setup.rc` | Puts the two plugins and the layer, with their manifests, and `simoptix_speech.exe`, with its files, into the exe. Also adds the exe's icon and version resource |
+| `setup.rc` | Puts these into the exe: the two plugins and the layer with their manifests, and `simoptix_speech.exe` with its files. Also adds the exe's icon and version resource |
 | `make_icon.ps1` | Writes setup's icon, a placeholder logo, for each build |
 | `setup.manifest` | Administrator rights, sharp text at any display scale, and Windows' current controls |
 | `CMakeLists.txt` | Builds setup, after both plugins, `simoptix_speech.exe` and the layer |

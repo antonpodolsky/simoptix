@@ -55,9 +55,9 @@ ctest --test-dir build -L local_files --output-on-failure
 - Each test writes its result as JUnit XML into `build\test_results\<label>\`: a file for each test,
   with each failure and its message. The e2e suite's tests also write each measure into it
   ("Running the suite", below).
-- While one of the e2e suite's tests, one of the auto sync tests, one of the performance overlay tests,
-  one of the speech tests or the OpenXR check program's test runs, CTest runs no other test, because
-  these tests measure timing, play sound or use the headset.
+- CTest runs no other test beside a test of the e2e suite, an auto sync test, a performance overlay test,
+  a speech test or the OpenXR check program's test, because these tests measure timing, play sound or use
+  the headset.
 - Of the OpenXR tests and the tests that run OBS, CTest starts only one at a time (below).
 
 **One OpenXR test at a time on the PC.** An OpenXR test is a test that runs a fake OpenXR game, the
@@ -81,9 +81,9 @@ program, writes this line and fails:
 another OpenXR test (with a fake OpenXR game, the OpenXR check program or an OpenXR Mirror source) runs on this PC: only one at a time
 ```
 
-The local files test, the auto sync test, the performance overlay test, the coach test and the voice
-sample test first check that OBS and LMU are closed. When the test that holds the lock runs OBS, these
-five fail with `close OBS and LMU first` instead.
+Five tests first check that OBS and LMU are closed: the local files test, the auto sync test, the
+performance overlay test, the coach test and the voice sample test. When the test that holds the lock runs
+OBS, these five fail with `close OBS and LMU first` instead.
 
 **A test program without CTest.** You can also run a test program without CTest, for example
 `vr_mirror\e2e\bin\local_files_e2e.exe`. GoogleTest's options select the tests: `--gtest_list_tests`

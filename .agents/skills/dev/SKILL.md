@@ -44,7 +44,7 @@ details. The paths below are relative to this skill's folder, `.agents\skills\de
 | `reference\install.md` | How to install the OBS plugins, also when SimOptix Setup installed them |
 | `reference\overlays.md` | How an overlay sets its size, how to take a design into it, and how to correct its centring and spacing |
 | `reference\github.md` | Copilot's review and how to answer it, the checks on GitHub, and the cleanup after the merge |
-| `reference\release.md` | The version and the files that contain it, when to increase it, the changelog from each pull request, and how to make a release |
+| `reference\release.md` | The version and the files that contain it, when to increase it, the changelog from each pull request, how to make a release, and the voice model's release |
 | `reference\hooks.md` | Claude Code's hooks, which block commands that break these rules, and how to add a rule to them |
 | `findings\<part>.md` | For each part, the measurements, the fixes, and the methods that were tried and then dropped: `obs_plugin`, `frame_sources`, `openxr`, `overlays`, `telemetry`, `mirror_app`, `pipeline`, `e2e`, `recording_analysis` |
 
@@ -96,8 +96,8 @@ hooks in `hooks\` adjacent to this file. The hooks block the commands that break
   external tools.
 - **Licences.** The repo's licence is GPL-2.0-or-later (`LICENSE`, `THIRD_PARTY_NOTICES.md`).
   Each item that you add must be compatible with it. An item that is compatible only with version 3 of
-  the GPL goes only into a separate program that the plugins do not link, as sherpa-onnx in the speech
-  program.
+  the GPL goes only into a separate program that the plugins do not link. An example is sherpa-onnx, in
+  the speech program.
   - LMU's SDK headers stay in the game folder (`LMU_SDK`). Do not copy them or Pimax's SDK headers
     into the repo. VR Mirror uses a part of Pimax's interface. The project declares that
     part in its own file, `vr_mirror\frame_sources\pimax\pvr_interface.h`, which is not a copy of the
@@ -242,23 +242,25 @@ The tests and what each checks are in `vr_mirror\e2e\README.md` and `overlays\e2
   corner reference's file.
   - The label also has the voice sample test, which needs no fake LMU. It checks when the overlay speaks
     the voice sample.
-  - Run it at the end of a change to the corner analysis, the lap distance or the corner reference
+  - Run both tests at the end of a change to the corner analysis, the lap distance or the corner reference
     (`shared\telemetry\analyses\`, `shared\telemetry\reference_file.*`), to the Coach Overlay, to
     the fake LMU, or to `shared\e2e\`.
   - A new verdict, or a new rule of the corner analysis, gets a corner script and a row in
     `kExpected`. While you write the script, run the coach scripts test (label `coach_scripts`). It runs
     without OBS and the fake LMU, in less than a second. It makes the same checks, except the checks of
     the corner reference's file and of the speech program.
-  - After a change to the words of the voice lines, run the voice words test, which also has the label
+  - After a change to the words of the voice lines or to the Coach Overlay's lexicons
+    (`overlays\speech\coach_lexicon_*.txt`), run the voice words test, which also has the label
     `coach_scripts`. It checks that the voice model's lexicons have each word that a voice line can have.
   - The coach test, the voice sample test and the voice words test need the voice model. The speech test
     downloads it, so run that test one time first.
   - The speakers play one voice line and 6 voice samples.
 - **The speech test** (label `speech`, `overlays\e2e\bin\speech_e2e.exe`) runs the speech program
   (`overlays\speech\`) without OBS. It checks the download of the voice model, the time to the first
-  sound, the cut to a new line, the end of the program, the voice sample, and the plugin's client
-  (`overlays\coach\speech_client.*`).
-  - Run it at the end of a change to the speech program or to the client.
+  sound, the voice sample and the plugin's client (`overlays\coach\speech_client.*`). It also checks that
+  a new line cuts off the line before it, and that the program ends when its input closes.
+  - Run it at the end of a change to the speech program, to the client, or to the files of `shared\e2e\`
+    that the test uses (`reference\build.md`).
   - The speakers play its lines for about 2 minutes. Close OBS first.
 - **What gets a scenario:**
   - New behaviour in the pipeline gets a scenario, or a new measurement in a scenario that exists.

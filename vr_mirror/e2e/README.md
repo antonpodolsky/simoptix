@@ -424,7 +424,7 @@ The code that the tests of both plugins use is in `shared\e2e\`:
 | `fake_lmu_process.*` | Starts and ends the fake LMU |
 | `obs_test_setup.*` | Prepares the auto sync test, the performance overlay test and the tests of the Coach Overlay in OBS: the test's folder and its OBS |
 | `test_files.*` | Finds the repo's folder, and makes a test's folder and files |
-| `test_environment.*` | Makes the environment of a program that a test starts, and sets `%LOCALAPPDATA%` of the test itself |
+| `test_environment.*` | Makes the environment of a program that a test starts, and sets the test's own `%LOCALAPPDATA%` |
 | `test_requirements.*` | Checks, before a test, that the programs that would disturb it are closed |
 | `openxr_test_lock.*` | The OpenXR test lock, which lets only one OpenXR test run on the PC at a time |
 | `fake_game_process.*` | Starts and ends the fake OpenXR game |

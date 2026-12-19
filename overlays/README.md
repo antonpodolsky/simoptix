@@ -21,7 +21,7 @@ the game (`vr_mirror\frame_sources\openxr\README.md`).
 | corner reference | The zones of one car on one track, and the best pass through each zone. The telemetry reader keeps them in one file for each car and track |
 | voice line | What the Coach Overlay speaks, when a voice is selected, after a zone pass that was 0.05 s or more slower than the zone's best pass, for example "Three tenths on entry. Braked eight metres early. Brake harder and shorter." |
 | voice sample | The line that the Coach Overlay speaks when the user selects a voice, so that they hear how the voice sounds: "Three tenths on entry. Braked twelve metres early. Brake harder and shorter." |
-| speech program | `simoptix_speech.exe`, which speaks the voice lines and the voice sample. The Coach Overlay starts it and ends it (`overlays\speech\README.md`) |
+| speech program | `simoptix_speech.exe`, which speaks the voice lines and the voice sample with Kokoro v1.0, a voice model that runs on the PC's CPU. The Coach Overlay starts it and ends it (`overlays\speech\README.md`) |
 | headroom | The part of a frame's time budget left on the CPU or the GPU: 100 × (budget − time) / budget, in percent, where the budget is one frame's time at the target rate. Negative when a frame takes longer than its budget |
 
 The stabilized headset view comes from a separate plugin, VR Mirror (`vr_mirror\obs_plugin\README.md`).
@@ -278,9 +278,9 @@ The corner analysis rates each moment of a corner against a grip limit, not agai
 limit is that of one GT3 car ("What it shows"). The Coach Overlay shows the result, and after the corner
 it shows what to change. Separately, the telemetry reader compares each zone pass with the zone's best
 pass. After each zone, the overlay shows the time against the best pass. When a voice is selected in the
-**Voice** setting, after a slower zone pass it also speaks the time lost, the main cause and what to
-change. It has the performance overlay's two themes, **Chrono** and **OLED**. The corner analysis is
-computed data (`shared\telemetry\README.md`, "The data that each user reads").
+**Voice** setting, the overlay also speaks after a slower zone pass: the time lost, the main cause and
+what to change. It has the performance overlay's two themes, **Chrono** and **OLED**. The corner
+analysis is computed data (`shared\telemetry\README.md`, "The data that each user reads").
 
 ### What it shows
 
@@ -360,23 +360,24 @@ off the road, so a locked or spinning wheel is not over.
 
 When a voice is selected in **Voice**, the Coach Overlay speaks one voice line when the car leaves a
 corner's zone. It speaks only when the zone has a best pass and the zone pass was 0.05 s or more slower
-than it. The Coach Overlay speaks voice lines only while OBS shows it. A new voice line interrupts the
+than it. The Coach Overlay speaks voice lines only while OBS shows it. A new voice line cuts off the
 voice line or the voice sample that the overlay is still speaking.
-
-When the user selects a voice in the properties, that voice speaks the voice sample one time, even when
-LMU does not run or OBS does not show the overlay. The voice sample starts when the speech program is
-ready, about 2 s after the selection. The first time, the speech program first downloads the voice model.
-If the user selects another voice before the speech program is ready, only the last voice speaks. **Off**
-stops the voice sample, and so does Cancel in the properties window when it restores a different voice.
-The Coach Overlay speaks no voice sample when OBS loads the scene, or when the user changes a different
-setting.
 
 The speech program speaks the voice lines and the voice sample with Kokoro, a voice model that runs on
 the PC's CPU. They play on Windows' default audio device, for example the headset. The recording and the
-stream have them only when OBS captures that device. A voice line follows the output delay, as the rest
-of the overlay does. After the car leaves the zone, the driver hears the voice line after the output
-delay plus the time that the speech program needs to make the first sentence (about 0.3 s,
-`overlays\speech\README.md`).
+stream have them only when OBS captures that device.
+
+A voice line follows the output delay, as the rest of the overlay does. The driver hears it one output
+delay after the car leaves the zone, plus about 0.3 s. The speech program needs that time to make the
+first sentence (`overlays\speech\README.md`).
+
+When the user selects a voice in the properties, that voice speaks the voice sample one time, even when
+LMU does not run or OBS does not show the overlay. The voice sample starts when the speech program is
+ready, about 2 s after the selection, or after the download of the voice model ("Properties"). If the
+user selects another voice before the speech program is ready, only the last voice speaks. **Off** cuts
+off the voice sample, and so does Cancel in the properties window when it restores the previous voice.
+The Coach Overlay speaks no voice sample when OBS loads the scene, or when the user changes a different
+setting.
 
 The voice line has these parts, in this sequence. Each voice line has the first two parts:
 
@@ -418,11 +419,10 @@ rows' stage text and the verdict in Bahnschrift SemiCondensed.
   comes less than 1.5 s after the throttle became full. Its verdict is spare grip on exit. The demo works with
   or without the game running. It is not saved, so it is off again when OBS restarts. When you start
   or stop the demo, the trace, the rows and the verdict are cleared.
-- **Voice:** **Off** (the default), or one of the American and British voices in the list, which then
-  speaks the voice sample one time, and after that the voice lines ("What it says"). When a voice is
-  selected for the first time, the speech program downloads the voice model (366 MB), and the Coach
-  Overlay speaks nothing until the model is ready. All the voices are in this one model. The speech
-  program takes about 500 MB of memory while a voice is selected.
+- **Voice:** **Off** (the default), or one of the American and British voices in the list ("What it
+  says"). One voice model (366 MB) has all the voices. The speech program downloads it when a voice is
+  selected for the first time, and the Coach Overlay speaks nothing until the program is ready. The
+  speech program takes about 500 MB of memory while a voice is selected.
 - **Debug:** while it is ticked, the Coach Overlay writes its lines to the OBS log, and so does the
   telemetry reader while the overlay is shown (`shared\telemetry\README.md`). The Coach Overlay
   writes each corner when its verdict can no longer change: when the corner has ended and the throttle
@@ -443,9 +443,9 @@ rows' stage text and the verdict in Bahnschrift SemiCondensed.
   [simoptix_overlays] Coach Overlay: zone 2: 6.95 s, -0.07 s (entry -0.05 s, exit -0.02 s), brakes +0.0 m earlier, slowest speed -10.6 km/h lower, full throttle +6.0 m later, the best pass
   ```
 
-  When a voice is selected, it also writes:
-  - the voice sample, when the user selects a voice
-  - the progress of the download of the voice model, at each 10 %
+  When a voice is selected, the Coach Overlay also writes:
+  - the words of the voice sample, when the user selects a voice
+  - the progress of the download of the voice model, at 0 % and at each 10 % after it
   - "ready", when the speech program can speak
   - "sample spoken" or "sample cut off" for the voice sample, with the time from "ready" to its first
     sound
@@ -464,9 +464,10 @@ rows' stage text and the verdict in Bahnschrift SemiCondensed.
 
   When the speech fails, for example because the download stopped or the speech program crashed, a line
   that starts with "Coach Overlay: speech failed:" states the cause, also with Debug off. After a
-  failure of the audio device, the speech program tries again with the next voice line. After a
-  different failure, change any setting of the source, or restart OBS, to start the speech program
-  again.
+  failure of the audio device, or when the voice model makes no speech for a voice line, the speech
+  program continues with the next voice line. When the speech program's file is missing, install the
+  plugin again, and then start OBS. After a different failure, change any setting of the source, or
+  restart OBS, to start the speech program again.
 
   With Debug off, the plugin writes only its version when OBS loads it, and a line when something
   fails, for example the speech.
