@@ -7,11 +7,11 @@
 # drawn by performance_theme.cpp, its image layers embedded by performance.rc, the frame times it
 # reads from shared\performance) and the Coach Overlay (overlays\coach\coach_source.cpp: SimOptix:
 # Coach Overlay, drawn by coach_theme.cpp from coach_view.cpp, its image layers embedded by coach.rc,
-# its voice's lines from coach_voice.cpp, spoken by the speech program in overlays\speech, which
-# speech_client.cpp starts). What any overlay uses is in overlays\common: shapes
-# (meter_draw.cpp), labels (meter_text.cpp, their text rasterised by shared\text_raster.cpp with
-# DirectWrite), image layers (meter_image.cpp), the box on the canvas (overlay_box.cpp) and the
-# Properties preview (properties_preview.cpp).
+# its voice's lines from coach_voice.cpp, its Voice setting in coach_voice_setting.cpp, spoken by the
+# speech program in overlays\speech, which speech_client.cpp starts). What any overlay uses is in
+# overlays\common: shapes (meter_draw.cpp), labels (meter_text.cpp, their text rasterised by
+# shared\text_raster.cpp with DirectWrite), image layers (meter_image.cpp), the box on the canvas
+# (overlay_box.cpp) and the Properties preview (properties_preview.cpp).
 # Telemetry is shared\telemetry (the model, the one reader both plugins share and the games it reads),
 # which also finds LMU's headers (without them the plugin builds without LMU and reads no game). The
 # G-meter's demo lap is shared\telemetry\demo_lap.cpp, and demo_telemetry.cpp beside it adds the computed
@@ -46,6 +46,7 @@ add_library(
     "${coach}/coach_theme.cpp"
     "${coach}/coach_view.cpp"
     "${coach}/coach_voice.cpp"
+    "${coach}/coach_voice_setting.cpp"
     "${coach}/speech_client.cpp"
     "${SIMOPTIX_ROOT}/shared/performance/performance_reader.cpp"
     "${SIMOPTIX_ROOT}/shared/performance/performance_reading.cpp"

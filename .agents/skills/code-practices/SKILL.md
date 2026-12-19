@@ -401,9 +401,9 @@ SimOptix's logs are debug output, as the frame trace is.
   that it creates the properties,** for example when the properties window opens, or after Undo while that
   window is open. After Cancel, and when it loads a scene, OBS calls only `update` or `create`. To find
   out if the user changed the property, compare the value in the callback with the value in the first
-  callback of the same properties (`PickVoice` in `overlays\coach\coach_source.cpp`). Do not compare it
-  with the value that the source has: OBS asks for `update` before it calls the callback, so `update` can
-  run before or after it.
+  callback of the same properties (`OnListChanged` in `overlays\coach\coach_voice_setting.cpp`). Do not
+  compare it with the value that the source has: OBS asks for `update` before it calls the callback, so
+  `update` can run before or after it.
 - **The plugins can link only the functions in `shared\obs_lib\obs.def`.** Add each new function
   there.
 
