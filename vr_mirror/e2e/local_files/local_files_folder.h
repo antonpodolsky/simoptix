@@ -19,6 +19,9 @@ std::wstring SeedStem(const wchar_t* name, int i);
 // Makes `path` with `text`.
 bool Touch(const fs::path& path, const char* text = "older\n");
 
+// Whether `path` still has the text that Touch gives an older file.
+bool HasOlderText(const fs::path& path);
+
 // "<name>_<yyyymmdd>_<hhmmss>" of the local time `offsetS` seconds from now.
 std::wstring StemFromNow(const wchar_t* name, int offsetS);
 

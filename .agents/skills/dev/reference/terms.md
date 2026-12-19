@@ -52,6 +52,7 @@ each.
 | replay | A real session played back through the fake runtime: its head poses, the runtime's predictions, and every game frame at its real arrival time and with the slot it was really drawn for |
 | pipeline replay | `pipeline_replay.exe`. It runs the pipeline's stages offline, without the mirror app, the fake runtime or the GPU |
 | golden file | The file `pipeline_replay --golden` writes: every output of the pipeline over a fixed set of inputs, to compare byte for byte |
+| OpenXR test | A test that runs a fake OpenXR game, the OpenXR check program, or OBS with an OpenXR Mirror source. The OpenXR test lock, a Windows mutex, lets only one run on the PC at a time |
 | data folder | The folder that `SIMOPTIX_DATA` is set to, outside the repo, where analyses of recordings are kept |
 
 ## Outside terms

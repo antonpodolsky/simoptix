@@ -80,6 +80,10 @@ bool Touch(const fs::path& path, const char* text) {
     return file.good();
 }
 
+bool HasOlderText(const fs::path& path) {
+    return Lines(path) == std::vector<std::string>{"older"};
+}
+
 std::vector<std::wstring> TimedFiles(const fs::path& dir, const wchar_t* name, const wchar_t* extension) {
     std::vector<std::wstring> files;
     std::error_code ec;

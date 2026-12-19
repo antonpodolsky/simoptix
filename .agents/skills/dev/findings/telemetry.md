@@ -61,8 +61,9 @@ Checked with the fake LMU and no headset.
 
 ## The full telemetry
 
-Checked with the fake LMU (`lmu_fake --race`) in the local files test, case `pimax_game`, and with a
-separate program that formats rows. LMU itself wasn't running.
+Checked with the fake LMU (`lmu_fake --race`) in the local files test, case `pimax_game` (the test
+`FullTelemetryTest.ShouldWriteFullTelemetry_WhenDebugIsOn` checks the file now), and with a separate
+program that formats rows. LMU itself wasn't running.
 
 - **Rows.** In 14.2 s the file got 1,418 rows, 100.0 a second: one for each of the fake's updates. The
   telemetry steps were 9.0 to 10.9 ms apart, and no step was written twice.
@@ -89,8 +90,8 @@ separate program that formats rows. LMU itself wasn't running.
   same second, the next file got the same name, and opening it emptied the earlier file. Since 696a169,
   a file that starts in the same second as an earlier file has a number after the time
   (`shared\local_files.h`), and the trace writer never opens a file that exists. The local files test
-  checks the numbered name only on the layer's logs, not on the full telemetry files (case
-  `same_second`).
+  checks the numbered name only on the layer's logs, not on the full telemetry files
+  (`LayerLogTest.ShouldAddNumberToLogName_WhenOlderLogHasSameSecond`).
 - Not checked: LMU's own update rate and the size of its rows.
 
 ## The computed data

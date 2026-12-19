@@ -319,77 +319,58 @@ void OpenXrCheckCopies::ReadImage(int eye, const Waiting& w) {
     }
 }
 
-// One eye's images: printed, and the number of failures.
-int OpenXrCheckCopies::ReportEye(int eye) const {
-    const Eye& s = eyes_[eye];
-    const uint64_t since = s.firstCopied ? nextFrame_ - s.firstCopied : 0;
-    printf(
-        "images of the %s eye: %d copied of %llu frames since the first copy; read back %d right, %d wrong, "
-        "%d missed\n",
-        EyeName(eye),
-        s.withImage,
-        static_cast<unsigned long long>(since),
-        s.imagesRight,
-        s.imagesWrong,
-        s.imagesMissed
-    );
-
-    if (!images_) {
-        return 0;
-    }
-
-    int failures = s.imagesWrong;
-
-    if (s.imagesRight == 0) {
-        printf("  no image of the %s eye was read back right\n", EyeName(eye));
-        failures++;
-    }
-
-    if (since > 0 && s.withImage < 0.9 * double(since)) {
-        printf("  fewer than 90%% of the frames' %s eye was copied\n", EyeName(eye));
-        failures++;
-    }
-
-    return failures;
-}
-
-int OpenXrCheckCopies::Report() const {
-    int failures = 0;
-    printf(
-        "frame records: %d read, %d not matching what was submitted, %d lost\n",
-        records_,
-        recordsWrong_,
-        recordsLost_
-    );
-
-    failures += recordsWrong_ + recordsLost_ + (records_ == 0);
+CopyResults OpenXrCheckCopies::Results() const {
+    CopyResults results;
+    results.records = records_;
+    results.recordsWrong = recordsWrong_;
+    results.recordsLost = recordsLost_;
+    results.imagesCompared = images_;
+    results.canCompareClock = counterToTime_ != nullptr;
+    results.clockReadings = clockReadings_;
+    results.clockWorstNs = clockWorstNs_;
 
     for (int e = 0; e < kEyes; e++) {
-        failures += ReportEye(e);
+        const Eye& s = eyes_[e];
+        results.eyes[e].framesSinceFirst = s.firstCopied ? nextFrame_ - s.firstCopied : 0;
+        results.eyes[e].copied = s.withImage;
+        results.eyes[e].right = s.imagesRight;
+        results.eyes[e].wrong = s.imagesWrong;
+        results.eyes[e].missed = s.imagesMissed;
     }
 
-    if (!images_) {
+    return results;
+}
+
+void PrintResults(const CopyResults& results) {
+    printf(
+        "frame records: %d read, %d not matching what was submitted, %d lost\n",
+        results.records,
+        results.recordsWrong,
+        results.recordsLost
+    );
+
+    for (int e = 0; e < kEyes; e++) {
+        const EyeResults& eye = results.eyes[e];
+
+        printf(
+            "images of the %s eye: %d copied of %llu frames since the first copy; read back %d right, %d "
+            "wrong, %d missed\n",
+            EyeName(e),
+            eye.copied,
+            static_cast<unsigned long long>(eye.framesSinceFirst),
+            eye.right,
+            eye.wrong,
+            eye.missed
+        );
+    }
+
+    if (!results.imagesCompared) {
         printf("  (the swapchains aren't R8G8B8A8: images not compared)\n");
     }
 
-    if (counterToTime_) {
-        printf(
-            "clock: %d readings, worst %lld ns from the runtime's own conversion\n",
-            clockReadings_,
-            static_cast<long long>(clockWorstNs_)
-        );
-
-        if (clockReadings_ == 0 || clockWorstNs_ > 100000) {
-            failures++;
-        }
-    } else {
-        printf(
-            "clock: the instance has no %s (the layer should have added it)\n",
-            kXrTimeConversionExtension
-        );
-
-        failures++;
-    }
-
-    return failures;
+    printf(
+        "clock: %d readings, worst %lld ns from the runtime's own conversion\n",
+        results.clockReadings,
+        static_cast<long long>(results.clockWorstNs)
+    );
 }
