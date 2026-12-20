@@ -1,6 +1,6 @@
 # Findings: frame sources
 
-Terms: `reference\terms.md`. What the frame sources are: `vr_mirror\frame_sources\README.md`.
+Terms: `reference\terms.md`. What the frame sources are: `src\vr_mirror\frame_sources\README.md`.
 
 VR Mirror takes its images from the **Pimax game eye** (Pimax's client mirror,
 `enable_client_mirror`) and, being tested, from the OpenXR layer (`findings\openxr.md`). Three other
@@ -15,8 +15,8 @@ worked, so one can be rebuilt from it.
 
 The game eye is a half-size copy of what the game renders: 2508×2084 at Render Quality 1.0, 3134×2604
 at 1.25. But it arrives with every game frame at 90 fps and costs almost nothing. More detail comes
-from Render Quality (`vr_mirror\obs_plugin\README.md`), from the OpenXR layer, or from Pimax adding a
-full-size mirror ("What Pimax could add", below).
+from Render Quality (`src\vr_mirror\obs_plugin\README.md`), from the OpenXR layer, or from Pimax adding
+a full-size mirror ("What Pimax could add", below).
 
 ## Game window
 
@@ -48,7 +48,7 @@ image, so it holds about twice the detail of the game eye. Measured in LMU.
 - **Which game frame an image shows:** the window shows a game frame about 6–8 ms after Pimax receives
   it, plus 0–6 ms waiting for a desktop refresh. That is too close to the 11 ms between game frames
   for timing alone, so each window image was paired by content:
-  - A 64×32 greyscale thumbnail of it (`vr_mirror\core\adapters\d3d\thumbnail.*`, still used by the
+  - A 64×32 greyscale thumbnail of it (`src\vr_mirror\core\adapters\d3d\thumbnail.*`, still used by the
     drawn pose stage) was compared with thumbnails of the game-eye frames that arrived up to 40 ms
     before, cropped to the window's part of the eye.
   - The best match above a similarity of 0.6 won. Otherwise the arrival nearest the image time minus
@@ -105,13 +105,13 @@ The Pimax compositor's own output, before lens distortion, both eyes side by sid
 ## The PVR declarations
 
 The Pimax frame source and the e2e fake runtime use the project's own declarations
-of Pimax's client interface (`vr_mirror\frame_sources\pimax\pvr_interface.h`), written from scratch.
+of Pimax's client interface (`src\vr_mirror\frame_sources\pimax\pvr_interface.h`), written from scratch.
 They replace the headers of Pimax's PC SDK 1.26.1, which say "All Rights reserved" and come with no
 licence. Checked when the declarations were written:
 
-- **Layout:** the layout check (`vr_mirror\frame_sources\pimax\check\`) passes against the SDK 1.26.1
-  headers. Five deliberate mistakes each failed it: a table entry moved, a field moved, a parameter's
-  size, a return type, and the version number.
+- **Layout:** the layout check (`src\vr_mirror\frame_sources\pimax\check\`) passes against the SDK
+  1.26.1 headers. Five deliberate mistakes each failed it: a table entry moved, a field moved, a
+  parameter's size, a return type, and the version number.
 - **Builds:** no VR Mirror build opens a file from the SDK's folder (the compiler's list of included
   files).
 - **Pimax's real client library:** Pimax Play installed (runtime 1.33.1) but closed. OBS loads the

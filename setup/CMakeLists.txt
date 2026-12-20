@@ -7,8 +7,8 @@
 # setup_uninstall.cpp make the changes, through setup_payload.cpp, setup_signature.cpp,
 # setup_registry.cpp and setup_system.cpp. setup_places.cpp says where each part goes.
 # It depends on both plugins, because they check that they come from one build, and on the layer. It
-# carries the layer as it is in vr_mirror\frame_sources\openxr\bin. A signed layer there stays as it
-# is while nothing that the layer is built from changes, because the build then doesn't link it
+# carries the layer as it is in src\vr_mirror\frame_sources\openxr\bin. A signed layer there stays as
+# it is while nothing that the layer is built from changes, because the build then doesn't link it
 # again. If the build links the layer again (a new commit changes the version), that DLL is unsigned.
 # After each build of setup, check_layer.ps1 shows a warning when the layer in it is not validly
 # signed, or has a different version from setup. It links the C runtime in (/MT), so the exe needs
@@ -16,9 +16,9 @@
 # Windows' installed apps.
 
 set(bin "${CMAKE_CURRENT_SOURCE_DIR}/bin")
-set(vr_mirror "${SIMOPTIX_ROOT}/vr_mirror/obs_plugin")
-set(overlays "${SIMOPTIX_ROOT}/overlays/obs_plugin")
-set(layer "${SIMOPTIX_ROOT}/vr_mirror/frame_sources/openxr/bin/XR_APILAYER_SIMOPTIX_frame_source")
+set(vr_mirror "${SIMOPTIX_SRC}/vr_mirror/obs_plugin")
+set(overlays "${SIMOPTIX_SRC}/overlays/obs_plugin")
+set(layer "${SIMOPTIX_SRC}/vr_mirror/frame_sources/openxr/bin/XR_APILAYER_SIMOPTIX_frame_source")
 
 add_executable(
     setup
@@ -46,7 +46,7 @@ add_executable(
 
 target_compile_options(setup PRIVATE /std:c++17 /EHsc /O2 /W3)
 target_compile_definitions(setup PRIVATE UNICODE _UNICODE NOMINMAX _CRT_SECURE_NO_WARNINGS)
-target_include_directories(setup PRIVATE "${SIMOPTIX_ROOT}" "${SIMOPTIX_GENERATED}")
+target_include_directories(setup PRIVATE "${SIMOPTIX_SRC}" "${SIMOPTIX_GENERATED}")
 
 target_link_options(
     setup

@@ -1,6 +1,6 @@
 # Findings: the frame pipeline's stages
 
-Terms: `reference\terms.md`. What each stage does: `vr_mirror\core\pipeline\README.md` and the stage's
+Terms: `reference\terms.md`. What each stage does: `src\vr_mirror\core\pipeline\README.md` and the stage's
 own README. The e2e side of most findings here is in `findings\e2e.md`.
 
 "Lower is better" holds for every measure in this file unless a row says otherwise.
@@ -12,7 +12,7 @@ own README. The e2e side of most findings here is in `findings\e2e.md`.
 - Raw arrivals wobble by about 0.7 ms rms.
 - Presenting a fixed delay after the de-jittered arrival spaces the mirror app's presents to about
   0.13 ms rms in e2e, against about 1 ms when presenting right away
-  (`vr_mirror\core\pipeline\1_arrival_timing\README.md`, and `vr_mirror\mirror_app\README.md`, "Paced
+  (`src\vr_mirror\core\pipeline\1_arrival_timing\README.md`, and `src\vr_mirror\mirror_app\README.md`, "Paced
   presents").
 - The noise removed is logged every 12 s ("arrival timing noise removed"). Pimax Play running pushed
   it from 0.52 to 1.46 ms rms in one e2e run (`reference\e2e_results.md`, "Results on the current
@@ -23,7 +23,7 @@ own README. The e2e side of most findings here is in `findings\e2e.md`.
 Rounding to the nearest slot put a frame that arrived more than half a period late on the *next*
 slot. The frame after it then took that slot too. Two frames sat on one slot, and the first was lined up
 from the next slot's head pose: a one-frame jolt, 3.5 px at 1080p at 7:39 of race F
-(`vr_mirror\e2e\replay\late_frame_same_slot.csv`).
+(`src\vr_mirror\e2e\replay\late_frame_same_slot.csv`).
 
 The rule: a frame falling more than 0.2 periods (2.2 ms) before its nearest slot gets the slot before,
 when both hold:
@@ -144,7 +144,7 @@ An offline bench of the e2e fake's cockpit and queue, 15 s, measured in visible 
 ### Fixed: after hiding and showing the OBS source, the stage saw each frame's image late
 
 - **What happened.** The OBS plugin makes a new D3D device each time the source is shown. The feed
-  (`vr_mirror\core\adapters\d3d\drawn_pose_feed.*`) kept its thumbnail and patch makers from the old
+  (`src\vr_mirror\core\adapters\d3d\drawn_pose_feed.*`) kept its thumbnail and patch makers from the old
   device, and used them with the new device's context. So the stage saw each frame's image only 1–2 s
   after it arrived.
 - **Its effect.** In race F (hidden, then shown 10 s later), the frames shown at Smooth's 533 ms delay
@@ -199,7 +199,7 @@ An offline bench of the e2e fake's cockpit and queue, 15 s, measured in visible 
 ## Stage 3: frame picker
 
 - **Identical to the plugin's own picking before this stage,** tick by tick. Checked with
-  `vr_mirror\e2e\stage_replay --stage frame_picker`, at each smoothing:
+  `stage_replay --stage frame_picker`, at each smoothing:
   - on two OBS traces, of 54,444 and 403,469 ticks
   - on synthetic ticks at 50, 59.94, 60 and 144 Hz, with the smoothing changed mid-run
 
@@ -210,7 +210,7 @@ An offline bench of the e2e fake's cockpit and queue, 15 s, measured in visible 
   in all of the above. It is left as it is, because it is the plugin's behaviour. A store whose shown
   entry can be ready but excluded would need it.
 - **The ring's size follows the delay:** the frames in the delay plus 3, at least 4
-  (`vr_mirror\obs_plugin\README.md`).
+  (`src\vr_mirror\obs_plugin\README.md`).
 - **Fixed: the ring was too small when the host's ticks come slower than the headset.** Its size
   counted only the frames inside the output delay, not how many could arrive before the next tick.
   When more frames arrived between two ticks than the ring held, the frame shown at the previous
@@ -283,7 +283,7 @@ An offline bench of the e2e fake's cockpit and queue, 15 s, measured in visible 
   - `stage_replay --golden` is unchanged. Not checked with a real GPU's copy times.
 - **OBS's ticks can be predicted half a second ahead to within microseconds.** A picker that decides
   ahead which frame each coming tick shows predicts the ticks as the last tick plus whole OBS frame
-  periods. Measured with `vr_mirror\recording_analysis\tick_regularity.py` on 8 frame traces of the
+  periods. Measured with `src\vr_mirror\recording_analysis\tick_regularity.py` on 8 frame traces of the
   OBS plugin with the OpenXR source, OBS at 90 fps: 1.57 million ticks in 4.9 h.
   - 0.5 and 0.6 s ahead, the real tick was off the prediction by at most 0.002 ms. None was off by
     1 ms or more.
@@ -473,7 +473,7 @@ An offline bench of the e2e fake's cockpit and queue, 15 s, measured in visible 
 
 ### One exact angle
 
-The smoothings measure the head's speed and lag with `RotationAngleAcos` (`vr_mirror\core\common\rot.h`,
+The smoothings measure the head's speed and lag with `RotationAngleAcos` (`src\vr_mirror\core\common\rot.h`,
 2 acos of the float dot), and the image room the view's lag and its axis with `RotationAngleAxisAcos`
 (`2 acos(w)` and `sqrt(1 - w²)`). Both read a small turn as
 a gap from 1 in the cosine of half the turn, which a float holds in steps of 6e-8.
@@ -539,7 +539,7 @@ stopped at the edge, by at most 0.0002°. The fakes keep `RotationAngleAtan2`.
   in `ViewToEye`), and is the image's mean half-angle over the zoom on each side. At zoom 1.25: Pimax
   86.9° wide, 2.26° outward, OpenXR 87.5° wide, 2.5° outward, each with 6.37° of room on both sides.
   The inner side keeps the room it had, and Pimax's outer side has 0.5° less.
-- **Test:** the e2e view-width check (`vr_mirror\e2e\README.md`, "Measures"), proven to fail on the build
+- **Test:** the e2e view-width check (`src\vr_mirror\e2e\README.md`, "Measures"), proven to fail on the build
   before (`reference\e2e_results.md`, "Proven to fail"). The test was written after the fix, against
   the dev skill's order (#7).
 - **The horizon while looking up or down.** The smoothing levels the head's view, but the screen looks

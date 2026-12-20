@@ -5,12 +5,12 @@ bin/
 *.exe
 
 # Test runs
-vr_mirror/e2e/out/
-overlays/e2e/out/
-shared/e2e/out/
+src/vr_mirror/e2e/out/
+src/overlays/e2e/out/
+src/shared/e2e/out/
 
 # The mirror app's local settings
-vr_mirror/mirror_app/simoptix_vr_mirror.ini
+src/vr_mirror/mirror_app/simoptix_vr_mirror.ini
 
 # Git worktrees of parallel work sessions (each has its own build output)
 .claude/worktrees/

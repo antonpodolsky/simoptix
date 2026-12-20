@@ -21,11 +21,11 @@ each.
 | Term | Meaning |
 |---|---|
 | game eye | The eye image a frame source delivers. The Pimax source's is a half-size copy of the left eye. The OpenXR source's is the full-size image of the eye that its host selects |
-| frame source | The code that delivers game frames, head poses and timing to VR Mirror: the Pimax source (`vr_mirror\frame_sources\pimax\`), the OpenXR source (`vr_mirror\frame_sources\openxr\`) or the demo source (`vr_mirror\frame_sources\demo\`) |
+| frame source | The code that delivers game frames, head poses and timing to VR Mirror: the Pimax source (`src\vr_mirror\frame_sources\pimax\`), the OpenXR source (`src\vr_mirror\frame_sources\openxr\`) or the demo source (`src\vr_mirror\frame_sources\demo\`) |
 | recorded lap | One full lap of the game that a VR Mirror source recorded for its demo. It contains the raw image of the source's eye in each frame, and the head pose that the game drew it with. The demo source plays it in place of the game |
-| frame ring | The OBS plugin's store of copied game frames (`vr_mirror\obs_plugin\frame_ring.*`, `FrameRing`), as many slots as the frame picker needs. Shrinking it keeps the frames copied most recently, wherever they physically were, and frees the rest |
+| frame ring | The OBS plugin's store of copied game frames (`src\vr_mirror\obs_plugin\frame_ring.*`, `FrameRing`), as many slots as the frame picker needs. Shrinking it keeps the frames copied most recently, wherever they physically were, and frees the rest |
 | host | A program that runs VR Mirror's pipeline and shows its result: the OBS plugin or the mirror app |
-| mirror app | `simoptix_vr_mirror.exe`, VR Mirror in a desktop window (`vr_mirror\mirror_app\`). The e2e tests run it |
+| mirror app | `simoptix_vr_mirror.exe`, VR Mirror in a desktop window (`src\vr_mirror\mirror_app\`). The e2e tests run it |
 | display slot | One of the regular moments at which the headset shows a new image, one per refresh (90 per second at 90 Hz). The game draws each frame for one slot, with the head pose the runtime predicted for that slot |
 | display grid | The regular schedule the display slots lie on: one every 11.1 ms at 90 Hz |
 | arrival slot | The display slot a game frame is assigned from when it arrived, once the timing noise is removed. While the game keeps up, it is the slot the frame was drawn for |
@@ -46,7 +46,7 @@ each.
 | observer | The debugging code beside the pipeline. It numbers the stamp and writes the frame trace |
 | stamp | The frame number that VR Mirror draws as 15 small squares in the top-left corner of the view, when its Debug setting is on |
 | frame trace | The CSV file that the Debug setting (or the mirror app's `SIMOPTIX_VR_MIRROR_TRACE`) writes, with one row per drawn frame: its poses and timing. With the Pimax source, Debug also writes a second file of head poses, predictions and arrivals. With the OpenXR source, the second file holds the frames the layer published and how the game handed their images over |
-| fake runtime | The stand-in for Pimax's client library (`vr_mirror\e2e\fake_pvr\`) that the e2e tests use in place of a headset and a game |
+| fake runtime | The stand-in for Pimax's client library (`src\vr_mirror\e2e\fake_pvr\`) that the e2e tests use in place of a headset and a game |
 | replay | A real session played back through the fake runtime: its head poses, the runtime's predictions, and every game frame at its real arrival time and with the slot it was really drawn for |
 | pipeline replay | `pipeline_replay.exe`. It runs the pipeline's stages offline, without the mirror app, the fake runtime or the GPU |
 | golden file | The file `pipeline_replay --golden` writes: every output of the pipeline over a fixed set of inputs, to compare byte for byte |
@@ -80,13 +80,13 @@ each.
 | lag | How many display slots earlier than its arrival slot the game drew a frame. 0 is on time. A lag appears while the game is behind |
 | thumbnail | A 64×32 colour image of the middle of an eye image. The slot check compares them |
 | patch | A small square (32×32 texels) cut from an eye image. The cockpit correction measures how patches move, and the e2e runner reads them from the captured window |
-| core | The logic every VR Mirror host shares (`vr_mirror\core\`) |
-| pipeline, stage | The five stages in `vr_mirror\core\pipeline\` that turn a game frame into the stabilized view: arrival timing, drawn pose, frame picker, smoothing and warp. Each stage answers one question through a small interface, and its implementations can be swapped |
+| core | The logic every VR Mirror host shares (`src\vr_mirror\core\`) |
+| pipeline, stage | The five stages in `src\vr_mirror\core\pipeline\` that turn a game frame into the stabilized view: arrival timing, drawn pose, frame picker, smoothing and warp. Each stage answers one question through a small interface, and its implementations can be swapped |
 | arrival timing | Stage 1. It removes the timing noise from a frame's arrival and returns its arrival slot |
 | frame picker | Stage 3. It picks which stored frame the host shows next, and when |
 | smoothing | Stage 4, which decides how the view follows the head. The Stabilization Method setting selects its method, Instant or Look-ahead, and Off skips the stage |
 | warp | Stage 5. It re-projects the eye image to the view, on the GPU |
-| e2e, scenario | The end-to-end tests, in `vr_mirror\e2e\` and `overlays\e2e\`. A scenario is one of the e2e suite's tests: a motion or a replay, with the limits it is graded on |
+| e2e, scenario | The end-to-end tests, in `src\vr_mirror\e2e\` and `src\overlays\e2e\`. A scenario is one of the e2e suite's tests: a motion or a replay, with the limits it is graded on |
 | telemetry | The readings a game publishes about the car (G-forces, speed, pedals, ABS, TC) and the session (practice or race, the start lights, the finish) |
 | source time | The frame source's clock, which the pipeline runs on |
 
@@ -100,6 +100,6 @@ older names. New text uses the current names (dev skill, "Words").
 | picture (the folder `picture_room`, `FakeGamePicture`, the log's "frames judged by picture") | image (the folder `image_room\`, `FakeGameImage`, the log's "frames judged by image") | Renamed in #25 |
 | picture pose, the setting `picture_matching`, the trace columns `picture_pose` and `picture_notes`, the option `--stage picture_pose` | drawn pose, the setting `drawn_pose`, the trace columns `drawn_pose` and `pose_notes`, the option `--stage drawn_pose` | Renamed before the repo's first public commit (`a49d295`) |
 | the OBS settings Smoothing (`smoothing`) and Strength (`smoothing_strength`) | Stabilization Method (`stabilization_method`) and Stabilization Strength (`stabilization_strength`) | Renamed in #52. VR Mirror reads only the new keys from a scene (code-practices skill, "Settings"), so a scene saved before the rename keeps the default Stabilization Method and Stabilization Strength |
-| Strength (`smoothing_strength`), and Stabilization Strength before #54: the core's strength itself, from 0.25 to 2, 1 by default. The findings from those builds quote it ("Strength 2") | Stabilization Strength, a level from 0 to 10, 3 by default | A level since #54, under the same key `stabilization_strength`. `vr_mirror\obs_plugin\source_settings.cpp` converts level 0 to 0 (no smoothing), level 1 to 0.25, level 5 to 1 and level 10 to 2 |
+| Strength (`smoothing_strength`), and Stabilization Strength before #54: the core's strength itself, from 0.25 to 2, 1 by default. The findings from those builds quote it ("Strength 2") | Stabilization Strength, a level from 0 to 10, 3 by default | A level since #54, under the same key `stabilization_strength`. `src\vr_mirror\obs_plugin\source_settings.cpp` converts level 0 to 0 (no smoothing), level 1 to 0.25, level 5 to 1 and level 10 to 2 |
 | Smooth, value 2 of the OBS setting Smoothing, then a slider from 0 to 3 (`_smooth` in the e2e runs) | Look-ahead (`_lookahead`) | Renamed in #22 |
 | stage replay (`stage_replay`) | pipeline replay (`pipeline_replay`) | Renamed in #47 |

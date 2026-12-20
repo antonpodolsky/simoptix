@@ -117,7 +117,7 @@ IGNORE_PATHS = {
     "lookahead_sim\\",
     "claude/openxr-source-cf46ca",
     ".h/.cpp",
-    "vr_mirror\\core\\pipeline\\pipeline_builder",
+    "src\\vr_mirror\\core\\pipeline\\pipeline_builder",
 }
 
 SKIP_PATH = re.compile(

@@ -17,10 +17,10 @@ $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
 $version = ([IO.File]::ReadAllText((Join-Path $root 'version.txt'))).Trim()
 $layerName = 'XR_APILAYER_SIMOPTIX_frame_source'
-$layerBin = Join-Path $root 'vr_mirror\frame_sources\openxr\bin'
+$layerBin = Join-Path $root 'src\vr_mirror\frame_sources\openxr\bin'
 $plugins = [ordered]@{
-    simoptix_vr_mirror = Join-Path $root 'vr_mirror\obs_plugin\bin'
-    simoptix_overlays = Join-Path $root 'overlays\obs_plugin\bin'
+    simoptix_vr_mirror = Join-Path $root 'src\vr_mirror\obs_plugin\bin'
+    simoptix_overlays = Join-Path $root 'src\overlays\obs_plugin\bin'
 }
 
 $setup = Join-Path $root 'setup\bin\simoptix_setup.exe'
@@ -71,7 +71,7 @@ foreach ($file in "$layerName.dll", "$layerName.json") {
 }
 
 foreach ($script in 'install.ps1', 'uninstall.ps1', 'uninstall.bat', 'installed_layer.ps1') {
-    Copy-Item (Join-Path $root "vr_mirror\frame_sources\openxr\$script") $layerFolder
+    Copy-Item (Join-Path $root "src\vr_mirror\frame_sources\openxr\$script") $layerFolder
 }
 
 $setupCopy = Join-Path $OutputPath "SimOptixSetup-$version.exe"

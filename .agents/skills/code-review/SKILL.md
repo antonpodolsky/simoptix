@@ -104,11 +104,12 @@ If one of the two agents cannot start, tell the user which review did not run.
 2. Start the rules agent and the correctness agent as in step 2 of "The procedure for a push". For
    one file or one folder, start the two agents once. For the whole repo, start the two agents for
    each of these areas, all at the same time:
-   - each subfolder of `vr_mirror\`. `vr_mirror\` has more code than all the other folders together,
-     so its subfolders divide it between more agents.
-   - each other top-level folder that contains code.
-   - the code files in the repo's root.
+   - each subfolder of `src\vr_mirror\`
+   - each other subfolder of `src\`
+   - each other top-level folder that contains the project's code
+   - the code files in the repo's root
 
+   `src\vr_mirror\` has more code than the rest of the project, so each of its subfolders is an area.
    Set `<path>` to the file, the folder or the area that the two agents review. Each agent reports
    its findings to the session that started it.
 3. In that session, put the findings into one list, in order of rank.

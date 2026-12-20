@@ -1,6 +1,6 @@
 # Findings: the OpenXR layer
 
-Terms: `reference\terms.md`. What the layer does: `vr_mirror\frame_sources\openxr\README.md`. How to
+Terms: `reference\terms.md`. What the layer does: `src\vr_mirror\frame_sources\openxr\README.md`. How to
 build, check and install it, and the Easy Anti-Cheat test plan: `reference\openxr.md`.
 
 This file holds what each start of a game and of the check program showed, and what is known about the

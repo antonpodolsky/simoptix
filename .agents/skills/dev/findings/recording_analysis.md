@@ -1,7 +1,7 @@
 # Findings: the recording analysis
 
 Terms: `reference\terms.md`. What the scripts do and how they measure:
-`vr_mirror\recording_analysis\README.md`. How to use them: `reference\recording_analysis.md`.
+`src\vr_mirror\recording_analysis\README.md`. How to use them: `reference\recording_analysis.md`.
 
 ## Lining a recording up with its trace
 

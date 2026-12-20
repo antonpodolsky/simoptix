@@ -33,9 +33,9 @@ items that the reader of the level above it knows.
 |---|---|---|
 | Root `README.md` | A VR sim racer who found the repo | VR, headsets, Pimax Play and its Render Quality, OpenXR and API layers, OBS and its sources, Le Mans Ultimate (LMU), Easy Anti-Cheat, frame rates, stabilization |
 | `CHANGELOG.md`, and the Changelog section of each pull request | The reader of the root README, who makes the decision to update or not | The items of the root README |
-| Plugin READMEs: `vr_mirror\obs_plugin\README.md` and `overlays\README.md` | A contributor | The items of the root README, and the settings and the log of OBS |
-| Part READMEs: `vr_mirror\core\`, `vr_mirror\frame_sources\`, `shared\telemetry\`, `vr_mirror\e2e\` and the other parts | A contributor who reads the code | C++, Windows, Direct3D 11, shaders, quaternions, swapchains, shared memory, threads |
-| Stage READMEs, and READMEs in the subfolders of a part: `vr_mirror\core\pipeline\<stage>\` and `overlays\gmeter\design\` | A contributor who changes that part | The items of the README of the parent folder |
+| Plugin READMEs: `src\vr_mirror\obs_plugin\README.md` and `src\overlays\README.md` | A contributor | The items of the root README, and the settings and the log of OBS |
+| Part READMEs: `src\vr_mirror\core\`, `src\vr_mirror\frame_sources\`, `src\shared\telemetry\`, `src\vr_mirror\e2e\` and the other parts | A contributor who reads the code | C++, Windows, Direct3D 11, shaders, quaternions, swapchains, shared memory, threads |
+| Stage READMEs, and READMEs in the subfolders of a part: `src\vr_mirror\core\pipeline\<stage>\` and `src\overlays\gmeter\design\` | A contributor who changes that part | The items of the README of the parent folder |
 | `CONTRIBUTING.md` | A contributor who starts work on the repo for the first time | Git, a C++ toolchain, and the root README |
 | `HOW_SIMOPTIX_IS_BUILT.md` | A person who wants to know how the contributors build SimOptix | The items of `CONTRIBUTING.md` |
 | The skills in `.agents\skills\`: each `SKILL.md`, and the `reference\` and `findings\` folders of the dev skill | The maintainer, the contributors and the AI agents who do work on the repo | All the items above, and the terms in `reference\terms.md` |
@@ -180,7 +180,7 @@ These statements are different, and they stay in the docs:
 - Rules and prohibitions for contributors. An example is the rule that contributors must not
   inject code into the game. A different example is the rule that no code reads a renamed setting
   key.
-- The "Must not know" line of a stage. Each stage README has this line (`vr_mirror\core\README.md`,
+- The "Must not know" line of a stage. Each stage README has this line (`src\vr_mirror\core\README.md`,
   "Structure").
 - Warnings, for example: Easy Anti-Cheat does not let LMU load the API layer if the API layer has
   no signature.

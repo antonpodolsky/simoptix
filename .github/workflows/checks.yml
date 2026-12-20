@@ -3,14 +3,14 @@
 # The checks GitHub runs on each pull request and each push to main. Each is a job, and a pull request
 # passes only when every one passes:
 #   Changes          the files a pull request changes, and whether Build runs
-#   Build            every part, with no warnings (the CMake project, through shared\build\build.ps1)
+#   Build            every part, with no warnings (the CMake project, through tools\build\build.ps1)
 #   Format           clang-format and ruff
 #   Docs             check_docs.py
 #   Hooks            test_hooks.py with pytest: each of Claude Code's hooks (.agents\skills\dev\hooks\)
 #                    on commands that it must block or let run
 #   Public text      check_public_text.py on every file and on the pull request's commits
 #   Pipeline output  the Pipeline output test with CTest: pipeline_replay's golden file against
-#                    vr_mirror\e2e\pipeline_replay\golden_expected.txt. Any change fails it. A change
+#                    src\vr_mirror\e2e\pipeline_replay\golden_expected.txt. Any change fails it. A change
 #                    that is meant commits a new golden_expected.txt
 # Hooks and Pipeline output write their tests' results as JUnit XML, and junit_summary.py writes each
 # test's result into the job's summary, on the summary page of the run.
@@ -87,7 +87,7 @@ jobs:
     if: needs.changes.outputs.build == 'true'
     runs-on: windows-latest
     steps:
-      # The whole history and the tags, for the version (shared\build\version.cmake).
+      # The whole history and the tags, for the version (tools\build\version.cmake).
       - name: Check out
         uses: actions/checkout@v4
         with:
@@ -106,7 +106,7 @@ jobs:
       # The configuration and the whole build are in this step's log.
       - name: Build
         run: |
-          powershell -NoProfile -ExecutionPolicy Bypass -File shared\build\build.ps1
+          powershell -NoProfile -ExecutionPolicy Bypass -File tools\build\build.ps1
           exit $LASTEXITCODE
 
       # At their paths in the repo, for the jobs that test them. CTest's files (CTestTestfile.cmake, and
@@ -118,10 +118,10 @@ jobs:
           name: built
           if-no-files-found: error
           path: |
-            vr_mirror/obs_plugin/bin/
-            overlays/obs_plugin/bin/
-            vr_mirror/frame_sources/openxr/bin/
-            vr_mirror/e2e/bin/
+            src/vr_mirror/obs_plugin/bin/
+            src/overlays/obs_plugin/bin/
+            src/vr_mirror/frame_sources/openxr/bin/
+            src/vr_mirror/e2e/bin/
             setup/bin/
             build/**/CTestTestfile.cmake
             build/**/*_include.cmake
@@ -236,7 +236,7 @@ jobs:
         run: python -m pip install cmake==4.5.1
 
       # The test writes the golden file, and when the output changed, the golden_expected.txt of this
-      # output, into vr_mirror\e2e\out\pipeline_output\, and its result into build\test_results\.
+      # output, into src\vr_mirror\e2e\out\pipeline_output\, and its result into build\test_results\.
       - name: Run the test
         run: |
           ctest --test-dir build -L pipeline_output --output-on-failure
@@ -252,4 +252,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: pipeline_output
-          path: vr_mirror/e2e/out/pipeline_output/
+          path: src/vr_mirror/e2e/out/pipeline_output/

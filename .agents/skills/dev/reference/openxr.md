@@ -1,19 +1,19 @@
 # The OpenXR layer: build, check, sign, install, and the Easy Anti-Cheat test
 
-Terms: `reference\terms.md`. What the layer is and does: `vr_mirror\frame_sources\openxr\README.md`.
+Terms: `reference\terms.md`. What the layer is and does: `src\vr_mirror\frame_sources\openxr\README.md`.
 What each start of the game showed: `findings\openxr.md`.
 
 ## Build and check
 
 ```
-powershell -NoProfile -ExecutionPolicy Bypass -File shared\build\build.ps1 -Target openxr_layer,openxr_check
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\build\build.ps1 -Target openxr_layer,openxr_check
 ```
 
 ```
 ctest --test-dir build -L openxr_check --output-on-failure
 ```
 
-The check program, `vr_mirror\frame_sources\openxr\bin\check\openxr_check.exe`, is one
+The check program, `src\vr_mirror\frame_sources\openxr\bin\check\openxr_check.exe`, is one
 GoogleTest test (`reference\e2e.md`, "The tests in CTest"). It runs the freshly built layer as LMU
 will, before the layer goes into a game. Its options (`--loader`, `--frames` and
 `--installed`, described in `openxr_check.cpp`) work only when you run the program without CTest.
@@ -92,7 +92,7 @@ and so installs an unsigned DLL. `install.ps1` shows the installed DLL's signatu
 ## Install for the game
 
 Close the VR games and apps that use OpenXR, and double-click
-`vr_mirror\frame_sources\openxr\install.bat`.
+`src\vr_mirror\frame_sources\openxr\install.bat`.
 1. It builds the layer first, so it never installs an old build. That build is unsigned. To install
    a signed layer, sign it and run `install.ps1` instead ("Signing", above).
 2. It asks Windows for administrator rights.
@@ -106,7 +106,7 @@ By hand, in PowerShell as administrator, with the full path, because an administ
 `C:\Windows\system32`:
 
 ```
-powershell -ExecutionPolicy Bypass -File "<repo>\vr_mirror\frame_sources\openxr\install.ps1"
+powershell -ExecutionPolicy Bypass -File "<repo>\src\vr_mirror\frame_sources\openxr\install.ps1"
 ```
 
 ## Starting LMU without Easy Anti-Cheat
