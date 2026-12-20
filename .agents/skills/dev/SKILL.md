@@ -258,11 +258,12 @@ The tests and what each checks are in `src\vr_mirror\e2e\README.md` and `src\ove
   corner reference's file.
   - The label also has the voice sample test, which needs no fake LMU. It checks when the overlay speaks
     the voice sample.
-  - Run both tests, and the coach scripts test (label `coach_scripts`), at the end of a change to the
-    corner analysis, the lap distance or the corner reference (`src\shared\telemetry\analyses\`,
-    `src\shared\telemetry\reference_file.*`), to the Coach Overlay, or to the fake LMU. Run both tests
-    also at the end of a change to `src\shared\e2e\`.
-  - The coach scripts test runs without OBS and the fake LMU, in less than a second. It makes the coach
+  - Run the coach test, the voice sample test and the coach scripts test (label `coach_scripts`) at the
+    end of a change to the corner analysis, the lap distance or the corner reference
+    (`src\shared\telemetry\analyses\`, `src\shared\telemetry\reference_file.*`), to the Coach
+    Overlay, or to the fake LMU. At the end of a change to `src\shared\e2e\`, run the coach test and
+    the voice sample test.
+  - The coach scripts test runs without OBS or the fake LMU, in less than a second. It makes the coach
     test's checks, except the checks of the corner reference's file and of the speech program. It also
     checks cases that the coach test does not cover.
   - A new verdict, or a new rule of the corner analysis, gets a corner script and a row in

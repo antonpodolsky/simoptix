@@ -1,7 +1,8 @@
 // Copyright (C) 2026 Anton Podolsky
 // SPDX-License-Identifier: GPL-2.0-or-later
-// The part of the coach scripts test that checks what the Coach Overlay reports (src\overlays\coach\
-// coach_reports.h) in cases that the corner scripts don't have. Each test makes the corner data itself.
+// The part of the coach scripts test that checks what the Coach Overlay reports
+// (src\overlays\coach\coach_reports.h) in cases that the corner scripts don't have. Each test makes the
+// corner data itself.
 #include <gtest/gtest.h>
 
 #include "overlays/coach/coach_reports.h"

@@ -273,7 +273,7 @@ bool WasapiPlayer::Play(unsigned line, int sampleRate, std::string* error) {
             return false;
         }
 
-        reports_.started();
+        reports_.started(line);
     }
 
     while (state == Line::kPlays) {

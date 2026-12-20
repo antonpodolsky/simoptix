@@ -141,7 +141,10 @@ namespace {
 
         void Start() {
             player_.Start({
-                [this] { firstSoundS_ = SecondsSinceLine(); },
+                [this](unsigned line) {
+                    soundLine_ = line;
+                    firstSoundS_ = SecondsSinceLine();
+                },
                 [this](unsigned line, bool whole) { ReportLine(line, whole); },
                 [](const std::string& why) { PrintError("the sound device: " + why); },
             });
@@ -152,6 +155,8 @@ namespace {
                     Run();
                 } catch (const std::exception& e) {
                     Fail(e.what());
+                } catch (...) {
+                    Fail("the speech thread stopped by an unexpected error");
                 }
             });
         }
@@ -289,10 +294,9 @@ namespace {
 
         // The player's thread. `line`: the line's number, from 1.
         void ReportLine(unsigned line, bool whole) {
-            const double firstSoundS = firstSoundS_;
-            firstSoundS_ = -1;
+            const bool hasSound = soundLine_ == line;
 
-            if (firstSoundS < 0 && whole) {
+            if (!hasSound && whole) {
                 PrintError("the model made no speech for the line");
                 return;
             }
@@ -300,14 +304,14 @@ namespace {
             // Nothing is spoken before the sample.
             const std::string of = sampleIsSpoken_ && line == 1 ? "sample " : "";
 
-            if (firstSoundS < 0) {
+            if (!hasSound) {
                 Print(of + "cut off before its first sound");
                 return;
             }
 
             char text[64];
             const char* what = whole ? "spoken" : "cut off";
-            snprintf(text, sizeof(text), "%s (first sound after %.2f s)", what, firstSoundS);
+            snprintf(text, sizeof(text), "%s (first sound after %.2f s)", what, firstSoundS_);
             Print(of + text);
         }
 
@@ -318,8 +322,9 @@ namespace {
         std::atomic<bool> interrupted_{false};             // the line that Run speaks is no longer wanted
         std::atomic<Clock::time_point> spokenLineTime_{};  // when the line that Run speaks came
         std::atomic<bool> sampleIsSpoken_{false};          // the first line that Run spoke is the sample
-        double firstSoundS_ = -1;                          // the player's thread. Negative: no sound yet
-        std::mutex mutex_;  // held briefly, for the members below up to thread_
+        unsigned soundLine_ = 0;  // the player's thread: the last line that had a sound
+        double firstSoundS_ = 0;  // the player's thread: how long that sound came after the line
+        std::mutex mutex_;        // held briefly, for the members below up to thread_
         std::condition_variable wake_;
         std::string line_;
         Clock::time_point lineTime_;

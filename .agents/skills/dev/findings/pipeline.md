@@ -15,8 +15,8 @@ own README. The e2e side of most findings here is in `findings\e2e.md`.
   (`src\vr_mirror\core\pipeline\1_arrival_timing\README.md`, and `src\vr_mirror\mirror_app\README.md`, "Paced
   presents").
 - The noise removed is logged every 12 s ("arrival timing noise removed"). Pimax Play running pushed
-  it from 0.52 to 1.46 ms rms in one e2e run (`reference\e2e_results.md`, "Results on the current
-  build").
+  it from 0.52 to 1.46 ms rms in one e2e run (`reference\e2e_results.md`, "The latest
+  runs").
 
 ### Fixed: a single late frame takes the free slot before
 

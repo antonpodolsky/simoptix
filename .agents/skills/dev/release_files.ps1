@@ -69,6 +69,7 @@ foreach ($name in $plugins.Keys) {
 
 $speechFolder = Join-Path $pluginsFolder 'simoptix_overlays\data\speech'
 New-Item -ItemType Directory -Force $speechFolder | Out-Null
+
 foreach ($pattern in '*.exe', '*.dll', '*.txt') {
     Copy-Item (Join-Path $speechBin $pattern) $speechFolder
 }

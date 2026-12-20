@@ -11,6 +11,7 @@
 namespace {
 
     constexpr const char* kError = "error: ";  // how a report of a failure starts
+    constexpr DWORD kFailExitCode = 1;         // the program's, when it reports a failure and ends
     constexpr DWORD kEndWaitMs = 2000;
     constexpr DWORD kPipeBytes = 1 << 16;  // many lines, so that a write never waits for the program
 
@@ -128,7 +129,13 @@ void SpeechClient::Start(const std::wstring& program, const std::string& voice, 
     if (!thread_.joinable()) {
         thread_ = std::thread([this] {
             const ScopedLogGate gate(logGate_);
-            Run();
+
+            // An exception escaping a thread would end OBS on the spot.
+            try {
+                Run();
+            } catch (...) {
+                CoreLogError("Coach Overlay: speech failed: speech thread stopped by an unexpected error");
+            }
         });
     }
 }
@@ -244,11 +251,11 @@ void SpeechClient::Run() {
             continue;
         }
 
-        // An exception escaping a thread would end OBS on the spot; log it and stop speaking.
+        // Without this, the thread would end, and a new voice setting would start no program.
         try {
             RunProgram(wanted);
         } catch (...) {
-            CoreLogError("Coach Overlay: speech failed: speech thread stopped by an unexpected error");
+            CoreLogError("Coach Overlay: speech failed: speech program stopped by an unexpected error");
         }
 
         MarkEnded();
@@ -298,8 +305,11 @@ void SpeechClient::RunProgram(const Wanted& wanted) {
     program.job.Reset();  // ends a program that still runs, for example one that waits for a download
     reader.join();        // the program's end closed its output
 
-    // A crash reports nothing. A program that can't speak reports why as the last thing.
-    if (!stopped && !failed_) {
+    // A crash reports nothing. A program that can't speak reports why as the last thing, and ends with its
+    // own exit code. After a failure of the sound device it goes on, so that report explains no end.
+    const bool explained = failed_ && code == kFailExitCode;
+
+    if (!stopped && !explained) {
         CoreLogError(
             "Coach Overlay: speech failed: the speech program ended by itself (exit code 0x%lX)",
             code

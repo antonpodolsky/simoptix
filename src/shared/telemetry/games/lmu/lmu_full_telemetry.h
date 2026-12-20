@@ -19,7 +19,7 @@
 #include <thread>
 #include <vector>
 
-#include "InternalsPlugin.hpp"  // in LMU's Support\SharedMemoryInterface, which src\shared\telemetry\CMakeLists.txt finds
+#include "InternalsPlugin.hpp"  // from LMU_SDK (src\shared\telemetry\CMakeLists.txt)
 #include "shared/trace_writer.h"
 
 class LmuFullTelemetry {

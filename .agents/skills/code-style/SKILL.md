@@ -395,14 +395,14 @@ Good (`local_files_test.cpp`):
 - **`#pragma once`** in each header. A header includes the header of each type and function
   that it uses. It forward-declares a type that it uses only through a pointer or a reference.
 - **The path in a project include:**
-  - Include `src\shared\` and the frame sources with a path from `src\`
-    (`#include "shared/log.h"`, `#include "vr_mirror/frame_sources/pimax/pimax_source.h"`).
-  - In core and its hosts, include with a path from `src\vr_mirror\core\` (`#include "common/rot.h"`,
-    `#include "pipeline/4_smoothing/smoothing.h"`).
-  - A header of the same folder has this path too in `src\shared\`, in core, and in the Pimax and the
-    demo source. In all other folders (the OpenXR layer, the plugins, the mirror app and the tests),
-    include it with only its file name.
-  - Only a `.rc` file has a path from the repo's root, for the version's resource
+  - Include a header of a different folder with a path from `src\` (`#include "shared/log.h"`,
+    `#include "vr_mirror/frame_sources/pimax/pimax_source.h"`).
+  - In core and its hosts, include core's headers with a path from `src\vr_mirror\core\`
+    (`#include "common/rot.h"`, `#include "pipeline/4_smoothing/smoothing.h"`).
+  - In `src\shared\`, in core, and in the Pimax and the demo source, include a header of the same
+    folder with its path too, as the two items above describe. In all other folders (the OpenXR layer,
+    the plugins, the mirror app and the tests), include it with only its file name.
+  - Only the `.rc` files include a file with a path from the repo's root: the version's resource
     (`#include "tools/build/version_info.rc"`).
 
   Each target that uses core adds `src\` (`SIMOPTIX_SRC` in CMake) and `src\vr_mirror\core\` to its

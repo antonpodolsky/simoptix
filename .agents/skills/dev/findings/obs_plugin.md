@@ -20,8 +20,8 @@ This file holds what was measured on the plugin, and what was tried.
   against Smoothest's 0.75° (`findings\mirror_app.md`, "Core's pipeline on the same poses"). Its
   outputs are unchanged, `stage_replay --golden` byte for byte against the build before for every
   Instant and Look-ahead run.
-- **Smoothest against Instant**, on 4.3 h of real head poses (`findings\mirror_app.md`, "Findings:
-  other smoothing methods"):
+- **Smoothest against Instant**, on 4.3 h of real head poses (`findings\mirror_app.md`, "Study 2:
+  other smoothing methods (offline)"):
   - Smoothest's view trails the head by 0.75° at most 99% of the time. Instant's: 4.6°.
   - What tremor and tracking noise leave with Smoothest is under a tenth of a pixel.
   - Not checked in a recording.

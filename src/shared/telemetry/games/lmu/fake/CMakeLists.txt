@@ -20,6 +20,7 @@ add_executable(
     "${SIMOPTIX_SRC}/shared/telemetry/analyses/corner_analysis.cpp"
     "${SIMOPTIX_SRC}/shared/telemetry/analyses/corner_reference.cpp"
 )
+
 target_compile_options(lmu_fake PRIVATE /std:c++17 /EHsc /O2 /W3)
 target_compile_definitions(lmu_fake PRIVATE NOMINMAX _CRT_SECURE_NO_WARNINGS)
 target_include_directories(lmu_fake PRIVATE "${LMU_SDK}" "${SIMOPTIX_SRC}")
