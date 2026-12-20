@@ -14,6 +14,8 @@ OVERLAYS_ICON_GMETER_DARK RCDATA "..\\overlays\\obs_plugin\\data\\icons\\gmeter_
 OVERLAYS_ICON_GMETER_LIGHT RCDATA "..\\overlays\\obs_plugin\\data\\icons\\gmeter_light.svg"
 OVERLAYS_ICON_PERFORMANCE_DARK RCDATA "..\\overlays\\obs_plugin\\data\\icons\\performance_dark.svg"
 OVERLAYS_ICON_PERFORMANCE_LIGHT RCDATA "..\\overlays\\obs_plugin\\data\\icons\\performance_light.svg"
+OVERLAYS_ICON_COACH_DARK RCDATA "..\\overlays\\obs_plugin\\data\\icons\\coach_dark.svg"
+OVERLAYS_ICON_COACH_LIGHT RCDATA "..\\overlays\\obs_plugin\\data\\icons\\coach_light.svg"
 OVERLAYS_SPEECH_EXE RCDATA "..\\overlays\\speech\\bin\\simoptix_speech.exe"
 OVERLAYS_SPEECH_SHERPA_ONNX RCDATA "..\\overlays\\speech\\bin\\sherpa-onnx-c-api.dll"
 OVERLAYS_SPEECH_ONNXRUNTIME RCDATA "..\\overlays\\speech\\bin\\onnxruntime.dll"
