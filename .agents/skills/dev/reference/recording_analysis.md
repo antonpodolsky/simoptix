@@ -1,14 +1,14 @@
 # Analysing a recording frame by frame
 
 Terms: `reference\terms.md`. What the scripts are and how they measure:
-`vr_mirror\recording_analysis\README.md`. What was found with them: `findings\recording_analysis.md`.
+`src\vr_mirror\recording_analysis\README.md`. What was found with them: `findings\recording_analysis.md`.
 
-Paths below are relative to `vr_mirror\recording_analysis\`. Run the scripts with `python -I`.
+Paths below are relative to `src\vr_mirror\recording_analysis\`. Run the scripts with `python -I`.
 
 ## Before recording
 
 - In the Pimax source's properties, tick **Debug**. It stamps frame numbers and writes a frame trace
-  (`vr_mirror\obs_plugin\README.md`, "Debug: stamp and frame trace").
+  (`src\vr_mirror\obs_plugin\README.md`, "Debug: stamp and frame trace").
 - The trace goes to `%LOCALAPPDATA%\simoptix\traces\trace_<time>_*.csv`, about 300 MB per hour with
   the Pimax source. With the OpenXR source it is about 100 MB per hour, and its own file adds about
   30 MB (estimated from its rows' size, not measured). It starts at the game's first frame. Only the
@@ -26,7 +26,7 @@ Paths below are relative to `vr_mirror\recording_analysis\`. Run the scripts wit
   is set to. If `FFMPEG` is not set, they use the one on PATH. If there is no `ffmpeg.exe`, ask the
   user where it is before you download one.
 - The `patch_shift` and `grid_shift` targets build `patch_shift.exe` and `grid_shift.exe`
-  (`shared\build\build.ps1`, `reference\build.md`). `analyse_recording.py` builds `grid_shift` by
+  (`tools\build\build.ps1`, `reference\build.md`). `analyse_recording.py` builds `grid_shift` by
   itself the first time.
 - Extracted frames and trace parts are cached in `%TEMP%\simoptix_recording_analysis` (`TRACE_CACHE`
   moves it). Delete it when done: a few seconds of video are hundreds of MB, and a whole trace's parsed
@@ -42,7 +42,7 @@ Paths below are relative to `vr_mirror\recording_analysis\`. Run the scripts wit
 - **Image motion.** Compare patches of the cockpit between frames. The cockpit does not move in the
   headset's tracking space, so a repeated game frame shows as scenery that moves exactly with the
   cockpit. The frame trace and the frame-number stamp match a recording to the poses, frame by frame
-  (`vr_mirror\obs_plugin\README.md`, "Debug: stamp and frame trace").
+  (`src\vr_mirror\obs_plugin\README.md`, "Debug: stamp and frame trace").
 - **By hand.** Extract greyscale raw frames with ffmpeg (`-ss <time> -t <s> -vf
   scale=960:540,format=gray -f rawvideo out.gray`), and measure them with numpy (the requirements,
   above). Do not use OpenCV, because the requirements do not include it. Where a search over many
@@ -86,8 +86,8 @@ takes about 4 minutes per 16 minutes of video, and the first read of a trace a f
 
 **Repeated game frames:** when there is a trace, count them from the trace's serials (`events.py`,
 `summary.txt`'s "repeated game frames"). Don't count them with the video-only repeat detector
-(`shake_causes.py`), which raises false alarms in a clean race (`vr_mirror\recording_analysis\README.md`,
-"Known limits").
+(`shake_causes.py`), which raises false alarms in a clean race
+(`src\vr_mirror\recording_analysis\README.md`, "Known limits").
 
 ## One moment
 
@@ -145,8 +145,8 @@ python -I replica.py "<OBS log>" "<recording>.mp4" 18:30 4 --gate --show 1.6-2.8
 
 It rebuilds the plugin's thumbnails from the recording, and runs the slot check's logic on them. That
 logic is a Python copy of the slot check's helpers,
-`vr_mirror\core\pipeline\2_drawn_pose\slot_check_drawn_pose_lag.cpp`: keep the two in step. Core's
-own code runs on a replay's exported thumbnails with `vr_mirror\e2e\bin\pipeline_replay.exe --stage
+`src\vr_mirror\core\pipeline\2_drawn_pose\slot_check_drawn_pose_lag.cpp`: keep the two in step. Core's
+own code runs on a replay's exported thumbnails with `src\vr_mirror\e2e\bin\pipeline_replay.exe --stage
 drawn_pose`.
 
 | Option | What it does |
@@ -212,7 +212,7 @@ over the items, with Debug on, from the main menu on.
    python -I export_thumbs.py "<OBS log>" "<recording>.mp4" ..\e2e\replay\<issue>.csv
    ```
    Add `--clip-of "<recording>.mp4" --clip-start mm:ss` when only a clip of the recording is left.
-3. After an e2e run, `e2e_frames.py vr_mirror\e2e\out\replay_<issue>` lists which frames came out from
+3. After an e2e run, `e2e_frames.py src\vr_mirror\e2e\out\replay_<issue>` lists which frames came out from
    the wrong pose, and the lag the mirror app used.
 
 `reference\e2e.md`, "Adding a replay of a real session", has the rest of the steps and the file format.
@@ -229,7 +229,7 @@ smoothing or setting would have shown in that stretch.
    OpenXR source sends the pipeline the same poses during the session.
 2. Run the replay with the session's settings, and write every output frame to a CSV file:
    ```
-   vr_mirror\e2e\bin\pipeline_replay.exe --pipeline --arrival_timing reported --drawn_pose reported --ticks <OBS fps> --zoom <zoom> --eye <left>,<right>,<up>,<down> --replay <replay>.csv --dump <out>.csv
+   src\vr_mirror\e2e\bin\pipeline_replay.exe --pipeline --arrival_timing reported --drawn_pose reported --ticks <OBS fps> --zoom <zoom> --eye <left>,<right>,<up>,<down> --replay <replay>.csv --dump <out>.csv
    ```
    For `--eye`, copy the four angles after `fov` in the `view 0` line of the OpenXR layer's log. For a
    Pimax session, leave out `--arrival_timing` and `--drawn_pose`.
@@ -239,8 +239,8 @@ smoothing or setting would have shown in that stretch.
 
 ## Older traces
 
-The columns are in `vr_mirror\core\pipeline\observer\README.md`, and the formats the scripts read in
-`vr_mirror\recording_analysis\README.md`. What changed, for reading older traces:
+The columns are in `src\vr_mirror\core\pipeline\observer\README.md`, and the formats the scripts read in
+`src\vr_mirror\recording_analysis\README.md`. What changed, for reading older traces:
 
 - **OBS traces with 18 columns, the oldest,** had the slot the frame was drawn for (`display_slot`) and the
   cockpit correction (`corr_*`), instead of `img`'s finding. `trace_common.py` (`FrameLag`) reads the

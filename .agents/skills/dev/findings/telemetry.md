@@ -1,12 +1,13 @@
 # Findings: the shared telemetry
 
-Terms: `reference\terms.md`. How the telemetry works: `shared\telemetry\README.md`.
+Terms: `reference\terms.md`. How the telemetry works: `src\shared\telemetry\README.md`.
 
 ## Why one reader
 
 - LMU's lock on its telemetry lets several readers take turns.
 - LMU's signal for "new data" isn't documented as waking more than one waiting reader per update. The
-  fake LMU (`shared\telemetry\games\lmu\fake`), written to match what was seen of LMU, wakes only one.
+  fake LMU (`src\shared\telemetry\games\lmu\fake`), written to match what was seen of LMU, wakes only
+  one.
 - So two readers might each see only part of the updates. With one reader the question doesn't arise.
 - Not checked: what LMU itself does. LMU wasn't running when this was written.
 

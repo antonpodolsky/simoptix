@@ -1,7 +1,7 @@
 # e2e: the numbers to compare a run with
 
 Terms: `reference\terms.md`. How to run the suite: `reference\e2e.md`. What each scenario checks:
-`vr_mirror\e2e\README.md`.
+`src\vr_mirror\e2e\README.md`.
 
 Compare every e2e run with these numbers. When they change for a reason, update them here in the same
 commit. Each section says its build and its conditions. From run 8 on, Instant / Look-ahead is the
@@ -214,7 +214,7 @@ run three more times. It shows how far these two spread from run to run:
 - the featureless replay at Instant: 1.6–1.9% from the wrong pose (limit 2.5%)
 
 **Run 3: after the switch to the project's own PVR declarations**
-(`vr_mirror\frame_sources\pimax\pvr_interface.h`). 53 of 54 scenarios pass.
+(`src\vr_mirror\frame_sources\pimax\pvr_interface.h`). 53 of 54 scenarios pass.
 - `stabilization` 0.40 / 0.014 / 0.011 of the head's shake, `dropped_frames` 0.44 / 0.022 / 0.026,
   `replay_queued_late_frames` 7.9 / 4.9 / 8.2% from the wrong pose, the featureless replay 1.50 / 0.32 /
   0.22%, and `game_starts_late` 4.8 runtime calls/s idle.
@@ -322,13 +322,13 @@ A 320×180 window, LMU closed, Pimax Play open (see below), after the fix in `fi
 | replay_false_retiming_featureless_cockpit | pass: 1.3–1.4% / 0.1–0.2% / 0.1–0.2% from the wrong pose (limits 2.5 / 1 / 1%). Worst 1.39 / 0.08–0.14 / 0.14° |
 | replay_late_frame_same_slot | pass: no frame from the wrong pose at all three (the build before the fix for a single late frame fails with 1 frame, 0.17°) |
 
-- **Compared with Instant, all pass** (`vr_mirror\e2e\README.md`, "Smoothing compared with Instant").
+- **Compared with Instant, all pass** (`src\vr_mirror\e2e\README.md`, "Smoothing compared with Instant").
 - **The replays' numbers** are from four earlier runs, with Smooth and Smoothest frames judged in
   hindsight and decided at all (the flush fix in `findings\e2e.md`). LMU, OBS, Steam and Pimax Play
   closed.
 - **The look-ahead's delay.** The look-ahead runs compare each frame's view with the head at the frame's
   own moment. The mirror app presents the frame its look-ahead delay later
-  (`vr_mirror\core\pipeline\4_smoothing\lookahead_smoothing.h`, `LookaheadOutputDelayS`: 534 and
+  (`src\vr_mirror\core\pipeline\4_smoothing\lookahead_smoothing.h`, `LookaheadOutputDelayS`: 534 and
   1034 ms from arrival). So the runner takes the head at the presented time minus that delay (0 for
   Instant). The delay is steady to 2.3–2.5 ms, as Instant's 4 ms is.
 
@@ -369,7 +369,7 @@ window at zoom 1.5, by smoothing. Lower is better in every column.
   drawn with. The measured drawn pose has since been removed.
 - Instant's dead zone holds a slow view still, so it reads lowest while still, as in e2e.
 - **One angle for every measure.** When the scores' direction angle moved from `acos` of the dot to
-  `DirectionAngle` (atan2, `vr_mirror\core\common\rot.h`), the pipeline's default run (Look-ahead, zoom
+  `DirectionAngle` (atan2, `src\vr_mirror\core\common\rot.h`), the pipeline's default run (Look-ahead, zoom
   1.5) changed only in jitter, by at most 0.0005°: still 0.0018 → 0.0013° on `queued_late_frames`,
   0.0010 → 0.0013° on `false_retiming_head_turns`, small 0.0859 → 0.0873° on `edge_test+heartbeat`. Lag,
   black, edge limit, planned and wrong pose stayed the same on every input.
@@ -423,7 +423,7 @@ that draws less, or the build that had the bug, made from its commit and run wit
 `head_still` first passed broken too. Its head's tremor was all at 5–8 Hz, which the jitter measure
 barely sees: a quadratic fit over ±50 ms takes up 90% of 8 Hz and more below, 61% of 12 Hz and 29% of
 15 Hz. So it measured 0.003°, and its head tilted under 0.1°. Its motion has had a fine shake and a lean
-since (`vr_mirror\e2e\README.md`, "Scenarios"), with the limits unchanged.
+since (`src\vr_mirror\e2e\README.md`, "Scenarios"), with the limits unchanged.
 
 ## Window size
 

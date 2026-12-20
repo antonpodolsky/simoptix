@@ -1,8 +1,8 @@
 # Installing the OBS plugins
 
-Terms: `reference\terms.md`. What each plugin installs, for its users: `vr_mirror\obs_plugin\README.md`
-and `overlays\README.md`, "Install". The OpenXR layer installs in a different way
-(`reference\openxr.md`).
+Terms: `reference\terms.md`. What each plugin installs, for its users:
+`src\vr_mirror\obs_plugin\README.md` and `src\overlays\README.md`, "Install". The OpenXR layer installs
+in a different way (`reference\openxr.md`).
 
 ## What `cmake --install build` does
 
@@ -18,7 +18,7 @@ and `overlays\README.md`, "Install". The OpenXR layer installs in a different wa
 
 OBS must be closed, because it holds the DLLs. Install both plugins from one build. The two
 plugins share one telemetry reader only when both have the same version of its shared block.
-Otherwise each plugin reads the game on its own (`shared\telemetry\telemetry_area.h`).
+Otherwise each plugin reads the game on its own (`src\shared\telemetry\telemetry_area.h`).
 
 ## The steps
 

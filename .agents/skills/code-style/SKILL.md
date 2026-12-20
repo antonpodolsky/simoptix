@@ -197,7 +197,7 @@ Names in the code have these forms.
   - the types and callbacks of an SDK
   - HLSL entry points
   - a container that has the interface of a standard container (`Trail` in
-    `overlays\gmeter\meter_view.h`: `push_back`, `pop_front`, `size`)
+    `src\overlays\gmeter\meter_view.h`: `push_back`, `pop_front`, `size`)
 - **When you rename an item, change each use of the name.** Also change the build lists.
 
 The repo has one naming convention, everywhere. Check each new name against it, and rename each name
@@ -230,10 +230,10 @@ that breaks it (dev skill, "Consistency comes first").
   hyphens.** This applies to DLLs (`simoptix_vr_mirror.dll`), folders, the exe, log tags
   (`[simoptix_vr_mirror]`), and shared memory and event names. Environment variables are the same in
   capitals (`SIMOPTIX_VR_MIRROR_TRACE`). Each file that a plugin or the layer writes goes into
-  `%LOCALAPPDATA%\simoptix\` (traces go into its `traces\`). `shared\local_files.*` sets each such
+  `%LOCALAPPDATA%\simoptix\` (traces go into its `traces\`). `src\shared\local_files.*` sets each such
   file's name to `<kind>_<date>_<time>...`. When a file of that kind already has the same second in its
-  name, a number follows the new file's time (`-2`). `shared\local_files.*` keeps the newest 10 files of
-  each kind, but only the newest recorded lap. Add a new kind of file there.
+  name, a number follows the new file's time (`-2`). `src\shared\local_files.*` keeps the newest 10 files
+  of each kind, but only the newest recorded lap. Add a new kind of file there.
   - The files on a GitHub Release are also an exception: `SimOptixSetup-<version>.exe`,
     `SimOptixOBSPlugins-<version>.zip` and `SimOptixOpenXRLayer-<version>.zip`. Their names have the
     usual form of the downloads of Windows programs (`OculusSetup.exe`, `SimHubSetup_<version>.exe`),
@@ -265,7 +265,7 @@ that breaks it (dev skill, "Consistency comes first").
   comment, correct the function.
 - **Each header starts with a comment** after its copyright lines. The comment describes what the
   file is, and what the file does not know about, by design (refer to
-  `vr_mirror\core\pipeline\pipeline.h`). A `.cpp` file with a header of the same name has no such
+  `src\vr_mirror\core\pipeline\pipeline.h`). A `.cpp` file with a header of the same name has no such
   comment. The main file of a program, and a `.cpp` file with no header, have the full comment.
 - **A comment on a member that belongs to one thread states the thread:** `// graphics thread`.
 - **Full sentences above code** start with a capital letter and end with a full stop. A trailing
@@ -362,13 +362,14 @@ Good (`local_files_test.cpp`):
 
 - **`#pragma once`** in each header. A header includes the header of each type and function
   that it uses. It forward-declares a type that it uses only through a pointer or a reference.
-- **The path in a project include.** Include `shared\` and the frame sources with a path from the
-  repo root (`#include "shared/log.h"`, `#include "vr_mirror/frame_sources/pimax/pimax_source.h"`).
-  In core and its hosts, include with a path from `vr_mirror\core\` (`#include "common/rot.h"`,
+- **The path in a project include.** Include `src\shared\` and the frame sources with a path from
+  `src\` (`#include "shared/log.h"`, `#include "vr_mirror/frame_sources/pimax/pimax_source.h"`).
+  In core and its hosts, include with a path from `src\vr_mirror\core\` (`#include "common/rot.h"`,
   `#include "pipeline/4_smoothing/smoothing.h"`). In the same folder, include only the file name.
-  Each target that uses core adds the repo root and `vr_mirror\core\` to its include folders (its
-  `CMakeLists.txt`). If the order of an include is important, a comment above it
-  explains the reason.
+  Each target that uses core adds `src\` (`SIMOPTIX_SRC` in CMake) and `src\vr_mirror\core\` to its
+  include folders (its `CMakeLists.txt`). Only a `.rc` file has a path from the repo's root, for the
+  version's resource (`#include "tools/build/version_info.rc"`). If the order of an include is
+  important, a comment above it explains the reason.
 - **`using namespace`** only in a `.cpp` file, and only for the namespace of its own part.
 - **`#define`** only where an SDK requires it (`XR_NO_PROTOTYPES`, `NOMINMAX`).
 - **Casts:** use the named casts. Use `static_cast` for numbers and enums
@@ -381,7 +382,7 @@ Good (`local_files_test.cpp`):
 
 ## Python
 
-These rules are for the scripts in `vr_mirror\recording_analysis\`, in `.agents\skills\` and in all
+These rules are for the scripts in `src\vr_mirror\recording_analysis\`, in `.agents\skills\` and in all
 other tools. The scripts run as `python -I script.py`.
 
 - **Names follow PEP 8:** functions, methods, variables and parameters in `snake_case`, classes in

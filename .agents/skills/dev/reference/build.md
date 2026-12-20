@@ -6,15 +6,15 @@ contains: `reference\release.md`. A short version of this file for human contrib
 
 ## What you need
 
-- Visual Studio 2019 or later, or its Build Tools, with the C++ tools. `shared\build\build.ps1`
-  finds the newest version through `shared\build\vs_env.bat`. Only 2019 was tried.
+- Visual Studio 2019 or later, or its Build Tools, with the C++ tools. `tools\build\build.ps1`
+  finds the newest version through `tools\build\vs_env.bat`. Only 2019 was tried.
 - CMake 3.21 or later and Ninja. Versions 4.5.1 and 1.13.2 were tried, and the checks on GitHub use
   them. The CMake that comes with Visual Studio 2019 is too old. CTest, which starts the tests
   (`reference\e2e.md`, "The tests in CTest"), comes with CMake.
-- LMU's headers. `shared\telemetry\CMakeLists.txt` finds them in `Support\SharedMemoryInterface` in
-  the game's folder, in any Steam library. `LMU_SDK` overrides this search. Without the headers, the
-  configure step says that they are missing, and both plugins still build. The plugins then read no
-  game, but the G-meter's demo lap still plays.
+- LMU's headers. `src\shared\telemetry\CMakeLists.txt` finds them in `Support\SharedMemoryInterface`
+  in the game's folder, in any Steam library. `LMU_SDK` overrides this search. Without the headers,
+  the configure step says that they are missing, and both plugins still build. The plugins then read
+  no game, but the G-meter's demo lap still plays.
 - The formatters, clang-format and ruff. The Format check on GitHub uses clang-format 23.1.5 and
   ruff 0.17.4.
 - pytest, for the hooks' tests (`reference\hooks.md`). The Hooks check on GitHub uses
@@ -31,22 +31,23 @@ pip puts `cmake.exe`, `ctest.exe`, `ninja.exe`, `clang-format.exe`, `ruff.exe` a
 the user's Python `Scripts` folder. It shows a warning when that folder is not on `PATH`. Add the
 folder to `PATH`.
 
-The plugin builds make OBS's import library from `shared\obs_lib\obs.def`.
+The plugin builds make OBS's import library from `src\shared\obs_lib\obs.def`.
 
 ## What to build, and the tests at the end
 
 | Changed | Build (targets) | Tests at the end |
 |---|---|---|
-| `vr_mirror\core\`, `vr_mirror\frame_sources\pimax\` | Both plugins (`SKILL.md`, step 4), `mirror_app` and the e2e targets: `e2e_runner`, `fake_pvr`, `fake_openxr`, `fake_layer_game`, `local_files_e2e`, `auto_sync_e2e`, `pipeline_replay` and `pipeline_output` | Yes |
-| `shared\` | The same items, and `performance_e2e`. Also `lmu_fake` for a telemetry change, and `openxr_layer` for `shared\log.*`, `shared\local_files.*`, `shared\unique_handle.h` and `shared\performance\` | If the mirror app or e2e use the file. The local files test for `shared\local_files.*` and the crash dump. The performance overlay test for `shared\performance\` and `shared\text_raster.*` |
-| `vr_mirror\obs_plugin\`, `overlays\` | Both plugins (`SKILL.md`, step 4): `vr_mirror_obs_plugin` and `overlays_obs_plugin` | The local files test for the frame trace's files, and for the lines that a plugin logs with Debug on or off. The same test for the lines that log a source's settings and the game's eye, and for the file adjacent to a recording. The auto sync test for `vr_mirror\obs_plugin\auto_sync\`. The performance overlay test for `overlays\performance\`. If not, no. Verify as `SKILL.md`, step 5, describes |
-| `vr_mirror\mirror_app\` | `mirror_app`. If `simoptix_vr_mirror.exe` runs, build `mirror_app_dev` (`simoptix_vr_mirror_dev.exe`), which a build of all parts does not build | Yes, for changes of behaviour |
-| `vr_mirror\e2e\` | The e2e targets, and `performance_e2e` for `fake_openxr\` | The scenarios that changed. The performance overlay test for `fake_openxr\` |
-| `overlays\e2e\`, `shared\e2e\` | `performance_e2e`, and for `shared\e2e\` also the e2e targets | The tests that changed. For `shared\e2e\`, the local files test, the auto sync test and the performance overlay test, and for the files that `e2e_runner` uses too (`vr_mirror\e2e\CMakeLists.txt`) also the e2e suite |
-| `vr_mirror\frame_sources\pimax\pvr_interface.h` | As for `vr_mirror\frame_sources\pimax\`. A build of all parts also builds `pvr_layout_check`: the layout check (below the table) | Yes. `ctest --test-dir build -L layout_check` shows whether the build did the layout check |
-| `vr_mirror\frame_sources\openxr\` | The same items as for `vr_mirror\core\`, and `performance_e2e`, `openxr_layer` and `openxr_check`. Then run the check program (`ctest --test-dir build -L openxr_check`). If the layer goes into the game, sign it (`reference\openxr.md`) | The local files test for the layer's log. The e2e suite's OpenXR scenarios (`-R OpenXrScenarioTest`) for the layer's frames (`openxr_layer_frames.*`, `openxr_publisher.*`), the reader (`openxr_source.*`, `openxr_images.*`) and `openxr_share.h`. The performance overlay test for the layer's timing (`openxr_layer_timing.*`, `openxr_frame_timing.*`, `openxr_scene_check.*`). Both for `openxr_session_device.*`. None for the other files |
-| `vr_mirror\recording_analysis\` | `patch_shift` and `grid_shift` | No |
-| `game\`, `vr_mirror\frame_sources\openxr\openxr_d3d11.h` | `game`, for `simoptix_game.exe` | No. Run it with the headset on, and look at the grid in each eye |
+| `src\vr_mirror\core\`, `src\vr_mirror\frame_sources\pimax\` | Both plugins (`SKILL.md`, step 4), `mirror_app` and the e2e targets: `e2e_runner`, `fake_pvr`, `fake_openxr`, `fake_layer_game`, `local_files_e2e`, `auto_sync_e2e`, `pipeline_replay` and `pipeline_output` | Yes |
+| `src\shared\` | The same items, and `performance_e2e`. Also `lmu_fake` for a telemetry change, and `openxr_layer` for `src\shared\log.*`, `src\shared\local_files.*`, `src\shared\unique_handle.h` and `src\shared\performance\` | If the mirror app or e2e use the file. The local files test for `src\shared\local_files.*` and the crash dump. The performance overlay test for `src\shared\performance\` and `src\shared\text_raster.*` |
+| `src\vr_mirror\obs_plugin\`, `src\overlays\` | Both plugins (`SKILL.md`, step 4): `vr_mirror_obs_plugin` and `overlays_obs_plugin` | The local files test for the frame trace's files, and for the lines that a plugin logs with Debug on or off. The same test for the lines that log a source's settings and the game's eye, and for the file adjacent to a recording. The auto sync test for `src\vr_mirror\obs_plugin\auto_sync\`. The performance overlay test for `src\overlays\performance\`. If not, no. Verify as `SKILL.md`, step 5, describes |
+| `src\vr_mirror\mirror_app\` | `mirror_app`. If `simoptix_vr_mirror.exe` runs, build `mirror_app_dev` (`simoptix_vr_mirror_dev.exe`), which a build of all parts does not build | Yes, for changes of behaviour |
+| `src\vr_mirror\e2e\` | The e2e targets, and `performance_e2e` for `fake_openxr\` | The scenarios that changed. The performance overlay test for `fake_openxr\` |
+| `src\overlays\e2e\`, `src\shared\e2e\` | `performance_e2e`, and for `src\shared\e2e\` also the e2e targets | The tests that changed. For `src\shared\e2e\`, the local files test, the auto sync test and the performance overlay test, and for the files that `e2e_runner` uses too (`src\vr_mirror\e2e\CMakeLists.txt`) also the e2e suite |
+| `src\vr_mirror\frame_sources\pimax\pvr_interface.h` | As for `src\vr_mirror\frame_sources\pimax\`. A build of all parts also builds `pvr_layout_check`: the layout check (below the table) | Yes. `ctest --test-dir build -L layout_check` shows whether the build did the layout check |
+| `src\vr_mirror\frame_sources\openxr\` | The same items as for `src\vr_mirror\core\`, and `performance_e2e`, `openxr_layer` and `openxr_check`. Then run the check program (`ctest --test-dir build -L openxr_check`). If the layer goes into the game, sign it (`reference\openxr.md`) | The local files test for the layer's log. The e2e suite's OpenXR scenarios (`-R OpenXrScenarioTest`) for the layer's frames (`openxr_layer_frames.*`, `openxr_publisher.*`), the reader (`openxr_source.*`, `openxr_images.*`) and `openxr_share.h`. The performance overlay test for the layer's timing (`openxr_layer_timing.*`, `openxr_frame_timing.*`, `openxr_scene_check.*`). Both for `openxr_session_device.*`. None for the other files |
+| `src\vr_mirror\recording_analysis\` | `patch_shift` and `grid_shift` | No |
+| `tools\build\` | All parts (`build.ps1` with no option). For `install_obs_plugin.cmake`, also install the plugins | If the programs that the tests run change |
+| `tools\test_game\`, `src\vr_mirror\frame_sources\openxr\openxr_d3d11.h` | `test_game`, for `simoptix_test_game.exe` | No. Run it with the headset on, and look at the grid in each eye |
 | `setup\` | `setup`, after `openxr_layer` and the signature (Setup, below the table) | No. Run it (Windows asks for administrator rights). Check its buttons, and the items that Install, Update and Uninstall leave on the PC |
 
 - **The layout check** of `pvr_interface.h` needs a PC with Pimax's public PC SDK 1.26.1
@@ -67,11 +68,11 @@ The plugin builds make OBS's import library from `shared\obs_lib\obs.def`.
 
 One CMake project in the repo's root builds all parts. The `CMakeLists.txt` in each part's folder
 holds the part's files and flags. `CMakePresets.json` holds the settings: Ninja, Release and the
-`build\` folder. `shared\build\build.ps1` runs `vs_env.bat` and copies the compiler's environment
+`build\` folder. `tools\build\build.ps1` runs `vs_env.bat` and copies the compiler's environment
 from it. Then it configures and builds the project with the preset:
 
 ```
-powershell -NoProfile -ExecutionPolicy Bypass -File shared\build\build.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\build\build.ps1
 ```
 
 - With no option, it builds all parts. `-Target` builds only the given targets and what they need,

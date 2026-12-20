@@ -71,7 +71,7 @@ video gets softer.
 | Meta Quest 3 | OpenXR Mirror | Pixels Per Display Pixel Override 0 (the default) | 2720×2976 | 1920×1080 | 1.37 |
 | Meta Quest 3 | OpenXR Mirror | Pixels Per Display Pixel Override 1.5 | 4080×4448 | 2560×1440 | 1.54 |
 
-`vr_mirror\obs_plugin\README.md` ("Recording at the source's
+`src\vr_mirror\obs_plugin\README.md` ("Recording at the source's
 native resolution") has more canvases and zooms.
 
 ## SimOptix and EAC
@@ -86,7 +86,7 @@ native resolution") has more canvases and zooms.
   to the headset, and only while OBS shows the source. While a Performance Overlay source is shown, the
   layer also times the game's frames on the CPU and the GPU. It passes every OpenXR call on unchanged,
   except that it asks the runtime for one time-conversion extension. The layer's README
-  (`vr_mirror\frame_sources\openxr\README.md`) has more details.
+  (`src\vr_mirror\frame_sources\openxr\README.md`) has more details.
 
 **The unsigned OpenXR layer is blocked by EAC.**
 - **Unsigned,** the layer is refused by EAC, and online play is disabled as a result.

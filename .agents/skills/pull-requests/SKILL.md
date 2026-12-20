@@ -45,7 +45,7 @@ These items must not be in the description or in the commit messages:
 - Personal information (public-text skill, "Personal information stays out").
 
 If you did not do a check, tell the reader that you did not do it. Give a cause that is about the
-change, for example "not run, because nothing in `vr_mirror\core\` changed". Do not give a cause
+change, for example "not run, because nothing in `src\vr_mirror\core\` changed". Do not give a cause
 that is about the PC.
 
 An AI agent tells the maintainer about plans in the chat. When the maintainer tells the AI agent to
@@ -127,9 +127,9 @@ The description has the sections of the template `.github\pull_request_template.
    issue has one line (refer to "The issues that a pull request closes"). Then the problem, in one
    or two sentences. Then one bullet for each change. Each bullet starts with a bold phrase.
 2. `What was verified`: the builds, and the checks that you did manually, with numbers. If the code
-   in `vr_mirror\core\` or `vr_mirror\mirror_app\` changed, and not only its comments, also the e2e
-   results, compared with `reference\e2e_results.md`. Then `Not checked:` and each check that you
-   did not do or could not do, with its cause.
+   in `src\vr_mirror\core\` or `src\vr_mirror\mirror_app\` changed, and not only its comments, also
+   the e2e results, compared with `reference\e2e_results.md`. Then `Not checked:` and each check that
+   you did not do or could not do, with its cause.
 3. `Changelog`: the lines that users read. The docs skill contains the rules for these lines ("The
    changelog").
 

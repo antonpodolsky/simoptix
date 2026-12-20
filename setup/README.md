@@ -41,8 +41,8 @@ beside it.
   `manifest.json` from the folder named data. They flag a DLL in `bin\64bit\` as "Legacy", and OBS 34 won't load it. Setup installs into
   the folders of the OBS it finds, and removes the copy in the other folders. Only OBS 32.2.2 has been
   tried.
-- **The layer goes where `vr_mirror\frame_sources\openxr\install.ps1` puts it.** Each one replaces and
-  removes what the other installed. Installing also removes other registrations of the same layer,
+- **The layer goes where `src\vr_mirror\frame_sources\openxr\install.ps1` puts it.** Each one replaces
+  and removes what the other installed. Installing also removes other registrations of the same layer,
   because OpenXR would otherwise find it twice.
 
 ## Windows' list of installed apps

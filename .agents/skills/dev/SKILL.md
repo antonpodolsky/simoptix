@@ -12,12 +12,27 @@ whole repo (below) and the order of the work. Its `reference\` files contain the
 `findings\` files contain the measurements and the methods that were tried, for each part. The
 terms are in `reference\terms.md`. If you do not know a word, read that file first.
 
-The rules apply to the whole repo:
-- `vr_mirror\`: VR Mirror with race auto-record, its frame sources, its core, the mirror app, e2e and
-  the recording analysis
-- `overlays\`: the G-meter and the performance overlay
-- `shared\`: the code that both plugins use, with the telemetry and the fake LMU, and the code that
-  the tests of both plugins use (`shared\e2e\`)
+The rules apply to the whole repo. The code is in these folders:
+- `src\`: the plugins, the OpenXR layer and the code that the plugins share, with their tests and
+  their own tools
+  - `src\vr_mirror\`: VR Mirror with race auto-record, its frame sources with the OpenXR layer, its
+    core, the mirror app, e2e and the recording analysis
+  - `src\overlays\`: the G-meter and the performance overlay, with the performance overlay test
+  - `src\shared\`: the code that both plugins use, with the telemetry and the fake LMU, and the code
+    that the tests of both plugins use (`src\shared\e2e\`)
+- `setup\`: SimOptix Setup, which installs the plugins and the OpenXR layer
+- `tools\`: only the tools that belong to no single part
+  - `tools\build\`: the build script and the CMake code that all parts use
+  - `tools\test_game\`: the test game
+- `third_party\`: third-party code, which nobody edits
+
+Put a test or a tool for one part in that part's folder. For example, the mirror app and the
+recording analysis are for VR Mirror, so they are in `src\vr_mirror\`. Apart from the folders with the
+code, the repo's root contains only these items:
+- the skills (`.agents\`)
+- the docs of the whole repo
+- the version
+- the settings for the build, Git, GitHub, the formatters and the AI agents
 
 `CONTRIBUTING.md` in the repo's root is a short version of this workflow, for human contributors.
 It has a short version of these items, from the files in parentheses: the prerequisites and the
@@ -70,7 +85,7 @@ hooks in `hooks\` adjacent to this file. The hooks block the commands that break
   - LMU's shared memory (`LMU_Data`)
   - the OpenVR mirror
   - Windows capture
-  - the OpenXR mechanism for API layers, for one layer only: `vr_mirror\frame_sources\openxr\`
+  - the OpenXR mechanism for API layers, for one layer only: `src\vr_mirror\frame_sources\openxr\`
     - The layer is registered with the OpenXR loader, which puts it into every OpenXR program. It is
       not in the game folder.
     - It passes each call on with no change, with one exception. The layer needs the time conversion
@@ -97,8 +112,8 @@ hooks in `hooks\` adjacent to this file. The hooks block the commands that break
   Each item that you add must be compatible with it.
   - LMU's SDK headers stay in the game folder (`LMU_SDK`). Do not copy them or Pimax's SDK headers
     into the repo. VR Mirror uses a part of Pimax's interface. The project declares that
-    part in its own file, `vr_mirror\frame_sources\pimax\pvr_interface.h`, which is not a copy of the
-    SDK. Only that file's layout check (`vr_mirror\frame_sources\pimax\check\`) reads Pimax's
+    part in its own file, `src\vr_mirror\frame_sources\pimax\pvr_interface.h`, which is not a copy of the
+    SDK. Only that file's layout check (`src\vr_mirror\frame_sources\pimax\check\`) reads Pimax's
     installed SDK.
   - `third_party\` contains vendored code with no changes. Do not edit it.
   - Before you add new third-party code, ask the user. List the code in `THIRD_PARTY_NOTICES.md`, and
@@ -117,8 +132,8 @@ hooks in `hooks\` adjacent to this file. The hooks block the commands that break
     when a different thread holds the lock.
 - **Fast loops, end-to-end tests last.**
   - After each change, build each target that the change affects (step 3).
-  - Run the e2e suite one time, at the end of a change to `vr_mirror\core\` or
-    `vr_mirror\mirror_app\` (Tests, "The e2e suite"). Do not run it after each edit.
+  - Run the e2e suite one time, at the end of a change to `src\vr_mirror\core\` or
+    `src\vr_mirror\mirror_app\` (Tests, "The e2e suite"). Do not run it after each edit.
   - Do the checks in the headset or in OBS last. Tell the user exactly what to look at.
   - If a change is only to comments or docs, the programs do not change. Do not run the e2e suite,
     the other tests, or the checks in the headset or in OBS. Run only the formatters and the checks
@@ -139,8 +154,8 @@ hooks in `hooks\` adjacent to this file. The hooks block the commands that break
   - The READMEs describe SimOptix and its parts for their readers (docs skill). They contain no
     build, test or work steps, no findings and no history. The commit messages contain the history.
   - When the behaviour, the settings or the files of a part change, update the applicable READMEs in
-    the same commit. These are the root `README.md`, `vr_mirror\obs_plugin\README.md`,
-    `overlays\README.md`, `vr_mirror\e2e\README.md` and the part's own README.
+    the same commit. These are the root `README.md`, `src\vr_mirror\obs_plugin\README.md`,
+    `src\overlays\README.md`, `src\vr_mirror\e2e\README.md` and the part's own README.
   - `CHANGELOG.md` is the only doc with history, and its readers are the users. A change that users
     notice adds its lines to the description of its pull request, as a README changes with the code
     (step 7). At a release, the release script writes these lines into `CHANGELOG.md`
@@ -169,14 +184,14 @@ The code is C++17 on MSVC 2019 or newer, with no warnings at `/W3`.
 
 ### Tests
 
-The tests and what each checks are in `vr_mirror\e2e\README.md` and `overlays\e2e\README.md`.
+The tests and what each checks are in `src\vr_mirror\e2e\README.md` and `src\overlays\e2e\README.md`.
 `reference\e2e.md` describes how to run and write them.
 
 - **End-to-end tests, not unit tests.** The automated tests are end-to-end tests, with no
   unit-test layer. Each plugin has its tests in its own `e2e\` folder: VR Mirror's in
-  `vr_mirror\e2e\`, the Overlays plugin's in `overlays\e2e\`. A new test goes in the folder of the
-  plugin that it tests. `shared\e2e\` has the code that the tests of both plugins use, for example
-  the private copy of OBS.
+  `src\vr_mirror\e2e\`, the Overlays plugin's in `src\overlays\e2e\`. A new test goes in the folder of
+  the plugin that it tests. `src\shared\e2e\` has the code that the tests of both plugins use, for
+  example the private copy of OBS.
 - **How a test looks.** The code-style skill ("Tests") has the rules for a test's name, its body and
   its files.
 - **GoogleTest and CTest.** Each C++ test is a GoogleTest test. CTest runs the tests, and selects
@@ -188,10 +203,10 @@ The tests and what each checks are in `vr_mirror\e2e\README.md` and `overlays\e2
   - the OpenXR check, without an OpenXR runtime or a headset
   - the auto sync tests, without the menu cut
   - the layout check, without Pimax's SDK
-- **The e2e suite** (label `e2e`, `vr_mirror\e2e\bin\e2e_runner.exe`) runs the real
+- **The e2e suite** (label `e2e`, `src\vr_mirror\e2e\bin\e2e_runner.exe`) runs the real
   `simoptix_vr_mirror.exe`, with no changes, against the fake PVR runtime, or against a fake game with
-  the OpenXR layer in it. It covers the `vr_mirror\core\` pipeline.
-  - Run it one time, at the end of a change to `vr_mirror\core\` or `vr_mirror\mirror_app\`.
+  the OpenXR layer in it. It covers the `src\vr_mirror\core\` pipeline.
+  - Run it one time, at the end of a change to `src\vr_mirror\core\` or `src\vr_mirror\mirror_app\`.
   - Its 44 runs take about 11 minutes. Before the runs, close LMU, the other VR games and apps that
     use OpenXR, and the mirror app. Nobody may use the PC during the runs, so ask the user before you
     start the suite.
@@ -201,26 +216,27 @@ The tests and what each checks are in `vr_mirror\e2e\README.md` and `overlays\e2
   - For runs whose numbers you compare, also close Pimax Play. Its compositor changes the timing.
   - Compare the results with the numbers in `reference\e2e_results.md`. When the numbers change for
     a known cause, update them in that file.
-- **The local files test** (label `local_files`, `vr_mirror\e2e\bin\local_files_e2e.exe`) checks
+- **The local files test** (label `local_files`, `src\vr_mirror\e2e\bin\local_files_e2e.exe`) checks
   the files that the plugins and the OpenXR layer write in `%LOCALAPPDATA%\simoptix`, and the lines
   that they log.
   - Run it at the end of a change to one of these items:
-    - `shared\local_files.*`, the crash dump, the frame trace's files or the layer's log
+    - `src\shared\local_files.*`, the crash dump, the frame trace's files or the layer's log
     - the lines that a plugin logs with Debug on or off
     - the lines that log a source's settings and the game's eye
     - the file adjacent to a recording
   - For such a change, add a test or an expectation.
-- **The performance overlay test** (label `performance`, `overlays\e2e\bin\performance_e2e.exe`) checks
-  the numbers that the Performance Overlay shows in OBS, with fake OpenXR games.
+- **The performance overlay test** (label `performance`, `src\overlays\e2e\bin\performance_e2e.exe`)
+  checks the numbers that the Performance Overlay shows in OBS, with fake OpenXR games.
   - Run it at the end of a change to one of these items:
-    - `overlays\performance\`, `shared\performance\` or `shared\text_raster.*`
+    - `src\overlays\performance\`, `src\shared\performance\` or `src\shared\text_raster.*`
     - the layer's timing (`openxr_layer_timing.*`, `openxr_frame_timing.*`, `openxr_scene_check.*` and
       `openxr_session_device.*`)
-    - the code that the test uses: `overlays\e2e\`, `shared\e2e\` and `vr_mirror\e2e\fake_openxr\`
+    - the code that the test uses: `src\overlays\e2e\`, `src\shared\e2e\` and
+      `src\vr_mirror\e2e\fake_openxr\`
   - For such a change, add a test or an expectation.
-- **The auto sync test** (label `auto_sync`, `vr_mirror\e2e\bin\auto_sync_e2e.exe`) checks the
+- **The auto sync test** (label `auto_sync`, `src\vr_mirror\e2e\bin\auto_sync_e2e.exe`) checks the
   value that auto sync settles at, on a clip of a real recording of LMU's menus.
-  - Run it at the end of a change to `vr_mirror\obs_plugin\auto_sync\`, or to the fakes that it uses.
+  - Run it at the end of a change to `src\vr_mirror\obs_plugin\auto_sync\`, or to the fakes that it uses.
   - The speakers play its sound, no other sound may play, and nobody may use the PC, so ask the user
     before you start it.
 - **What gets a scenario:**
@@ -234,15 +250,15 @@ The tests and what each checks are in `vr_mirror\e2e\README.md` and `overlays\e2
   what to look at.
 - **Visual output** (overlays, labels, layout): check it as step 5 describes ("Visual changes").
 - **Copies that change together.**
-  - `vr_mirror\recording_analysis\replica.py` is a Python copy of the slot check's helpers
-    (`vr_mirror\core\pipeline\2_drawn_pose\slot_check_drawn_pose_lag.cpp`). Change both at the same
+  - `src\vr_mirror\recording_analysis\replica.py` is a Python copy of the slot check's helpers
+    (`src\vr_mirror\core\pipeline\2_drawn_pose\slot_check_drawn_pose_lag.cpp`). Change both at the same
     time.
-  - The G-meter's live parts in `overlays\gmeter\meter_chrono.cpp`, `meter_oled.cpp` and
-    `meter_dot.cpp`, and the tables in `overlays\gmeter\design\README.md`, contain the same numbers.
+  - The G-meter's live parts in `src\overlays\gmeter\meter_chrono.cpp`, `meter_oled.cpp` and
+    `meter_dot.cpp`, and the tables in `src\overlays\gmeter\design\README.md`, contain the same numbers.
     Change both at the same time.
 - **Thresholds.** Before you make a scenario's limits less strict to get a pass, ask the user. Also
   ask the user before you remove a scenario to get a pass. Report each failure with its numbers.
-- **The pipeline's expected output.** `vr_mirror\e2e\pipeline_replay\golden_expected.txt` contains
+- **The pipeline's expected output.** `src\vr_mirror\e2e\pipeline_replay\golden_expected.txt` contains
   the SHA-256 of each run's output from `pipeline_replay --golden`, from the build on GitHub's
   runners. The Pipeline output test (label `pipeline_output`) fails on each run whose output
   differs from this file. The Pipeline output check on GitHub runs it, so each change in the
@@ -297,16 +313,16 @@ older name.
   - "Look-ahead" is the smoothing that runs half a second behind the game. It is choice 2 of
     the Stabilization Method setting, `SmoothingKind::kLookahead`, `LookaheadSmoothing`, and the e2e
     runs `<name>_lookahead`.
-  - "Pipeline replay" is the tool that runs the pipeline offline (`vr_mirror\e2e\pipeline_replay\`,
+  - "Pipeline replay" is the tool that runs the pipeline offline (`src\vr_mirror\e2e\pipeline_replay\`,
     `pipeline_replay.exe`).
   - The OBS settings are Stabilization Method (`stabilization_method`) and Stabilization Strength
     (`stabilization_strength`). Stabilization Strength is a level from 0 to 10, and
-    `vr_mirror\obs_plugin\source_settings.cpp` converts it to the core's strength: level 0 to 0,
+    `src\vr_mirror\obs_plugin\source_settings.cpp` converts it to the core's strength: level 0 to 0,
     which smooths nothing, and the levels from 1 to 10 to the range from 0.25 to 2. The core's own
     settings, `pipeline_replay --strength` and the mirror app's ini file use the core's strength,
     not the level. In the core's settings and the ini file, the keys are `smoothing` (the method)
     and `smoothing_strength`.
-  - "Mirror" in a name ("VR Mirror", "Pimax Mirror", `MirrorView`, `vr_mirror\`) is the project's
+  - "Mirror" in a name ("VR Mirror", "Pimax Mirror", `MirrorView`, `src\vr_mirror\`) is the project's
     plugin and its sources. "The mirror" or "client mirror" in a sentence is only Pimax's client
     mirror (`PvrMirror`). A sentence about the plugin uses "VR Mirror".
   - Older builds used other names for some of these items. The findings, traces, logs and e2e
@@ -353,7 +369,7 @@ older name.
   - Bash changes two backslashes into one in a heredoc whose end marker has no quotes (`<<EOF`). When
     the marker has quotes (`<<'EOF'`), bash passes the text with no change.
   - Python reads a backslash in a string as an escape: in front of `auto_sync`, it makes a control
-    character. Windows and Python accept forward slashes (`vr_mirror/obs_plugin`).
+    character. Windows and Python accept forward slashes (`src/vr_mirror/obs_plugin`).
   - Do not pass code that contains a backslash with `python -c`. Bash changes the backslashes in
     double quotes. Windows PowerShell 5.1 splits a quoted argument that contains double quotes. Pass
     the code in a heredoc with a quoted end marker (`python - <<'EOF'`).
@@ -370,7 +386,7 @@ changed folder, and how to run the builds.
 - After each change, build each target that the change affects, by the table in
   `reference\build.md`.
 - A build must end with no new warnings.
-- `shared\build\build.ps1` builds all parts with CMake and Ninja, or only the targets that you give
+- `tools\build\build.ps1` builds all parts with CMake and Ninja, or only the targets that you give
   it. The build stops on each warning of the compiler, the linker or the resource compiler. It
   builds the layer and setup without a signature, so sign after the build, never before.
 - Before you commit code, run the formatters on the files that the change affects, as the
@@ -382,7 +398,7 @@ changed folder, and how to run the builds.
 
 Install both plugins from one build with `cmake --install build`. The two plugins share one
 telemetry reader only when both have the same version of its shared block. Otherwise each plugin
-reads the game on its own (`shared\telemetry\telemetry_area.h`). Build both first, and touch OBS
+reads the game on its own (`src\shared\telemetry\telemetry_area.h`). Build both first, and touch OBS
 only when both builds pass. If OBS runs, close it as its close button does, never by force, and do
 not ask the user to close it. Start it again afterwards, and read its new log for the plugins'
 errors. `reference\install.md` has the steps, and what to do when SimOptix Setup installed the
@@ -390,14 +406,14 @@ plugins.
 
 ## 4a. Take a design into the plugin
 
-The overlays' designs are in `overlays\gmeter\design\` and `overlays\performance\design\`. Change
+The overlays' designs are in `src\overlays\gmeter\design\` and `src\overlays\performance\design\`. Change
 the design folder first, then the plugin. `reference\overlays.md` has the steps: how to render the
 static layers, how the plugin embeds them, and how to keep the live parts' constants and the design
 README the same.
 
 ## 5. Verify
 
-- **Behaviour in `vr_mirror\core\` or `vr_mirror\mirror_app\`:** run the e2e suite one time, at
+- **Behaviour in `src\vr_mirror\core\` or `src\vr_mirror\mirror_app\`:** run the e2e suite one time, at
   the end (Tests, "The e2e suite"). `reference\e2e.md` describes how to run it, its options and
   `pipeline_replay`.
 - **Visual changes (overlays, layout):**
@@ -409,8 +425,8 @@ README the same.
   - Correct the centring and the spacing until they look correct to the user at 1:1, not until they
     measure correct (`reference\overlays.md`, "Centring and spacing are optical").
 - **Smoothness and timing:** use the plugin's 10 s stats, or an analysis of a recording frame by
-  frame with `vr_mirror\recording_analysis\analyse_recording.py`. Use the scripts in
-  `vr_mirror\recording_analysis\` and extend them. Do not copy scripts from an earlier investigation.
+  frame with `src\vr_mirror\recording_analysis\analyse_recording.py`. Use the scripts in
+  `src\vr_mirror\recording_analysis\` and extend them. Do not copy scripts from an earlier investigation.
   `reference\recording_analysis.md` describes how to run them, how to measure by hand, and how to see
   what a different setting would show.
 - **The data folder.** The data and the scripts of analyses (frame traces, clips, scripts that align a
@@ -422,7 +438,7 @@ README the same.
 
 ## 5a. Replay tests from real sessions
 
-A replay (`vr_mirror\e2e\replay\*.csv`, scenario `replay_<name>`) plays a real session back through
+A replay (`src\vr_mirror\e2e\replay\*.csv`, scenario `replay_<name>`) plays a real session back through
 the fake runtime. Make a replay each time that a problem shows in a real recording. Make the replay,
 see it fail on the current build for the correct reason, and then fix the problem. If the fake cannot
 make the failure, extend the fake, and do not add hooks to the mirror app. The video decides each
@@ -432,9 +448,9 @@ the scripts that do them.
 
 ## 5b. Check the overlays and race auto-record without the game
 
-`shared\telemetry\games\lmu\fake\lmu_fake.exe` publishes data on LMU's telemetry interface, only
+`src\shared\telemetry\games\lmu\fake\lmu_fake.exe` publishes data on LMU's telemetry interface, only
 while LMU is closed. Thus, the plugins read it exactly as they read LMU (through the shared reader,
-`shared\telemetry\`).
+`src\shared\telemetry\`).
 
 - **The demo lap:** `lmu_fake.exe` plays the G-meter's 12 s demo lap for 60 s. This checks the
   meter's real telemetry path. To only watch the meter, use **Start demo** in its properties.
@@ -444,9 +460,9 @@ while LMU is closed. Thus, the plugins read it exactly as they read LMU (through
 
 ## 5c. Add a game to the telemetry
 
-Add a folder in `shared\telemetry\games\` with code that implements `GameAdapter`
+Add a folder in `src\shared\telemetry\games\` with code that implements `GameAdapter`
 (`game_adapter.h`). Add one entry in `game_registry.cpp` (and its include), and add its source file
-to `shared\telemetry\CMakeLists.txt`. Nothing else changes. When the game's SDK cannot be shipped,
+to `src\shared\telemetry\CMakeLists.txt`. Nothing else changes. When the game's SDK cannot be shipped,
 the build compiles the game's code only when it finds the SDK, and then defines `HAVE_<GAME>`.
 Before its support ships, read the game's terms about external tools (Rules, "Other games").
 
@@ -470,7 +486,7 @@ of the game showed in `findings\openxr.md`.
   to all commits of the branch, run `git rebase --signoff main`.
 - Stage only the files that the change affects, by their paths. Never stage or commit build output,
   captures, local `.ini` files, or binaries that the build can make. For example, the build makes
-  OBS's import library from `shared\obs_lib\obs.def`.
+  OBS's import library from `src\shared\obs_lib\obs.def`.
 - In the same commit, update the docs and the findings file (Rules, "Docs move with the code" and
   "Record dead ends").
 - The commit subjects are for developers. A change that users notice puts its text for users in its
