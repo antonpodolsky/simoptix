@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // The files SimOptix Setup carries inside its exe, by the resource names in setup_parts.h, and the exe's
 // version resource (shared\build\version_info.rc). The build (setup\CMakeLists.txt) builds the plugins
-// first and takes the OpenXR layer as it is in its bin\.
+// and the speech program first, and takes the OpenXR layer as it is in its bin\.
 
 VR_MIRROR_DLL RCDATA "..\\vr_mirror\\obs_plugin\\bin\\simoptix_vr_mirror.dll"
 VR_MIRROR_MANIFEST RCDATA "..\\vr_mirror\\obs_plugin\\bin\\manifest.json"
