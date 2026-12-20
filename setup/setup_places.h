@@ -1,7 +1,7 @@
 // Copyright (C) 2026 Anton Podolsky
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Where SimOptix Setup puts each part, and the registry keys it writes. The OpenXR layer's folder and
-// registration are the same as vr_mirror\frame_sources\openxr\install.ps1's, so either one replaces and
+// registration are the same as src\vr_mirror\frame_sources\openxr\install.ps1's, so either one replaces and
 // removes the other's install. Knows nothing about how the parts are installed.
 #pragma once
 

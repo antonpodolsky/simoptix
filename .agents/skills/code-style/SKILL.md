@@ -201,7 +201,7 @@ Names in the code have these forms.
   - the types and callbacks of an SDK
   - HLSL entry points
   - a container that has the interface of a standard container (`Trail` in
-    `overlays\gmeter\meter_view.h`: `push_back`, `pop_front`, `size`)
+    `src\overlays\gmeter\meter_view.h`: `push_back`, `pop_front`, `size`)
 - **When you rename an item, change each use of the name.** Also change the build lists.
 
 The repo has one naming convention, everywhere. Check each new name against it, and rename each name
@@ -236,7 +236,7 @@ that breaks it (dev skill, "Consistency comes first").
   capitals (`SIMOPTIX_VR_MIRROR_TRACE`).
   - The names of the files and folders that the plugins and the layer write under
     `%LOCALAPPDATA%\simoptix\` are an exception: they have no `simoptix_`, and a hyphen can come
-    before a number. `shared\local_files.*` sets the name of each file that is kept to
+    before a number. `src\shared\local_files.*` sets the name of each file that is kept to
     `<kind>_<date>_<time>`, then the writer's own ending (`trace_<date>_<time>_ticks.csv`). A trace
     or a recorded lap is several files with one such name, and they count as one. When an earlier
     name of the same kind has the same date and time, to the second, the new name has `-<number>`
@@ -244,11 +244,11 @@ that breaks it (dev skill, "Consistency comes first").
     and the layer's logs go into `%LOCALAPPDATA%\simoptix\` itself, the traces and the full
     telemetry into its `traces\` folder, the recorded laps into
     `%LOCALAPPDATA%\simoptix\recorded_laps\` and the corner references into
-    `%LOCALAPPDATA%\simoptix\references\`. `shared\local_files.*` deletes the oldest of each of
+    `%LOCALAPPDATA%\simoptix\references\`. `src\shared\local_files.*` deletes the oldest of each of
     these kinds and keeps the newest 10, or only the newest recorded lap. Corner references are
     different: the name has the car and the track in place of the date and the time, and no corner
-    reference is deleted (`shared\telemetry\README.md`, "The data that each user reads", "The corner
-    reference"). To add a new kind of file, add it to `shared\local_files.*`.
+    reference is deleted (`src\shared\telemetry\README.md`, "The data that each user reads", "The corner
+    reference"). To add a new kind of file, add it to `src\shared\local_files.*`.
   - The voice model's files are also an exception. The speech program downloads them into
     `%LOCALAPPDATA%\simoptix\speech\kokoro_v1_0\`, and they keep the model's own names (`model.onnx`,
     `voices.bin`), also on their GitHub release. The folder has the model's name and version, so that a
@@ -288,7 +288,7 @@ that breaks it (dev skill, "Consistency comes first").
   comment, correct the function.
 - **Each header starts with a comment** after its copyright lines. The comment describes what the
   file is, and what the file does not know about, by design (refer to
-  `vr_mirror\core\pipeline\pipeline.h`). A `.cpp` file with a header of the same name has no such
+  `src\vr_mirror\core\pipeline\pipeline.h`). A `.cpp` file with a header of the same name has no such
   comment. The main file of a program, and a `.cpp` file with no header, have the full comment.
 - **A comment on a member that belongs to one thread states the thread:** `// graphics thread`.
 - **Full sentences above code** start with a capital letter and end with a full stop. A trailing
@@ -348,7 +348,7 @@ a form of their own (below).
   example loading a file with the plugin's own code, belongs to the run.
 - **The tests have their own copy of each log text that they look for.** A test must fail when the
   plugin's text changes by mistake, and it cannot if it uses the plugin's constant. Each text has
-  one copy for all the tests that look for it, in a header, for example `shared\e2e\obs_names.h` or
+  one copy for all the tests that look for it, in a header, for example `src\shared\e2e\obs_names.h` or
   `coach_log.h`. Code that writes a log in place of the plugin, as the coach scripts test does,
   calls the plugin's function for the text (`CornerText`).
 - **A run returns its results, and an error when one of its steps failed.** The test fails at that error
@@ -395,16 +395,18 @@ Good (`local_files_test.cpp`):
 - **`#pragma once`** in each header. A header includes the header of each type and function
   that it uses. It forward-declares a type that it uses only through a pointer or a reference.
 - **The path in a project include:**
-  - Include `shared\` and the frame sources with a path from the repo root
+  - Include `src\shared\` and the frame sources with a path from `src\`
     (`#include "shared/log.h"`, `#include "vr_mirror/frame_sources/pimax/pimax_source.h"`).
-  - In core and its hosts, include with a path from `vr_mirror\core\` (`#include "common/rot.h"`,
+  - In core and its hosts, include with a path from `src\vr_mirror\core\` (`#include "common/rot.h"`,
     `#include "pipeline/4_smoothing/smoothing.h"`).
-  - A header of the same folder has this path too in `shared\`, in core, and in the Pimax and the
+  - A header of the same folder has this path too in `src\shared\`, in core, and in the Pimax and the
     demo source. In all other folders (the OpenXR layer, the plugins, the mirror app and the tests),
     include it with only its file name.
+  - Only a `.rc` file has a path from the repo's root, for the version's resource
+    (`#include "tools/build/version_info.rc"`).
 
-  Each target that uses core adds the repo root and `vr_mirror\core\` to its include folders (its
-  `CMakeLists.txt`). If the order of an include is important, a comment above it
+  Each target that uses core adds `src\` (`SIMOPTIX_SRC` in CMake) and `src\vr_mirror\core\` to its
+  include folders (its `CMakeLists.txt`). If the order of an include is important, a comment above it
   explains the reason.
 - **`using namespace`** only in a `.cpp` file, and only for the namespace of its own part.
 - **`#define`** only where an SDK requires it (`XR_NO_PROTOTYPES`, `NOMINMAX`).
@@ -418,7 +420,7 @@ Good (`local_files_test.cpp`):
 
 ## Python
 
-These rules are for the scripts in `vr_mirror\recording_analysis\`, in `.agents\skills\` and in all
+These rules are for the scripts in `src\vr_mirror\recording_analysis\`, in `.agents\skills\` and in all
 other tools. The scripts run as `python -I script.py`.
 
 - **Names follow PEP 8:** functions, methods, variables and parameters in `snake_case`, classes in

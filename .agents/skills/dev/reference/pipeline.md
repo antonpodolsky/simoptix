@@ -1,7 +1,8 @@
 # Adding an implementation of a pipeline stage
 
-Terms: `reference\terms.md`. The stages and the parts around them: `vr_mirror\core\pipeline\README.md`.
-The rules that keep stages swappable: the code-practices skill, "Keep every stage swappable".
+Terms: `reference\terms.md`. The stages and the parts around them:
+`src\vr_mirror\core\pipeline\README.md`. The rules that keep stages swappable: the code-practices skill,
+"Keep every stage swappable".
 
 ## Steps
 
@@ -13,8 +14,8 @@ The rules that keep stages swappable: the code-practices skill, "Keep every stag
 2. **Its config value.** Add a value to the stage's enum in `pipeline_config.h`, with its name in
    `NameOf` and `Parse`.
 3. **Its line in the builder.** Add one `case` to `Make<Stage>` in `pipeline_builder.cpp`, and list the
-   `.cpp` in the `pipeline_sources` list in `vr_mirror\core\CMakeLists.txt`.
-4. **Try it.** Run it alone, or mixed with the other stages, in `vr_mirror\e2e\pipeline_replay`
+   `.cpp` in the `pipeline_sources` list in `src\vr_mirror\core\CMakeLists.txt`.
+4. **Try it.** Run it alone, or mixed with the other stages, in `src\vr_mirror\e2e\pipeline_replay`
    (`--<field> <value>`: the flags parse every value by name, so they need no change). Hosts follow
    `ConfigFor`, which only the settings change.
 5. **Document it.** Add it to the stage's README table. Record what it measured in
@@ -26,7 +27,7 @@ on measurements that show it is better (code-practices skill, "Keep every stage 
 ## What a new method touches, per stage
 
 Checked against the code before the first public version. "Its files" are the new `.h/.cpp` and its row in the stage README's table.
-Every row also adds one line to the `pipeline_sources` list in `vr_mirror\core\CMakeLists.txt`.
+Every row also adds one line to the `pipeline_sources` list in `src\vr_mirror\core\CMakeLists.txt`.
 
 | Stage | Its files | `pipeline_builder.cpp` | `pipeline_config.h` | Nothing else, because |
 |---|---|---|---|---|
@@ -44,6 +45,6 @@ Every row also adds one line to the `pipeline_sources` list in `vr_mirror\core\C
 - A stage gets its inputs as plain data and returns plain data.
 - Nothing specific to one method crosses an interface.
 - Numbers that depend on order (levelling, pose lookups) stay where they are documented. For example,
-  each smoothing levels its own view (`vr_mirror\core\pipeline\4_smoothing\README.md`), and the glue
-  asks the poses in a fixed order every frame (`vr_mirror\core\pipeline\README.md`, "One output
+  each smoothing levels its own view (`src\vr_mirror\core\pipeline\4_smoothing\README.md`), and the glue
+  asks the poses in a fixed order every frame (`src\vr_mirror\core\pipeline\README.md`, "One output
   frame").

@@ -3,7 +3,7 @@
 SimOptix Setup, `simoptix_setup.exe`, installs and removes VR Mirror, Overlays and the OpenXR API
 layer, and shows what is installed. It is one file that carries all three inside it, and needs nothing
 beside it. As part of Overlays, it also installs `simoptix_speech.exe`, the program that speaks the Coach
-Overlay's lines (`overlays\speech\README.md`).
+Overlay's lines (`src\overlays\speech\README.md`).
 
 ## Installing and removing
 
@@ -45,7 +45,7 @@ Overlay's lines (`overlays\speech\README.md`).
 - **The voice model** is not in setup. `simoptix_speech.exe` downloads it to
   `%LOCALAPPDATA%\simoptix\speech\` when a user first selects a voice. **Uninstall** of Overlays removes
   the copy of the user who runs setup. Another user's copy stays.
-- **The layer goes where `vr_mirror\frame_sources\openxr\install.ps1` puts it.** Each one replaces and
+- **The layer goes where `src\vr_mirror\frame_sources\openxr\install.ps1` puts it.** Each one replaces and
   removes what the other installed. Installing also removes other registrations of the same layer,
   because OpenXR would otherwise find it twice.
 

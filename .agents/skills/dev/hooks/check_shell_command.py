@@ -39,13 +39,13 @@ QUOTED_HEREDOC = re.compile(r"<<-?[ \t]*(?:'|\"|\\)[A-Za-z_]|<<<[ \t]*'")
 PYTHON = re.compile(r"(?i)(?:^|[\s;&|(\\/])(?:python3?|py)(?:\.exe)?\b")
 # The same, with its options up to -c, and a backslash after it.
 PYTHON_C_BACKSLASH = re.compile(r"(?is)(?:^|[\s;&|(\\/])(?:python3?|py)(?:\.exe)?(?:\s+-[\w.]+)*?\s+-c\b.*\\")
-# A drive letter or two folders (shared\build\x), each with one backslash. Python's own doubled
-# backslashes (shared\\build) don't match.
+# A drive letter or two folders (tools\build\x), each with one backslash. Python's own doubled
+# backslashes (tools\\build) don't match.
 WINDOWS_PATH = re.compile(r"(?<![\w\\])[A-Za-z]:\\(?!\\)|(?<![\w.\\-])[\w.-]+\\[\w.-]+\\[\w.-]+")
 # The cmdlet at the start of a statement or a pipeline stage, not a mention of it in a string.
 POWERSHELL_WRITE = re.compile(r"(?im)(?:^|[|;{(]|&&)\s*(?:Set-Content|Out-File)\b")
 
-FORWARD_SLASHES = "Write paths with forward slashes (vr_mirror/obs_plugin), which Windows and Python accept."
+FORWARD_SLASHES = "Write paths with forward slashes (src/vr_mirror/core), which Windows and Python accept."
 
 
 @dataclass(frozen=True)

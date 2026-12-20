@@ -67,12 +67,12 @@ checks pass. A check that fails makes the pull request fail.
 | Check | What it runs |
 |---|---|
 | Changes | Lists the files that the pull request changes, and shows whether Build runs |
-| Build | All parts, with no warnings (`shared\build\build.ps1`, `reference\build.md`) |
+| Build | All parts, with no warnings (`tools\build\build.ps1`, `reference\build.md`) |
 | Format | clang-format and ruff, at the versions in `reference\build.md` |
 | Docs | `check_docs.py` |
 | Hooks | The tests of Claude Code's hooks, with pytest (`reference\hooks.md`) |
 | Public text | `check_public_text.py` on all files and on the pull request's commits |
-| Pipeline output | The Pipeline output test, with CTest: `pipeline_replay`'s golden file against `vr_mirror\e2e\pipeline_replay\golden_expected.txt`, run by run. Each change in the output makes it fail (`SKILL.md`, "Tests", "The pipeline's expected output") |
+| Pipeline output | The Pipeline output test, with CTest: `pipeline_replay`'s golden file against `src\vr_mirror\e2e\pipeline_replay\golden_expected.txt`, run by run. Each change in the output makes it fail (`SKILL.md`, "Tests", "The pipeline's expected output") |
 | Changelog | The type label and the Changelog section as a release reads them, and the title's form and type (`release.py --check-pr`) |
 | Description | `check_public_text.py` on the description |
 

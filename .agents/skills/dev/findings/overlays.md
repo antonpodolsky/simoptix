@@ -1,7 +1,7 @@
 # Findings: the Overlays plugin and the G-meter
 
-Terms: `reference\terms.md`. What the plugin and the G-meter do: `overlays\README.md`. The design's
-specs: `overlays\gmeter\design\README.md`.
+Terms: `reference\terms.md`. What the plugin and the G-meter do: `src\overlays\README.md`. The design's
+specs: `src\overlays\gmeter\design\README.md`.
 
 ## Text
 
@@ -32,7 +32,7 @@ DirectWrite against the GDI+ text it replaced, measured at 1:1 on a 300 px Chron
 
 - **Bahnschrift Medium (500):** Bahnschrift's named weights are Light, SemiLight, Regular, SemiBold
   and Bold. Asked for 500, DirectWrite took SemiBold: "2.62" at 15 px rasterised to the same coverage
-  as at 600 (sum 29294). With the weight axis set on the text format (`shared\text_raster.cpp`), 500
+  as at 600 (sum 29294). With the weight axis set on the text format (`src\shared\text_raster.cpp`), 500
   has its own outlines (sum 26799, between Regular's 25332 and SemiBold's 29294). Every other weight
   (300, 350, 400, 600, 700) at 5.6–20 px rasterised byte for byte as before, so Chrono's labels and
   VR Mirror's empty state are unchanged.
@@ -122,7 +122,7 @@ the plugin's glass.
 
 ## The performance overlay's design
 
-- **The layers** come from the SimOptix Overlays design system. `overlays\performance\design\perf.html`
+- **The layers** come from the SimOptix Overlays design system. `src\overlays\performance\design\perf.html`
   rendered by Edge at 2× matches the design system's three PNGs pixel for pixel (largest difference 0 in
   every channel).
 - **The text's places** were measured on that page rendered with sample readings, against the same

@@ -1,6 +1,6 @@
 # Findings: the mirror app and the smoothing studies
 
-Terms: `reference\terms.md`. What the mirror app is: `vr_mirror\mirror_app\README.md`.
+Terms: `reference\terms.md`. What the mirror app is: `src\vr_mirror\mirror_app\README.md`.
 
 In older builds the mirror app was also a tuning tool, with keys for every setting of the pipeline.
 It also held the offline smoothing simulations that the studies below were made with
@@ -36,7 +36,7 @@ In the studies, **"today"** means Instant's filter as it was then, and as it sti
 **The question.** The output is a recording, so the image may run a fixed delay D behind it. Up to
 about 150 ms seemed free, because the game's audio already trails the image by about 120 ms. Then the
 view shown with a frame can use head poses from up to D after it. How much room, and so zoom, would
-that save at today's smoothness? Measured offline on real head poses. Nothing in `vr_mirror\core` or
+that save at today's smoothness? Measured offline on real head poses. Nothing in `src\vr_mirror\core` or
 either host changed.
 
 **The answer:** a forward-backward pass of today's filter over D = 11 frames (122 ms).
@@ -62,11 +62,11 @@ either host changed.
 standalone program like `sim_filter.cpp`. It was built in the mirror app's folder with
 `cl /std:c++17 /EHsc /O2 /W3 /DNOMINMAX /I..\core sim_lookahead.cpp @..\core\build\pipeline.rsp`, and
 run as `sim_lookahead.exe [--predicted] [--diag] [--csv out.csv] trace_pimax.csv ...`. When run with a
-zoom (`ZOOM`), it ran core's pipeline instead (`vr_mirror\core\pipeline`, built by `pipeline_builder`,
+zoom (`ZOOM`), it ran core's pipeline instead (`src\vr_mirror\core\pipeline`, built by `pipeline_builder`,
 through a `PoseSource` of the recorded poses): "Core's pipeline on the same poses", below. Its
 outputs, the extracted traces' paths and the helper scripts are in the data folder's `lookahead_sim\`.
 `pipeline.rsp` listed the pipeline's `.cpp` files. The `pipeline_sources` list in
-`vr_mirror\core\CMakeLists.txt` contains the same files.
+`src\vr_mirror\core\CMakeLists.txt` contains the same files.
 
 **Head poses.** The `P` rows (the measured head pose, about 730 Hz) of the four OBS plugin frame
 traces in the data folder's late frames after drops (its trace folder), slerped onto the 90 Hz display
@@ -88,7 +88,7 @@ default) and the four e2e replays of the time.
 
 **Smoothers,** each roll-locked like core's pipeline:
 - today: `OrientationFilter` with the defaults (min cutoff 0.5 Hz, beta 2, deadzone 0.5°, max lag
-  20°). The catch-up and the last-resort edge limit of core's pipeline (`vr_mirror\core\pipeline\`)
+  20°). The catch-up and the last-resort edge limit of core's pipeline (`src\vr_mirror\core\pipeline\`)
   are left out, for every smoother. This measures what each one needs, not what the edge forces.
 - causal, D ahead: today's filter, showing its output from D after the frame
 - forward-backward: the same filter run backwards over the forward output, from D ahead down to the
@@ -191,10 +191,11 @@ On the still part, every row of both tables except the last two leaves under 0.0
 
 ### Core's pipeline on the same poses
 
-When run with a zoom (`ZOOM`), `sim_lookahead.exe` ran core's pipeline itself (`vr_mirror\core\pipeline`):
-Instant's catch-up, the look-ahead's edge planning and the last-resort limit included, with LMU's eye
-and its 2° cant. Input: the four traces' measured poses, counted in play (game frames arriving, the
-headset not handled), 1.38 million frames. Jitter is as a share of the head's, as in the tables above.
+When run with a zoom (`ZOOM`), `sim_lookahead.exe` ran core's pipeline itself
+(`src\vr_mirror\core\pipeline`): Instant's catch-up, the look-ahead's edge planning and the last-resort
+limit included, with LMU's eye and its 2° cant. Input: the four traces' measured poses, counted in play
+(game frames arriving, the headset not handled), 1.38 million frames. Jitter is as a share of the head's,
+as in the tables above.
 
 | Zoom | Smoothing | lag p99 | lag max | jitter still | jitter, small moves | clamped | planned |
 |---|---|---|---|---|---|---|---|
@@ -366,7 +367,7 @@ speed, as in the velocity-adaptive filter.
   - 100 ms from 40°/s had 0.71° p99, but 6.9° at the worst flick. In the e2e test of abrupt synthetic
     turns, the view reached the edge limit (4% of frames) and stalled once.
   - With 50 ms from 100°/s it never reaches it.
-- **These became the presets** in `vr_mirror\core\pipeline\4_smoothing\lookahead_smoothing.h`:
+- **These became the presets** in `src\vr_mirror\core\pipeline\4_smoothing\lookahead_smoothing.h`:
   `LookaheadFor(2)` is Smoothest and `LookaheadFor(1)` is Smooth, behind the `smoothing` settings 3
   and 2.
 - **Tried and dropped: one time constant per frame.** The first adaptive version chose a single time

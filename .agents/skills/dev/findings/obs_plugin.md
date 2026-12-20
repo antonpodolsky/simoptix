@@ -1,6 +1,6 @@
 # Findings: VR Mirror's OBS plugin
 
-Terms: `reference\terms.md`. What the plugin does and its settings: `vr_mirror\obs_plugin\README.md`.
+Terms: `reference\terms.md`. What the plugin does and its settings: `src\vr_mirror\obs_plugin\README.md`.
 This file holds what was measured on the plugin, and what was tried.
 
 ## Connecting and disconnecting
@@ -127,7 +127,7 @@ This file holds what was measured on the plugin, and what was tried.
     (17 of the 21, middle half 20 to 42 ms): LMU's sound trailed its image by about 90 to 110 ms there.
   - That session's frame trace has the same head pose in every tick for 106 s, so the menu didn't move in
     the frames.
-- **The auto sync test** (`vr_mirror\e2e\README.md`, "The auto sync test"):
+- **The auto sync test** (`src\vr_mirror\e2e\README.md`, "The auto sync test"):
   - The game's sound settled at 102 ms with the menus' sound as recorded and 166 ms with it 60 ms later
     (moved 64 ms), then at 98 and 167 ms (69 ms), 100 and 166 ms (66 ms), 106 and 166 ms (60 ms), 102 and
     165 ms (63 ms), and 99 and 159 ms (60 ms), each with 5 ticks agreeing. The highlight is timed to the frame (11 ms), so two runs can differ by about
@@ -421,7 +421,7 @@ What OBS does with the plugin's `manifest.json`. All of it holds for Overlays' m
 
 ## Source icons
 
-How OBS shows the sources' icons (`shared\source_icon.h`). All of it holds for both plugins.
+How OBS shows the sources' icons (`src\shared\source_icon.h`). All of it holds for both plugins.
 
 - **OBS 32.2.0 added custom source icons.** A source whose `icon_type` is `OBS_ICON_TYPE_CUSTOM`
   returns one file path for dark themes and one for light themes, through `get_dark_icon` and

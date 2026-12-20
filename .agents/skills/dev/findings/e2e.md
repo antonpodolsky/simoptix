@@ -1,7 +1,8 @@
 # Findings: the e2e suite and what it found
 
 Terms: `reference\terms.md`. How to run the suite and `stage_replay`: `reference\e2e.md`. The numbers
-to compare a run with: `reference\e2e_results.md`. What each scenario checks: `vr_mirror\e2e\README.md`.
+to compare a run with: `reference\e2e_results.md`. What each scenario checks:
+`src\vr_mirror\e2e\README.md`.
 
 Reading notes:
 - Each section is dated. "Today" and "now" in a section mean as of its date.
@@ -151,7 +152,7 @@ Before the fake's fix the same pattern held, less steadily:
 ## The edges in the smoothing
 
 **What changed.** Since this change nothing after the smoothing changes the view. Each smoothing keeps
-it inside the image that is shown with it (`vr_mirror\core\pipeline\image_room\README.md`).
+it inside the image that is shown with it (`src\vr_mirror\core\pipeline\image_room\README.md`).
 - On ticks that is the game image standing in for the tick's moment. With the fixed delay it is drawn
   about 16–22 ms after that moment, and sometimes it is the previous one again.
 - The one count of stops ("edge limit acted") covers it. Before, the clip against that image was a
@@ -225,7 +226,7 @@ the smooth view and the pose the moment's image will be warped from.
   target becomes the margin point, weighted 10,000 against the head's 1.
 - The path is solved again, up to three times. The jerk penalty eases the path out to the margin and
   back, ahead of time.
-- The code is in `vr_mirror\core\pipeline\4_smoothing\lookahead_smoothing.cpp`, against the image
+- The code is in `src\vr_mirror\core\pipeline\4_smoothing\lookahead_smoothing.cpp`, against the image
   room. In older builds it was in the edges.
 
 **`black_borders`' motion at Smoothest, by zoom** (jitter as a share of the head's, and the frames where
@@ -294,7 +295,7 @@ the last-resort limit acted):
     wrong more often than its predecessor's.
   - The fix: a held frame takes its lag in hindsight, when it is drawn. It takes the cheapest path
     through every frame judged since. The lag filter keeps its back-pointers for 2.8 s
-    (`vr_mirror\core\pipeline\2_drawn_pose\slot_check_drawn_pose_lag.h`), in the mirror app and
+    (`src\vr_mirror\core\pipeline\2_drawn_pose\slot_check_drawn_pose_lag.h`), in the mirror app and
     the OBS plugin alike.
   - With the next fix too: featureless 0.1–0.2% at Smooth and Smoothest (worst frame 0.14° against
     Instant's 1.39°), queued 4.4–5.5% and 4.6–8.5% (Instant 6.9–9.7%).
@@ -314,7 +315,7 @@ the last-resort limit acted):
     the change to a lag. Judging the 6 frames read before it opened leaves `lag_sim`'s hindsight on the
     dust replay at 4.3%, as without. The pair across the change fits it hardly better than no change:
     0.015 against 0.018. Not kept.
-  - `vr_mirror\recording_analysis\replica.py` prints both. On the dust clip with the true lags, the
+  - `src\vr_mirror\recording_analysis\replica.py` prints both. On the dust clip with the true lags, the
     forward decisions re-time 12 of 779 on-time frames and get 38 of 101 late ones right. In hindsight:
     4 and 33. It is still no exact copy of core ("Real thumbnails in replays", below), so e2e decides.
 
@@ -329,7 +330,7 @@ the image jumped by the head's motion over 11–22 ms. Measured: 0.2–0.3° at 
 recording. Reproduced by `replay_queued_late_frames`.
 
 **The slot check.** Each frame's slot is checked against its image
-(`vr_mirror\core\pipeline\2_drawn_pose\slot_check_drawn_pose_lag.*`).
+(`src\vr_mirror\core\pipeline\2_drawn_pose\slot_check_drawn_pose_lag.*`).
 - For each pair of candidate slots of two consecutive frames, both thumbnails are re-projected to the
   pose halfway between those poses, and compared. A forward filter picks the lag.
 - The mirror app draws a frame before its own thumbnail is read, so the first frame of each change
@@ -396,8 +397,9 @@ Jitter in a slow corner at 18:31 of race D (`replay_false_retiming_featureless_c
   noise. The matcher re-timed 23 on-time frames in bursts of −1, −2 and −3 that snapped back to 0.
 - **The fix.** The 30% of the overlapping texels with the least detail (local gradient) are left out
   before the trimming.
-- **On thumbnails rebuilt from the recordings,** with the gate (`vr_mirror\recording_analysis\replica.py`,
-  which matched the plugin's choices there: 25 frames against its 23):
+- **On thumbnails rebuilt from the recordings,** with the gate
+  (`src\vr_mirror\recording_analysis\replica.py`, which matched the plugin's choices there: 25 frames
+  against its 23):
   - the slow corner: 25 → 5 frames, all one slot off
   - the real dust queue: 11 → 0 on-time frames re-timed, and late frames found 43 → 49 of 101
   - without the gate, cornering and the 1:57 hiccup: 13 → 0 each
@@ -484,7 +486,7 @@ where the game runs under 90 fps for a whole race, which no replay covers.
 ## The cockpit correction
 
 The setting `drawn_pose` 2: the slot check, plus a correction of each frame's pose measured from
-its fixed cockpit while frames arrive irregularly (`vr_mirror\core\pipeline\2_drawn_pose\README.md`,
+its fixed cockpit while frames arrive irregularly (`src\vr_mirror\core\pipeline\2_drawn_pose\README.md`,
 "The cockpit correction").
 
 **Measured** in `queued_cockpit`, against the slot check alone in `queued_cockpit_slot_check`. Two runs
@@ -547,8 +549,8 @@ passed, and the replays were within their earlier ranges. Instant / Smooth / Smo
 
 ### Open: with real thumbnails, two replays fail on the build of the time
 
-Checked offline with `vr_mirror\recording_analysis\replica.py` on the source recordings, under the real
-session's timing from the trace.
+Checked offline with `src\vr_mirror\recording_analysis\replica.py` on the source recordings, under the
+real session's timing from the trace.
 
 - **The thumbnails are faithful to the recording.** On the featureless corner (356 frames, 94 judged by
   the timing gate), the on-time frames re-timed with the same matching:
@@ -598,7 +600,7 @@ session's timing from the trace.
 - **Dropped: synthetic edge cases.** Dropped frames, timing noise, fast and slow looks, a
   hand-held headset, and stabilization off (the chain's accuracy) were synthetic tests. Edge cases are
   replays of real footage since, and the synthetic tests became the ones listed in
-  `vr_mirror\e2e\README.md`.
+  `src\vr_mirror\e2e\README.md`.
 - **Run the suite with LMU and the mirror app closed.** With LMU running, results varied up to 2–3×
   between runs (fast turns 0.16° against 0.30°), and wrongly suggested that beta 2 adds jitter.
 - **`replay_late_frame_same_slot` fails now and then, with the same build.** The replay's frame

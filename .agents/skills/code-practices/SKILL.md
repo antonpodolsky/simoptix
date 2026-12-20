@@ -15,63 +15,68 @@ game. The examples are from this repo.
 
 ## Code structure
 
-- **Two independent plugins.** VR Mirror (`vr_mirror\`) and Overlays (`overlays\`) each build,
+- **Each part in its place.** The plugins, the OpenXR layer and the code that the plugins share are
+  in `src\`. SimOptix Setup is in `setup\`, and the tools that belong to no single part are in
+  `tools\`. The dev skill lists the folders and what belongs in each. Put a new tool or test for one
+  part in that part's folder.
+- **Two independent plugins.** VR Mirror (`src\vr_mirror\`) and Overlays (`src\overlays\`) each build,
   install and run alone.
   - Neither plugin includes the other's code. Neither loads or calls the other at run time.
-  - The code that both need is in `shared\`, and each plugin compiles it in. This code includes the
+  - The code that both need is in `src\shared\`, and each plugin compiles it in. This code includes the
     logging, the CPU counters, the crash dump, the thread that writes the frame trace and the full
-    telemetry to disk (`shared\trace_writer.*`), the list of libobs functions and the game's
+    telemetry to disk (`src\shared\trace_writer.*`), the list of libobs functions and the game's
     telemetry.
   - At run time, the plugins share data only through two named memory blocks in the OBS process.
     The plugin that loads first creates each block, and the other plugin opens it. One block
-    contains the output delay (`shared\shared_memory.h`, `shared\program_delay.h`). The other
-    contains the game's telemetry (`shared\telemetry\telemetry_area.h`), which one reader reads for
+    contains the output delay (`src\shared\shared_memory.h`, `src\shared\program_delay.h`). The other
+    contains the game's telemetry (`src\shared\telemetry\telemetry_area.h`), which one reader reads for
     both plugins.
 - **Layers, with dependencies that point inwards:**
-  - `vr_mirror\core\` contains the logic that all VR Mirror hosts share. It does not know about OBS,
+  - `src\vr_mirror\core\` contains the logic that all VR Mirror hosts share. It does not know about OBS,
     windows, swap chains, the UI or where the frames come from. In core, the dependencies also point
     inwards:
-    - `vr_mirror\core\common\` contains plain data and logic that all parts share. It includes only
+    - `src\vr_mirror\core\common\` contains plain data and logic that all parts share. It includes only
       `common\`.
-    - `vr_mirror\core\pipeline\` is the frame pipeline.
-    - `vr_mirror\core\adapters\` is thin input and output glue (D3D, Windows). It can include the
+    - `src\vr_mirror\core\pipeline\` is the frame pipeline.
+    - `src\vr_mirror\core\adapters\` is thin input and output glue (D3D, Windows). It can include the
       pipeline's interfaces. The pipeline never includes it.
-  - The frame sources (`vr_mirror\frame_sources\`) supply the game's frames and head poses. They are
+  - The frame sources (`src\vr_mirror\frame_sources\`) supply the game's frames and head poses. They are
     thin input and output glue, as core's adapters are. They can include core, and core never
-    includes them. Each frame source is included from the repo root, and lists its own `.cpp` files
-    (`pimax\CMakeLists.txt`). The OpenXR layer is a separate DLL in the game, and it includes no
-    code of core.
-  - The hosts (`vr_mirror\obs_plugin\`, `vr_mirror\mirror_app\`) are thin glue. They supply the D3D
+    includes them. The include path of each frame source starts at `src\`. Each frame source lists
+    its own `.cpp` files (`pimax\CMakeLists.txt`). The OpenXR layer is a separate DLL in the game,
+    and it includes no code of core.
+  - The hosts (`src\vr_mirror\obs_plugin\`, `src\vr_mirror\mirror_app\`) are thin glue. They supply the D3D
     device, the render target, the settings storage, the UI, and the time to draw. The hosts include
-    `vr_mirror\core\`, and core includes no host. A host includes no other host, and no includes are
+    `src\vr_mirror\core\`, and core includes no host. A host includes no other host, and no includes are
     cyclic.
-  - Telemetry (`shared\telemetry\`): game adapters (`shared\telemetry\games\`) send data to one
+  - Telemetry (`src\shared\telemetry\`): game adapters (`src\shared\telemetry\games\`) send data to one
     reader in each OBS process. The reader computes data from the car's samples
-    (`shared\telemetry\analyses\`). It sends the game's data and the computed data to:
-    - the overlays (`overlays\gmeter\` and `overlays\coach\`, with `overlays\obs_plugin\` as their OBS
-      module)
-    - race auto-record (`vr_mirror\obs_plugin\race_auto_record\`)
-    - auto sync (`vr_mirror\obs_plugin\auto_sync\`)
-    - the lap recorder for the demo (`vr_mirror\obs_plugin\lap_recorder\`)
+    (`src\shared\telemetry\analyses\`). It sends the game's data and the computed data to:
+    - the overlays (`src\overlays\gmeter\` and `src\overlays\coach\`, with `src\overlays\obs_plugin\` as
+      their OBS module)
+    - race auto-record (`src\vr_mirror\obs_plugin\race_auto_record\`)
+    - auto sync (`src\vr_mirror\obs_plugin\auto_sync\`)
+    - the lap recorder for the demo (`src\vr_mirror\obs_plugin\lap_recorder\`)
     - a VR Mirror source that is shown with Debug on. For it, the reader writes the full telemetry
       to a file
 
     Each of these users of the telemetry specifies the kinds of data that it reads. None of them
     computes data from the telemetry. A value that is computed from the car's samples goes in an
-    analysis in `shared\telemetry\analyses\`, as computed data (dev skill, step 5e). Thus all users
+    analysis in `src\shared\telemetry\analyses\`, as computed data (dev skill, step 5e). Thus all users
     read the same values, and the reader computes them one time.
-  - These are standalone programs: `vr_mirror\e2e\`, `overlays\e2e\`, `vr_mirror\recording_analysis\`,
-    the fake LMU, the OpenXR layer's check program, the test game (`game\`), SimOptix Setup (`setup\`)
-    and the speech program (`overlays\speech\`). The test game includes only the layer's OpenXR
-    declarations for Direct3D 11 (`openxr_d3d11.h`). Setup contains the plugins' and the layer's built
-    DLLs and the built speech program, and includes none of their code.
+  - These are standalone programs: `src\vr_mirror\e2e\`, `src\overlays\e2e\`,
+    `src\vr_mirror\recording_analysis\`, the fake LMU, the OpenXR layer's check program, the test game
+    (`tools\test_game\`), SimOptix Setup (`setup\`) and the speech program (`src\overlays\speech\`). The
+    test game includes only the layer's OpenXR declarations for Direct3D 11 (`openxr_d3d11.h`). Setup
+    contains the plugins' and the layer's built DLLs and the built speech program, and includes none of
+    their code.
   - The Coach Overlay starts the speech program and talks to it only through the program's standard
-    input and output (`overlays\coach\speech_client.*`). The plugins never link sherpa-onnx or ONNX
+    input and output (`src\overlays\coach\speech_client.*`). The plugins never link sherpa-onnx or ONNX
     Runtime: OBS can have a different ONNX Runtime loaded, and sherpa-onnx's licence is compatible with
     version 3 of the GPL, not with version 2 (`THIRD_PARTY_NOTICES.md`).
-  - In core and its hosts, includes are relative to core's root. `shared\` and the frame sources are
-    included from the repo root (code-style skill, "Other rules for C++").
-- **The pipeline's folders** (`vr_mirror\core\pipeline\`):
+  - In core and its hosts, includes are relative to core's root. Includes of `src\shared\` and the
+    frame sources are relative to `src\` (code-style skill, "Other rules for C++").
+- **The pipeline's folders** (`src\vr_mirror\core\pipeline\`):
   - A stage folder contains only its stage:
     - `<stage>.h`: the interface and the types that are specific to this stage
     - one `<implementation>.h/.cpp` pair for each implementation, with a name that describes what it
@@ -87,7 +92,7 @@ game. The examples are from this repo.
     stages are permitted (the smoothings call `image_room\image_room.h`). Only the glue
     (`pipeline.*`) and the builder (`pipeline_builder.*`) know about more than one stage. Only the
     builder knows about the implementations.
-- **The build lists.** `vr_mirror\core\CMakeLists.txt` lists core's `.cpp` files. Add a new `.cpp`
+- **The build lists.** `src\vr_mirror\core\CMakeLists.txt` lists core's `.cpp` files. Add a new `.cpp`
   file to the applicable list there. The `pipeline_sources` list makes the static library
   `pipeline`. It also makes `pipeline_md` for the OBS plugin, which links the C runtime as a DLL
   (`/MD`). `core_common` and `core_adapters` are source lists that each host compiles with its own
@@ -97,7 +102,7 @@ game. The examples are from this repo.
   - Logic is maths, filters, state machines, layout, formatting and decisions. It makes no D3D, OBS,
     PVR, Win32 or shared-memory calls. Time and inputs come in as parameters (no
     `QueryPerformanceCounter` in the logic). So the logic is deterministic and reusable, and
-    the tools in `vr_mirror\e2e\`, mainly `pipeline_replay`, can drive it directly.
+    the tools in `src\vr_mirror\e2e\`, mainly `pipeline_replay`, can drive it directly.
   - Adapters are thin and make no decisions. Examples are the PVR session, the reader of LMU's
     shared memory, OBS callbacks, D3D drawing and GDI+ text.
   - For example, the telemetry's G-force analysis is logic: it smooths the force, and keeps the
@@ -112,7 +117,7 @@ game. The examples are from this repo.
 - **Small interfaces.** Use plain structs for data. Use classes only where they hold state with
   rules.
 - **Settings.**
-  - VR Mirror's settings are in `vr_mirror\core\common\settings.h`, and `VisitSettings` goes
+  - VR Mirror's settings are in `src\vr_mirror\core\common\settings.h`, and `VisitSettings` goes
     through them.
   - A setting that only one host uses stays in that host.
   - The setting keys are saved in the users' scenes and configuration. When a key breaks the rules
@@ -124,7 +129,7 @@ game. The examples are from this repo.
 
 ## Keep every stage swappable
 
-It must be possible to replace each stage of the pipeline (`vr_mirror\core\pipeline\`) with a
+It must be possible to replace each stage of the pipeline (`src\vr_mirror\core\pipeline\`) with a
 different implementation, try the two side by side, and measure them. The same applies to each
 other part that has more than one method for its job. The structure of the code keeps this possible.
 Check each change against these rules.
@@ -149,7 +154,7 @@ Check each change against these rules.
 - **A new method changes only its own files,** one line in the builder and one value in
   `pipeline_config.h`. `.agents\skills\dev\reference\pipeline.md` has the steps for each stage. If
   more must change, first fix the interface in a separate commit with identical output. Check this
-  with `vr_mirror\e2e\pipeline_replay --golden`, byte for byte
+  with `src\vr_mirror\e2e\pipeline_replay --golden`, byte for byte
   (`.agents\skills\dev\reference\e2e.md`, "Every output: `--golden` and the refactor guard"). Then
   add the method.
 - **Try new methods before they become defaults.** Select them by configuration in
@@ -174,7 +179,7 @@ Check each change against these rules.
 - **Code that two files need is one function.** Put the function in the file that both already use,
   or in a new file of the same part. Do not copy the code: two copies become different when only
   one of them changes. For example, the auto sync test, the performance overlay test and the coach test
-  all call `SetUpObsTest` (`shared\e2e\obs_test_setup.*`). It checks that no program that would
+  all call `SetUpObsTest` (`src\shared\e2e\obs_test_setup.*`). It checks that no program that would
   disturb the test runs, and makes the test's folder and its OBS.
 - **Guard clauses first.** Use an early return for each case that stops the function. Then the main
   path is not nested. Do not write `else` after a `return`.
@@ -258,7 +263,7 @@ Check each change against these rules.
   | COM object | `Microsoft::WRL::ComPtr` |
   | Lock | `std::lock_guard` or `std::unique_lock` |
   | Thread | a `std::thread` member, joined in `Stop` and in the destructor |
-  | Win32 handle (event, file mapping, process, timer) | `UniqueHandle` (`shared\unique_handle.h`) |
+  | Win32 handle (event, file mapping, process, timer) | `UniqueHandle` (`src\shared\unique_handle.h`) |
   | Mapped view of a file mapping | `MappedView<T>` (the same header) |
 
 - **A raw pointer does not own.** A function with a raw pointer parameter or a reference parameter
@@ -266,7 +271,7 @@ Check each change against these rules.
   `std::unique_ptr`.
 - **A pointer that goes through a C API as `void*`** (the data of an OBS source): `create` makes it
   with `std::make_unique` and releases the ownership with `release()`. `destroy` puts it back into a
-  `unique_ptr`. `destroy` is the only function that frees it (`vr_mirror\obs_plugin\plugin.cpp`).
+  `unique_ptr`. `destroy` is the only function that frees it (`src\vr_mirror\obs_plugin\plugin.cpp`).
 - **Do not use `new` or `delete` for other objects.** The exception is an object that the code must
   not destroy before the process exits (`static Reader* reader = new Reader();`). A comment explains the
   reason: the object must not be destroyed while a DLL unloads.
@@ -274,12 +279,12 @@ Check each change against these rules.
 - **A Win32 call that writes a handle** (`DuplicateHandle`) writes it into
   `UniqueHandle::Receive()`.
 - **These handles do not use `UniqueHandle`, on purpose, and a comment in the code explains this:**
-  - The mutex of the OpenXR test lock (`shared\e2e\openxr_test_lock.cpp`). It stays open
+  - The mutex of the OpenXR test lock (`src\shared\e2e\openxr_test_lock.cpp`). It stays open
     for the lifetime of the process. The function that opens it closes it only when another program
     holds the lock.
   - The job object that ends the programs that a test started when the test itself ends
-    (`shared\e2e\child_processes.cpp`). It also stays open for the lifetime of the process.
-  - The file mapping that stays open for the lifetime of the process (`shared\shared_memory.cpp`).
+    (`src\shared\e2e\child_processes.cpp`). It also stays open for the lifetime of the process.
+  - The file mapping that stays open for the lifetime of the process (`src\shared\shared_memory.cpp`).
 - **A class with RAII members declares no copy operations, no move operations and no destructor**
   (the rule of zero). A class that owns a thread or a handle and declares a destructor deletes its
   copy operations.
@@ -297,7 +302,7 @@ Check each change against these rules.
   error code. Do not log it again on each frame (refer to "Logging").
 - **A message states only the cause that the code checked.** For each other cause, the message shows
   the error's own text. For example, when Windows reports a sharing violation, `installed_layer.ps1`
-  (`vr_mirror\frame_sources\openxr\`) says that a program has the layer loaded. For all other errors,
+  (`src\vr_mirror\frame_sources\openxr\`) says that a program has the layer loaded. For all other errors,
   it shows Windows' own message.
 - **Report a failure to the caller with a return value:** a `bool` with `std::string* error`, or a
   struct. The code does not use exceptions for control flow.
@@ -308,7 +313,7 @@ Check each change against these rules.
   - an OpenXR layer function
   - a window procedure
   - an exported function
-- **A callback that a C program calls runs its body through `Guarded`** (`shared\guarded.h`).
+- **A callback that a C program calls runs its body through `Guarded`** (`src\shared\guarded.h`).
   `Guarded` catches all exceptions, logs one time for each call site and returns the empty return
   value (no value, 0, `nullptr`, `false`).
 
@@ -361,8 +366,8 @@ Check each change against these rules.
 
 SimOptix's logs are debug output, as the frame trace is.
 
-- **Code logs through `CoreLog` and `CoreLogError`** (`shared\log.h`), never through `blog`
-  directly. When OBS loads a plugin, the plugin passes two functions to `shared\log.h`, and these
+- **Code logs through `CoreLog` and `CoreLogError`** (`src\shared\log.h`), never through `blog`
+  directly. When OBS loads a plugin, the plugin passes two functions to `src\shared\log.h`, and these
   functions write to OBS's log. One function writes `CoreLog`'s lines as info. The other function
   writes `CoreLogError`'s lines as warnings.
 - **`CoreLog` writes a line only while the source that the code works for has Debug on.** Each
@@ -402,10 +407,10 @@ SimOptix's logs are debug output, as the frame trace is.
   window is open. After Cancel, and when it loads a scene, OBS calls only `update` or `create`.
 - **To find out if the user changed a property, compare the value in the "modified" callback with the value
   in the first call.** OBS makes a new properties object each time, and calls the callback on it one time
-  before the user can change anything (`OnListChanged` in `overlays\coach\coach_voice_setting.cpp`). Do not
-  compare the value with the one that the source has. OBS only schedules `update` on the graphics thread
-  and then calls the callback, so `update` can run before or after the callback.
-- **The plugins can link only the functions in `shared\obs_lib\obs.def`.** Add each new function
+  before the user can change anything (`OnListChanged` in `src\overlays\coach\coach_voice_setting.cpp`). Do
+  not compare the value with the one that the source has. OBS only schedules `update` on the graphics
+  thread and then calls the callback, so `update` can run before or after the callback.
+- **The plugins can link only the functions in `src\shared\obs_lib\obs.def`.** Add each new function
   there.
 
 ## Python scripts

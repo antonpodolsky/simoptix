@@ -4,7 +4,7 @@
 // files each one is made of and of the resources that carry them inside setup's exe (setup.rc). Each part
 // is a DLL and a manifest: OBS's manifest.json for a plugin, the OpenXR loader's for the layer. A plugin
 // also has data files beside its manifest: its sources' icons, and for Overlays the speech program with the
-// files it needs (overlays\speech\). Plain data. Knows nothing about where the parts go or how they are
+// files it needs (src\overlays\speech\). Plain data. Knows nothing about where the parts go or how they are
 // installed.
 #pragma once
 

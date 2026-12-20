@@ -1,8 +1,8 @@
 # Running and extending the e2e suite
 
 Terms: `reference\terms.md`. What the suite is, its scenarios and what it checks:
-`vr_mirror\e2e\README.md`. The numbers to compare a run with: `reference\e2e_results.md`. What was
-found with the suite: `findings\e2e.md`. The Overlays plugin's tests: `overlays\e2e\README.md`.
+`src\vr_mirror\e2e\README.md`. The numbers to compare a run with: `reference\e2e_results.md`. What was
+found with the suite: `findings\e2e.md`. The Overlays plugin's tests: `src\overlays\e2e\README.md`.
 
 ## The tests in CTest
 
@@ -19,7 +19,7 @@ longer has a test that CTest still lists, that test fails. Each test has its pro
 | `e2e` | `e2e_runner` | One for each scenario | An idle PC for about 11 minutes ("Running the suite", below) |
 | `local_files` | `local_files_e2e` | Eighteen | OBS, LMU, and the VR games and apps that use OpenXR closed ("The local files test", below). The four full telemetry tests and the corner reference test also need LMU's headers on the PC that builds the fake LMU |
 | `performance` | `performance_e2e` | Two | OBS, LMU, and the VR games and apps that use OpenXR closed ("The performance overlay test", below) |
-| `auto_sync` | `auto_sync_e2e` | Two | The menu cut and the speakers (`vr_mirror\e2e\README.md`, "The auto sync test") |
+| `auto_sync` | `auto_sync_e2e` | Two | The menu cut and the speakers (`src\vr_mirror\e2e\README.md`, "The auto sync test") |
 | `coach_obs` | `coach_e2e` | Two | The speakers, and the voice model, which the speech test downloads. OBS, LMU, and the VR games and apps that use OpenXR must be closed ("The coach test", below). The coach test also needs LMU's headers on the PC that builds the fake LMU |
 | `coach_scripts` | `coach_scripts` | Nineteen | The voice words test needs the voice model that the speech test downloads. The others need nothing ("The coach test", below) |
 | `speech` | `speech_e2e` | Twenty-three | The speakers, and OBS closed. The first run needs an internet connection ("The speech test", below) |
@@ -67,7 +67,7 @@ time, for example in two worktrees, one of them would get the other one's frames
 fake games, as `openxr_two_games` and one of the performance overlay tests do.
 
 CTest knows only the tests of its own build. So each OpenXR test first takes the OpenXR test lock, a
-named Windows mutex (`shared\e2e\openxr_test_lock.*`). It takes the lock before it starts
+named Windows mutex (`src\shared\e2e\openxr_test_lock.*`). It takes the lock before it starts
 a program (the mirror app, OBS or a fake OpenXR game) and before its first OpenXR call. A fake OpenXR
 game that the test starts does not take the lock again: it finds that its test holds the lock. The
 coach test and the voice sample test take the lock too, because only one test may run OBS at a time. The
@@ -86,7 +86,7 @@ performance overlay test, the coach test and the voice sample test. When the tes
 OBS, these five fail with `close OBS and LMU first` instead.
 
 **A test program without CTest.** You can also run a test program without CTest, for example
-`vr_mirror\e2e\bin\local_files_e2e.exe`. GoogleTest's options select the tests: `--gtest_list_tests`
+`src\vr_mirror\e2e\bin\local_files_e2e.exe`. GoogleTest's options select the tests: `--gtest_list_tests`
 lists them, `--gtest_filter=<pattern>` runs only those that match, and `--gtest_output=xml:<file>`
 writes the JUnit XML. A program's own options, for example the e2e runner's (below), work only
 this way. CTest starts the programs without them.
@@ -100,13 +100,13 @@ the `Expect` functions.
 - A new test is a `TEST`, `TEST_F` or `TEST_P` of GoogleTest, in a `_test.cpp` file of its part's
   program.
 - A new scenario of the e2e suite is a test in `pimax_scenarios_test.cpp` or
-  `openxr_scenarios_test.cpp` (`vr_mirror\e2e\runner\`). Its body has the scenario's settings and all
+  `openxr_scenarios_test.cpp` (`src\vr_mirror\e2e\runner\`). Its body has the scenario's settings and all
   of its limits. A measure without a limit cannot fail a run by itself: the test only reports it, or
   compares its value at Look-ahead with its value at Instant. The runs' files go into
   `out\<name>\` and `out\<name>_lookahead\`, where `<name>` is the scenario's `name`. Add the scenario to
-  the table in `vr_mirror\e2e\README.md` ("Scenarios").
+  the table in `src\vr_mirror\e2e\README.md` ("Scenarios").
 - The `CMakeLists.txt` of a new test program calls
-  `simoptix_gtest(<target> LABEL <label> TIMEOUT <seconds>)` (`shared\build\simoptix.cmake`). Add
+  `simoptix_gtest(<target> LABEL <label> TIMEOUT <seconds>)` (`tools\build\simoptix.cmake`). Add
   `PROPERTIES RUN_SERIAL TRUE` to the call when the test measures timing, and
   `RESOURCE_LOCK simoptix_openxr_test_lock` when it is an OpenXR test or runs OBS.
 - The program's `main` calls `testing::InitGoogleTest`, reads the program's own options, and
@@ -126,7 +126,7 @@ the `Expect` functions.
   program (the mirror app, OBS or a fake OpenXR game) or makes its first OpenXR call ("One OpenXR test at
   a time on the PC", above). When the function returns `false`, the test fails with the reason that the
   function writes into its `error` parameter. A test that runs OBS with the layer's frames calls
-  `ClaimOpenXrLayer()` instead (`shared\e2e\test_requirements.h`), which also fails while a game in VR
+  `ClaimOpenXrLayer()` instead (`src\shared\e2e\test_requirements.h`), which also fails while a game in VR
   publishes frames.
 - A fake OpenXR game calls `TakeOpenXrTestLock()` at its start. When a test started the game, the
   function finds that the test already holds the lock. When you start the game by hand, the function
@@ -134,17 +134,17 @@ the `Expect` functions.
 
 ## Running the suite
 
-The runner tests whatever `vr_mirror\mirror_app\simoptix_vr_mirror.exe` currently is. A build of
-all parts (`shared\build\build.ps1`, `reference\build.md`) builds the mirror app and the e2e
+The runner tests whatever `src\vr_mirror\mirror_app\simoptix_vr_mirror.exe` currently is. A build of
+all parts (`tools\build\build.ps1`, `reference\build.md`) builds the mirror app and the e2e
 targets. To build only the runner, the programs that it runs and `pipeline_replay`:
 
 ```
-powershell -NoProfile -ExecutionPolicy Bypass -File shared\build\build.ps1 -Target e2e_runner,pipeline_replay
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\build\build.ps1 -Target e2e_runner,pipeline_replay
 ```
 
 The `e2e_runner` target also builds the mirror app, the fake runtime (`libPVRClient64.dll`) and the
-fake OpenXR game (`fake_openxr.exe`). They go to `vr_mirror\e2e\bin\`, with `e2e_runner.exe` and
-`pipeline_replay.exe`. The mirror app stays in `vr_mirror\mirror_app\`.
+fake OpenXR game (`fake_openxr.exe`). They go to `src\vr_mirror\e2e\bin\`, with `e2e_runner.exe` and
+`pipeline_replay.exe`. The mirror app stays in `src\vr_mirror\mirror_app\`.
 
 To run the suite, from the repo's root:
 
@@ -152,13 +152,13 @@ To run the suite, from the repo's root:
 ctest --test-dir build -L e2e --output-on-failure
 ```
 
-Each scenario is one test. The table in `vr_mirror\e2e\README.md` ("Scenarios") lists the scenarios
+Each scenario is one test. The table in `src\vr_mirror\e2e\README.md` ("Scenarios") lists the scenarios
 and their tests. The test runs the scenario at Instant, then at Look-ahead, and then compares
 Look-ahead with Instant. It fails in these cases:
 - A run could not start or measure.
 - A measure is outside the scenario's limits.
 - Look-ahead makes a measure worse than Instant by more than the comparison allows
-  (`vr_mirror\e2e\README.md`, "Smoothing compared with Instant").
+  (`src\vr_mirror\e2e\README.md`, "Smoothing compared with Instant").
 
 The test's JUnit XML holds each measure of each run, as `<smoothing>: <measure>`, and the allowed value of
 each compared measure, as `Look-ahead compared with Instant: <measure>: allowed`.
@@ -169,7 +169,7 @@ each compared measure, as `Look-ahead compared with Instant: <measure>: allowed`
   consistent timing, also close Pimax Play and other heavy apps. Don't use the PC meanwhile.
 - A run stopped midway (Ctrl+C, or its window closed) ends the mirror app and the fake game it started
   too. When a test that runs OBS is stopped midway, OBS and its fake games end too.
-- Never leave a shell's working directory in `vr_mirror\e2e\out\<scenario>\`. The runner deletes
+- Never leave a shell's working directory in `src\vr_mirror\e2e\out\<scenario>\`. The runner deletes
   this folder before the scenario runs. Windows cannot delete a shell's working directory, so the
   scenario's test fails.
 - Run one OpenXR test at a time on the PC ("One OpenXR test at a time on the PC", above).
@@ -182,7 +182,7 @@ each compared measure, as `Look-ahead compared with Instant: <measure>: allowed`
 Without CTest, the runner runs all the scenarios in one program:
 
 ```
-vr_mirror\e2e\bin\e2e_runner.exe
+src\vr_mirror\e2e\bin\e2e_runner.exe
 ```
 
 To run some scenarios only, use `--gtest_filter` with patterns of their tests' names. A `:` separates two
@@ -192,7 +192,7 @@ borders scenarios. The options in this table also work only without CTest:
 | Option | What it does |
 |---|---|
 | `--tool <exe>` | Tests another build, for example `simoptix_vr_mirror_dev.exe` (the `mirror_app_dev` target) while `simoptix_vr_mirror.exe` runs |
-| `--set key=value` | Sets a mirror app setting for every scenario (`--set zoom=1.3`), with the keys of its ini (`vr_mirror\mirror_app\README.md`, "Settings"). A scenario's own settings take precedence |
+| `--set key=value` | Sets a mirror app setting for every scenario (`--set zoom=1.3`), with the keys of its ini (`src\vr_mirror\mirror_app\README.md`, "Settings"). A scenario's own settings take precedence |
 | `--fake key=value` | Sets a fake runtime setting for every scenario (`--fake drawn_fov=0.96`, "Tuning the fake", below). It takes precedence over the scenario's own |
 | `--output WxH` | Sets the window size for every scenario. The default is 320x180: small, and it reads the same as larger windows (`reference\e2e_results.md`, "Window size") |
 | `--background` | Stops keeping the window on top |
@@ -208,9 +208,9 @@ earlier slot ..., Y frames judged by image".
 
 ## The local files test
 
-What it runs and checks: `vr_mirror\e2e\README.md`, "The local files test".
+What it runs and checks: `src\vr_mirror\e2e\README.md`, "The local files test".
 
-1. Build all parts (`shared\build\build.ps1`), or only the `local_files_e2e` target, which also
+1. Build all parts (`tools\build\build.ps1`), or only the `local_files_e2e` target, which also
    builds the programs that the test runs: both plugins, the OpenXR layer, the e2e fakes and, when
    the build finds LMU's headers, the fake LMU. The test runs the DLLs that the build wrote into
    their `bin\` folders.
@@ -225,9 +225,9 @@ What it runs and checks: `vr_mirror\e2e\README.md`, "The local files test".
    ```
 
    The first time that a test runs OBS, the test takes longer, because it copies the installed OBS
-   (466 MB) into `shared\e2e\out\obs_portable\`. Later tests and runs use the same copy. To use
+   (466 MB) into `src\shared\e2e\out\obs_portable\`. Later tests and runs use the same copy. To use
    another OBS folder, delete the copy, and set `OBS_DIR` to that folder.
-4. Each test's files are in `vr_mirror\e2e\out\local_files\<test>\`: the test `%LOCALAPPDATA%` (the
+4. Each test's files are in `src\vr_mirror\e2e\out\local_files\<test>\`: the test `%LOCALAPPDATA%` (the
    folder `appdata`), OBS's log (`obs.log`) and the fakes' logs.
 
 A change to a kind of file, or a new kind, gets a test (`local_files_test.cpp`) or an expectation
@@ -236,14 +236,14 @@ A change to a kind of file, or a new kind, gets a test (`local_files_test.cpp`) 
 
 ## The coach test
 
-What it runs and checks: `overlays\e2e\README.md`, "The coach test".
+What it runs and checks: `src\overlays\e2e\README.md`, "The coach test".
 
-1. Build all parts (`shared\build\build.ps1`), or only `coach_e2e`. Its target also builds both
+1. Build all parts (`tools\build\build.ps1`), or only `coach_e2e`. Its target also builds both
    plugins, the speech program and, when the build finds LMU's headers, the fake LMU.
 2. Close OBS, LMU, and the other VR games and apps that use OpenXR, as for the local files test.
-3. If `overlays\e2e\out\kokoro_v1_0\model.onnx` is not there, run the speech test (below) first. It
+3. If `src\overlays\e2e\out\kokoro_v1_0\model.onnx` is not there, run the speech test (below) first. It
    downloads the voice model, which the coach test and the voice sample test need.
-4. Run the coach test. The same command runs the voice sample test (`overlays\e2e\README.md`, "The voice
+4. Run the coach test. The same command runs the voice sample test (`src\overlays\e2e\README.md`, "The voice
    sample test"). Together they take about 5 minutes, and the speakers play one voice line and 6 voice
    samples:
 
@@ -251,13 +251,13 @@ What it runs and checks: `overlays\e2e\README.md`, "The coach test".
    ctest --test-dir build -L coach_obs --output-on-failure
    ```
 
-5. The coach test's files are in `overlays\e2e\out\coach\`: the test `%LOCALAPPDATA%` (the folder
+5. The coach test's files are in `src\overlays\e2e\out\coach\`: the test `%LOCALAPPDATA%` (the folder
    `appdata`, with the corner reference's file) and OBS's log (`obs.log`). The voice sample test's
-   files are in `overlays\e2e\out\voice_sample\`.
+   files are in `src\overlays\e2e\out\voice_sample\`.
 
 Run the coach scripts test while you write a corner script, and at the end of a change to the corner
 analysis, the lap distance, the corner reference, the Coach Overlay or the fake LMU. It needs no OBS and
-no fake LMU, and it takes less than a second (`overlays\e2e\README.md`, "The coach scripts test"). Its
+no fake LMU, and it takes less than a second (`src\overlays\e2e\README.md`, "The coach scripts test"). Its
 label also has the voice words test, which needs the voice model:
 
 ```
@@ -266,9 +266,9 @@ ctest --test-dir build -L coach_scripts --output-on-failure
 
 ## The performance overlay test
 
-What it runs and checks: `overlays\e2e\README.md`, "The performance overlay test".
+What it runs and checks: `src\overlays\e2e\README.md`, "The performance overlay test".
 
-1. Build all parts (`shared\build\build.ps1`), or only the `performance_e2e` target, which also builds
+1. Build all parts (`tools\build\build.ps1`), or only the `performance_e2e` target, which also builds
    both plugins and the fake OpenXR game.
 2. Close OBS, LMU, and the other VR games and apps that use OpenXR. Each test fails while OBS or
    LMU runs, or while the layer publishes the frames of a game in VR.
@@ -278,7 +278,7 @@ What it runs and checks: `overlays\e2e\README.md`, "The performance overlay test
    ctest --test-dir build -L performance -V
    ```
 
-4. Each test's files are in `overlays\e2e\out\performance\<test>\`: OBS's recording of the overlay (the
+4. Each test's files are in `src\overlays\e2e\out\performance\<test>\`: OBS's recording of the overlay (the
    folder `recording`), OBS's log (`obs.log`) and the fake games' logs (the folders
    `older` and `newer`, or `game` in the test with one game).
 
@@ -286,9 +286,9 @@ A `?` in a printed number is a digit that the test could not read. Open the reco
 
 ## The speech test
 
-What it runs and checks: `overlays\e2e\README.md`, "The speech test".
+What it runs and checks: `src\overlays\e2e\README.md`, "The speech test".
 
-1. Build all parts (`shared\build\build.ps1`), or only the `speech_e2e` target, which also builds the
+1. Build all parts (`tools\build\build.ps1`), or only the `speech_e2e` target, which also builds the
    speech program.
 2. Close OBS. Its Coach Overlay can run the speech program, and each test fails while a speech program
    already runs.
@@ -298,7 +298,7 @@ What it runs and checks: `overlays\e2e\README.md`, "The speech test".
    ctest --test-dir build -L speech --output-on-failure
    ```
 
-   The first test that runs downloads the voice model (366 MB) into `overlays\e2e\out\kokoro_v1_0\`.
+   The first test that runs downloads the voice model (366 MB) into `src\overlays\e2e\out\kokoro_v1_0\`.
    The model stays there for later runs.
 
 The time to the first sound depends on the PC and on the programs that run. The JUnit XML of the test
@@ -307,8 +307,8 @@ Overlay's voice".
 
 ## The pipeline replay
 
-`pipeline_replay` runs core's frame pipeline offline. `vr_mirror\core\pipeline\pipeline_builder.cpp` builds
-the pipeline for each run's settings, and the run needs no mirror app, fake runtime or GPU. It is
+`pipeline_replay` runs core's frame pipeline offline. `src\vr_mirror\core\pipeline\pipeline_builder.cpp`
+builds the pipeline for each run's settings, and the run needs no mirror app, fake runtime or GPU. It is
 deterministic.
 
 **Its inputs.** Four of the five replays (all but `late_frame_same_slot`), and synthetic motion.
@@ -323,11 +323,11 @@ deterministic.
 ### One stage on real inputs: `--stage drawn_pose`
 
 ```
-vr_mirror\e2e\bin\pipeline_replay.exe --stage drawn_pose replay\<name>.csv [--show FIRST-LAST] [--dump FILE] [--delays A,B,...] [--drawn_pose K]
+src\vr_mirror\e2e\bin\pipeline_replay.exe --stage drawn_pose replay\<name>.csv [--show FIRST-LAST] [--dump FILE] [--delays A,B,...] [--drawn_pose K]
 ```
 
 It replays only the drawn pose stage, on a replay's real thumbnails, slots and pose predictions. The
-stage is the slot check (`vr_mirror\core\pipeline\2_drawn_pose`), or another one with
+stage is the slot check (`src\vr_mirror\core\pipeline\2_drawn_pose`), or another one with
 `--drawn_pose K`.
 - It scores the stage's poses against the true ones. A pose is wrong when it is more than 0.01° off.
 - It scores the poses separately for each way a host asks for them:
@@ -346,7 +346,7 @@ the same numbers.
 ### The whole pipeline: `--pipeline`
 
 ```
-vr_mirror\e2e\bin\pipeline_replay.exe --pipeline [--smoothing instant --drawn_pose cockpit ...] [--zoom 1.2] [--strength 1.5] [--ticks 60] [--input NAME ...] [--replay FILE ...] [--eye L,R,U,D] [--dump FILE]
+src\vr_mirror\e2e\bin\pipeline_replay.exe --pipeline [--smoothing instant --drawn_pose cockpit ...] [--zoom 1.2] [--strength 1.5] [--ticks 60] [--input NAME ...] [--replay FILE ...] [--eye L,R,U,D] [--dump FILE]
 ```
 
 It runs the whole pipeline with any mix of stages. The settings' configuration (Look-ahead, the slot
@@ -396,7 +396,7 @@ takes about 10 seconds.
 ### Every output: `--golden` and the refactor guard
 
 ```
-vr_mirror\e2e\bin\pipeline_replay.exe --golden out\pipeline_replay\golden_new.txt
+src\vr_mirror\e2e\bin\pipeline_replay.exe --golden out\pipeline_replay\golden_new.txt
 ```
 
 It writes every output of the pipeline, each float exactly in hex: the 28 numbers of the warp, the head
@@ -417,14 +417,14 @@ stages) must reproduce the build before it byte for byte. Write `golden_main.txt
 compare the two golden files:
 
 ```
-python -I vr_mirror\e2e\pipeline_replay\golden_compare.py out\pipeline_replay\golden_main.txt out\pipeline_replay\golden_new.txt
+python -I src\vr_mirror\e2e\pipeline_replay\golden_compare.py out\pipeline_replay\golden_main.txt out\pipeline_replay\golden_new.txt
 ```
 
 It lists each run that changed, is new or is gone, and exits with 1 when the files differ. A difference
 is a behaviour change until shown otherwise. The e2e suite still decides at the end.
 
-**The expected output.** `vr_mirror\e2e\pipeline_replay\golden_expected.txt` holds the SHA-256 of each run
-of the golden file, as GitHub's runners build `pipeline_replay`. The Pipeline output test (label
+**The expected output.** `src\vr_mirror\e2e\pipeline_replay\golden_expected.txt` holds the SHA-256 of each
+run of the golden file, as GitHub's runners build `pipeline_replay`. The Pipeline output test (label
 `pipeline_output`, "The tests in CTest", above) compares the build's golden file with it. The
 Pipeline output check on GitHub runs this test:
 
@@ -432,7 +432,7 @@ Pipeline output check on GitHub runs this test:
 ctest --test-dir build -L pipeline_output --output-on-failure
 ```
 
-- The test writes the golden file into `vr_mirror\e2e\out\pipeline_output\golden.txt`, the same
+- The test writes the golden file into `src\vr_mirror\e2e\out\pipeline_output\golden.txt`, the same
   file that `pipeline_replay --golden` writes.
 - It fails on each run whose SHA-256 differs from `golden_expected.txt`, and on each run that is new
   or gone.
@@ -446,7 +446,7 @@ build. Locally, compare with the build before instead, as above. When to change 
 `SKILL.md`, "Tests", "The pipeline's expected output".
 
 When the Pipeline output check fails on GitHub, its run uploads
-`vr_mirror\e2e\out\pipeline_output\`: the golden file, and the `golden_expected.txt` of that output.
+`src\vr_mirror\e2e\out\pipeline_output\`: the golden file, and the `golden_expected.txt` of that output.
 When the change is meant, commit that `golden_expected.txt` with it. To read what changed, compare a
 local build's golden file with the golden file of the build before it, as above. The uploaded
 golden file comes from another compiler than a local one, so a comparison of the two also shows the
@@ -455,7 +455,7 @@ rounding.
 ### Stage 1 and stage 3 over OBS traces
 
 ```
-vr_mirror\e2e\bin\pipeline_replay.exe --stage arrival_timing [--arrival_timing K] [--trace TICKS PIMAX ...]
+src\vr_mirror\e2e\bin\pipeline_replay.exe --stage arrival_timing [--arrival_timing K] [--trace TICKS PIMAX ...]
 ```
 
 It runs the arrival timing alone over the traces' frame arrivals. It reports the noise it removes, how
@@ -467,7 +467,7 @@ one the plugin recorded.
 - The small differences come from the plugin's session restarts, which the run doesn't see.
 
 ```
-vr_mirror\e2e\bin\pipeline_replay.exe --stage frame_picker [--frame_picker K] [--trace TICKS FRAMES ...]
+src\vr_mirror\e2e\bin\pipeline_replay.exe --stage frame_picker [--frame_picker K] [--trace TICKS FRAMES ...]
 ```
 
 It runs the frame picker as the OBS plugin does: the fixed delay, unless `--frame_picker` selects another.
@@ -512,21 +512,21 @@ It runs the frame picker as the OBS plugin does: the fixed delay, unless `--fram
 
 ## Adding a replay of a real session
 
-A replay (`vr_mirror\e2e\replay\*.csv`) plays a real session back through the fake runtime. It
+A replay (`src\vr_mirror\e2e\replay\*.csv`) plays a real session back through the fake runtime. It
 contains:
 - the real head poses
 - the runtime's real pose predictions and display slots
 - each game frame at its real arrival time, and the slot that the game really rendered it for
 
-Each CSV file in `vr_mirror\e2e\replay` is a scenario `replay_<name>`, and CTest lists a test for it.
+Each CSV file in `src\vr_mirror\e2e\replay` is a scenario `replay_<name>`, and CTest lists a test for it.
 Each time that a real recording shows a problem, make a replay of it, see the replay fail on the current
 build, and then fix the problem.
 
-The scripts in `vr_mirror\recording_analysis\` do most of these steps (`reference\recording_analysis.md`).
-`episodes.py` lists the frames that the plugin re-timed in a recording, from OBS's log and the trace,
-with video times and frame timing. `window.py` aligns a part of the video with the trace by the stamp,
-and shows which lag the cockpit motion supports. `export_replay.py` writes the replay. Extend these
-scripts, and do not write new ones.
+The scripts in `src\vr_mirror\recording_analysis\` do most of these steps
+(`reference\recording_analysis.md`). `episodes.py` lists the frames that the plugin re-timed in a recording,
+from OBS's log and the trace, with video times and frame timing. `window.py` aligns a part of the video with
+the trace by the stamp, and shows which lag the cockpit motion supports. `export_replay.py` writes the
+replay. Extend these scripts, and do not write new ones.
 
 1. **Record.** The user sets the source's **Debug** setting to on (the stamp and the frame trace), and
    records. Ask the user for the video time of the problem that they saw.
@@ -539,7 +539,7 @@ scripts, and do not write new ones.
    `_ticks.csv`, and it wraps every 32768 ticks (6 min), so select the occurrence by time. Map the
    frames by their own stamp, because OBS sometimes shows a frame two times.
 4. **Export the moment.** Cut the trace's P, S and F rows of about 12 s around the moment into a file in
-   `vr_mirror\e2e\replay\`, with the times relative to the file's start. The format is in the header of
+   `src\vr_mirror\e2e\replay\`, with the times relative to the file's start. The format is in the header of
    `queued_late_frames.csv`. From an OpenXR session's trace, `export_replay.py` writes each frame's
    drawn pose as the head pose and the prediction instead, and says so in the file's header. Add a
    header that describes what the replay shows and what occurred. The replay is public, so its header
@@ -558,12 +558,12 @@ scripts, and do not write new ones.
    - Set the lag with `window.py`, or compare the head pose step between the slots with the measured
      jolt. Never set it from the trace's own slots, or the replay passes on the build it should
      catch.
-6. **Make its real thumbnails.** `vr_mirror\recording_analysis\export_thumbs.py` writes
+6. **Make its real thumbnails.** `src\vr_mirror\recording_analysis\export_thumbs.py` writes
    `<name>.thumbs.png` next to the replay. A replay without them fails, with a note saying so.
 7. **Name it** after the issue it guards against, not after the race situation, which goes in its
    header.
 8. **Show that it fails** on the current build, before calling it a test. Make sure that it fails
-   for the correct reason, with an analysis frame by frame of `vr_mirror\e2e\out\<scenario>\`. Also
+   for the correct reason, with an analysis frame by frame of `src\vr_mirror\e2e\out\<scenario>\`. Also
    make sure that the older builds that it must catch also fail (`--tool <exe>`, built in a worktree
    from the commit of each such build). If the fake cannot make the failure, extend the fake. It can
    draw a detailed cockpit for this (`cockpit=1`). Do not add hooks to the mirror app. If the fake
@@ -590,8 +590,8 @@ Save a new replay's sources there too:
 
 For the angles between quaternions that are almost equal, use `2 atan2(|v|, |w|)` of the relative
 rotation, not `2 acos(dot)`. With 7-digit values, `2 acos(dot)` cannot resolve steps smaller than
-about 0.05°. The measurements and fakes in `vr_mirror\e2e\` use only `RotationAngleAtan2` and
-`DirectionAngle` (`vr_mirror\core\common\rot.h`) for each angle. The core's smoothings use
+about 0.05°. The measurements and fakes in `src\vr_mirror\e2e\` use only `RotationAngleAtan2` and
+`DirectionAngle` (`src\vr_mirror\core\common\rot.h`) for each angle. The core's smoothings use
 `RotationAngleAcos`, and its image room uses `RotationAngleAxisAcos`. The pipeline's expected output
 comes from these two acos functions (`findings\pipeline.md`, "One exact angle").
 
@@ -599,7 +599,7 @@ comes from these two acos functions (`findings\pipeline.md`, "One exact angle").
 
 A scenario's motion spec combines parts with `+`, for example `racing+heartbeat`. The parts are `still`,
 `heartbeat`, `head_tremor`, `racing`, `glances` and `edge_test`
-(`vr_mirror\e2e\fake_game\fake_game_motion.h`). `glances` is racing's sway and glances, easing in and
+(`src\vr_mirror\e2e\fake_game\fake_game_motion.h`). `glances` is racing's sway and glances, easing in and
 out, without its road vibration.
 
 ## Tuning the fake

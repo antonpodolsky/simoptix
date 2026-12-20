@@ -1,12 +1,13 @@
 # Findings: the shared telemetry
 
-Terms: `reference\terms.md`. How the telemetry works: `shared\telemetry\README.md`.
+Terms: `reference\terms.md`. How the telemetry works: `src\shared\telemetry\README.md`.
 
 ## Why one reader
 
 - LMU's lock on its telemetry lets several readers take turns.
 - LMU's signal for "new data" isn't documented as waking more than one waiting reader per update. The
-  fake LMU (`shared\telemetry\games\lmu\fake`), written to match what was seen of LMU, wakes only one.
+  fake LMU (`src\shared\telemetry\games\lmu\fake`), written to match what was seen of LMU, wakes only
+  one.
 - So two readers might each see only part of the updates. With one reader the question doesn't arise.
 - Not checked: what LMU itself does. LMU wasn't running when this was written.
 
@@ -90,15 +91,15 @@ files test no longer has the case `pimax_game`. Its tests whose names start with
 - **Two files in one second.** Before 696a169, when a file stopped and the next one started in the
   same second, the next file got the same name, and opening it emptied the earlier file. Since 696a169,
   a file that starts in the same second as an earlier file has a number after the time
-  (`shared\local_files.h`), and the trace writer never opens a file that exists. The local files test
-  checks the numbered name only on the layer's logs
+  (`src\shared\local_files.h`), and the trace writer never opens a file that exists. The local files
+  test checks the numbered name only on the layer's logs
   (`LayerLogTest.ShouldNumberNewLog_WhenOlderLogHasSameSecond`), not on the full telemetry files.
 - Not checked: LMU's own update rate and the size of its rows.
 
 ## The computed data
 
 The G-meter's smoothing and highest values moved from the G-meter into the telemetry's G-force
-analysis (`shared\telemetry\analyses\g_force_analysis.*`). Build: pull request #103. A
+analysis (`src\shared\telemetry\analyses\g_force_analysis.*`). Build: pull request #103. A
 separate program ran the G-meter's earlier code and the analysis on the same samples, and compared the
 values bit for bit:
 
@@ -123,7 +124,7 @@ values bit for bit:
 
 ## The corner analysis
 
-The corner analysis (`shared\telemetry\analyses\corner_analysis.*`) applies the rules of a Python
+The corner analysis (`src\shared\telemetry\analyses\corner_analysis.*`) applies the rules of a Python
 reference script. The script is in the data folder, outside the repo, and was made on recordings of
 one GT3 car. The car's limits and peak slip angle in the code come from that script's fit to the
 same recordings, which had ABS and TC on: lateral 1.274 + 2.198e-4 v² G, braking 1.635 + 1.029e-4
@@ -176,7 +177,7 @@ track, 7 laps, 78,001 telemetry steps of 10 ms. Build: pull request #104.
 ## The corner reference
 
 Recording C was replayed two times through the corner reference
-(`shared\telemetry\analyses\corner_reference.*`). The second replay started with the zones and best
+(`src\shared\telemetry\analyses\corner_reference.*`). The second replay started with the zones and best
 passes of the first. Build: pull request #104.
 
 - **The zones.** The replay found 7 zones, with the corner rules of "The rear slide and the chicane at

@@ -18,10 +18,10 @@ The workflow is tailored to a wide type of coding agents.
 A change is done when it passes the gates that apply to it.
 - **Code rules.** The code passes the formatters, and follows the rules of the code practices and
   code style skills.
-- **End-to-end tests** (`vr_mirror\e2e\` and `overlays\e2e\`). Many of them run VR Mirror's desktop app
-  (`simoptix_vr_mirror.exe`) against a simulated Pimax headset and game, or against a simulated game
+- **End-to-end tests** (`src\vr_mirror\e2e\` and `src\overlays\e2e\`). Many of them run VR Mirror's desktop
+  app (`simoptix_vr_mirror.exe`) against a simulated Pimax headset and game, or against a simulated game
   with the OpenXR layer. These tests capture the app's window the way OBS does and measure what a viewer
-  would see. A change to `vr_mirror\core\` or the desktop app ends with a run of all of them. Others run
+  would see. A change to `src\vr_mirror\core\` or the desktop app ends with a run of all of them. Others run
   the plugins in OBS. They check, for example, the files that the plugins write, the numbers that the
   Performance Overlay shows, and what the Coach Overlay logs and speaks after each corner. Some run
   without OBS, for example the tests of the program that speaks for the Coach Overlay. A test's limits
