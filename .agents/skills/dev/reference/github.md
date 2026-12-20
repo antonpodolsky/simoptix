@@ -106,7 +106,8 @@ GitHub's runners"). The local files test is also not one of the checks, because 
 performance overlay test and the auto sync test are not among the checks either, because they also run
 OBS with a fake OpenXR game. The auto sync test also needs its recording and a sound output device.
 The coach test is not one of the checks, because it needs the fake LMU, which the runners cannot build.
-No check runs the coach scripts test or the speech test. Run all three on the PC.
+No check runs the coach scripts test or the speech test either. Run all the tests of this paragraph on
+the PC, as the table in `reference\build.md` describes.
 
 ## After the merge
 

@@ -259,7 +259,9 @@ that breaks it (dev skill, "Consistency comes first").
     `SimOptixOBSPlugins-<version>.zip` and `SimOptixOpenXRLayer-<version>.zip`. Their names have the
     usual form of the downloads of Windows programs (`OculusSetup.exe`, `SimHubSetup_<version>.exe`),
     so people who download them know what each file is. The files in them keep their names
-    (`simoptix_setup.exe`, the plugins' DLLs, the layer's DLL).
+    (`simoptix_setup.exe`, the plugins' DLLs, the layer's DLL, the speech program and its files).
+  - The DLLs of sherpa-onnx and ONNX Runtime, which the speech program loads, keep their own names
+    (`sherpa-onnx-c-api.dll`, `onnxruntime.dll`).
 - **The name that OBS shows is "SimOptix: <what>", and it agrees with the id.**
   `simoptix_pimax_mirror` is "SimOptix: Pimax Mirror", `simoptix_openxr_mirror` is "SimOptix: OpenXR
   Mirror", and `simoptix_gmeter_overlay` is "SimOptix: G-Meter Overlay".

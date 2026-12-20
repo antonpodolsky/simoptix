@@ -362,14 +362,14 @@ off the road, so a locked or spinning wheel is not over.
 
 ### What it says
 
-When a voice is selected in **Voice**, the Coach Overlay speaks one voice line when the car leaves a
-corner's zone. It speaks only when the zone has a best pass and the zone pass was 0.05 s or more slower
-than it. A new voice line cuts off the voice line or the voice sample that the overlay is still
-speaking.
+When a voice is selected in the **Voice** setting, the Coach Overlay speaks a voice line when the car
+leaves a corner's zone, if the zone pass was 0.05 s or more slower than the zone's best pass. The first
+pass through a zone has no best pass to compare with, so it gets no voice line. A new voice line cuts off
+the voice line or the voice sample that the overlay is still speaking.
 
 The Coach Overlay speaks voice lines only while OBS shows it. It ignores each zone pass that ends while
 OBS hides the overlay or while the demo lap plays. For such a pass, the overlay speaks no voice line,
-shows no time and writes no line to the log, also after OBS shows the overlay again or the demo stops.
+shows no time and writes no line to the log, even after OBS shows the overlay again or the demo stops.
 
 The speech program speaks the voice lines and the voice sample with Kokoro, a voice model that runs on
 the PC's CPU. They play on Windows' default audio device, for example the headset. The recording and the
@@ -434,6 +434,13 @@ rows' stage text and the verdict in Bahnschrift SemiCondensed.
   says"). One voice model (366 MB) has all the voices. The speech program downloads it when a voice is
   selected for the first time, and the Coach Overlay speaks nothing until the program is ready. The
   speech program takes about 500 MB of memory while a voice is selected.
+
+  When the speech fails, the OBS log states the cause. What to do depends on the cause:
+  - The audio device failed, or the voice model made no speech for a voice line: do nothing. The speech
+    program continues with the next voice line.
+  - The speech program's file is missing: close OBS, install the plugin again, and start OBS.
+  - Any other failure, for example a download that stopped or a crash of the speech program: change any
+    setting of the source, or restart OBS. The speech program then starts again.
 - **Debug:** while it is ticked, the Coach Overlay writes its lines to the OBS log, and so does the
   telemetry reader while the overlay is shown (`shared\telemetry\README.md`). The Coach Overlay
   writes each corner when its verdict can no longer change: when the corner has ended and the throttle
@@ -460,29 +467,25 @@ rows' stage text and the verdict in Bahnschrift SemiCondensed.
 
   When a voice is selected, the Coach Overlay also writes:
   - the words of the voice sample, when the user selects a voice
-  - the progress of the download of the voice model, at 0 % and at each 10 % after it
+  - the progress of the download of the voice model, soon after it starts (0 %) and at each 10 % after it
   - "ready", when the speech program can speak
   - "sample spoken" or "sample cut off" for the voice sample, with the time from "ready" to its first
     sound
-  - each voice line, with "(not spoken)" at the end when the speech program did not take it, for example
-    because it was not ready
+  - each voice line, with "(not spoken)" at the end when the speech program did not take the line, for
+    example because the program was not ready
   - "spoken" or "cut off" for each voice line, with the time from the voice line to its first sound
 
   ```
   [simoptix_overlays] Coach Overlay: voice sample: Three tenths on entry. Braked twelve metres early. Brake harder and shorter.
   [simoptix_overlays] Coach Overlay: speech: downloading the voice model: 10 %
   [simoptix_overlays] Coach Overlay: speech: ready
-  [simoptix_overlays] Coach Overlay: speech: sample spoken (first sound after 0.27 s)
+  [simoptix_overlays] Coach Overlay: speech: sample spoken (first sound after 0.30 s)
   [simoptix_overlays] Coach Overlay: voice: Three tenths on entry. Braked eight metres early. Brake harder and shorter.
-  [simoptix_overlays] Coach Overlay: speech: spoken (first sound after 0.17 s)
+  [simoptix_overlays] Coach Overlay: speech: spoken (first sound after 0.29 s)
   ```
 
-  When the speech fails, for example because the download stopped or the speech program crashed, a line
-  that starts with "Coach Overlay: speech failed:" states the cause, also with Debug off. After a
-  failure of the audio device, or when the voice model makes no speech for a voice line, the speech
-  program continues with the next voice line. When the speech program's file is missing, install the
-  plugin again, and then start OBS. After a different failure, change any setting of the source, or
-  restart OBS, to start the speech program again.
+  When the speech fails, a line that starts with "Coach Overlay: speech failed:" states the cause, also
+  with Debug off. The **Voice** setting above states what to do then.
 
   With Debug off, the plugin writes only its version when OBS loads it, and a line when something
   fails, for example the speech.

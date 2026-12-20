@@ -141,7 +141,7 @@ the plugin's glass.
 ## The Coach Overlay's voice
 
 Kokoro v1.0 speaks the voice lines. sherpa-onnx 2.0.4 runs it on the CPU, with ONNX Runtime 1.28.2. The
-measurements are from pull request #126, on a 16-core desktop CPU (32 threads), without the game
+measurements are from pull request #104, on a 16-core desktop CPU (32 threads), without the game
 running. The times with LMU running are not measured.
 
 - **The models and the number of threads.** `model.onnx` is the full model, and `model.int8.onnx` is the
@@ -161,14 +161,14 @@ running. The times with LMU running are not measured.
   game.
 - **The time from the line to the first sound:** 0.19 s and 0.20 s on average over the 10 lines of the
   speech test in two runs, with 4 threads and without OBS. The longest times were 0.23 s and 0.25 s. In
-  OBS, the one line of the coach test took 0.28 s and 0.32 s in two runs. The longer time in OBS does
-  not come from the wait before the line: without OBS, the first sound came 0.17 s after the line, also
-  after 20 s without a line. The device opens while the model makes the first sentence, so opening it
-  adds little time.
+  OBS, the one line of the coach test took 0.28 s and 0.32 s in two runs. That line comes after a long
+  time with no line, but this is not the cause of the longer time in OBS: without OBS, a line that came
+  after 20 s with no line also had its first sound after 0.17 s. The device opens while the model makes
+  the first sentence, so opening it adds little time.
 - **The model stays loaded.** It loads in about 0.9 s. When a new program started for each line, each
-  line took 1.4 s to 3.3 s. The notes do not say if that is the time to the first sound or to the end.
-  The first line after loading is as fast as the next ones (first audio 0.16 s with 4 threads, and 0.16
-  s with two lines made before it), so the program makes no line in advance.
+  line took 1.4 s to 3.3 s. It was not recorded if this is the time to the first sound or to the end of
+  the line. The first line after loading is as fast as the next ones (first audio 0.16 s with 4 threads,
+  and 0.16 s with two lines made before it), so the program makes no line in advance.
 - **The speech program takes up to 1 s to end,** because it cannot stop while it loads the model or
   makes a sentence. After its input closed, it ended in 0.06 s when it was idle, in 0.23 s to 0.30 s
   when it made a sentence, and in 0.93 s to 0.99 s when it had just started to load the model (3 runs of

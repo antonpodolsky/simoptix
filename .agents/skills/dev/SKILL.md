@@ -95,9 +95,9 @@ hooks in `hooks\` adjacent to this file. The hooks block the commands that break
 - **Other games.** Before the support for a different game ships, read that game's terms about
   external tools.
 - **Licences.** The repo's licence is GPL-2.0-or-later (`LICENSE`, `THIRD_PARTY_NOTICES.md`).
-  Each item that you add must be compatible with it. An item that is compatible only with version 3 of
-  the GPL goes only into a separate program that the plugins do not link. An example is sherpa-onnx, in
-  the speech program.
+  Each item that you add must be compatible with it, with one exception. Code that is compatible only
+  with version 3 of the GPL can go into a separate program, and the plugins must not link that code. An
+  example is sherpa-onnx, in the speech program.
   - LMU's SDK headers stay in the game folder (`LMU_SDK`). Do not copy them or Pimax's SDK headers
     into the repo. VR Mirror uses a part of Pimax's interface. The project declares that
     part in its own file, `vr_mirror\frame_sources\pimax\pvr_interface.h`, which is not a copy of the
@@ -242,29 +242,28 @@ The tests and what each checks are in `vr_mirror\e2e\README.md` and `overlays\e2
   corner reference's file.
   - The label also has the voice sample test, which needs no fake LMU. It checks when the overlay speaks
     the voice sample.
-  - Run both tests at the end of a change to the corner analysis, the lap distance or the corner reference
-    (`shared\telemetry\analyses\`, `shared\telemetry\reference_file.*`), to the Coach Overlay, to
-    the fake LMU, or to `shared\e2e\`.
-  - At the end of a change to the corner analysis, the lap distance, the corner reference, the Coach
-    Overlay or the fake LMU, also run the coach scripts test (label `coach_scripts`). It checks cases
-    that the coach test does not cover.
+  - Run both tests, and the coach scripts test (label `coach_scripts`), at the end of a change to the
+    corner analysis, the lap distance or the corner reference (`shared\telemetry\analyses\`,
+    `shared\telemetry\reference_file.*`), to the Coach Overlay, or to the fake LMU. Run both tests also
+    at the end of a change to `shared\e2e\`.
+  - The coach scripts test runs without OBS and the fake LMU, in less than a second. It makes the coach
+    test's checks, except the checks of the corner reference's file and of the speech program. It also
+    checks cases that the coach test does not cover.
   - A new verdict, or a new rule of the corner analysis, gets a corner script and a row in
-    `kExpected`. While you write the script, run the coach scripts test. It runs without OBS and the fake
-    LMU, in less than a second. It makes the same checks, except the checks of the corner reference's
-    file and of the speech program.
+    `kExpected`. While you write the script, run the coach scripts test.
   - After a change to the words of the voice lines or to the Coach Overlay's lexicons
     (`overlays\speech\coach_lexicon_*.txt`), run the voice words test, which also has the label
     `coach_scripts`. It checks that the voice model's lexicons have each word that a voice line can have.
   - The coach test, the voice sample test and the voice words test need the voice model. The speech test
-    downloads it, so run that test one time first.
-  - The speakers play one voice line and 6 voice samples.
+    downloads it, so run the speech test first.
+  - During the coach test and the voice sample test, the speakers play one voice line and 6 voice samples.
 - **The speech test** (label `speech`, `overlays\e2e\bin\speech_e2e.exe`) runs the speech program
   (`overlays\speech\`) without OBS. It checks the download of the voice model, the time to the first
   sound, the voice sample and the plugin's client (`overlays\coach\speech_client.*`). It also checks that
   a new line cuts off the line before it, and that the program ends when its input closes.
-  - Run it at the end of a change to the speech program, to the client, or to the files of `shared\e2e\`
-    that the test uses (`reference\build.md`).
-  - The speakers play its lines for about 2 minutes. Close OBS first.
+  - Run it at the end of a change to the speech program, to the client, or to the files in `shared\` that
+    they or the test use (`reference\build.md`).
+  - Close OBS before you run it. The speakers play its lines for about 2 minutes.
 - **What gets a scenario:**
   - New behaviour in the pipeline gets a scenario, or a new measurement in a scenario that exists.
   - A pipeline bug gets a scenario that reproduces it before the fix, if the fake runtime can make
@@ -487,12 +486,12 @@ while LMU is closed. Thus, the plugins read it exactly as they read LMU (through
 - **The corner scripts:** `lmu_fake.exe 220 --corners` plays the corner scripts for the Coach Overlay,
   and then 3 laps for the corner reference. They take about 205 s, so the command sets the run time to
   220 s. With the default of 60 s, the fake LMU stops after the 8th script. With the overlay's Debug on,
-  read the "Coach Overlay: corner" and "Coach Overlay: zone" lines in OBS's log. When a voice is
-  selected too, the log also has the "Coach Overlay: voice" and "Coach Overlay: speech" lines. To hear a
+  read the "Coach Overlay: corner" and "Coach Overlay: zone" lines in OBS's log. When a voice is also
+  selected, the log has the "Coach Overlay: voice" and "Coach Overlay: speech" lines too. To hear a
   voice line, use the fake LMU: the Coach Overlay's demo lap has no zone passes, so it speaks no voice
   line.
-- **The voices:** to hear how a voice sounds, select it in the Coach Overlay's properties. It then
-  speaks the voice sample, without the fake LMU.
+- **The voices:** to hear how a voice sounds, select it in the Coach Overlay's properties. The overlay then
+  speaks the voice sample with that voice, without the fake LMU.
 
 ## 5c. Add a game to the telemetry
 

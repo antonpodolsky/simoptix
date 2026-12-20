@@ -1,7 +1,8 @@
 # Overlays: end-to-end tests
 
-The tests in this folder check what the Performance Overlay shows, what the Coach Overlay logs after each
-corner and each zone pass, and what it speaks. They do not check what the Coach Overlay draws.
+The tests in this folder check what the Performance Overlay shows, what the Coach Overlay logs and speaks
+after each corner and each zone pass, and the program that speaks for it. They do not check what the Coach
+Overlay draws.
 
 ## Terms
 
@@ -13,6 +14,7 @@ corner and each zone pass, and what it speaks. They do not check what the Coach 
 | zone | The part of the track around one corner: from halfway between the previous corner and this corner, to halfway between this corner and the next corner |
 | zone pass | One pass of the car through a zone, from the zone's start to its end |
 | best pass | The fastest zone pass through a zone. A pass with 2 or more wheels off the road at any point does not count |
+| lap distance | The car's distance along the lap from the start line, in metres, at each sample of the car |
 | corner reference | The zones of one car on one track, and the best pass through each zone. The telemetry reader keeps them in one file for each car and track |
 | under, over | Under: a moment of a corner in which the car uses less than 85 % of its grip, with no pedal fully pressed, no ABS or TC acting, and no quick change of the G. Over: a moment in which a tyre slides more than the analysis allows, or a wheel is off the road (`overlays\README.md`, "What it shows") |
 | verdict | What the Coach Overlay shows after a corner: the finding (what happened, for example "Spare grip on entry") and the action (what to do, for example "Turn in earlier, carry more speed") |
@@ -32,8 +34,7 @@ corner and each zone pass, and what it speaks. They do not check what the Coach 
   Overlay speaks when the user selects a voice.
 - **The coach scripts test** runs the coach test's corners and laps through the telemetry's analyses,
   without OBS, in less than a second.
-- **The voice words test** checks that the voice model, with which the speech program speaks, knows each
-  word that the Coach Overlay can speak.
+- **The voice words test** checks that the lexicons have each word that a voice line can have.
 - **The speech test** runs the real, built speech program without OBS. It checks the program, its download
   of the voice model, and the plugin's client, which starts the program and sends it the lines.
 
@@ -179,8 +180,8 @@ A new verdict, or a new rule of the corner analysis, gets a script in one file a
 **To run the test,** install OBS, and build all parts with LMU installed: the build makes the fake LMU
 only when it finds LMU's headers. Without the fake LMU, the test shows as not run, and its output says
 why. The coach test also needs the voice model, and fails without it. The speech test downloads the model,
-so run that test one time first. Close OBS, LMU, and the other VR games and apps that use OpenXR. Then
-run this command from the repo's root:
+so run the speech test first. Close OBS, LMU, and the other VR games and apps that use OpenXR. Then run
+this command from the repo's root:
 
 ```
 ctest --test-dir build -L coach_obs --output-on-failure
@@ -188,19 +189,21 @@ ctest --test-dir build -L coach_obs --output-on-failure
 
 The command runs the voice sample test too. Together the two tests take about 5 minutes, and longer
 when they make the copy of OBS ("The performance overlay test"). On Windows' default audio device, the
-overlay speaks the voice line one time. The coach test's files are in `out\coach\`: the test
-`%LOCALAPPDATA%` (the folder `appdata`, with the corner reference's file) and OBS's log.
+overlay speaks one voice line in the coach test and 6 voice samples in the voice sample test. The coach
+test's files are in `out\coach\`: the test `%LOCALAPPDATA%` (the folder `appdata`, with the corner
+reference's file) and OBS's log.
 
 ## The voice sample test
 
-This test is also in `bin\coach_e2e.exe`, and runs with the coach test. It needs no fake LMU. The voice
-`af_heart` is already selected when the scene opens. Then a script in OBS (`coach_e2e\select_voices.lua`)
-makes the same calls as OBS when the user opens the properties, changes Theme, Debug or Voice there, or
+This test is also in `bin\coach_e2e.exe`, and the coach test's command runs it. It needs no fake LMU. The
+voice `af_heart` is already selected when the scene opens. Then a script in OBS
+(`coach_e2e\select_voices.lua`) makes the same calls as OBS when the user opens the properties, changes Theme, Debug or Voice there, or
 uses Cancel or Undo. Before each of these steps, it writes the step's name to the OBS log. From the lines
 that the overlay logs after each step, the test checks that:
-- no voice sample comes when the scene opens, when the properties open, or when Theme or Debug changes
-- when the script selects another voice, that voice speaks one voice sample to its end, also when the
-  overlay gets the new setting before OBS reports the selection
+- the overlay speaks no voice sample when the scene opens, when the properties open, or when Theme or
+  Debug changes
+- when the script selects another voice, that voice speaks one voice sample to its end, even when the
+  overlay gets the new setting before OBS calls the Voice list's "modified" callback
 - when the script selects a second voice 0.5 s after the first one, only the second voice speaks its
   voice sample
 - Cancel and Undo cut off the voice sample, and the voice that they restore speaks no voice sample
@@ -238,7 +241,8 @@ It also checks these cases that the coach test does not cover:
   - when OBS shows a hidden overlay again, the overlay ignores a zone pass that ended before the moment
     that it shows, and takes the next one, with the corner that ended in it
 
-Run the coach scripts test after a change to the Coach Overlay, and while you write a corner script:
+Run the coach scripts test while you write a corner script, and after a change to the corner analysis, the
+lap distance, the corner reference, the Coach Overlay or the fake LMU:
 
 ```
 ctest --test-dir build -L coach_scripts --output-on-failure
@@ -246,9 +250,9 @@ ctest --test-dir build -L coach_scripts --output-on-failure
 
 ## The voice words test
 
-This test is also in `bin\coach_scripts.exe`, and runs with the coach scripts test. It checks the words
-of all the voice lines that the overlay can speak: every value of the time lost, every cause with every
-number up to 1000, and every action. The speech program leaves out each word that the lexicons of its
+This test is also in `bin\coach_scripts.exe`, and the coach scripts test's command runs it. It checks the
+words of all the voice lines that the overlay can speak: every value of the time lost, every cause with
+every number up to 1000, and every action. The speech program leaves out each word that the lexicons of its
 voice do not have. So each word must be in the American lexicons and in the British ones
 (`overlays\speech\README.md`, "The words"). The test also checks that the longest voice line fits in the
 overlay's buffer. It needs the voice model, which the speech test downloads.
@@ -264,8 +268,8 @@ as built, without OBS, and check these items:
     files again.
   - When the server sends a file with changed content, the program refuses the file, and leaves no part of
     it.
-  - The program ends with an error when no server answers. With the whole model in its folder, it
-    needs no server.
+  - When files of the model are missing and no server answers, the program ends with an error. When its
+    folder has the whole model, it needs no server.
 - **The time to the first sound.** Over 10 voice lines, it is 0.3 s or less on average.
 - **A new line.** A new line cuts off the line before it within 0.2 s. The program then speaks the new
   line to its end.

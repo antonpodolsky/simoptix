@@ -2,8 +2,8 @@
 
 `simoptix_speech.exe` speaks the lines that it reads from its standard input, on Windows' default audio
 device. It uses Kokoro v1.0, a voice model that runs on the PC's CPU, through the library sherpa-onnx.
-The Coach Overlay starts it to speak after a slow corner, and to let the user hear a voice that they
-select (`overlays\README.md`, "What it says").
+The Coach Overlay starts it to speak after a corner that took longer than the driver's best pass, and to
+let the user hear a voice that they select (`overlays\README.md`, "What it says").
 
 It is a separate program, not a part of the Overlays plugin, for these reasons:
 - ONNX Runtime is the library that runs the model. OBS can have a different version of it loaded, and two
@@ -67,13 +67,13 @@ The program reports each event as one line on its standard output:
 
 | Report | When |
 |---|---|
-| `downloading the voice model: 10 %` | At 0 % of the download, and at each 10 % after it |
+| `downloading the voice model: 10 %` | Soon after the download starts (0 %), and at each 10 % after it |
 | `ready` | The model is loaded, and the program can speak |
 | `spoken (first sound after 0.17 s)` | A line from the standard input played to its end. The time is from the line's arrival to its first sound |
 | `cut off (first sound after 0.17 s)` | A new line cut off a line from the standard input, or the program exited while it spoke that line |
 | `cut off before its first sound` | The same, before the line had a sound |
 | `sample spoken (first sound after 0.27 s)` | The `--sample` line played to its end. The time is from `ready` to its first sound |
-| `sample cut off (first sound after 0.27 s)`, `sample cut off before its first sound` | A line cut off the `--sample` line, or the program exited while it spoke that line |
+| `sample cut off (first sound after 0.27 s)`, `sample cut off before its first sound` | A line from the standard input cut off the sample, or the program exited while it spoke the sample |
 | `error: <what failed>` | Something failed. When the program cannot download or load the model, it exits with 1 after this report. After an error of the audio device, or when the model makes no speech for a line, it continues with the next line |
 
 ## The voice model
