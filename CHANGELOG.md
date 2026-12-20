@@ -7,6 +7,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). While the version starts with 0, a
 new minor version, such as 0.2.0, may also change how you set SimOptix up or what it needs.
 
+## [0.3.0] - 2026-12-19
+
+### Changed
+
+- OpenXR Mirror and the Performance Overlay now work with any DX11 OpenXR game, not only Le Mans Ultimate.
+- The Performance Overlay shows `--` when a reading isn't available, for example when no game runs. Before, it showed no number.
+- If a program uses the OpenXR layer when you install, update or uninstall the layer, SimOptix Setup asks you to close the VR games and apps that use OpenXR. Before, it mentioned only Le Mans Ultimate.
+- With no game running, the properties of Pimax Mirror and OpenXR Mirror show "Start a game in VR". Before, they showed "Start LMU in VR".
+
 ## [0.2.0] - 2026-12-13
 
 ### Added
@@ -27,5 +36,6 @@ new minor version, such as 0.2.0, may also change how you set SimOptix up or wha
 - The signed SimOptix OpenXR layer, which the OpenXR Mirror and Performance Overlay sources need.
 - SimOptix Setup, which installs or removes both plugins and the OpenXR layer.
 
+[0.3.0]: https://github.com/antonpodolsky/simoptix/releases/tag/v0.3.0
 [0.2.0]: https://github.com/antonpodolsky/simoptix/releases/tag/v0.2.0
 [0.1.1]: https://github.com/antonpodolsky/simoptix/releases/tag/v0.1.1
