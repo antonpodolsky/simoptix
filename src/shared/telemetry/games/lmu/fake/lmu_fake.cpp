@@ -11,11 +11,21 @@
 // 10 s, the player's checkered flag at the finish time (default 30 s), then the car slows to a stop
 // over 5 s and stands. Speed is 30 m/s on the formation lap, 50 when green.
 //
+// With --corners it publishes the corner scripts (corner_scripts.h) in place of the lap: one made-up corner
+// for each of the Coach Overlay's verdicts, and lifts that are no corner, after a straight of 4 s. Then 3
+// laps of a track with 3 corners, for the corner reference. It also publishes the lap: its number and start
+// with each step, and its distance in the scoring, 5 times a second as LMU does. --start then picks the
+// scripts' time to begin at.
+//
+// With --menus it publishes one update and then nothing, as LMU does in its menus: its shared memory is
+// there, so the plugins connect, and connect again after each 5 s without an update.
+//
 // Only for when LMU isn't running: it refuses if LMU_Data already exists. Knows nothing about OBS or
 // the plugin; it fills only the fields the plugin reads.
 //
 // Usage: lmu_fake.exe [seconds (default 60)] [--start <lap seconds>]
-//                     [--race [--session <LMU session type, default 10>] [--finish <seconds>]]
+//                     [--race [--session <LMU session type, default 10>] [--finish <seconds>]] [--corners]
+//                     [--menus]
 
 #include <windows.h>
 #include <mmsystem.h>
@@ -28,12 +38,14 @@
 #include <optional>
 
 #include "shared/telemetry/demo_lap.h"
+#include "shared/telemetry/games/lmu/fake/corner_scripts.h"
+#include "shared/telemetry/games/lmu/lmu_convert.h"
 #include "shared/unique_handle.h"
 #include "SharedMemoryInterface.hpp"  // from LMU's Support\SharedMemoryInterface (see CMakeLists.txt)
 
 namespace {
 
-    constexpr double kG = 9.80665;
+    constexpr double kG = 9.80665, kPi = 3.14159265358979323846;
 
     // The race's script (--race), seconds from the start.
     constexpr double kLightsAt = 5, kGreenAt = 10, kSlowFor = 5;
@@ -63,7 +75,7 @@ namespace {
 
     struct Options {
         double seconds = 60, start = 0, finish = 30;
-        bool race = false;
+        bool race = false, corners = false, menus = false;
         long session = 10;
     };
 
@@ -74,6 +86,10 @@ namespace {
                 o.start = atof(argv[++i]);
             } else if (!strcmp(argv[i], "--race")) {
                 o.race = true;
+            } else if (!strcmp(argv[i], "--corners")) {
+                o.corners = true;
+            } else if (!strcmp(argv[i], "--menus")) {
+                o.menus = true;
             } else if (!strcmp(argv[i], "--session") && i + 1 < argc) {
                 o.session = atol(argv[++i]);
             } else if (!strcmp(argv[i], "--finish") && i + 1 < argc) {
@@ -128,41 +144,68 @@ namespace {
         return true;
     }
 
-    // Writes the made-up lap's car at time t of the run and, in a race, the scoring. Returns the game phase
-    // (0 when not racing).
-    unsigned char PublishStep(FakeMemory& m, const Options& o, double t) {
-        const DemoSample s = DemoLapAt(o.start + t);
+    // Writes the made-up lap's car (or the corner scripts' car) at time t of the run and, in a race or the
+    // corner scripts, the scoring. scoringStep: the lap distance in the scoring is updated (5 times a
+    // second). Returns the game phase (0 when not racing).
+    unsigned char PublishStep(FakeMemory& m, const Options& o, double t, bool scoringStep) {
+        const ScriptSample script = o.corners ? CornerScriptsAt(o.start + t)
+                                              : ScriptSample{DemoLapAt(o.start + t), false};
+        const DemoSample& s = script.car;
         m.lock->Lock();
         SharedMemoryTelemetryData& tel = m.layout->data.telemetry;
         tel.activeVehicles = 1;
         tel.playerVehicleIdx = 0;
         tel.playerHasVehicle = true;
         TelemInfoV01& v = tel.telemInfo[0];
-        v.mElapsedTime = t;
+        v.mElapsedTime = o.corners ? o.start + t : t;  // the scripts' laps start on their own time
 
         // LMU's car coordinates: +x left, +z rear. The felt force is the acceleration's direction on
         // these axes (a left turn accelerates the car left and pushes the driver right).
         v.mLocalAccel.x = s.lateralG * kG;
         v.mLocalAccel.z = s.longitudinalG * kG;
+        v.mLocalVel.z = -s.speed;  // forward is -z
         v.mUnfilteredBrake = s.brake;
         v.mUnfilteredThrottle = s.throttle;
+        v.mUnfilteredSteering = s.steering;
         v.mABSActive = s.abs;
         v.mTCActive = s.tc;
+        v.mLapNumber = script.lap;
+        v.mLapStartET = script.lapStart;
+
+        // The wheels' ground speeds on the same axes: the patch slides to the right (-x) in a left turn.
+        for (int w = 0; w < 4; w++) {
+            const double slip = (w < 2 ? s.frontSlip : s.rearSlip) * kPi / 180;
+            v.mWheel[w].mLongitudinalGroundVel = -s.speed;
+            v.mWheel[w].mLateralGroundVel = -s.speed * std::tan(slip);
+            v.mWheel[w].mSurfaceType = script.offRoad ? kLmuGrass : 0;
+        }
+
+        ScoringInfoV01& scoring = m.layout->data.scoring.scoringInfo;
+        VehicleScoringInfoV01& player = m.layout->data.scoring.vehScoringInfo[0];
+        if (o.corners) {
+            snprintf(v.mVehicleModel, sizeof(v.mVehicleModel), "%s", kScriptCar);
+            snprintf(scoring.mTrackName, sizeof(scoring.mTrackName), "%s", kScriptTrack);
+            scoring.mNumVehicles = 1;
+            scoring.mLapDist = script.trackLength;
+            player.mIsPlayer = true;
+            if (scoringStep) {
+                player.mLapDist = script.lapDistance;
+            }
+        }
 
         unsigned char phase = 0;
         if (o.race) {
+            // The race's own speed, which decides its phases, in place of the lap's.
             double speed;
             RaceAt(t, o.finish, &phase, &speed);
-            v.mLocalVel.z = -speed;  // forward is -z
+            v.mLocalVel.z = -speed;
 
-            ScoringInfoV01& scoring = m.layout->data.scoring.scoringInfo;
-            strcpy(scoring.mTrackName, "lmu_fake");
+            snprintf(scoring.mTrackName, sizeof(scoring.mTrackName), "%s", kScriptTrack);
             scoring.mSession = o.session;
             scoring.mGamePhase = phase;
             scoring.mInRealtime = true;
             scoring.mNumVehicles = 1;
 
-            VehicleScoringInfoV01& player = m.layout->data.scoring.vehScoringInfo[0];
             player.mIsPlayer = true;
             player.mFinishStatus = t >= o.finish ? 1 : 0;
         }
@@ -184,7 +227,14 @@ int main(int argc, char** argv) {
     LARGE_INTEGER freq, t0;
     QueryPerformanceFrequency(&freq);
     QueryPerformanceCounter(&t0);
-    printf("publishing a made-up lap for %.0f s, from lap time %.2f s\n", o.seconds, o.start);
+    if (o.corners) {
+        printf("publishing the corner scripts for %.0f s, from their time %.0f s\n", o.seconds, o.start);
+        for (size_t i = 0; i < CornerScriptCount(); i++) {
+            printf("%6.1f s: %s\n", kScriptLeadS + CornerScriptStart(i), CornerScriptName(i));
+        }
+    } else {
+        printf("publishing a made-up lap for %.0f s, from lap time %.2f s\n", o.seconds, o.start);
+    }
     if (o.race) {
         printf(
             "race (session type %ld): lights at %.0f s, green at %.0f s, finish at %.0f s, stopped at "
@@ -203,14 +253,20 @@ int main(int argc, char** argv) {
         if (t >= o.seconds) {
             break;
         }
-        const unsigned char phase = PublishStep(memory, o, t);
+
+        if (o.menus && step > 0) {
+            Sleep(static_cast<DWORD>((o.seconds - t) * 1000) + 1);  // to the end of the run
+            continue;
+        }
+
+        const unsigned char phase = PublishStep(memory, o, t, step % kScriptDistanceSteps == 0);
         if (o.race && phase != lastPhase) {
             printf("%5.1f s: game phase %d\n", t, phase);
             lastPhase = phase;
         }
 
         SetEvent(memory.data.Get());
-        SleepUntil((step + 1) * 0.01, t0, freq);  // the next update on a 10 ms grid
+        SleepUntil((step + 1) * kScriptStepS, t0, freq);  // the next update on a fixed grid
     }
 
     timeEndPeriod(1);

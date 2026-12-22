@@ -7,6 +7,7 @@
 
 #include "fake_pvr_scenario.h"
 #include "shared/e2e/fake_game_process.h"
+#include "shared/e2e/obs_names.h"
 #include "shared/e2e/obs_test_setup.h"
 #include "shared/e2e/test_files.h"
 #include "shared/unique_handle.h"
@@ -90,10 +91,11 @@ namespace {
     ObsRun
     ObsWithDesktopAudio(const fs::path& dir, const MenuRun& run, double menuS, const GameEvents& events) {
         ObsRun obs;
-        obs.sources = {"simoptix_openxr_mirror"};
+        obs.sources = {kOpenXrMirror};
         obs.desktopAudio = true;
         obs.desktopAudioSyncNs = run.userOffsetMs * 1000000;
         obs.localAppData = dir / "appdata";
+        obs.logFolder = dir;
         obs.holdUntilLogged = kDone;
         obs.holdUntilTimes = run.gameRestarts ? 2 : 1;
 
@@ -148,8 +150,6 @@ MenuRunResult AutoSyncTest::PlayMenus(const MenuRun& run) const {
 
     const fs::path scenario = dir / "fake_openxr.cfg";
     const fs::path pvrScenario = dir / "fake_pvr.cfg";
-    ObsRun setup = ObsWithDesktopAudio(dir, run, menuS, events);
-    setup.environment = FakePvrEnvironment(pvrScenario);
 
     // The fake runtime, which only the Pimax source loads, has no game.
     const bool written = WriteFakeOpenXrScenario(scenario, run, cut_, menuS, events)
@@ -166,12 +166,13 @@ MenuRunResult AutoSyncTest::PlayMenus(const MenuRun& run) const {
         return result;
     }
 
+    ObsRun setup = ObsWithDesktopAudio(dir, run, menuS, events);
+    setup.environment = FakePvrEnvironment(pvrScenario);
+
     const bool ran = RunObs(obs_, setup, &result.log, &result.error);
     game.Stop();
-    (void)Touch(dir / "obs.log", result.log.c_str());  // for a person: the test reads result.log
 
     if (!ran) {
-        result.error = "OBS did not run: " + result.error;
         return result;
     }
 

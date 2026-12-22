@@ -1,6 +1,6 @@
 // Copyright (C) 2026 Anton Podolsky
 // SPDX-License-Identifier: GPL-2.0-or-later
-#include "performance_reading.h"
+#include "shared/performance/performance_reading.h"
 
 #include <algorithm>
 

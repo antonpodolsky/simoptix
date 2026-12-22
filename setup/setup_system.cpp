@@ -120,6 +120,10 @@ std::wstring ProgramDataFolder() {
     return KnownFolder(FOLDERID_ProgramData);
 }
 
+std::wstring LocalAppDataFolder() {
+    return KnownFolder(FOLDERID_LocalAppData);
+}
+
 std::wstring OwnExePath() {
     std::wstring path(MAX_PATH, L'\0');
 

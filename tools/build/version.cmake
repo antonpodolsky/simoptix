@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Writes SimOptix's version as a C header, simoptix_version.h, for the build. The root CMakeLists.txt
 # runs it at each build (the target version), and the targets that make a shipped file include the
-# header: both plugins, the OpenXR layer and setup. It writes the header only when the version
-# changes, so a build with no change compiles nothing again.
+# header: both plugins, the speech program, the OpenXR layer and setup. It writes the header only when
+# the version changes, so a build with no change compiles nothing again.
 # The version is the number in version.txt at the repo's root, major.minor.patch (SemVer). A build that
 # isn't exactly on that version's release tag, v<version>, adds the commits since the newest release
 # tag and the commit as SemVer build metadata: 0.1.0+12.gabc1234, as git describe --tags prints them.

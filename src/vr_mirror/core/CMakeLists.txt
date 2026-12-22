@@ -53,7 +53,6 @@ target_sources(
         "${CMAKE_CURRENT_SOURCE_DIR}/adapters/d3d/frame_copy.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/adapters/d3d/thumbnail.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/adapters/d3d/drawn_pose_feed.cpp"
-        "${CMAKE_CURRENT_SOURCE_DIR}/adapters/system/trace_writer.cpp"
 )
 
 set(warp_hlsli "${SIMOPTIX_GENERATED}/warp_hlsli.h")

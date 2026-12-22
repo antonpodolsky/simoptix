@@ -2,9 +2,10 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // The Windows version resource (VERSIONINFO) of a shipped SimOptix file, which Windows shows in the
 // file's Properties, under Details. The file's own .rc defines SIMOPTIX_FILE_NAME and
-// SIMOPTIX_FILE_DESCRIPTION, then includes this. A program (SimOptix Setup) also defines
-// SIMOPTIX_FILE_TYPE as VFT_APP. The numbers come from simoptix_version.h, which version.cmake writes
-// into the build folder.
+// SIMOPTIX_FILE_DESCRIPTION, then includes this. A program (SimOptix Setup, the speech program) also
+// defines SIMOPTIX_FILE_TYPE as VFT_APP, and a file under another licence than SimOptix's defines
+// SIMOPTIX_FILE_LICENSE. The numbers come from simoptix_version.h, which version.cmake writes into the
+// build folder.
 
 #include <winver.h>
 
@@ -12,6 +13,10 @@
 
 #ifndef SIMOPTIX_FILE_TYPE
 #define SIMOPTIX_FILE_TYPE VFT_DLL
+#endif
+
+#ifndef SIMOPTIX_FILE_LICENSE
+#define SIMOPTIX_FILE_LICENSE "GPL-2.0-or-later"
 #endif
 
 VS_VERSION_INFO VERSIONINFO
@@ -32,7 +37,7 @@ BEGIN
             VALUE "FileDescription", SIMOPTIX_FILE_DESCRIPTION
             VALUE "FileVersion", SIMOPTIX_FILE_VERSION
             VALUE "InternalName", SIMOPTIX_FILE_NAME
-            VALUE "LegalCopyright", "Copyright (C) 2026 Anton Podolsky. GPL-2.0-or-later"
+            VALUE "LegalCopyright", "Copyright (C) 2026 Anton Podolsky. " SIMOPTIX_FILE_LICENSE
             VALUE "OriginalFilename", SIMOPTIX_FILE_NAME
             VALUE "ProductName", "SimOptix"
             VALUE "ProductVersion", SIMOPTIX_VERSION

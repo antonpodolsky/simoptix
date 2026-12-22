@@ -10,10 +10,10 @@
 # (race_auto_record\race_recorder.cpp decides when, race_auto_record\auto_record.cpp starts and stops
 # OBS's recording), the lap recorder for the demo (lap_recorder\: lap_finder.cpp finds the lap,
 # lap_video.cpp encodes it, lap_recorder.cpp runs both). Plus the frame sources (Pimax, OpenXR and the
-# demo), VR Mirror's core (src\vr_mirror\core) and src\shared\ (the view's delay the plugins share,
-# the crash dump, the files kept in %LOCALAPPDATA%\simoptix, and the game's telemetry,
-# src\shared\telemetry, which also finds LMU's headers: without them the plugin builds without LMU,
-# and race auto-record reads no game).
+# demo), VR Mirror's core (src\vr_mirror\core) and src\shared\ (the view's delay the plugins share, the crash
+# dump, the files kept in %LOCALAPPDATA%\simoptix, the writer of the debug trace files (for example
+# the frame trace), and the game's telemetry, src\shared\telemetry, which also finds LMU's headers: without
+# them the plugin builds without LMU, and race auto-record reads no game).
 # Its version goes into the DLL's version resource (version.rc), and into bin\manifest.json from
 # manifest.json, for OBS 32 and later.
 # It links against OBS through the import library made from src\shared\obs_lib\obs.def (the functions
@@ -55,6 +55,7 @@ add_library(
     "${SIMOPTIX_SRC}/shared/crash_dump.cpp"
     "${SIMOPTIX_SRC}/shared/local_files.cpp"
     "${SIMOPTIX_SRC}/shared/text_raster.cpp"
+    "${SIMOPTIX_SRC}/shared/trace_writer.cpp"
 )
 
 target_compile_options(vr_mirror_obs_plugin PRIVATE /std:c++17 /EHsc /O2 /W3)

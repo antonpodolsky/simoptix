@@ -13,7 +13,7 @@ follows, and how many stored frames it needs.
 |---|---|
 | host | A program that runs VR Mirror's pipeline and shows its result: the OBS plugin or the mirror app |
 | tick | One time OBS draws a frame of its output |
-| output delay | How far VR Mirror's view runs behind the game: about 0.5 s with Look-ahead, none with Instant, and 0 while the source is hidden. The G-meter, race auto-record and OBS's audio follow it |
+| output delay | How far VR Mirror's view runs behind the game: about 0.5 s with Look-ahead, none with Instant, and 0 while the source is hidden. The G-meter, the Coach Overlay, race auto-record and OBS's audio follow it |
 | look-ahead | The method behind the Look-ahead smoothing. The view runs half a second behind the game, and the smoothing plans a calm path from the head's movement in that time |
 | mirror app | `simoptix_vr_mirror.exe`, VR Mirror in a desktop window (`src\vr_mirror\mirror_app\`). The e2e tests run it |
 

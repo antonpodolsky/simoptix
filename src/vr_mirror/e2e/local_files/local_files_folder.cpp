@@ -5,14 +5,15 @@
 #include <windows.h>
 
 #include <algorithm>
-#include <cstdint>
 #include <cwchar>
 #include <fstream>
+#include <iterator>
 #include <regex>
 
 namespace {
 
     constexpr size_t kTimeChars = 15;  // yyyymmdd_hhmmss
+    constexpr const wchar_t* kSeedDate = L"20260101";
 
     // The number of a timed file's stem: 1 without one.
     long StemNumber(const std::wstring& file, const wchar_t* name) {
@@ -55,46 +56,78 @@ namespace {
 
 std::wstring SeedStem(const wchar_t* name, int i) {
     wchar_t stem[128];
-    swprintf(stem, 128, L"%s_20260101_%06d", name, i);
+    swprintf(stem, std::size(stem), L"%s_%s_%06d", name, kSeedDate, i);
+
     return stem;
 }
 
-std::wstring StemFromNow(const wchar_t* name, int offsetS) {
-    SYSTEMTIME local;
-    GetLocalTime(&local);
-    FILETIME time;
+std::vector<std::wstring> NotSeeded(const std::vector<std::wstring>& files, const wchar_t* name) {
+    const std::wstring seeded = std::wstring(name) + L"_" + kSeedDate;
+    std::vector<std::wstring> made;
 
-    if (!SystemTimeToFileTime(&local, &time)) {
-        return {};
+    for (const std::wstring& file : files) {
+        if (file.compare(0, seeded.size(), seeded) != 0) {
+            made.push_back(file);
+        }
+    }
+
+    return made;
+}
+
+bool StemsOfNextSeconds(
+    const wchar_t* name,
+    int count,
+    std::vector<std::wstring>* stems,
+    std::string* error
+) {
+    // Read once: a clock read for each file could leave a second out between two of them.
+    SYSTEMTIME now;
+    GetLocalTime(&now);
+    FILETIME start;
+
+    if (!SystemTimeToFileTime(&now, &start)) {
+        *error = "SystemTimeToFileTime failed (error " + std::to_string(GetLastError()) + ")";
+        return false;
     }
 
     ULARGE_INTEGER ticks;
-    ticks.LowPart = time.dwLowDateTime;
-    ticks.HighPart = time.dwHighDateTime;
-    ticks.QuadPart += static_cast<uint64_t>(offsetS) * 10000000;  // 100 ns ticks
-    time.dwLowDateTime = ticks.LowPart;
-    time.dwHighDateTime = ticks.HighPart;
+    ticks.LowPart = start.dwLowDateTime;
+    ticks.HighPart = start.dwHighDateTime;
 
-    if (!FileTimeToSystemTime(&time, &local)) {
-        return {};
+    for (int i = 0; i < count; i++) {
+        const FILETIME second = {ticks.LowPart, ticks.HighPart};
+        SYSTEMTIME local;
+
+        if (!FileTimeToSystemTime(&second, &local)) {
+            *error = "FileTimeToSystemTime failed (error " + std::to_string(GetLastError()) + ")";
+            return false;
+        }
+
+        wchar_t stem[128];
+
+        const int written = swprintf(
+            stem,
+            std::size(stem),
+            L"%s_%04d%02d%02d_%02d%02d%02d",
+            name,
+            local.wYear,
+            local.wMonth,
+            local.wDay,
+            local.wHour,
+            local.wMinute,
+            local.wSecond
+        );
+
+        if (written < 0) {
+            *error = "the name of an older file is too long";
+            return false;
+        }
+
+        stems->push_back(stem);
+        ticks.QuadPart += 10'000'000;  // 1 s, in 100 ns ticks
     }
 
-    wchar_t stem[128];
-
-    swprintf(
-        stem,
-        128,
-        L"%s_%04d%02d%02d_%02d%02d%02d",
-        name,
-        local.wYear,
-        local.wMonth,
-        local.wDay,
-        local.wHour,
-        local.wMinute,
-        local.wSecond
-    );
-
-    return stem;
+    return true;
 }
 
 std::vector<std::wstring> TimedFiles(const fs::path& dir, const wchar_t* name, const wchar_t* extension) {
@@ -155,4 +188,20 @@ std::vector<std::string> Lines(const fs::path& path) {
 bool Exists(const fs::path& path) {
     std::error_code ec;
     return fs::exists(path, ec);
+}
+
+std::string MissingFiles(const fs::path& dir, const std::vector<const wchar_t*>& names) {
+    std::string missing;
+
+    for (const wchar_t* name : names) {
+        if (!Exists(dir / name)) {
+            missing += fs::path(name).string() + " ";
+        }
+    }
+
+    return missing;
+}
+
+bool Contains(const std::string& text, const std::string& part) {
+    return text.find(part) != std::string::npos;
 }

@@ -21,13 +21,23 @@ The tools are available as OBS Studio plugins: `VR Mirror` and `Overlays`.
 - Race auto-record:
   - Currently works only with `Le Mans Ultimate`.
   - Race is recorded from the starting lights to 5s after the car stops past the finish line.
-- OBS Overlays plugin which adds two sources:
+- OBS Overlays plugin which adds three sources:
   - **SimOptix: G-Meter Overlay** shows the car's G-forces, brake and throttle.
     - Currently works only with `Le Mans Ultimate`.
     - No OpenXR layer is required.
   - **SimOptix: Performance Overlay** shows FPS and GPU/CPU headroom.
     - Works with any DX11 OpenXR game, on any OpenXR headset.
     - The SimOptix OpenXR layer is required to measure the performance.
+  - **SimOptix: Coach Overlay** analyzes grip usage during cornering and suggests what to improve.
+    - Currently works only with `Le Mans Ultimate`.
+    - No OpenXR layer is required.
+    - Tuned for one GT3 car.
+    - It can also speak. Select a voice in its **Voice** setting, and you hear a sample of that voice.
+      From then on, the overlay speaks after each corner that was slower than your fastest time through
+      it: the time lost, the main cause and what to change.
+    - The speech plays on Windows' default audio device. A recording has the speech only when OBS
+      captures that device.
+    - When you select a voice for the first time, the overlay downloads a voice model (366 MB).
 
 ## Installation
 
@@ -45,7 +55,7 @@ To uninstall SimOptix, run the installer and click **Uninstall all**.
 |---|---|
 | Any VR game, on a Pimax headset | Pimax Mirror |
 | Any DX11 OpenXR game | OpenXR Mirror and the Performance Overlay |
-| Le Mans Ultimate | Also the G-Meter Overlay and race auto-record |
+| Le Mans Ultimate | Also the G-Meter Overlay, the Coach Overlay and race auto-record |
 
 OpenXR Mirror and the Performance Overlay don't work with DX12 or Vulkan games.
 
@@ -76,10 +86,10 @@ native resolution") has more canvases and zooms.
 
 ## SimOptix and EAC
 
-- **Pimax Mirror, the G-Meter Overlay and race auto-record** run in OBS, outside the game, and are
-  unaffected by EAC. Pimax Mirror asks Pimax Play for its copy of the game's left eye, a signal for each new
-  frame, and the head poses. The G-Meter Overlay and race auto-record read the telemetry that the game
-  publishes for outside tools.
+- **Pimax Mirror, the G-Meter Overlay, the Coach Overlay and race auto-record** run in OBS, outside the
+  game, and are unaffected by EAC. Pimax Mirror asks Pimax Play for its copy of the game's left eye, a
+  signal for each new frame, and the head poses. The G-Meter Overlay, the Coach Overlay, race auto-record
+  and, with Debug on, VR Mirror itself read the telemetry that the game publishes for outside tools.
 - **OpenXR Mirror and the Performance Overlay** need an API layer that OpenXR loads into each OpenXR game as
   it starts. The layer copies the image of the eye that each OpenXR Mirror source shows. The source's
   Headset Eye setting selects the left eye or the right eye. The layer makes the copy after each frame goes
@@ -127,4 +137,7 @@ with this program; if not, see <https://www.gnu.org/licenses/>.
 
 Each source file carries the copyright line and `SPDX-License-Identifier: GPL-2.0-or-later`, which
 points to this notice. The licence is GPL-2.0-or-later (`LICENSE`), and the OBS plugins build on OBS's
-own GPL code. `THIRD_PARTY_NOTICES.md` lists the third-party code included.
+own GPL code. The program that speaks for the Coach Overlay contains Apache-2.0 code, which is compatible
+with version 3 of the GPL, but not with version 2. Therefore, that program as built is under the GPL,
+version 3 or later (`src\overlays\speech\LICENSE.txt`).
+`THIRD_PARTY_NOTICES.md` lists the third-party code included.

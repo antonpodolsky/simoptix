@@ -18,6 +18,9 @@ namespace {
 
     constexpr double kStepEvery = 0.25;  // s
 
+    // The telemetry that race auto-record reads: the session, for the start and the finish.
+    constexpr TelemetryNeeds kAutoRecordNeeds = kTelemetrySession;
+
     // OBS's frontend API, from obs-frontend-api.dll.
     using VoidFn = void (*)(void);
     using BoolFn = bool (*)(void);
@@ -157,7 +160,7 @@ void AutoRecord::Enable(const std::atomic<bool>* debug) {
         Telemetry::SetDebug(true);
     }
 
-    Telemetry::Acquire();
+    Telemetry::Acquire(kAutoRecordNeeds);
     obs_add_tick_callback(Tick, nullptr);
     st.on = true;
     CoreLog("LMU race auto-record: on");
@@ -181,7 +184,7 @@ void AutoRecord::Disable(const std::atomic<bool>* debug) {
         Telemetry::SetDebug(false);
     }
 
-    Telemetry::Release();
+    Telemetry::Release(kAutoRecordNeeds);
     st.on = false;
     CoreLog("LMU race auto-record: off");
 }

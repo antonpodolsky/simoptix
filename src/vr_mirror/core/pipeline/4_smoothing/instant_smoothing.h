@@ -21,7 +21,7 @@
 // following quickly during deliberate head turns. minCutoffHz sets the baseline
 // smoothing (lower = smoother), beta how fast the cutoff rises with angular speed.
 // Two cascaded stages roll off small fast motion (heartbeat, breathing) much more
-// steeply than one, and a soft dead zone holds the view while the head only trembles.
+// steeply than one, and a soft deadzone holds the view while the head only trembles.
 // maxLagRad limits how far the view may trail the head. The limit is applied to the
 // filter's own state with a soft knee, so a fast turn never builds up hidden lag that
 // shows up later as the view suddenly slowing down and then catching up.
@@ -50,7 +50,7 @@ public:
         prevRaw_ = raw;
         const float a = Alpha(dt, minCutoffHz + beta * speed_ + extraCutoffHz);
 
-        // Soft dead zone: barely follow while the head stays within deadzoneRad of the view.
+        // Soft deadzone: barely follow while the head stays within deadzoneRad of the view.
         float follow = a;
         if (deadzoneRad > 0) {
             const float x = std::min(1.0f, RotationAngleAcos(stage1_, raw) / deadzoneRad);

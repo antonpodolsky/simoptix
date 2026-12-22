@@ -7,23 +7,15 @@
 #include <algorithm>
 #include <cstdio>
 #include <cstring>
-#include <cwchar>
 
 #include "local_files_folder.h"
+#include "shared/e2e/log_lines.h"
+#include "shared/e2e/obs_names.h"
 #include "vr_mirror/frame_sources/openxr/openxr_share.h"
 
 namespace {
 
-    constexpr int kKept = 10;         // of each kind, as src\shared\local_files.cpp keeps
     constexpr int kBurstThreads = 4;  // of the fake OpenXR game (FakeOpenXrLayer::StartLog)
-
-    bool Contains(const std::string& text, const std::string& part) {
-        return text.find(part) != std::string::npos;
-    }
-
-    bool StartsWith(const std::string& text, const char* start) {
-        return text.compare(0, strlen(start), start) == 0;
-    }
 
     size_t LinesWith(const std::vector<std::string>& lines, const std::string& part) {
         size_t count = 0;
@@ -49,27 +41,12 @@ namespace {
         return false;
     }
 
-    // A file or a trace that the test made before the run (SeedStem).
-    bool IsSeeded(const std::wstring& stem, const wchar_t* name) {
-        const std::wstring seeded = std::wstring(name) + L"_20260101";
-
-        return stem.compare(0, seeded.size(), seeded) == 0;
-    }
-
     std::vector<std::wstring> TraceStems(const RunFiles& files) {
-        return StemsOf(TimedFiles(files.traces, L"trace", L".csv"), L"trace");
+        return StemsOf(TimedFiles(files.traces, kTraceName, L".csv"), kTraceName);
     }
 
     std::vector<std::wstring> NewTraceStems(const RunFiles& files) {
-        std::vector<std::wstring> made;
-
-        for (const std::wstring& stem : TraceStems(files)) {
-            if (!IsSeeded(stem, L"trace")) {
-                made.push_back(stem);
-            }
-        }
-
-        return made;
+        return NotSeeded(TraceStems(files), kTraceName);
     }
 
     // The lines of the new trace's file with the ending `ending`. None without a new trace.
@@ -121,7 +98,7 @@ namespace {
     }
 
     std::vector<std::wstring> LayerLogs(const RunFiles& files) {
-        return TimedFiles(files.simoptix, L"openxr_frame_source", L".log");
+        return TimedFiles(files.simoptix, kLayerLogName, L".log");
     }
 
     // The layer logs that the test didn't make before the run.
@@ -129,10 +106,8 @@ namespace {
         const std::vector<std::wstring>& seeded = files.logsOfNextSeconds;
         std::vector<std::wstring> made;
 
-        for (const std::wstring& log : LayerLogs(files)) {
-            const bool ofNextSeconds = std::find(seeded.begin(), seeded.end(), log) != seeded.end();
-
-            if (!ofNextSeconds && !IsSeeded(log, L"openxr_frame_source")) {
+        for (const std::wstring& log : NotSeeded(LayerLogs(files), kLayerLogName)) {
+            if (std::find(seeded.begin(), seeded.end(), log) == seeded.end()) {
                 made.push_back(log);
             }
         }
@@ -145,12 +120,6 @@ namespace {
         const std::vector<std::wstring> made = NewLayerLogs(files);
 
         return made.empty() ? std::vector<std::string>() : Lines(files.simoptix / made.back());
-    }
-
-    void ExpectFilesExist(const fs::path& folder, const std::vector<const wchar_t*>& names) {
-        for (const wchar_t* name : names) {
-            EXPECT_TRUE(Exists(folder / name)) << "a file with a name of another form was deleted";
-        }
     }
 
 }
@@ -202,7 +171,7 @@ void ExpectTelemetryReaderLogged(const RunFiles& files) {
     EXPECT_TRUE(Contains(files.obsLog, "telemetry: reader started"))
         << "OBS's log has no line of the telemetry reader's start";
 
-    const bool firstPass = Contains(files.obsLog, "telemetry: waiting for a game")
+    const bool firstPass = Contains(files.obsLog, kWaitingForGame)
                            || Contains(files.obsLog, "telemetry: built without any game")
                            || Contains(files.obsLog, "telemetry: connected to ");
 
@@ -282,7 +251,7 @@ void ExpectNewestTracesKept(const RunFiles& files, int seeded) {
     const int firstKept = seeded + 1 - kKept;
 
     for (int i = 0; i < seeded; i++) {
-        const std::wstring stem = SeedStem(L"trace", i);
+        const std::wstring stem = SeedStem(kTraceName, i);
         SCOPED_TRACE("older trace " + std::to_string(i) + " of " + std::to_string(seeded));
         EXPECT_EQ(Exists(files.traces / (stem + L"_ticks.csv")), i >= firstKept) << "its _ticks file";
 
@@ -292,7 +261,8 @@ void ExpectNewestTracesKept(const RunFiles& files, int seeded) {
 }
 
 void ExpectOtherTraceFilesStay(const RunFiles& files) {
-    ExpectFilesExist(files.traces, kOtherTraceFiles);
+    EXPECT_EQ(MissingFiles(files.traces, kOtherTraceFiles), "")
+        << "files with names of another form, deleted";
 }
 
 void ExpectOneRecordingWithNotes(const RunFiles& files, const char* frameSource) {
@@ -323,19 +293,20 @@ void ExpectOneRecordingWithoutNotes(const RunFiles& files) {
 
 void ExpectNewestCrashDumpsKept(const RunFiles& files, int seeded) {
     constexpr int kKeptAtLoad = kKept - 2;
-    const std::vector<std::wstring> dumps = TimedFiles(files.simoptix, L"obs", L".dmp");
+    const std::vector<std::wstring> dumps = TimedFiles(files.simoptix, kCrashDumpName, L".dmp");
 
     ASSERT_EQ(dumps.size(), static_cast<size_t>(kKeptAtLoad))
         << "crash dumps left, not the newest ones alone";
 
-    const std::wstring oldestKept = SeedStem(L"obs", seeded - kKeptAtLoad);
+    const std::wstring oldestKept = SeedStem(kCrashDumpName, seeded - kKeptAtLoad);
 
-    EXPECT_EQ(StemsOf(dumps, L"obs").front(), oldestKept)
+    EXPECT_EQ(StemsOf(dumps, kCrashDumpName).front(), oldestKept)
         << "the oldest crash dump left is not the oldest one to keep";
 }
 
 void ExpectOtherCrashDumpsStay(const RunFiles& files) {
-    ExpectFilesExist(files.simoptix, kOtherCrashDumps);
+    EXPECT_EQ(MissingFiles(files.simoptix, kOtherCrashDumps), "")
+        << "files with names of another form, deleted";
 }
 
 void ExpectBothSourcesReadTheLayer(const RunFiles& files) {
@@ -431,7 +402,7 @@ void ExpectNewLayerLogHasNumberTwo(const RunFiles& files) {
     ASSERT_EQ(made.size(), 1u) << "new layer logs, where one was expected";
 
     const std::vector<std::wstring>& seeded = files.logsOfNextSeconds;
-    const std::wstring second = made[0].substr(0, wcslen(L"openxr_frame_source_20260101_000000"));
+    const std::wstring second = made[0].substr(0, SeedStem(kLayerLogName, 0).size());
 
     EXPECT_NE(std::find(seeded.begin(), seeded.end(), second + L".log"), seeded.end())
         << "no older log has the second of the new one: " << fs::path(made[0]).string();
@@ -461,12 +432,13 @@ void ExpectNewestLayerLogsKept(const RunFiles& files, int seeded) {
         << "layer logs left, not the newest ones alone";
 
     const int firstKept = seeded + 1 - kKept;
-    const std::wstring newestDeleted = SeedStem(L"openxr_frame_source", firstKept - 1) + L".log";
-    const std::wstring oldestKept = SeedStem(L"openxr_frame_source", firstKept) + L".log";
+    const std::wstring newestDeleted = SeedStem(kLayerLogName, firstKept - 1) + L".log";
+    const std::wstring oldestKept = SeedStem(kLayerLogName, firstKept) + L".log";
     EXPECT_FALSE(Exists(files.simoptix / newestDeleted)) << "a layer log older than the 10 newest is left";
     EXPECT_TRUE(Exists(files.simoptix / oldestKept)) << "a layer log of the 10 newest was deleted";
 }
 
 void ExpectOtherLayerLogsStay(const RunFiles& files) {
-    ExpectFilesExist(files.simoptix, kOtherLayerLogs);
+    EXPECT_EQ(MissingFiles(files.simoptix, kOtherLayerLogs), "")
+        << "files with names of another form, deleted";
 }

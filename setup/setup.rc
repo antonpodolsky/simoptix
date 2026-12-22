@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // The files SimOptix Setup carries inside its exe, by the resource names in setup_parts.h, and the exe's
 // version resource (tools\build\version_info.rc). The build (setup\CMakeLists.txt) builds the plugins
-// first and takes the OpenXR layer as it is in its bin\.
+// and the speech program first, and takes the OpenXR layer as it is in its bin\.
 
 VR_MIRROR_DLL RCDATA "..\\src\\vr_mirror\\obs_plugin\\bin\\simoptix_vr_mirror.dll"
 VR_MIRROR_MANIFEST RCDATA "..\\src\\vr_mirror\\obs_plugin\\bin\\manifest.json"
@@ -14,6 +14,17 @@ OVERLAYS_ICON_GMETER_DARK RCDATA "..\\src\\overlays\\obs_plugin\\data\\icons\\gm
 OVERLAYS_ICON_GMETER_LIGHT RCDATA "..\\src\\overlays\\obs_plugin\\data\\icons\\gmeter_light.svg"
 OVERLAYS_ICON_PERFORMANCE_DARK RCDATA "..\\src\\overlays\\obs_plugin\\data\\icons\\performance_dark.svg"
 OVERLAYS_ICON_PERFORMANCE_LIGHT RCDATA "..\\src\\overlays\\obs_plugin\\data\\icons\\performance_light.svg"
+OVERLAYS_ICON_COACH_DARK RCDATA "..\\src\\overlays\\obs_plugin\\data\\icons\\coach_dark.svg"
+OVERLAYS_ICON_COACH_LIGHT RCDATA "..\\src\\overlays\\obs_plugin\\data\\icons\\coach_light.svg"
+OVERLAYS_SPEECH_EXE RCDATA "..\\src\\overlays\\speech\\bin\\simoptix_speech.exe"
+OVERLAYS_SPEECH_SHERPA_ONNX RCDATA "..\\src\\overlays\\speech\\bin\\sherpa-onnx-c-api.dll"
+OVERLAYS_SPEECH_ONNXRUNTIME RCDATA "..\\src\\overlays\\speech\\bin\\onnxruntime.dll"
+OVERLAYS_SPEECH_ONNXRUNTIME_PROVIDERS RCDATA "..\\src\\overlays\\speech\\bin\\onnxruntime_providers_shared.dll"
+OVERLAYS_SPEECH_LEXICON_US RCDATA "..\\src\\overlays\\speech\\bin\\coach_lexicon_us.txt"
+OVERLAYS_SPEECH_LEXICON_GB RCDATA "..\\src\\overlays\\speech\\bin\\coach_lexicon_gb.txt"
+OVERLAYS_SPEECH_LICENSE RCDATA "..\\src\\overlays\\speech\\bin\\LICENSE.txt"
+OVERLAYS_SPEECH_THIRD_PARTY_LICENSES RCDATA "..\\src\\overlays\\speech\\bin\\THIRD_PARTY_LICENSES.txt"
+OVERLAYS_SPEECH_ONNXRUNTIME_NOTICES RCDATA "..\\src\\overlays\\speech\\bin\\ONNXRUNTIME_NOTICES.txt"
 OPENXR_LAYER_DLL RCDATA "..\\src\\vr_mirror\\frame_sources\\openxr\\bin\\XR_APILAYER_SIMOPTIX_frame_source.dll"
 OPENXR_LAYER_MANIFEST RCDATA "..\\src\\vr_mirror\\frame_sources\\openxr\\bin\\XR_APILAYER_SIMOPTIX_frame_source.json"
 

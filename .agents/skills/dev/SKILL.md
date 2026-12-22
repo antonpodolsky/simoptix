@@ -17,7 +17,8 @@ The rules apply to the whole repo. The code is in these folders:
   their own tools
   - `src\vr_mirror\`: VR Mirror with race auto-record, its frame sources with the OpenXR layer, its
     core, the mirror app, e2e and the recording analysis
-  - `src\overlays\`: the G-meter and the performance overlay, with the performance overlay test
+  - `src\overlays\`: the G-meter, the performance overlay, the Coach Overlay and the speech program
+    (`src\overlays\speech\`), with their tests
   - `src\shared\`: the code that both plugins use, with the telemetry and the fake LMU, and the code
     that the tests of both plugins use (`src\shared\e2e\`)
 - `setup\`: SimOptix Setup, which installs the plugins and the OpenXR layer
@@ -49,7 +50,7 @@ details. The paths below are relative to this skill's folder, `.agents\skills\de
 |---|---|
 | `reference\terms.md` | The terms of this repo, general and coined, and the names that older builds used, which their findings, traces, logs and e2e results keep |
 | `reference\build.md` | What you need to build, what to build and test for each changed folder, and how to run the builds |
-| `reference\e2e.md` | The tests in CTest and how to write a test, how to run the e2e suite, `pipeline_replay`, the local files test and the performance overlay test, their options, how to add a replay of a real session, how to tune the fake, how to measure angles |
+| `reference\e2e.md` | The tests in CTest and how to write a test, how to run the e2e suite, `pipeline_replay`, the local files test, the coach test, the performance overlay test and the speech test, their options, how to add a replay of a real session, how to tune the fake, how to measure angles |
 | `reference\e2e_results.md` | The numbers to compare an e2e run with |
 | `reference\recording_analysis.md` | How to analyse a recording frame by frame, how to measure by hand, and how to read the traces of older builds |
 | `reference\pipeline.md` | How to add an implementation of a pipeline stage |
@@ -58,7 +59,7 @@ details. The paths below are relative to this skill's folder, `.agents\skills\de
 | `reference\install.md` | How to install the OBS plugins, also when SimOptix Setup installed them |
 | `reference\overlays.md` | How an overlay sets its size, how to take a design into it, and how to correct its centring and spacing |
 | `reference\github.md` | Copilot's review and how to answer it, the checks on GitHub, and the cleanup after the merge |
-| `reference\release.md` | The version and the files that contain it, when to increase it, the changelog from each pull request, and how to make a release |
+| `reference\release.md` | The version and the files that contain it, when to increase it, the changelog from each pull request, how to make a release, and the voice model's release |
 | `reference\hooks.md` | Claude Code's hooks, which block commands that break these rules, and how to add a rule to them |
 | `findings\<part>.md` | For each part, the measurements, the fixes, and the methods that were tried and then dropped: `obs_plugin`, `frame_sources`, `openxr`, `overlays`, `telemetry`, `mirror_app`, `pipeline`, `e2e`, `recording_analysis` |
 
@@ -109,13 +110,16 @@ hooks in `hooks\` adjacent to this file. The hooks block the commands that break
 - **Other games.** Before the support for a different game ships, read that game's terms about
   external tools.
 - **Licences.** The repo's licence is GPL-2.0-or-later (`LICENSE`, `THIRD_PARTY_NOTICES.md`).
-  Each item that you add must be compatible with it.
+  Each item that you add must be compatible with it, with one exception. Code that is compatible only
+  with version 3 of the GPL can go into a separate program, and the plugins must not link that code. An
+  example is sherpa-onnx, in the speech program.
   - LMU's SDK headers stay in the game folder (`LMU_SDK`). Do not copy them or Pimax's SDK headers
     into the repo. VR Mirror uses a part of Pimax's interface. The project declares that
     part in its own file, `src\vr_mirror\frame_sources\pimax\pvr_interface.h`, which is not a copy of the
     SDK. Only that file's layout check (`src\vr_mirror\frame_sources\pimax\check\`) reads Pimax's
     installed SDK.
-  - `third_party\` contains vendored code with no changes. Do not edit it.
+  - `third_party\` contains vendored code with no changes, and the licence texts of code that the build
+    downloads. Do not edit the vendored code.
   - Before you add new third-party code, ask the user. List the code in `THIRD_PARTY_NOTICES.md`, and
     put its licence text adjacent to it.
   - Each of the project's source files starts with `Copyright (C) 2026 Anton Podolsky` and
@@ -155,7 +159,8 @@ hooks in `hooks\` adjacent to this file. The hooks block the commands that break
     build, test or work steps, no findings and no history. The commit messages contain the history.
   - When the behaviour, the settings or the files of a part change, update the applicable READMEs in
     the same commit. These are the root `README.md`, `src\vr_mirror\obs_plugin\README.md`,
-    `src\overlays\README.md`, `src\vr_mirror\e2e\README.md` and the part's own README.
+    `src\overlays\README.md`, `src\vr_mirror\e2e\README.md`, `src\overlays\e2e\README.md` and the part's
+    own README.
   - `CHANGELOG.md` is the only doc with history, and its readers are the users. A change that users
     notice adds its lines to the description of its pull request, as a README changes with the code
     (step 7). At a release, the release script writes these lines into `CHANGELOG.md`
@@ -200,8 +205,10 @@ The tests and what each checks are in `src\vr_mirror\e2e\README.md` and `src\ove
   The hooks' tests are pytest tests (`reference\hooks.md`).
 - **Skipped tests.** When the PC does not have what a test needs, the test fails. Only these tests are
   skipped instead, and their output states the reason (`reference\e2e.md`, "The tests in CTest"):
-  - the OpenXR check, without an OpenXR runtime or a headset
+  - the OpenXR check, without an OpenXR loader, a runtime or a headset
   - the auto sync tests, without the menu cut
+  - the full telemetry tests, the corner reference test and the coach test, without the fake LMU (the
+    build needs LMU's headers to make the fake LMU)
   - the layout check, without Pimax's SDK
 - **The e2e suite** (label `e2e`, `src\vr_mirror\e2e\bin\e2e_runner.exe`) runs the real
   `simoptix_vr_mirror.exe`, with no changes, against the fake PVR runtime, or against a fake game with
@@ -210,9 +217,9 @@ The tests and what each checks are in `src\vr_mirror\e2e\README.md` and `src\ove
   - Its 44 runs take about 11 minutes. Before the runs, close LMU, the other VR games and apps that
     use OpenXR, and the mirror app. Nobody may use the PC during the runs, so ask the user before you
     start the suite.
-  - Only one OpenXR test may run on the PC at a time, across all sessions and worktrees, because
-    their programs use the OpenXR layer's shared memory. A second one fails at once, before it
-    starts a program.
+  - Only one OpenXR test or test that runs OBS may run on the PC at a time, across all sessions and
+    worktrees, because their programs use the OpenXR layer's shared memory or OBS. A second one fails at
+    once, before it starts a program.
   - For runs whose numbers you compare, also close Pimax Play. Its compositor changes the timing.
   - Compare the results with the numbers in `reference\e2e_results.md`. When the numbers change for
     a known cause, update them in that file.
@@ -220,10 +227,12 @@ The tests and what each checks are in `src\vr_mirror\e2e\README.md` and `src\ove
   the files that the plugins and the OpenXR layer write in `%LOCALAPPDATA%\simoptix`, and the lines
   that they log.
   - Run it at the end of a change to one of these items:
-    - `src\shared\local_files.*`, the crash dump, the frame trace's files or the layer's log
+    - `src\shared\local_files.*`, `src\shared\trace_writer.*`, the crash dump, the frame trace's files,
+      the full telemetry file, the corner reference's file or the layer's log
     - the lines that a plugin logs with Debug on or off
     - the lines that log a source's settings and the game's eye
     - the file adjacent to a recording
+    - `src\shared\e2e\`
   - For such a change, add a test or an expectation.
 - **The performance overlay test** (label `performance`, `src\overlays\e2e\bin\performance_e2e.exe`)
   checks the numbers that the Performance Overlay shows in OBS, with fake OpenXR games.
@@ -236,18 +245,53 @@ The tests and what each checks are in `src\vr_mirror\e2e\README.md` and `src\ove
   - For such a change, add a test or an expectation.
 - **The auto sync test** (label `auto_sync`, `src\vr_mirror\e2e\bin\auto_sync_e2e.exe`) checks the
   value that auto sync settles at, on a clip of a real recording of LMU's menus.
-  - Run it at the end of a change to `src\vr_mirror\obs_plugin\auto_sync\`, or to the fakes that it uses.
+  - Run it at the end of a change to `src\vr_mirror\obs_plugin\auto_sync\`, to the fakes that it uses,
+    or to `src\shared\e2e\`.
   - The speakers play its sound, no other sound may play, and nobody may use the PC, so ask the user
     before you start it.
+- **The coach test** (label `coach_obs`, `src\overlays\e2e\bin\coach_e2e.exe`) runs the Coach Overlay,
+  with Debug on and a voice selected, in a private copy of OBS. The fake LMU plays the corner scripts
+  (`src\shared\telemetry\games\lmu\fake\corner_scripts.*`): one made-up corner for each verdict, and
+  corners that test the rules of the corner analysis. Then it plays 3 laps for the corner reference. The
+  test checks each corner's "Coach Overlay: corner" line against the table `kExpected` in
+  `src\overlays\e2e\coach_e2e\coach_expect.cpp`. It also checks the zone passes, the voice line and the
+  corner reference's file.
+  - The label also has the voice sample test, which needs no fake LMU. It checks when the overlay speaks
+    the voice sample.
+  - Run the coach test, the voice sample test and the coach scripts test (label `coach_scripts`) at the
+    end of a change to the corner analysis, the lap distance or the corner reference
+    (`src\shared\telemetry\analyses\`, `src\shared\telemetry\reference_file.*`), to the Coach
+    Overlay, or to the fake LMU. At the end of a change to `src\shared\e2e\`, run the coach test and
+    the voice sample test.
+  - The coach scripts test runs without OBS or the fake LMU, in less than a second. It makes the coach
+    test's checks, except the checks of the corner reference's file and of the speech program. It also
+    checks cases that the coach test does not cover.
+  - A new verdict, or a new rule of the corner analysis, gets a corner script and a row in
+    `kExpected`. While you write the script, run the coach scripts test.
+  - After a change to the words of the voice lines or to the Coach Overlay's lexicons
+    (`src\overlays\speech\coach_lexicon_*.txt`), run the voice words test, which also has the label
+    `coach_scripts`. It checks that the voice model's lexicons have each word that a voice line can have.
+  - The coach test, the voice sample test and the voice words test need the voice model. The speech test
+    downloads it, so run the speech test first.
+  - During the coach test and the voice sample test, the speakers play one voice line and 6 voice
+    samples.
+- **The speech test** (label `speech`, `src\overlays\e2e\bin\speech_e2e.exe`) runs the speech program
+  (`src\overlays\speech\`) without OBS. It checks the download of the voice model, the time to the first
+  sound, the voice sample and the plugin's client (`src\overlays\coach\speech_client.*`). It also checks
+  that a new line cuts off the line before it, and that the program ends when its input closes.
+  - Run it at the end of a change to the speech program, to the client, or to the files in `src\shared\`
+    that they or the test use (`reference\build.md`).
+  - Close OBS before you run it. The speakers play its lines for about 2 minutes.
 - **What gets a scenario:**
   - New behaviour in the pipeline gets a scenario, or a new measurement in a scenario that exists.
   - A pipeline bug gets a scenario that reproduces it before the fix, if the fake runtime can make
     its conditions. If it cannot, extend the fake: fake the boundary. Do not add test hooks to the
     mirror app.
-- **What e2e does not cover:** real hardware timing, and the OBS plugins (their sources, the G-meter,
-  LMU's telemetry), except the files that they write, auto sync and the Performance Overlay's numbers.
-  To check what e2e does not cover, build, install, read the logs and measure. Then tell the user exactly
-  what to look at.
+- **What e2e does not cover:** real hardware timing, and most of the OBS plugins: their sources, the
+  G-meter, what the Coach Overlay draws, and LMU's telemetry. Of the plugins, the tests cover only the
+  files that they write, auto sync, the Performance Overlay's numbers, and the Coach Overlay's log
+  lines, voice line, voice sample and speech program. To check what e2e does not cover, build, install,
+  read the logs and measure. Then tell the user exactly what to look at.
 - **Visual output** (overlays, labels, layout): check it as step 5 describes ("Visual changes").
 - **Copies that change together.**
   - `src\vr_mirror\recording_analysis\replica.py` is a Python copy of the slot check's helpers
@@ -295,8 +339,8 @@ older name.
   them is also a theme (`MeterTheme`, `PerformanceTheme`). Do not use a second word for the same
   item, for example "look" in addition to "theme".
 - **One concept, one method.** Parts that do the same type of job do it with the same method and the
-  same names. For example, both overlays select their theme with the same setting, the same choices
-  and the same names in the code.
+  same names. For example, all the overlays select their theme with the same setting, the same
+  choices and the same names in the code.
 - **A new name follows the names that exist.** When a name that exists breaks the pattern, do not
   copy it. Rename it everywhere, in the same change.
 - **A rename is complete.** Search the whole repo for the old word and each of its forms. The forms
@@ -406,10 +450,10 @@ plugins.
 
 ## 4a. Take a design into the plugin
 
-The overlays' designs are in `src\overlays\gmeter\design\` and `src\overlays\performance\design\`. Change
-the design folder first, then the plugin. `reference\overlays.md` has the steps: how to render the
-static layers, how the plugin embeds them, and how to keep the live parts' constants and the design
-README the same.
+The overlays' designs are in `src\overlays\gmeter\design\`, `src\overlays\performance\design\` and
+`src\overlays\coach\design\`. Change the design folder first, then the plugin. `reference\overlays.md`
+has the steps: how to render the static layers, how the plugin embeds them, and how to keep the live
+parts' constants and the design README the same.
 
 ## 5. Verify
 
@@ -452,11 +496,23 @@ the scripts that do them.
 while LMU is closed. Thus, the plugins read it exactly as they read LMU (through the shared reader,
 `src\shared\telemetry\`).
 
-- **The demo lap:** `lmu_fake.exe` plays the G-meter's 12 s demo lap for 60 s. This checks the
-  meter's real telemetry path. To only watch the meter, use **Start demo** in its properties.
+- **The demo lap:** `lmu_fake.exe` plays the 12 s demo lap for 60 s. This checks the real telemetry path
+  of the G-meter and the Coach Overlay. To only watch the meter, use **Start demo** in its properties.
 - **A race:** `lmu_fake.exe --race` also plays a race's start and finish, for VR Mirror's
   race auto-record. Select **Record races automatically** in the Pimax source, and read the
   "LMU race auto-record:" lines in OBS's log.
+- **LMU's menus:** `lmu_fake.exe --menus` publishes one update and then nothing. The telemetry reader
+  disconnects after 5 s and connects again, as it does while LMU shows its menus. Use it to check that the
+  full telemetry starts no file in the menus.
+- **The corner scripts:** `lmu_fake.exe 220 --corners` plays the corner scripts for the Coach Overlay,
+  and then 3 laps for the corner reference. They take about 205 s, so the command sets the run time to
+  220 s. With the default of 60 s, the fake LMU stops after the 8th script. With the overlay's Debug on,
+  read the "Coach Overlay: corner" and "Coach Overlay: zone" lines in OBS's log. When a voice is also
+  selected, the log has the "Coach Overlay: voice" and "Coach Overlay: speech" lines too. To hear a
+  voice line, use the fake LMU: the Coach Overlay's demo lap has no zone passes, so it speaks no voice
+  line.
+- **The voices:** to hear how a voice sounds, select it in the Coach Overlay's properties. The overlay
+  then speaks the voice sample with that voice, without the fake LMU.
 
 ## 5c. Add a game to the telemetry
 
@@ -473,6 +529,26 @@ Build the layer, run its check program, sign it, install it and test it with Eas
 each change, before it goes into the game. Install it with `install.ps1`, because `install.bat`
 first builds the layer, and a layer that the build links again is unsigned. Record what each start
 of the game showed in `findings\openxr.md`.
+
+## 5e. Add a kind of computed data
+
+1. Add a bit for the kind in `src\shared\telemetry\telemetry_data.h`, and increase `kTelemetryDataKinds`.
+   Add the bit to `kTelemetryComputed`, and add a field for the kind's values to `CarData`.
+2. If the analysis reads a field that the telemetry model does not have, add the field to the model
+   (`src\shared\telemetry\README.md`, "The telemetry model").
+3. Add the kind's analysis in `src\shared\telemetry\analyses\`: a class that gets the car's samples one
+   at a time, in sequence, and returns the values. It contains only logic (code-practices skill). It
+   is plain data that starts as all zeros, because the shared block holds it. Add its `.cpp` file to
+   `src\shared\telemetry\CMakeLists.txt` and, for the coach scripts test, to
+   `src\overlays\e2e\CMakeLists.txt`.
+4. In `CarAnalyses` (`car_analyses.*`), add a member for the analysis. In `Step`, when `needs`
+   contains the kind's bit, run the analysis and add the bit to `data.computed`.
+5. Increase `TelemetryArea::kVersion` (`telemetry_area.h`), because the shared block changes.
+6. In each user of the telemetry that reads the kind, add the kind's bit to the `needs` argument that
+   the user passes to `Telemetry::Acquire` and `Telemetry::Release`. Read the values from `CarData`
+   only when `CarData::computed` contains the bit.
+7. Add a row for the kind to the table in `src\shared\telemetry\README.md`, "The data that each user
+   reads".
 
 ## 6. Commit
 
@@ -537,7 +613,8 @@ after the merge.
   sign. Do these items by hand, as steps 3 to 5 describe:
   - the builds with LMU's headers, the fake LMU and the PVR layout check
   - the signature
-  - the e2e suite, the local files test, the performance overlay test and the auto sync test
+  - the e2e suite, the local files test, the performance overlay test, the auto sync test, the coach
+    test, the coach scripts test and the speech test
   - the checks in OBS and in the headset
 - **After the merge, the AI agent that opened the pull request cleans up.** It removes the worktree
   and the branch, prunes the remote-tracking branch, and updates the local `main`

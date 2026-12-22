@@ -8,6 +8,7 @@
 #include <gtest/gtest.h>
 
 #include <filesystem>
+#include <string>
 #include <vector>
 
 #include "local_files_run.h"
@@ -53,6 +54,36 @@ private:
     RunFiles Run(ObsRun setup, double gameStartS) const;
 
     ObsCopy obs_;
+};
+
+// Runs the plugins while the fake LMU (src\shared\e2e\fake_lmu_process.h) publishes. Skips the test without
+// the fake LMU: a build without LMU's headers has none, and its plugins read no game.
+class LmuTest : public LocalFilesTest {
+protected:
+    void SetUp() override;
+
+    // `options`: lmu_fake.exe's command line.
+    RunFiles RunObsWithFakeLmu(const ObsRun& setup, const std::wstring& options) const;
+};
+
+class FullTelemetryTest : public LmuTest {
+protected:
+    // Makes `count` older files, and files of other names beside them, which must stay.
+    void SeedOlderFullTelemetry(int count);
+
+    // The fake LMU publishes a race.
+    RunFiles RunObsWithRace(const ObsRun& setup) const;
+    // The fake LMU is in its menus: it publishes one update, and then nothing.
+    RunFiles RunObsWithMenus(const ObsRun& setup) const;
+};
+
+class CornerReferenceTest : public LmuTest {
+protected:
+    // Makes the reference of another car and track, and a file of another name, which must stay.
+    void SeedOtherReferences();
+
+    // The fake LMU drives laps of a track with three corners, its first lap from the line.
+    RunFiles RunObsWithLaps(const ObsRun& setup) const;
 };
 
 // The loader's first call to the layer.

@@ -23,7 +23,8 @@ game. The examples are from this repo.
   install and run alone.
   - Neither plugin includes the other's code. Neither loads or calls the other at run time.
   - The code that both need is in `src\shared\`, and each plugin compiles it in. This code includes the
-    logging, the CPU counters, the crash dump, the list of libobs functions and the game's
+    logging, the CPU counters, the crash dump, the thread that writes the frame trace and the full
+    telemetry to disk (`src\shared\trace_writer.*`), the list of libobs functions and the game's
     telemetry.
   - At run time, the plugins share data only through two named memory blocks in the OBS process.
     The plugin that loads first creates each block, and the other plugin opens it. One block
@@ -49,16 +50,30 @@ game. The examples are from this repo.
     `src\vr_mirror\core\`, and core includes no host. A host includes no other host, and no includes are
     cyclic.
   - Telemetry (`src\shared\telemetry\`): game adapters (`src\shared\telemetry\games\`) send data to one
-    reader in each OBS process. The reader sends data to:
-    - the overlays (`src\overlays\gmeter\`, with `src\overlays\obs_plugin\` as their OBS module)
+    reader in each OBS process. The reader computes data from the car's samples
+    (`src\shared\telemetry\analyses\`). It sends the game's data and the computed data to:
+    - the overlays (`src\overlays\gmeter\` and `src\overlays\coach\`, with `src\overlays\obs_plugin\` as
+      their OBS module)
     - race auto-record (`src\vr_mirror\obs_plugin\race_auto_record\`)
     - auto sync (`src\vr_mirror\obs_plugin\auto_sync\`)
     - the lap recorder for the demo (`src\vr_mirror\obs_plugin\lap_recorder\`)
+    - a VR Mirror source that is shown with Debug on. For it, the reader writes the full telemetry
+      to a file
+
+    Each of these users of the telemetry specifies the kinds of data that it reads. None of them
+    computes data from the telemetry. A value that is computed from the car's samples goes in an
+    analysis in `src\shared\telemetry\analyses\`, as computed data (dev skill, step 5e). Thus all users
+    read the same values, and the reader computes them one time.
   - These are standalone programs: `src\vr_mirror\e2e\`, `src\overlays\e2e\`,
     `src\vr_mirror\recording_analysis\`, the fake LMU, the OpenXR layer's check program, the test game
-    (`tools\test_game\`) and SimOptix Setup (`setup\`). The test game includes only the layer's OpenXR
-    declarations for Direct3D 11 (`openxr_d3d11.h`). Setup contains the plugins' and the layer's
-    built DLLs, and includes none of their code.
+    (`tools\test_game\`), SimOptix Setup (`setup\`) and the speech program (`src\overlays\speech\`). The
+    test game includes only the layer's OpenXR declarations for Direct3D 11 (`openxr_d3d11.h`). Setup
+    contains the plugins' and the layer's built DLLs and the built speech program, and includes none of
+    their code.
+  - The Coach Overlay starts the speech program and talks to it only through the program's standard
+    input and output (`src\overlays\coach\speech_client.*`). The plugins never link sherpa-onnx or ONNX
+    Runtime: OBS can have a different ONNX Runtime loaded, and sherpa-onnx's licence is compatible with
+    version 3 of the GPL, not with version 2 (`THIRD_PARTY_NOTICES.md`).
   - In core and its hosts, includes are relative to core's root. Includes of `src\shared\` and the
     frame sources are relative to `src\` (code-style skill, "Other rules for C++").
 - **The pipeline's folders** (`src\vr_mirror\core\pipeline\`):
@@ -90,8 +105,9 @@ game. The examples are from this repo.
     the tools in `src\vr_mirror\e2e\`, mainly `pipeline_replay`, can drive it directly.
   - Adapters are thin and make no decisions. Examples are the PVR session, the reader of LMU's
     shared memory, OBS callbacks, D3D drawing and GDI+ text.
-  - For example, the G-meter's smoothing, its highest values and its session detection are logic.
-    The reader thread and the OBS source are adapters.
+  - For example, the telemetry's G-force analysis is logic: it smooths the force, and keeps the
+    highest values until a new driving session starts. The reader thread and the G-meter's OBS
+    source are adapters.
 - **One responsibility per file.**
   - A header's first comment describes what the file is, and what it does not know about, by design
     (code-style skill, "Comments").
@@ -161,9 +177,10 @@ Check each change against these rules.
   `pipeline_replay --golden` byte for byte before and after the change. "Keep every stage
   swappable" (above) instructs this for a refactor.
 - **Code that two files need is one function.** Put the function in the file that both already use,
-  or in a new file of the same part. Do not copy the code. For example, the auto sync test and
-  the performance overlay test both call `SetUpObsTest` (`src\shared\e2e\obs_test_setup.*`). It checks that
-  no program that would disturb the test runs, and makes the test's folder and its OBS.
+  or in a new file of the same part. Do not copy the code: two copies become different when only
+  one of them changes. For example, the auto sync test, the performance overlay test and the coach test
+  all call `SetUpObsTest` (`src\shared\e2e\obs_test_setup.*`). It checks that no program that would
+  disturb the test runs, and makes the test's folder and its OBS.
 - **Guard clauses first.** Use an early return for each case that stops the function. Then the main
   path is not nested. Do not write `else` after a `return`.
 
@@ -191,7 +208,8 @@ Check each change against these rules.
   - If the function does not keep a `std::string` or a `std::vector`, do not pass it by value. If
     the function keeps it, pass it by value. Then move it.
 - **A function that can fail returns `bool`.** If the caller can use the reason for the failure, the
-  function writes the reason into `std::string* error`.
+  function writes the reason into `std::string* error`. When the cause is a failed Win32 or
+  COM call, the reason contains the call's error code, for example `"... didn't start (error 2)"`.
 - **Put short bodies in the header** (accessors, wrappers of one line). Put all other bodies in the
   `.cpp` file, in the sequence of the declarations.
 - **Put file-local helpers in the anonymous namespace.** Do not make them `static` functions.
@@ -220,6 +238,14 @@ Check each change against these rules.
   caller.
 - **Use `constexpr` for values that are known at build time,** and `static constexpr` for the
   constants of a class.
+- **A value that two places must agree on has one definition.** Make it a constant in the header that
+  both include. This applies to file names, log texts, sizes and limits. The exception is a log text
+  that a test looks for: the tests have their own copy (code-style skill, "Tests").
+
+  ```cpp
+  // local_files_run.h: the fixtures make files with this name, and the Expect functions look for it
+  constexpr const wchar_t* kFullTelemetryName = L"full_telemetry";
+  ```
 - **Use `mutable` only for a lock or a cache,** and state which of the two in a comment.
 - **Do not use `const_cast`.** Correct the type. Then `const_cast` is not necessary.
 - **A variable that an API changes through a reference is not `const`.**
@@ -315,7 +341,10 @@ Check each change against these rules.
   ```
 - **Release the resources that the failed step acquired.** With owners (refer to "Ownership and
   RAII"), a failure path has no cleanup code.
-- **Write text with `snprintf` and the `sizeof` of the buffer.** Do not use `sprintf` or `strcpy`.
+- **Write text with `snprintf` and the `sizeof` of the buffer.** For wide text, use `swprintf` and
+  `std::size(buffer)`, because `swprintf` counts characters and not bytes. Do not write the size as
+  a number, as in `swprintf(stem, 128, ...)`, because the number can become different from the size in
+  the buffer's declaration. Do not use `sprintf` or `strcpy`.
   Use `CoreLog` for log messages. Use `CoreLogError` for failures (refer to "Logging").
 - **Sizes and counts are `size_t` or `uint64_t`.** Use an explicit cast for a comparison between
   signed and unsigned values, because `/W3` warns about it.
@@ -360,8 +389,9 @@ SimOptix's logs are debug output, as the frame trace is.
   "Error handling across C APIs").
 - **Log a state change one time, never on each frame.** Numbers that the code collects over time go
   into the frame trace's 10 s stats as `#stats,` lines, not into OBS's log.
-- **A change to the logged lines gets a test or an expectation in the local files test,** with Debug
-  on and with Debug off (dev skill, "Tests").
+- **A change to the logged lines gets a test or an expectation** in the local files test, with Debug on
+  and with Debug off. For the Coach Overlay's corners, zone passes, voice lines and voice samples, it is
+  in the coach tests. For the speech program's reports, it is in the speech test (dev skill, "Tests").
 
 ## libobs (OBS 32)
 
@@ -369,6 +399,17 @@ SimOptix's logs are debug output, as the frame trace is.
 - **Immediate mode (`gs_render_start`) with vertex colours crashed OBS.** Use the plugin's own vertex
   buffer, and unbind it after you draw.
 - **Do graphics work only on the graphics thread,** or in `obs_enter_graphics`.
+- **OBS calls a video source's `update` on the graphics thread,** before the source's tick. So `update`
+  must not wait for a file, a thread or a program (dev skill, "The game and the Pimax compositor come
+  first"). OBS calls `create` on the thread that makes the source.
+- **OBS calls a property's "modified" callback when the user changes the property, and also each time
+  that it creates the properties,** for example when the properties window opens, or after Undo while that
+  window is open. After Cancel, and when it loads a scene, OBS calls only `update` or `create`.
+- **To find out if the user changed a property, compare the value in the "modified" callback with the value
+  in the first call.** OBS makes a new properties object each time, and calls the callback on it one time
+  before the user can change anything (`OnListChanged` in `src\overlays\coach\coach_voice_setting.cpp`). Do
+  not compare the value with the one that the source has. OBS only schedules `update` on the graphics
+  thread and then calls the callback, so `update` can run before or after the callback.
 - **The plugins can link only the functions in `src\shared\obs_lib\obs.def`.** Add each new function
   there.
 

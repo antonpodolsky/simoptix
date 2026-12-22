@@ -1,7 +1,8 @@
 // Copyright (C) 2026 Anton Podolsky
 // SPDX-License-Identifier: GPL-2.0-or-later
-// The Overlays plugin's OBS module: registers the overlays (the G-meter, ..\gmeter\gmeter_source.cpp, and
-// the performance overlay, ..\performance\performance_source.cpp), sends core logging to OBS's log, and
+// The Overlays plugin's OBS module: registers the overlays (the G-meter, ..\gmeter\gmeter_source.cpp, the
+// performance overlay, ..\performance\performance_source.cpp, and the coach overlay,
+// ..\coach\coach_source.cpp), sends core logging to OBS's log, and
 // stops the telemetry reader when it unloads. Nothing else lives here. The performance overlay reads the
 // game's frame times from the OpenXR layer's memory (src\shared\performance\).
 //
@@ -25,8 +26,8 @@ MODULE_EXPORT const char* obs_module_name(void) {
 }
 
 MODULE_EXPORT const char* obs_module_description(void) {
-    return "SimOptix: Overlays: game telemetry and performance drawn over the video: the G-meter and the "
-           "performance overlay.";
+    return "SimOptix: Overlays: game telemetry and performance drawn over the video: the G-meter, the "
+           "performance overlay and the coach overlay.";
 }
 
 namespace {
@@ -42,6 +43,7 @@ namespace {
 
 void RegisterGMeterSource();       // ..\gmeter\gmeter_source.cpp
 void RegisterPerformanceSource();  // ..\performance\performance_source.cpp
+void RegisterCoachSource();        // ..\coach\coach_source.cpp
 
 bool obs_module_load(void) {
     return Guarded("load", [] {
@@ -55,6 +57,7 @@ bool obs_module_load(void) {
 
         RegisterGMeterSource();
         RegisterPerformanceSource();
+        RegisterCoachSource();
         CoreLog("loaded, version %s", SIMOPTIX_VERSION);
         return true;
     });

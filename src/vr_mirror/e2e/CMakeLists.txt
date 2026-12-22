@@ -38,9 +38,11 @@ target_include_directories(
 )
 
 target_link_options(fake_pvr PRIVATE /MANIFEST:NO)
+
 target_link_libraries(
     fake_pvr PRIVATE d3d11.lib dxgi.lib d3dcompiler.lib winmm.lib ole32.lib windowscodecs.lib
 )
+
 set_target_properties(fake_pvr PROPERTIES OUTPUT_NAME libPVRClient64 RUNTIME_OUTPUT_DIRECTORY "${bin}")
 
 add_executable(
@@ -169,9 +171,12 @@ add_executable(
     local_files/local_files_test.cpp
     local_files/local_files_fixture.cpp
     local_files/local_files_expect.cpp
+    local_files/full_telemetry_expect.cpp
+    local_files/corner_reference_expect.cpp
     local_files/local_files_folder.cpp
     fake_pvr/fake_pvr_scenario.cpp
     "${SIMOPTIX_SRC}/shared/e2e/fake_game_process.cpp"
+    "${SIMOPTIX_SRC}/shared/e2e/fake_lmu_process.cpp"
     "${SIMOPTIX_SRC}/shared/e2e/background_step.cpp"
     "${SIMOPTIX_SRC}/shared/e2e/test_environment.cpp"
     "${SIMOPTIX_SRC}/shared/e2e/test_files.cpp"
@@ -180,6 +185,10 @@ add_executable(
     "${SIMOPTIX_SRC}/shared/e2e/obs_test_main.cpp"
     "${SIMOPTIX_SRC}/shared/e2e/private_obs.cpp"
     "${SIMOPTIX_SRC}/shared/e2e/child_processes.cpp"
+    "${SIMOPTIX_SRC}/shared/telemetry/games/lmu/fake/corner_scripts.cpp"
+    "${SIMOPTIX_SRC}/shared/telemetry/analyses/corner_analysis.cpp"
+    "${SIMOPTIX_SRC}/shared/telemetry/analyses/corner_reference.cpp"
+    "${SIMOPTIX_SRC}/shared/telemetry/demo_lap.cpp"
 )
 
 target_compile_options(local_files_e2e PRIVATE /std:c++17 /EHsc /O2 /W3)
@@ -313,8 +322,10 @@ set_target_properties(pipeline_output PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${bin
 simoptix_gtest(pipeline_output LABEL pipeline_output TIMEOUT 900)
 
 # Each test builds the programs that it runs: its fakes, and the mirror app, the plugins or the layer
-# that it tests. A build of only one test (build.ps1 -Target local_files_e2e) is then complete.
+# that it tests, and for the local files test the fake LMU when LMU's headers are found. A build of only
+# one test (build.ps1 -Target local_files_e2e) is then complete.
 add_dependencies(e2e_runner mirror_app fake_pvr fake_openxr)
+
 add_dependencies(
     local_files_e2e
     fake_pvr
@@ -324,4 +335,10 @@ add_dependencies(
     vr_mirror_obs_plugin
     overlays_obs_plugin
 )
+
+if(TARGET lmu_fake)
+    add_dependencies(local_files_e2e lmu_fake)
+    target_compile_definitions(local_files_e2e PRIVATE HAVE_LMU_FAKE)
+endif()
+
 add_dependencies(auto_sync_e2e fake_pvr fake_openxr vr_mirror_obs_plugin overlays_obs_plugin)

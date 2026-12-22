@@ -11,12 +11,6 @@
 
 namespace fs = std::filesystem;
 
-// The source ids, as OBS knows them.
-constexpr const char* kPimaxMirror = "simoptix_pimax_mirror";
-constexpr const char* kOpenXrMirror = "simoptix_openxr_mirror";
-constexpr const char* kGMeterOverlay = "simoptix_gmeter_overlay";
-constexpr const char* kPerformanceOverlay = "simoptix_performance_overlay";
-
 // The tag of each plugin's lines in OBS's log. The telemetry's lines carry the tag of the plugin that runs
 // its reader.
 constexpr const char* kVrMirror = "[simoptix_vr_mirror]";
@@ -26,7 +20,22 @@ constexpr const char* kOverlays = "[simoptix_overlays]";
 constexpr const char* kPimaxSession = "Pimax session";
 constexpr const char* kOpenXrLayer = "OpenXR layer";
 
-constexpr const char* kTraceLogged = "frame trace: ";  // OBS's log, as a trace starts
+// OBS's log, as a trace starts, as a full telemetry file starts, and as the reader finds LMU
+// and loses it.
+constexpr const char* kTraceLogged = "frame trace: ";
+constexpr const char* kFullTelemetryLogged = "full telemetry: ";
+constexpr const char* kLmuConnected = "telemetry: connected to Le Mans Ultimate";
+constexpr const char* kLmuDisconnected = "telemetry: Le Mans Ultimate disconnected";
+
+constexpr int kKept = 10;  // files of each kind that this test checks, as src\shared\local_files.cpp keeps
+
+// The kinds of files, as the start of their names.
+constexpr const wchar_t* kTraceName = L"trace";
+constexpr const wchar_t* kCrashDumpName = L"obs";
+constexpr const wchar_t* kFullTelemetryName = L"full_telemetry";
+constexpr const wchar_t* kLayerLogName = L"openxr_frame_source";
+
+constexpr const wchar_t* kFullTelemetryEnding = L"_lmu.csv";
 
 // The lines that each burst thread of the fake OpenXR game logs (`log_burst`). Four threads log 48
 // lines in all, which fits in the layer log's buffer of 64 lines.
@@ -37,10 +46,20 @@ constexpr int kBurstLines = 12;
 inline const std::vector<const wchar_t*> kOtherTraceFiles = {L"trace_notes.txt", L"mine.csv"};
 inline const std::vector<const wchar_t*> kOtherCrashDumps = {L"obs_crash.dmp"};
 
+inline const std::vector<const wchar_t*> kOtherFullTelemetryFiles = {
+    L"full_telemetry_notes.txt",
+    L"full_telemetry.csv",
+};
+
 inline const std::vector<const wchar_t*> kOtherLayerLogs = {
     L"openxr_frame_source.log",
     L"openxr_frame_source.prev.log",
     L"openxr_frame_source_loads.log",
+};
+
+inline const std::vector<const wchar_t*> kOtherReferenceFiles = {
+    L"corner_reference_other car at other track.bin",
+    L"corner_reference_notes.txt",
 };
 
 // The frame source's own file of older trace `i`: _pimax for the even ones, _openxr for the odd ones.
@@ -54,6 +73,7 @@ struct RunFiles {
     fs::path appData;  // the test %LOCALAPPDATA%
     fs::path simoptix;
     fs::path traces;
+    fs::path references;
     fs::path recordings;
     // The names of the layer logs that the test made for this second and the next ones.
     std::vector<std::wstring> logsOfNextSeconds;

@@ -40,12 +40,28 @@ each.
 | look-ahead | The method behind the Look-ahead smoothing. The view runs half a second behind the game, and the smoothing plans a calm path from the head's movement in that time |
 | image room | How far a view can turn away from the pose of an eye image before the output would look past the image's edge and show black |
 | edge stop | The smoothing's last resort. It holds the view at 95% of its image room when the smoothing's own planning wasn't enough |
-| output delay | How far VR Mirror's view runs behind the game: about 0.5 s with Look-ahead, none with Instant, and 0 while the source is hidden. The G-meter, race auto-record and OBS's audio follow it |
+| output delay | How far VR Mirror's view runs behind the game: about 0.5 s with Look-ahead, none with Instant, and 0 while the source is hidden. The G-meter, the Coach Overlay, race auto-record and OBS's audio follow it |
 | auto sync | How a VR Mirror source puts the game's sound in step with its view by itself. It times the ticks of LMU's menus against the items that light up under the pointer |
 | user sync offset | The Sync Offset the user set for an audio source in OBS, without the shift that VR Mirror adds for the output delay. Every audio source gets its user sync offset plus the delay, except the game's sound, which gets the delay plus auto sync's correction |
 | observer | The debugging code beside the pipeline. It numbers the stamp and writes the frame trace |
 | stamp | The frame number that VR Mirror draws as 15 small squares in the top-left corner of the view, when its Debug setting is on |
 | frame trace | The CSV file that the Debug setting (or the mirror app's `SIMOPTIX_VR_MIRROR_TRACE`) writes, with one row per drawn frame: its poses and timing. With the Pimax source, Debug also writes a second file of head poses, predictions and arrivals. With the OpenXR source, the second file holds the frames the layer published and how the game handed their images over |
+| full telemetry | Every field that the game publishes for the player's car, written to a CSV file with one row each time the game publishes new data for the car, while a VR Mirror source is shown with Debug on (`src\shared\telemetry\README.md`, "The full telemetry") |
+| computed data | Data that the telemetry reader computes from the car's samples, one time for all the users that read it, for example the G-force (`src\shared\telemetry\README.md`, "The data that each user reads") |
+| grip use | The car's G as a share of its grip limit at its speed. The limit is an ellipse of the car's lateral and braking limits, which increase with the square of the speed. 100 % is the limit (`src\shared\telemetry\analyses\corner_analysis.h`) |
+| under, over | Under: a moment of a corner in which the car uses less than 85 % of its grip, with no pedal fully pressed, no ABS or TC acting, and no quick change of the G. Over: a moment in which a tyre slides more than the analysis allows, or a wheel is off the road (`src\overlays\README.md`, "What it shows") |
+| verdict | What the Coach Overlay shows after a corner: the finding (what happened, for example "Spare grip on entry") and the action (what to do, for example "Turn in earlier, carry more speed") |
+| lap distance | The car's distance along the lap from the start line, in metres, at each sample of the car |
+| zone | The part of the track around one corner: from halfway between the previous corner and this corner, to halfway between this corner and the next corner |
+| zone pass | One pass of the car through a zone, from the zone's start to its end |
+| best pass | The fastest zone pass through a zone. A pass with 2 or more wheels off the road at any point does not count |
+| incident | A zone pass that lost more than 1 s against the zone's best pass, for example because of a spin, a stop or a drive through the pit lane. If the next zone pass is also slower than the best pass of its zone, that pass is an incident too, because the car was still slow from the first one when the pass started |
+| corner reference | The zones of one car on one track, and the best pass through each zone. The telemetry reader keeps them in one file for each car and track |
+| voice line | What the Coach Overlay speaks, when a voice is selected, after a zone pass that was 0.05 to 1 s slower than the zone's best pass, for example "Three tenths on entry. Braked eight metres early. Brake harder and shorter." (`src\overlays\coach\coach_voice.h`) |
+| voice sample | The line that the Coach Overlay speaks when the user selects a voice, so that they hear how the voice sounds: "Three tenths on entry. Braked twelve metres early. Brake harder and shorter." (`src\overlays\coach\coach_voice.h`) |
+| speech program | `simoptix_speech.exe`, which speaks the voice lines and the voice sample with Kokoro v1.0, a voice model that runs on the PC's CPU. The Coach Overlay starts it and ends it (`src\overlays\speech\README.md`) |
+| lexicon | A text file with the words that the voice model can speak, one on each line, and the sounds of each word (`src\overlays\speech\README.md`, "The words") |
+| corner script | One made-up corner, or a lift that does not count as a corner, that the fake LMU plays with `--corners` (`src\shared\telemetry\games\lmu\fake\corner_scripts.cpp`) |
 | fake runtime | The stand-in for Pimax's client library (`src\vr_mirror\e2e\fake_pvr\`) that the e2e tests use in place of a headset and a game |
 | replay | A real session played back through the fake runtime: its head poses, the runtime's predictions, and every game frame at its real arrival time and with the slot it was really drawn for |
 | pipeline replay | `pipeline_replay.exe`. It runs the pipeline's stages offline, without the mirror app, the fake runtime or the GPU |

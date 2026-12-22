@@ -17,14 +17,42 @@ namespace {
         return TheTelemetryArea();
     }
 
+    // Counts one more user in `users` (`on` true), or one fewer, never below zero.
+    void Count(std::atomic<int32_t>* users, bool on) {
+        if (on) {
+            users->fetch_add(1);
+
+            return;
+        }
+
+        int32_t n = users->load();
+        while (n > 0 && !users->compare_exchange_weak(n, n - 1)) {
+        }
+    }
+
+    // Counts one more user (`on` true), or one fewer, of each kind of data in `needs`.
+    void CountData(TelemetryArea* a, TelemetryNeeds needs, bool on) {
+        for (int i = 0; i < kTelemetryDataKinds; i++) {
+            if (needs & (1u << i)) {
+                Count(&a->dataUsers[i], on);
+            }
+        }
+    }
+
 }
 
-void Telemetry::Acquire() {
-    TheTelemetryArea()->users.fetch_add(1);
+// The kinds are counted before the user, so that the reader that Acquire starts computes them from its
+// first pass.
+void Telemetry::Acquire(TelemetryNeeds needs) {
+    TelemetryArea* a = TheTelemetryArea();
+    CountData(a, needs, true);
+    a->users.fetch_add(1);
     TelemetryReader::Ensure(true);
 }
 
-void Telemetry::Release() {
+void Telemetry::Release(TelemetryNeeds needs) {
+    CountData(TheTelemetryArea(), needs, false);
+
     std::atomic<int32_t>& users = TheTelemetryArea()->users;
     int32_t n = users.load();
     while (n > 0 && !users.compare_exchange_weak(n, n - 1)) {
@@ -36,16 +64,7 @@ void Telemetry::Release() {
 }
 
 void Telemetry::SetDebug(bool on) {
-    std::atomic<int32_t>& debugUsers = TheTelemetryArea()->debugUsers;
-
-    if (on) {
-        debugUsers.fetch_add(1);
-        return;
-    }
-
-    int32_t n = debugUsers.load();
-    while (n > 0 && !debugUsers.compare_exchange_weak(n, n - 1)) {
-    }
+    Count(&TheTelemetryArea()->debugUsers, on);
 }
 
 void Telemetry::Shutdown() {
@@ -64,7 +83,7 @@ double Telemetry::Shown() {
     return moment;
 }
 
-size_t Telemetry::Since(double since, double at, CarSample* out, size_t max) {
+size_t Telemetry::Since(double since, double at, CarData* out, size_t max) {
     return RingSince(&ForReading()->ring, since, at, out, max);
 }
 

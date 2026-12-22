@@ -7,7 +7,7 @@ It also held the offline smoothing simulations that the studies below were made 
 (`sim_filter.cpp`, `sim_lookahead*.cpp`, `sim_lookahead_*.h`). That code was removed on that date.
 
 In the studies, **"today"** means Instant's filter as it was then, and as it still is: the
-`OrientationFilter` with a 0.5 Hz min cutoff, beta 2 and a 0.5° dead zone. The look-ahead smoothing
+`OrientationFilter` with a 0.5 Hz min cutoff, beta 2 and a 0.5° deadzone. The look-ahead smoothing
 (Smooth and Smoothest) came out of these studies.
 
 ## The mirror app
@@ -87,7 +87,7 @@ default) and the four e2e replays of the time.
 - other movement: the rest (72%)
 
 **Smoothers,** each roll-locked like core's pipeline:
-- today: `OrientationFilter` with the defaults (min cutoff 0.5 Hz, beta 2, dead zone 0.5°, max lag
+- today: `OrientationFilter` with the defaults (min cutoff 0.5 Hz, beta 2, deadzone 0.5°, max lag
   20°). The catch-up and the last-resort edge limit of core's pipeline (`src\vr_mirror\core\pipeline\`)
   are left out, for every smoother. This measures what each one needs, not what the edge forces.
 - causal, D ahead: today's filter, showing its output from D after the frame
@@ -332,7 +332,7 @@ today's filter, and px at native width.
 - **From about half a second, the jerk path is better than today's filter at everything that shows.**
   It trails the head by a tenth as much, and leaves less of the small movement and of the fast shake.
   - The one higher figure is the remainder with the head held completely still: 0.03 instead of
-    0.007 px. Today's filter has a dead zone, and the jerk path none.
+    0.007 px. Today's filter has a deadzone, and the jerk path none.
   - Both are far below a pixel.
 - **A second gains little over half a second,** and doubles the memory. A longer τ trades lag for
   smoothness at any delay. At 500 ms and τ 280 ms: a third of today's small movement, but 2° of lag.
@@ -344,7 +344,7 @@ today's filter, and px at native width.
 ### Tremor and tracking noise: a time constant that follows the head's speed
 
 The jerk path's one weakness was the remainder with the head nearly still: 0.03 px at half a second,
-against today's 0.007 px, which has a dead zone. So its time constant was made to follow the head's
+against today's 0.007 px, which has a deadzone. So its time constant was made to follow the head's
 speed, as in the velocity-adaptive filter.
 - It is long while the head is nearly still, so tremor and tracking noise average away, and short in
   turns.
@@ -400,7 +400,7 @@ speed, as in the velocity-adaptive filter.
   head's roll in corners lasts seconds, not minutes, so it isn't "slow".
 - **The velocity-adaptive filter is worse than today's** at every delay (p99 4.2–7.2°). One
   first-order stage with a long time constant at rest needs much more lag for the same jitter than
-  today's two stages with a dead zone. Its look-ahead speed estimate alone doesn't make up for that.
+  today's two stages with a deadzone. Its look-ahead speed estimate alone doesn't make up for that.
 - **For the edge:** the jerk path can take the crop into the optimisation. Then the path bends away
   from an edge only as far, and as early, as that edge needs, which is the edge planning's goal. With
   a window of D frames, it would see an edge coming up to D ahead.

@@ -2,16 +2,16 @@
 
 Terms: `reference\terms.md`. SimOptix has one version for all its parts, a changelog for its users,
 and releases on GitHub that tie them together. This file has what carries the version, when to bump
-it, how a pull request feeds the changelog, and the steps of a release.
+it, how a pull request feeds the changelog, the steps of a release, and the voice model's own release.
 
 ## What carries the version
 
 `version.txt` at the repo's root holds the version as major.minor.patch (SemVer), starting at 0.1.0.
 `tools\build\version.cmake` reads it for every build. It adds the commits since the release tag,
 from `git describe --tags`, and writes the version into `simoptix_version.h` in
-`build\generated\`, only when the version changed. Both plugins, the OpenXR layer and SimOptix Setup
-include this header, which is never committed. Each DLL's own `.rc` holds the file name and includes
-`tools\build\version_info.rc`.
+`build\generated\`, only when the version changed. Both plugins, the speech program, the OpenXR layer
+and SimOptix Setup include this header, which is never committed. The `.rc` of each DLL and of the speech
+program holds the file name and includes `tools\build\version_info.rc`.
 
 | Build | Version |
 |---|---|
@@ -26,7 +26,7 @@ commit whose `version.txt` says 0.2.0.
 
 | Where | What it shows |
 |---|---|
-| Each DLL's version resource (`tools\build\version_info.rc`) | The file version `major.minor.patch.<commits since the tag>` and the full string as the product version, in the file's Properties, under Details |
+| The version resource of each DLL and of the speech program (`tools\build\version_info.rc`) | The file version `major.minor.patch.<commits since the tag>` and the full string as the product version, in the file's Properties, under Details |
 | Each plugin's `manifest.json` (the build writes it into `bin\`, `cmake --install build` copies it to the plugin's `data` folder) | The full string as `version`. OBS 32.2.2 keeps it and shows it nowhere (`findings\obs_plugin.md`, "OBS's plugin manifest") |
 | The layer's manifest in `bin\` | `implementation_version`, one decimal number: major × 1000000 + minor × 1000 + patch, so 0.2.0 is 2000. The OpenXR loader skips a layer whose number isn't a whole number |
 | The OBS log | `[simoptix_vr_mirror] loaded, version 0.2.0`, and the same for `[simoptix_overlays]` |
@@ -161,16 +161,16 @@ Work in a worktree from `main` (`SKILL.md`, step 0), named `release_v<version>`.
    Check first that the newest commit of `main` on GitHub is the release's, with the new `version.txt`.
 5. Build the layer from the tag in a new worktree, so the version is exactly the release's
    (`git worktree add .claude/worktrees/build_v<version> v<version>`, then
-   `tools\build\build.ps1 -Target openxr_layer`). Each build prints `SimOptix <version>`, with no
-   `+`.
+   `tools\build\build.ps1 -Target openxr_layer`). Each build prints `SimOptix <version>`, with no `+`.
+   The first build in a new worktree needs an internet connection (`reference\build.md`).
 6. Sign the layer with the user's own signing skill (`reference\openxr.md`, "Signing"). The version
    resource changed the DLL, so the release's layer is signed even if an earlier build was. Run its
    check program before the layer goes into the game.
 7. Build SimOptix Setup in the same worktree, `tools\build\build.ps1 -Target setup`. It builds both
-   plugins too. SimOptix Setup carries them and the signed layer. The build ends with "The OpenXR
-   layer in setup is signed (Valid)." and no warning. The PC needs LMU's headers, or the plugins
-   read no game. Then sign `setup\bin\simoptix_setup.exe` the same way as the layer, with the same
-   certificate, because Windows warns about a downloaded program that is unsigned.
+   plugins and the speech program too. SimOptix Setup carries them and the signed layer. The build ends
+   with "The OpenXR layer in setup is signed (Valid)." and no warning. The PC needs LMU's headers, or
+   the plugins read no game. Then sign `setup\bin\simoptix_setup.exe` the same way as the layer, with
+   the same certificate, because Windows warns about a downloaded program that is unsigned.
 8. Pack the built files, write the notes, and create the GitHub Release, all in a folder outside the
    repo:
 
@@ -187,8 +187,28 @@ Work in a worktree from `main` (`SKILL.md`, step 0), named `release_v<version>`.
    ```
 
    `release_files.ps1` copies setup as `SimOptixSetup-<version>.exe` and makes two zips.
-   `SimOptixOBSPlugins-<version>.zip` holds both plugins, laid out as in OBS's plugin folder, each with its `manifest.json` in its own `data`
-   folder and its sources' icons in `data\icons`. `SimOptixOpenXRLayer-<version>.zip` holds the layer and its manifest in `bin\`, beside `install.ps1`,
-   `uninstall.ps1`, `uninstall.bat` and `installed_layer.ps1`. `release_files.ps1` refuses when a file's version isn't exactly the release's,
-   or when the layer or setup isn't validly signed. `--generate-notes` adds GitHub's list of the
-   merged pull requests under the notes, without the `documentation` and `maintenance` ones.
+   `SimOptixOBSPlugins-<version>.zip` holds both plugins, laid out as in OBS's plugin folder, each with
+   its `manifest.json` in its own `data` folder and its sources' icons in `data\icons`. The Overlays
+   plugin's `data` also has the speech program, in its `speech` folder.
+   `SimOptixOpenXRLayer-<version>.zip` holds the layer and its manifest in `bin\`, beside `install.ps1`,
+   `uninstall.ps1`, `uninstall.bat` and `installed_layer.ps1`. `release_files.ps1` refuses when a file's
+   version isn't exactly the release's, or when the layer or setup isn't validly signed.
+   `--generate-notes` adds GitHub's list of the merged pull requests under the notes, without the
+   `documentation` and `maintenance` ones.
+
+## The voice model's release
+
+The voice model has its own GitHub release, with the tag `kokoro-v1.0`. The speech program downloads the
+model from it. This release is not a version of SimOptix. The scripts and the builds look only for tags
+like `v0.2.0`, so they ignore it. `src\overlays\speech\model_files.cpp` has the size and the SHA-256 of each
+of the model's 5 files, and `src\overlays\speech\speech_main.cpp` has the default address. The release also
+has the text of the model's licence.
+
+Never change or remove a file of this release, because each installed speech program accepts only these
+files. A new voice model gets these items:
+- a new release with a new tag, created with `--latest=false`, so that GitHub's "Latest" stays on
+  SimOptix's own release
+- a new default address in `src\overlays\speech\speech_main.cpp`
+- a new folder name in `src\overlays\speech\model_files.h`, and in `src\overlays\e2e\speech_model.cpp` for the
+  tests
+- new sizes and SHA-256 values in `src\overlays\speech\model_files.cpp`.

@@ -3,8 +3,9 @@
 // The parts SimOptix Setup installs: the two OBS plugins and the OpenXR layer, with the names of the
 // files each one is made of and of the resources that carry them inside setup's exe (setup.rc). Each part
 // is a DLL and a manifest: OBS's manifest.json for a plugin, the OpenXR loader's for the layer. A plugin
-// also has data files beside its manifest: its sources' icons. Plain data. Knows nothing about where the
-// parts go or how they are installed.
+// also has data files beside its manifest: its sources' icons, and for Overlays the speech program with the
+// files it needs (src\overlays\speech\). Plain data. Knows nothing about where the parts go or how they are
+// installed.
 #pragma once
 
 #include <array>
@@ -28,6 +29,17 @@ inline constexpr DataFile kOverlaysDataFiles[] = {
     {L"icons\\gmeter_light.svg", L"OVERLAYS_ICON_GMETER_LIGHT"},
     {L"icons\\performance_dark.svg", L"OVERLAYS_ICON_PERFORMANCE_DARK"},
     {L"icons\\performance_light.svg", L"OVERLAYS_ICON_PERFORMANCE_LIGHT"},
+    {L"icons\\coach_dark.svg", L"OVERLAYS_ICON_COACH_DARK"},
+    {L"icons\\coach_light.svg", L"OVERLAYS_ICON_COACH_LIGHT"},
+    {L"speech\\simoptix_speech.exe", L"OVERLAYS_SPEECH_EXE"},
+    {L"speech\\sherpa-onnx-c-api.dll", L"OVERLAYS_SPEECH_SHERPA_ONNX"},
+    {L"speech\\onnxruntime.dll", L"OVERLAYS_SPEECH_ONNXRUNTIME"},
+    {L"speech\\onnxruntime_providers_shared.dll", L"OVERLAYS_SPEECH_ONNXRUNTIME_PROVIDERS"},
+    {L"speech\\coach_lexicon_us.txt", L"OVERLAYS_SPEECH_LEXICON_US"},
+    {L"speech\\coach_lexicon_gb.txt", L"OVERLAYS_SPEECH_LEXICON_GB"},
+    {L"speech\\LICENSE.txt", L"OVERLAYS_SPEECH_LICENSE"},
+    {L"speech\\THIRD_PARTY_LICENSES.txt", L"OVERLAYS_SPEECH_THIRD_PARTY_LICENSES"},
+    {L"speech\\ONNXRUNTIME_NOTICES.txt", L"OVERLAYS_SPEECH_ONNXRUNTIME_NOTICES"},
 };
 
 struct Part {
@@ -62,7 +74,7 @@ inline constexpr std::array<Part, 3> kParts = {
         PartId::kOverlays,
         L"Overlays OBS plugin",
         L"Overlays",
-        L"The G-Meter Overlay and Performance Overlay sources.",
+        L"The G-Meter Overlay, Performance Overlay and Coach Overlay sources.",
         L"simoptix_overlays",
         L"simoptix_overlays.dll",
         L"OVERLAYS_DLL",

@@ -21,7 +21,6 @@
 #include <thread>
 
 #include "adapters/d3d/frame_source.h"
-#include "adapters/system/trace_writer.h"
 #include "common/arrival_stats.h"
 #include "common/clock_sync.h"
 #include "common/footprint.h"
@@ -30,6 +29,7 @@
 #include "common/rot.h"
 #include "pipeline/1_arrival_timing/arrival_timing.h"
 #include "pipeline/2_drawn_pose/drawn_pose.h"
+#include "shared/trace_writer.h"
 #include "shared/unique_handle.h"
 #include "vr_mirror/frame_sources/pimax/pvr_mirror.h"
 #include "vr_mirror/frame_sources/pimax/pvr_poses.h"

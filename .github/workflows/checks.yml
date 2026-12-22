@@ -120,6 +120,7 @@ jobs:
           path: |
             src/vr_mirror/obs_plugin/bin/
             src/overlays/obs_plugin/bin/
+            src/overlays/speech/bin/
             src/vr_mirror/frame_sources/openxr/bin/
             src/vr_mirror/e2e/bin/
             setup/bin/

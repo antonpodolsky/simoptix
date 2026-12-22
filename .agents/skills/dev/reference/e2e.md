@@ -1,8 +1,8 @@
 # Running and extending the e2e suite
 
 Terms: `reference\terms.md`. What the suite is, its scenarios and what it checks:
-`src\vr_mirror\e2e\README.md`. The numbers to compare a run with: `reference\e2e_results.md`. What was found
-with it: `findings\e2e.md`.
+`src\vr_mirror\e2e\README.md`. The numbers to compare a run with: `reference\e2e_results.md`. What was
+found with the suite: `findings\e2e.md`. The Overlays plugin's tests: `src\overlays\e2e\README.md`.
 
 ## The tests in CTest
 
@@ -17,9 +17,12 @@ longer has a test that CTest still lists, that test fails. Each test has its pro
 | Label | Program | Tests | What the tests need |
 |---|---|---|---|
 | `e2e` | `e2e_runner` | One for each scenario | An idle PC for about 11 minutes ("Running the suite", below) |
-| `local_files` | `local_files_e2e` | Thirteen | OBS, LMU, and the VR games and apps that use OpenXR closed ("The local files test", below) |
+| `local_files` | `local_files_e2e` | Nineteen | OBS, LMU, and the VR games and apps that use OpenXR closed ("The local files test", below). The five full telemetry tests and the corner reference test also need LMU's headers on the PC that builds the fake LMU |
 | `performance` | `performance_e2e` | Two | OBS, LMU, and the VR games and apps that use OpenXR closed ("The performance overlay test", below) |
 | `auto_sync` | `auto_sync_e2e` | Two | The menu cut and the speakers (`src\vr_mirror\e2e\README.md`, "The auto sync test") |
+| `coach_obs` | `coach_e2e` | Two | The speakers, and the voice model, which the speech test downloads. OBS, LMU, and the VR games and apps that use OpenXR must be closed ("The coach test", below). The coach test also needs LMU's headers on the PC that builds the fake LMU |
+| `coach_scripts` | `coach_scripts` | Twenty-six | The voice words test needs the voice model that the speech test downloads. The others need nothing ("The coach test", below) |
+| `speech` | `speech_e2e` | Twenty-three | The speakers, and OBS closed. The first run needs an internet connection ("The speech test", below) |
 | `openxr_check` | `openxr_check` | One | A headset and its OpenXR runtime (`reference\openxr.md`) |
 | `pipeline_output` | `pipeline_output` | One | Nothing. The Pipeline output check on GitHub runs it ("Every output: `--golden` and the refactor guard", below) |
 | `layout_check` | `pvr_layout_check` | One | Pimax's SDK on the PC that builds the program (`reference\build.md`, "What to build, and the tests at the end") |
@@ -40,17 +43,22 @@ ctest --test-dir build -L local_files --output-on-failure
   each test's output.
 - `ctest` without `-L` or `-R` runs every test, also the e2e suite's tests and the OpenXR check
   program's test.
-- The OpenXR check program's test (without an OpenXR loader, a runtime or a headset), the auto
-  sync tests (without the menu cut) and the layout check (without Pimax's SDK) show as not run
-  ("Skipped"), and their output states what is missing. The other tests fail when the PC does
-  not have what they need, for example OBS or the built mirror app.
+- These tests show as not run ("Skipped") when the PC does not have what they need, and their output
+  states what is missing:
+  - the OpenXR check program's test, without an OpenXR loader, a runtime or a headset
+  - the auto sync tests, without the menu cut
+  - the full telemetry tests, the corner reference test and the coach test, without the fake LMU (the
+    build needs LMU's headers to make the fake LMU)
+  - the layout check, without Pimax's SDK
+- The other tests fail when the PC does not have what they need, for example OBS or the built mirror
+  app.
 - Each test writes its result as JUnit XML into `build\test_results\<label>\`: a file for each test,
   with each failure and its message. The e2e suite's tests also write each measure into it
   ("Running the suite", below).
-- While one of the e2e suite's tests, one of the auto sync tests, one of the performance overlay tests or
-  the OpenXR check program's test runs, CTest runs no other test, because these tests measure timing, play
-  sound or use the headset.
-- Of the OpenXR tests, CTest starts only one at a time (below).
+- These tests run alone: the e2e suite's tests, the auto sync tests, the performance overlay tests, the
+  speech tests and the OpenXR check program's test. CTest starts no other test while one of them runs,
+  because they measure timing, play sound or use the headset.
+- Of the OpenXR tests and the tests that run OBS, CTest starts only one at a time (below).
 
 **One OpenXR test at a time on the PC.** An OpenXR test is a test that runs a fake OpenXR game, the
 OpenXR check program, or OBS with an OpenXR Mirror source. All of these use the OpenXR layer's shared
@@ -62,19 +70,20 @@ CTest knows only the tests of its own build. So each OpenXR test first takes the
 named Windows mutex (`src\shared\e2e\openxr_test_lock.*`). It takes the lock before it starts
 a program (the mirror app, OBS or a fake OpenXR game) and before its first OpenXR call. A fake OpenXR
 game that the test starts does not take the lock again: it finds that its test holds the lock. The
-lock is in the Windows session's `Local` namespace, so all of the user's worktrees in that session
-share it.
+coach test and the voice sample test take the lock too, because only one test may run OBS at a time. The
+lock is in the Windows session's `Local` namespace, so all of the user's worktrees in that session share
+it.
 
-When a second OpenXR test starts while another test holds the lock, the second test starts no
+When a second test that takes the lock starts while another test holds it, the second test starts no
 program, writes this line and fails:
 
 ```
 another OpenXR test (with a fake OpenXR game, the OpenXR check program or an OpenXR Mirror source) runs on this PC: only one at a time
 ```
 
-The local files test, the auto sync test and the performance overlay test first check that OBS and LMU
-are closed. When the test that holds the lock runs OBS, these three fail with
-`close OBS and LMU first` instead.
+Five tests first check that OBS and LMU are closed: the local files test, the auto sync test, the
+performance overlay test, the coach test and the voice sample test. When the test that holds the lock runs
+OBS, these five fail with `close OBS and LMU first` instead.
 
 **A test program without CTest.** You can also run a test program without CTest, for example
 `src\vr_mirror\e2e\bin\local_files_e2e.exe`. GoogleTest's options select the tests: `--gtest_list_tests`
@@ -99,7 +108,7 @@ the `Expect` functions.
 - The `CMakeLists.txt` of a new test program calls
   `simoptix_gtest(<target> LABEL <label> TIMEOUT <seconds>)` (`tools\build\simoptix.cmake`). Add
   `PROPERTIES RUN_SERIAL TRUE` to the call when the test measures timing, and
-  `RESOURCE_LOCK simoptix_openxr_test_lock` when it is an OpenXR test.
+  `RESOURCE_LOCK simoptix_openxr_test_lock` when it is an OpenXR test or runs OBS.
 - The program's `main` calls `testing::InitGoogleTest`, reads the program's own options, and
   returns `RUN_ALL_TESTS()`. While GoogleTest lists the tests, `main` starts nothing else. A program
   without options of its own compiles GoogleTest's `main` instead
@@ -113,11 +122,12 @@ the `Expect` functions.
   built mirror app or OBS, the test fails. Make this check in the test or in `SetUp`, not in
   `SetUpTestSuite`. GoogleTest marks the tests as skipped after a failure in `SetUpTestSuite`, so
   CTest shows a real failure as not run.
-- An OpenXR test calls `TakeOpenXrTestLock()` before it starts its first program (the mirror app,
-  OBS or a fake OpenXR game) or makes its first OpenXR call ("One OpenXR test at a time on the PC",
-  above). When the function returns `false`, the test fails with the reason that the function writes into
-  its `error` parameter. A test that runs OBS with the layer's frames calls `ClaimOpenXrLayer()` instead
-  (`src\shared\e2e\test_requirements.h`), which also fails while a game in VR publishes frames.
+- An OpenXR test, or a test that runs OBS, calls `TakeOpenXrTestLock()` before it starts its first
+  program (the mirror app, OBS or a fake OpenXR game) or makes its first OpenXR call ("One OpenXR test at
+  a time on the PC", above). When the function returns `false`, the test fails with the reason that the
+  function writes into its `error` parameter. A test that runs OBS with the layer's frames calls
+  `ClaimOpenXrLayer()` instead (`src\shared\e2e\test_requirements.h`), which also fails while a game in VR
+  publishes frames.
 - A fake OpenXR game calls `TakeOpenXrTestLock()` at its start. When a test started the game, the
   function finds that the test already holds the lock. When you start the game by hand, the function
   takes the lock.
@@ -201,12 +211,13 @@ earlier slot ..., Y frames judged by image".
 What it runs and checks: `src\vr_mirror\e2e\README.md`, "The local files test".
 
 1. Build all parts (`tools\build\build.ps1`), or only the `local_files_e2e` target, which also
-   builds the programs that the test runs: both plugins, the OpenXR layer and the e2e fakes. The test
-   runs the DLLs that the build wrote into their `bin\` folders.
+   builds the programs that the test runs: both plugins, the OpenXR layer, the e2e fakes and, when
+   the build finds LMU's headers, the fake LMU. The test runs the DLLs that the build wrote into
+   their `bin\` folders.
 2. Close OBS, LMU, and the other VR games and apps that use OpenXR. Each test fails while OBS or LMU
    runs, because it would share the plugins' memory with the OBS that the test starts. Each test with
    an OpenXR source also fails while the layer publishes the frames of a game in VR, because the source
-   would read them.
+   would read them. The full telemetry tests also fail while another fake LMU runs.
 3. Run the tests:
 
    ```
@@ -220,7 +231,38 @@ What it runs and checks: `src\vr_mirror\e2e\README.md`, "The local files test".
    folder `appdata`), OBS's log (`obs.log`) and the fakes' logs.
 
 A change to a kind of file, or a new kind, gets a test (`local_files_test.cpp`) or an expectation
-(`local_files_expect.*`) that fails on the build before the change.
+(`local_files_expect.*`, `full_telemetry_expect.*` for the full telemetry, or
+`corner_reference_expect.*` for the corner reference) that fails on the build before the change.
+
+## The coach test
+
+What it runs and checks: `src\overlays\e2e\README.md`, "The coach test".
+
+1. Build all parts (`tools\build\build.ps1`), or only `coach_e2e`. Its target also builds both
+   plugins, the speech program and, when the build finds LMU's headers, the fake LMU.
+2. Close OBS, LMU, and the other VR games and apps that use OpenXR, as for the local files test.
+3. If `src\overlays\e2e\out\kokoro_v1_0\model.onnx` is not there, run the speech test (below) first. It
+   downloads the voice model, which the coach test and the voice sample test need.
+4. Run the coach test. The same command runs the voice sample test (`src\overlays\e2e\README.md`, "The voice
+   sample test"). Together they take about 5 minutes, and the speakers play one voice line and 6 voice
+   samples:
+
+   ```
+   ctest --test-dir build -L coach_obs --output-on-failure
+   ```
+
+5. The coach test's files are in `src\overlays\e2e\out\coach\`: the test `%LOCALAPPDATA%` (the folder
+   `appdata`, with the corner reference's file) and OBS's log (`obs.log`). The voice sample test's
+   files are in `src\overlays\e2e\out\voice_sample\`.
+
+Run the coach scripts test while you write a corner script, and at the end of a change to the corner
+analysis, the lap distance, the corner reference, the Coach Overlay or the fake LMU. It needs no OBS and
+no fake LMU, and it takes less than a second (`src\overlays\e2e\README.md`, "The coach scripts test"). Its
+label also has the voice words test, which needs the voice model:
+
+```
+ctest --test-dir build -L coach_scripts --output-on-failure
+```
 
 ## The performance overlay test
 
@@ -241,6 +283,27 @@ What it runs and checks: `src\overlays\e2e\README.md`, "The performance overlay 
    `older` and `newer`, or `game` in the test with one game).
 
 A `?` in a printed number is a digit that the test could not read. Open the recording to see it.
+
+## The speech test
+
+What it runs and checks: `src\overlays\e2e\README.md`, "The speech test".
+
+1. Build all parts (`tools\build\build.ps1`), or only the `speech_e2e` target, which also builds the
+   speech program.
+2. Close OBS. Its Coach Overlay can run the speech program, and each test fails while a speech program
+   already runs.
+3. Run the tests. They take about 2 minutes, and the speakers play their lines:
+
+   ```
+   ctest --test-dir build -L speech --output-on-failure
+   ```
+
+   The first test that runs downloads the voice model (366 MB) into `src\overlays\e2e\out\kokoro_v1_0\`.
+   The model stays there for later runs.
+
+The time to the first sound depends on the PC and on the programs that run. The JUnit XML of the test
+`ShouldStartSpeakingQuickly_OnAverage` has it. Compare it with `findings\overlays.md`, "The Coach
+Overlay's voice".
 
 ## The pipeline replay
 

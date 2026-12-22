@@ -17,9 +17,10 @@
 
 struct TextStyle {
     const wchar_t* family = L"Bahnschrift";
-    int weight = 400;      // 400 regular, 600 semibold, 700 bold
-    float size = 12;       // em size, pixels
-    float tracking = 0;    // extra space after each letter, em (CSS letter-spacing)
+    int weight = 400;    // 400 regular, 600 semibold, 700 bold
+    float width = 100;   // percent of the normal width (CSS font-stretch): 87.5 semi-condensed, 75 condensed
+    float size = 12;     // em size, pixels
+    float tracking = 0;  // extra space after each letter, em (CSS letter-spacing)
     bool tabular = false;  // the font's tabular figures (every digit as wide)
 };
 

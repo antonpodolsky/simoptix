@@ -29,11 +29,11 @@
 #include <thread>
 
 #include "adapters/d3d/frame_source.h"
-#include "adapters/system/trace_writer.h"
 #include "common/arrival_stats.h"
 #include "common/pose_history.h"
 #include "openxr_images.h"
 #include "openxr_share.h"
+#include "shared/trace_writer.h"
 #include "shared/unique_handle.h"
 
 class OpenXrSource : public FrameSource {

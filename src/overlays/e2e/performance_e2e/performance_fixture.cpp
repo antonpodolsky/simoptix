@@ -6,6 +6,7 @@
 #include <cstdio>
 
 #include "shared/e2e/fake_game_process.h"
+#include "shared/e2e/obs_names.h"
 #include "shared/e2e/obs_test_setup.h"
 #include "shared/e2e/test_files.h"
 #include "shared/performance/performance_share.h"
@@ -211,9 +212,10 @@ bool PerformanceOverlayTest::ReadOverlay(
     std::string* error
 ) const {
     ObsRun setup;
-    setup.sources = {"simoptix_performance_overlay"};
+    setup.sources = {kPerformanceOverlay};
     setup.scale = kDrawnScale;
     setup.localAppData = dir_ / "appdata";
+    setup.logFolder = dir_;
     setup.recordTo = dir_ / "recording";
     setup.holdMs = holdMs;
 
@@ -222,11 +224,7 @@ bool PerformanceOverlayTest::ReadOverlay(
     }
 
     std::string log;
-    const bool ran = RunObs(obs_, setup, &log, error);
-    (void)Touch(dir_ / "obs.log", log.c_str());  // for a person: the test doesn't read it
-
-    if (!ran) {
-        *error = "OBS did not run: " + *error;
+    if (!RunObs(obs_, setup, &log, error)) {
         return false;
     }
 

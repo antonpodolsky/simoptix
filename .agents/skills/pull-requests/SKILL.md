@@ -42,7 +42,7 @@ These items must not be in the description or in the commit messages:
 - The work of the AI agent: its notes, its memory, and its other sessions
 - The subsequent tasks: plans, next steps, follow-ups, and changes that are not on `main` or in
   this branch
-- Personal information (public-text skill, "Personal information stays out").
+- Personal information (public-text skill, "Personal information").
 
 If you did not do a check, tell the reader that you did not do it. Give a cause that is about the
 change, for example "not run, because nothing in `src\vr_mirror\core\` changed". Do not give a cause
@@ -211,7 +211,7 @@ changes and of the commit message with these commands:
 3. Read each sentence as a reviewer who sees only `git diff main...<branch>`.
 4. Delete each sentence that is not important to this reviewer (refer to "The contents of the
    description and the commit messages").
-5. Do a check of the description (public-text skill, "Check before committing or posting"):
+5. Do a check of the description (public-text skill, "The check before you commit or post"):
 
    ```
    python -I .agents\skills\public-text\check_public_text.py --pr-text <file>

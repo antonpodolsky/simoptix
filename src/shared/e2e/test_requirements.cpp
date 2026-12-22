@@ -2,8 +2,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "shared/e2e/test_requirements.h"
 
-#include <windows.h>
-
 // This header needs windows.h before it.
 #include <tlhelp32.h>
 
@@ -11,21 +9,30 @@
 #include "shared/performance/performance_share.h"
 #include "shared/unique_handle.h"
 
-bool IsRunning(const wchar_t* exe) {
+bool RunningPrograms(const wchar_t* exe, std::vector<DWORD>* ids, std::string* error) {
+    ids->clear();
     const UniqueHandle snapshot(CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0));
     PROCESSENTRY32W entry = {sizeof(entry)};
 
     if (!snapshot || !Process32FirstW(snapshot.Get(), &entry)) {
+        *error = "Windows did not list the programs that run (error " + std::to_string(GetLastError()) + ")";
         return false;
     }
 
     do {
         if (_wcsicmp(entry.szExeFile, exe) == 0) {
-            return true;
+            ids->push_back(entry.th32ProcessID);
         }
     } while (Process32NextW(snapshot.Get(), &entry));
 
-    return false;
+    return true;
+}
+
+bool IsRunning(const wchar_t* exe) {
+    std::vector<DWORD> ids;
+    std::string error;
+
+    return RunningPrograms(exe, &ids, &error) && !ids.empty();
 }
 
 bool AreObsAndLmuClosed(std::string* error) {

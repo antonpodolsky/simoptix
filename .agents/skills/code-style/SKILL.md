@@ -180,17 +180,21 @@ Names in the code have these forms.
 - **The name of a variable or a type describes what it is. The name of a function describes what
   it does.** The name of a function that changes something starts with a verb
   (`Reset`, `Publish`). The name of a predicate is a question (`IsOpen`, `HasSignal`).
-- **A number with a unit has the unit in its name,** unless the type defines the unit: `delayS`,
-  `kIdleWaitMs`, `maxPoseErrorRmsDeg`. Times are in seconds, unless the name contains a different unit.
+- **A number with a unit has the unit in its name,** for example `kIdleWaitMs`, `maxPoseErrorRmsDeg`
+  and `slowestLowerKmh`. The unit is optional for a time in seconds, a distance in metres and a speed
+  in metres per second, and when the type defines the unit. Thus a name without a unit means one of
+  these.
 - **Use short names only where they are a convention:**
   - `t` for a time, and `dt`
   - `q` for a quaternion, `v` and `w` for vectors, and `x`, `y` and `z`
   - `i`, `j`, `k` and `n` for loops and indexes
   - `hr` for an `HRESULT`, and `r` for an `XrResult`
+  - `a` and `b` for the two operands of a sort's comparison, or of a function whose result stays the
+    same when they change places
   - other short names that are a convention
 - **Do not use other short names, or abbreviations that a new contributor does not know.** Use a
-  readable name. For example, two keys are `fromKey` and `toKey`, not `a` and `b`. A
-  fraction is `fraction`, not `u`.
+  readable name. For example, the two keys that a value is interpolated between are `fromKey` and
+  `toKey`, not `a` and `b`. A fraction is `fraction`, not `u`.
 - **Do not use prefixes for types or scope** (`m_`, `s_`, `p`), except `g_` (refer to the table).
 - **Do not change the names that an external API or standard sets:**
   - an export that OBS or OpenXR looks for (`obs_module_load`)
@@ -229,16 +233,35 @@ that breaks it (dev skill, "Consistency comes first").
 - **Names that programs and files use start with `simoptix_` and are in snake_case, with no
   hyphens.** This applies to DLLs (`simoptix_vr_mirror.dll`), folders, the exe, log tags
   (`[simoptix_vr_mirror]`), and shared memory and event names. Environment variables are the same in
-  capitals (`SIMOPTIX_VR_MIRROR_TRACE`). Each file that a plugin or the layer writes goes into
-  `%LOCALAPPDATA%\simoptix\` (traces go into its `traces\`). `src\shared\local_files.*` sets each such
-  file's name to `<kind>_<date>_<time>...`. When a file of that kind already has the same second in its
-  name, a number follows the new file's time (`-2`). `src\shared\local_files.*` keeps the newest 10 files
-  of each kind, but only the newest recorded lap. Add a new kind of file there.
-  - The files on a GitHub Release are also an exception: `SimOptixSetup-<version>.exe`,
+  capitals (`SIMOPTIX_VR_MIRROR_TRACE`).
+  - The names of the files and folders that the plugins and the layer write under
+    `%LOCALAPPDATA%\simoptix\` are an exception: they have no `simoptix_`, and a hyphen can come
+    before a number. `src\shared\local_files.*` sets the name of each file that is kept to
+    `<kind>_<date>_<time>`, then the writer's own ending (`trace_<date>_<time>_ticks.csv`). A trace
+    or a recorded lap is several files with one such name, and they count as one. When an earlier
+    name of the same kind has the same date and time, to the second, the new name has `-<number>`
+    after the time: `-2` for the second such name, `-3` for the third, and so on. The crash dumps
+    and the layer's logs go into `%LOCALAPPDATA%\simoptix\` itself, the traces and the full
+    telemetry into its `traces\` folder, the recorded laps into
+    `%LOCALAPPDATA%\simoptix\recorded_laps\` and the corner references into
+    `%LOCALAPPDATA%\simoptix\references\`. `src\shared\local_files.*` deletes the oldest of each of
+    these kinds and keeps the newest 10, or only the newest recorded lap. Corner references are
+    different: the name has the car and the track in place of the date and the time, and no corner
+    reference is deleted (`src\shared\telemetry\README.md`, "The data that each user reads", "The corner
+    reference"). To add a new kind of file, add it to `src\shared\local_files.*`.
+  - The voice model's files are also an exception. The speech program downloads them into
+    `%LOCALAPPDATA%\simoptix\speech\kokoro_v1_0\`, and they keep the model's own names (`model.onnx`,
+    `voices.bin`), also on their GitHub release. The folder has the model's name and version, so that a
+    new model goes into a new folder.
+  - The notes file beside a recording is also an exception: its name is the recording's name with
+    `.simoptix.txt` in place of the extension.
+  - The files on a GitHub Release of SimOptix are also an exception: `SimOptixSetup-<version>.exe`,
     `SimOptixOBSPlugins-<version>.zip` and `SimOptixOpenXRLayer-<version>.zip`. Their names have the
     usual form of the downloads of Windows programs (`OculusSetup.exe`, `SimHubSetup_<version>.exe`),
     so people who download them know what each file is. The files in them keep their names
-    (`simoptix_setup.exe`, the plugins' DLLs, the layer's DLL).
+    (`simoptix_setup.exe`, the plugins' DLLs, the layer's DLL, the speech program and its files).
+  - The DLLs of sherpa-onnx and ONNX Runtime, which the speech program loads, keep their own names
+    (`sherpa-onnx-c-api.dll`, `onnxruntime.dll`).
 - **The name that OBS shows is "SimOptix: <what>", and it agrees with the id.**
   `simoptix_pimax_mirror` is "SimOptix: Pimax Mirror", `simoptix_openxr_mirror` is "SimOptix: OpenXR
   Mirror", and `simoptix_gmeter_overlay` is "SimOptix: G-Meter Overlay".
@@ -319,6 +342,15 @@ a form of their own (below).
   function checks one behaviour, which its name states, and the test calls it directly. An `Expect`
   function does not call another `Expect` function from a header. It can call a helper in its own `.cpp`
   file.
+- **An `Expect` function only reads the results of the run:** what the run returned, and the files
+  that it left. It does not change a file, an environment variable or a setting, because the
+  expectations after it would then check something else. A step that the check needs first, for
+  example loading a file with the plugin's own code, belongs to the run.
+- **The tests have their own copy of each log text that they look for.** A test must fail when the
+  plugin's text changes by mistake, and it cannot if it uses the plugin's constant. Each text has
+  one copy for all the tests that look for it, in a header, for example `src\shared\e2e\obs_names.h` or
+  `coach_log.h`. Code that writes a log in place of the plugin, as the coach scripts test does,
+  calls the plugin's function for the text (`CornerText`).
 - **A run returns its results, and an error when one of its steps failed.** The test fails at that error
   (`ASSERT_EQ(files.error, "");`). `SetUp` can also stop a test, when the PC is not ready for it.
 - **A test has no `if` that selects what it checks.** Write two tests instead. The exception is a
@@ -362,14 +394,20 @@ Good (`local_files_test.cpp`):
 
 - **`#pragma once`** in each header. A header includes the header of each type and function
   that it uses. It forward-declares a type that it uses only through a pointer or a reference.
-- **The path in a project include.** Include `src\shared\` and the frame sources with a path from
-  `src\` (`#include "shared/log.h"`, `#include "vr_mirror/frame_sources/pimax/pimax_source.h"`).
-  In core and its hosts, include with a path from `src\vr_mirror\core\` (`#include "common/rot.h"`,
-  `#include "pipeline/4_smoothing/smoothing.h"`). In the same folder, include only the file name.
+- **The path in a project include:**
+  - Include a header of a different folder with a path from `src\` (`#include "shared/log.h"`,
+    `#include "vr_mirror/frame_sources/pimax/pimax_source.h"`).
+  - In core and its hosts, include core's headers with a path from `src\vr_mirror\core\`
+    (`#include "common/rot.h"`, `#include "pipeline/4_smoothing/smoothing.h"`).
+  - In `src\shared\`, in core, and in the Pimax and the demo source, include a header of the same
+    folder with its path too, as the two items above describe. In all other folders (the OpenXR layer,
+    the plugins, the mirror app and the tests), include it with only its file name.
+  - Only the `.rc` files include a file with a path from the repo's root: the version's resource
+    (`#include "tools/build/version_info.rc"`).
+
   Each target that uses core adds `src\` (`SIMOPTIX_SRC` in CMake) and `src\vr_mirror\core\` to its
-  include folders (its `CMakeLists.txt`). Only a `.rc` file has a path from the repo's root, for the
-  version's resource (`#include "tools/build/version_info.rc"`). If the order of an include is
-  important, a comment above it explains the reason.
+  include folders (its `CMakeLists.txt`). If the order of an include is important, a comment above it
+  explains the reason.
 - **`using namespace`** only in a `.cpp` file, and only for the namespace of its own part.
 - **`#define`** only where an SDK requires it (`XR_NO_PROTOTYPES`, `NOMINMAX`).
 - **Casts:** use the named casts. Use `static_cast` for numbers and enums
@@ -407,6 +445,7 @@ other tools. The scripts run as `python -I script.py`.
     part. Only the root `CMakeLists.txt` sets flags for all targets.
   - Indent by four spaces. When a call does not fit on one line, put its arguments on the next
     lines. Put the `)` on a line of its own. Keep each line shorter than 110 columns.
+  - Put a blank line before and after each call that takes more than one line ("Paragraphs", above).
 - **Batch files** (`install.bat`) start with `@echo off`, the copyright lines as `rem`, and a `rem`
   paragraph that describes what the file does. A command that can fail ends with `|| exit /b 1`.
   Break a long command with `^`. Indent each continuation line by three spaces. Keep each line

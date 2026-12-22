@@ -6,8 +6,12 @@
 //
 // Usage: local_files_e2e.exe [GoogleTest's options], from anywhere. Each test works in its own folder,
 // src\vr_mirror\e2e\out\local_files\<test>\.
+#include "corner_reference_expect.h"
+#include "full_telemetry_expect.h"
 #include "local_files_expect.h"
 #include "local_files_fixture.h"
+#include "shared/e2e/obs_names.h"
+#include "shared/telemetry/games/lmu/fake/corner_scripts.h"
 
 namespace {
 
@@ -83,6 +87,101 @@ namespace {
         ExpectNoTelemetryLogged(files);
         ExpectNoTrace(files);
         ExpectOneRecordingWithoutNotes(files);
+    }
+
+    TEST_F(FullTelemetryTest, ShouldWriteFullTelemetry_WhenDebugIsOn) {
+        ObsRun setup;
+        setup.sources = {kPimaxMirror, kGMeterOverlay};
+        setup.holdUntilLogged = kFullTelemetryLogged;
+
+        const RunFiles files = RunObsWithRace(setup);
+
+        ASSERT_EQ(files.error, "");
+        ExpectLmuConnected(files);
+        ExpectOneNewFullTelemetry(files);
+        ExpectFullTelemetryLogged(files);
+        ExpectFullTelemetryHasEveryField(files);
+        ExpectFullTelemetryHasColumnHeader(files);
+        ExpectFullTelemetryHasRows(files);
+        ExpectFullTelemetryStepsInOrder(files);
+        ExpectFullTelemetryHasPlayersScoring(files);
+    }
+
+    TEST_F(FullTelemetryTest, ShouldKeepOnlyNewestFullTelemetry) {
+        SeedOlderFullTelemetry(12);
+
+        ObsRun setup;
+        setup.sources = {kPimaxMirror};
+        setup.holdUntilLogged = kFullTelemetryLogged;
+        setup.holdMs = 1000;
+
+        const RunFiles files = RunObsWithRace(setup);
+
+        ASSERT_EQ(files.error, "");
+        ExpectOneNewFullTelemetry(files);
+        ExpectNewestFullTelemetryKept(files, 12);
+        ExpectOtherFullTelemetryFilesStay(files);
+    }
+
+    TEST_F(FullTelemetryTest, ShouldWriteNoFullTelemetry_InMenus) {
+        SeedOlderFullTelemetry(kKept);
+
+        ObsRun setup;
+        setup.sources = {kPimaxMirror};
+        setup.holdUntilLogged = kLmuDisconnected;
+        setup.holdUntilTimes = 2;  // the first connection gets one update, and the second gets none
+
+        const RunFiles files = RunObsWithMenus(setup);
+
+        ASSERT_EQ(files.error, "");
+        ExpectLmuConnected(files);
+        ExpectNoNewFullTelemetry(files);
+        ExpectAllFullTelemetryKept(files, kKept);
+    }
+
+    TEST_F(FullTelemetryTest, ShouldWriteAndLogNoTelemetry_WhenDebugIsOff) {
+        ObsRun setup;
+        setup.sources = {kPimaxMirror, kGMeterOverlay};
+        setup.debug = false;
+        setup.holdMs = 12000;  // long enough for the reader to connect to LMU, which it doesn't log
+
+        const RunFiles files = RunObsWithRace(setup);
+
+        ASSERT_EQ(files.error, "");
+        ExpectNoFullTelemetry(files);
+        ExpectNoTelemetryLogged(files);
+    }
+
+    TEST_F(FullTelemetryTest, ShouldWriteNoFullTelemetry_WhenOnlyGMeterDebugIsOn) {
+        ObsRun setup;
+        setup.sources = {kPimaxMirror, kGMeterOverlay};
+        setup.debugOff = {kPimaxMirror};
+        setup.holdUntilLogged = kLmuConnected;
+
+        const RunFiles files = RunObsWithRace(setup);
+
+        ASSERT_EQ(files.error, "");
+        ExpectLmuConnected(files);
+        ExpectNoFullTelemetry(files);
+    }
+
+    TEST_F(CornerReferenceTest, ShouldSaveReference_AfterFirstLap) {
+        SeedOtherReferences();
+
+        ObsRun setup;
+        setup.sources = {kCoachOverlay};
+        setup.holdUntilLogged = kZonePassLine;
+        setup.holdUntilTimes = kScriptZones;  // the last pass ends at the start of lap 2, which saves the
+                                              // reference
+        setup.holdUntilMs = 75000;
+        setup.holdMs = 2000;
+
+        const RunFiles files = RunObsWithLaps(setup);
+
+        ASSERT_EQ(files.error, "");
+        ExpectNewReferenceLogged(files);
+        ExpectReferenceWritten(files);
+        ExpectOtherReferencesStay(files);
     }
 
     TEST_F(LocalFilesTest, ShouldWriteLogsAndTrace_WithOpenXrGame_WhenDebugIsOn) {

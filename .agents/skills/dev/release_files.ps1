@@ -5,7 +5,8 @@
 #   SimOptixOBSPlugins-<version>.zip   both plugins, laid out as in OBS's plugin folder,
 #                                      C:\ProgramData\obs-studio\plugins: <name>\bin\64bit\<name>.dll
 #                                      and <name>\data\manifest.json, with the sources' icons in
-#                                      <name>\data\icons
+#                                      <name>\data\icons, and the speech program, with the files
+#                                      beside it, in simoptix_overlays\data\speech
 #   SimOptixOpenXRLayer-<version>.zip  the layer and its manifest in bin\, beside install.ps1,
 #                                      uninstall.ps1, uninstall.bat and installed_layer.ps1,
 #                                      which install it from there
@@ -23,9 +24,11 @@ $plugins = [ordered]@{
     simoptix_overlays = Join-Path $root 'src\overlays\obs_plugin\bin'
 }
 
+$speechBin = Join-Path $root 'src\overlays\speech\bin'
 $setup = Join-Path $root 'setup\bin\simoptix_setup.exe'
 $dlls = @($plugins.Keys | ForEach-Object { Join-Path $plugins[$_] "$_.dll" })
 $dlls += Join-Path $layerBin "$layerName.dll"
+$dlls += Join-Path $speechBin 'simoptix_speech.exe'
 $dlls += $setup
 foreach ($dll in $dlls) {
     if (-not (Test-Path $dll)) {
@@ -62,6 +65,13 @@ foreach ($name in $plugins.Keys) {
     Copy-Item (Join-Path $plugins[$name] "$name.dll") $binFolder
     Copy-Item (Join-Path $plugins[$name] 'manifest.json') $dataFolder
     Copy-Item (Join-Path $plugins[$name] '..\data\icons\*.svg') $iconsFolder
+}
+
+$speechFolder = Join-Path $pluginsFolder 'simoptix_overlays\data\speech'
+New-Item -ItemType Directory -Force $speechFolder | Out-Null
+
+foreach ($pattern in '*.exe', '*.dll', '*.txt') {
+    Copy-Item (Join-Path $speechBin $pattern) $speechFolder
 }
 
 $layerFolder = Join-Path $staging 'openxr_layer'

@@ -32,7 +32,7 @@ namespace {
 
 }
 
-void RingWrite(TelemetryRing* r, const SessionState& session, const CarSample* car) {
+void RingWrite(TelemetryRing* r, const SessionState& session, const CarData* car) {
     const int64_t n = r->count.load(std::memory_order_relaxed);
     TelemetryEntry& e = r->entries[n % TelemetryRing::kSize];
     e.seq.store(2 * n + 1, std::memory_order_relaxed);
@@ -47,7 +47,7 @@ void RingWrite(TelemetryRing* r, const SessionState& session, const CarSample* c
     r->count.store(n + 1, std::memory_order_release);
 }
 
-size_t RingSince(const TelemetryRing* r, double since, double upTo, CarSample* out, size_t max) {
+size_t RingSince(const TelemetryRing* r, double since, double upTo, CarData* out, size_t max) {
     const int64_t count = r->count.load(std::memory_order_acquire);
 
     // Back from the newest to the first update after `since`.
@@ -59,7 +59,7 @@ size_t RingSince(const TelemetryRing* r, double since, double upTo, CarSample* o
     size_t n = 0;
     for (int64_t i = first; i < count && n < max; i++) {
         bool hasCar = false;
-        CarSample car;
+        CarData car;
         const bool whole = ReadUpdate(r, i, [&](const TelemetryEntry& e) {
             hasCar = e.hasCar;
             if (hasCar) {
@@ -70,7 +70,7 @@ size_t RingSince(const TelemetryRing* r, double since, double upTo, CarSample* o
         if (!whole || !hasCar) {
             continue;
         }
-        if (car.t > upTo) {
+        if (car.sample.t > upTo) {
             break;  // not due yet, nor the newer ones after it
         }
         out[n++] = car;

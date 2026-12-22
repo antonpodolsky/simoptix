@@ -20,7 +20,7 @@ namespace fs = std::filesystem;
 struct ObsCopy {
     fs::path dir;         // the portable OBS: bin\64bit\obs64.exe and its config folder
     fs::path plugins;     // the plugins of this build, copied for the run
-    fs::path pluginData;  // the plugins' data folders, with the sources' icons, as an install has them
+    fs::path pluginData;  // the plugins' data folders, as an install has them
 };
 
 // Copies the installed OBS (OBS_DIR, else C:\Program Files\obs-studio) into `repo`'s
@@ -39,11 +39,13 @@ struct ObsRun {
     bool debug = true;                  // whether the sources have Debug on, apart from those in debugOff
     std::vector<std::string> debugOff;  // the source ids that have Debug off even when `debug` is true
     int openXrEye = 0;                  // the OpenXR Mirror source's Headset Eye setting: 0 left, 1 right
+    std::string coachVoice = "off";     // the Coach Overlay's Voice setting
     double scale = 1;  // the size of each source in the scene, of its own. An overlay draws itself at it
     // Also a Desktop Audio source (the default output device's sound), which logs no start.
     bool desktopAudio = false;
     int64_t desktopAudioSyncNs = 0;
     fs::path localAppData;                  // %LOCALAPPDATA% for OBS and the plugins
+    fs::path logFolder;                     // where the run leaves OBS's log, as obs.log
     std::vector<std::wstring> environment;  // more NAME=value for OBS and the plugins
     DWORD holdMs = 5000;                    // how long OBS runs once every source has started
     // When set, OBS first runs until its log has this text (holdUntilMs at most), then holdMs more: the
@@ -57,6 +59,7 @@ struct ObsRun {
         std::function<void()> then;
     };
     std::vector<LogCue> cues;
+    fs::path script;  // when set, a Lua script that OBS loads with the scene
     // When set, OBS records into this folder from its start (--startrecording) until it closes.
     fs::path recordTo;
 };

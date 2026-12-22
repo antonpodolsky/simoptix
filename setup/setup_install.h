@@ -14,7 +14,8 @@
 // removed. The layer replaces its files and registration, and other registrations of the same layer.
 bool InstallPart(PartId id, const SystemFacts& system, std::wstring* error);
 
-// Removes everything of the part, in either layout and from every registration.
+// Removes everything of the part, in either layout and from every registration. With Overlays goes the voice
+// model that its speech program downloaded.
 bool RemovePart(PartId id, std::wstring* error);
 
 // With anything installed, copies this setup to C:\Program Files\simoptix and lists SimOptix in Windows'

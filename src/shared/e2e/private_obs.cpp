@@ -7,6 +7,7 @@
 #include <fstream>
 #include <sstream>
 
+#include "shared/e2e/obs_names.h"
 #include "shared/e2e/test_environment.h"
 #include "shared/unique_handle.h"
 
@@ -18,20 +19,24 @@ namespace {
 
     // What OBS shows for each source id, as the plugins name them.
     const char* DisplayName(const std::string& id) {
-        if (id == "simoptix_pimax_mirror") {
+        if (id == kPimaxMirror) {
             return "SimOptix: Pimax Mirror";
         }
 
-        if (id == "simoptix_openxr_mirror") {
+        if (id == kOpenXrMirror) {
             return "SimOptix: OpenXR Mirror";
         }
 
-        if (id == "simoptix_gmeter_overlay") {
+        if (id == kGMeterOverlay) {
             return "SimOptix: G-Meter Overlay";
         }
 
-        if (id == "simoptix_performance_overlay") {
+        if (id == kPerformanceOverlay) {
             return "SimOptix: Performance Overlay";
+        }
+
+        if (id == kCoachOverlay) {
+            return "SimOptix: Coach Overlay";
         }
 
         return id.c_str();
@@ -86,25 +91,27 @@ namespace {
     }
 
     // Returns a scene collection that shows each source of `run` at the canvas's top left, with Debug on or
-    // off as `run` says, Instant smoothing (no output delay), race auto-record off, and the OpenXR source on
-    // the eye `run` says, all at `run`'s scale. It adds Desktop Audio if `run` asks for it.
+    // off as `run` says, Instant smoothing (no output delay), race auto-record off, the OpenXR source on
+    // the eye `run` says, and the Coach Overlay's Voice as `run` says, all at `run`'s scale. It adds
+    // Desktop Audio and a script if `run` asks for them.
     std::string SceneCollection(const ObsRun& run) {
         std::string items, list;
         int id = 0;
 
         for (const std::string& source : run.sources) {
-            const std::string eye = source == "simoptix_openxr_mirror"
-                                        ? ",\"eye\":" + std::to_string(run.openXrEye)
-                                        : "";
+            const std::string eye = source == kOpenXrMirror ? ",\"eye\":" + std::to_string(run.openXrEye)
+                                                            : "";
 
-            const SceneSource mirror = {
+            const std::string voice = source == kCoachOverlay ? ",\"voice\":\"" + run.coachVoice + "\"" : "";
+
+            const SceneSource shown = {
                 DisplayName(source),
                 source,
                 std::string("{\"debug\":") + (DebugOf(run, source) ? "true" : "false")
-                    + ",\"stabilization_method\":1,\"auto_record\":false" + eye + "}"
+                    + ",\"stabilization_method\":1,\"auto_record\":false" + eye + voice + "}"
             };
 
-            AddSource(++id, mirror, run.scale, &items, &list);
+            AddSource(++id, shown, run.scale, &items, &list);
         }
 
         if (run.desktopAudio) {
@@ -120,12 +127,17 @@ namespace {
             );
         }
 
+        const std::string scripts = run.script.empty()
+                                        ? ""
+                                        : ",\"modules\":{\"scripts-tool\":[{\"path\":\""
+                                              + run.script.generic_u8string() + "\",\"settings\":{}}]}";
+
         return std::string("{\"name\":\"") + kName
                + "\",\"current_scene\":\"Scene\",\"current_program_scene\":\"Scene\","
                  "\"scene_order\":[{\"name\":\"Scene\"}],\"sources\":[{\"name\":\"Scene\",\"uuid\":\""
                + Uuid(0) + "\",\"id\":\"scene\",\"versioned_id\":\"scene\",\"enabled\":true,\"settings\":{"
                + "\"id_counter\":" + std::to_string(id) + ",\"custom_size\":false,\"items\":[" + items + "]}}"
-               + list + "]}";
+               + list + "]" + scripts + "}";
     }
 
     // Returns OBS's recording settings: a short MKV in `recordTo`, if set, with the software encoder, which
@@ -287,7 +299,8 @@ bool PrepareObs(
 
     fs::create_directories(obs->plugins, ec);
 
-    // Copies each plugin's data folder, which holds its sources' icons, as an install has it.
+    // Copies each plugin's data folder, which holds its sources' icons, and the speech program into the one
+    // of Overlays, as an install has them.
     for (const char* plugin : {"simoptix_vr_mirror", "simoptix_overlays"}) {
         const fs::path from = repo / "src"
                               / (plugin == std::string("simoptix_vr_mirror") ? "vr_mirror" : "overlays")
@@ -301,6 +314,14 @@ bool PrepareObs(
             *error = "could not copy " + from.string() + ": " + ec.message();
             return false;
         }
+    }
+
+    const fs::path speech = repo / "src" / "overlays" / "speech" / "bin";
+    fs::copy(speech, obs->pluginData / "simoptix_overlays" / "speech", fs::copy_options::recursive, ec);
+
+    if (ec) {
+        *error = "could not copy " + speech.string() + ": " + ec.message() + " (build it first)";
+        return false;
     }
 
     for (const fs::path& file : besideObs) {
@@ -376,7 +397,7 @@ bool RunObs(const ObsCopy& obs, const ObsRun& run, std::string* log, std::string
     size_t mirrors = 0;
 
     for (const std::string& id : run.sources) {
-        const bool mirror = id == "simoptix_pimax_mirror" || id == "simoptix_openxr_mirror";
+        const bool mirror = id == kPimaxMirror || id == kOpenXrMirror;
         mirrors += mirror && DebugOf(run, id) ? 1 : 0;
     }
 
@@ -427,9 +448,10 @@ bool RunObs(const ObsCopy& obs, const ObsRun& run, std::string* log, std::string
     }
 
     *log = NewestLog(obs.dir);
+    (void)Write(run.logFolder / "obs.log", *log);  // for a person to read: no test reads the file
 
     if (!sourcesStarted) {
-        *error = "the sources didn't start within 30 s";
+        *error = "OBS's sources didn't start within 30 s";
         return false;
     }
 

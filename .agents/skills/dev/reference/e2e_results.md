@@ -367,7 +367,7 @@ window at zoom 1.5, by smoothing. Lower is better in every column.
   wrong pose. e2e without the matching: 9.7%.
 - `--drawn_pose measured`: 98.15%, because the measured head is never exactly the pose a frame was
   drawn with. The measured drawn pose has since been removed.
-- Instant's dead zone holds a slow view still, so it reads lowest while still, as in e2e.
+- Instant's deadzone holds a slow view still, so it reads lowest while still, as in e2e.
 - **One angle for every measure.** When the scores' direction angle moved from `acos` of the dot to
   `DirectionAngle` (atan2, `src\vr_mirror\core\common\rot.h`), the pipeline's default run (Look-ahead, zoom
   1.5) changed only in jitter, by at most 0.0005°: still 0.0018 → 0.0013° on `queued_late_frames`,

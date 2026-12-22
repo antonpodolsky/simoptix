@@ -8,13 +8,30 @@
 #include "local_files_folder.h"
 #include "shared/e2e/background_step.h"
 #include "shared/e2e/fake_game_process.h"
+#include "shared/e2e/fake_lmu_process.h"
+#include "shared/e2e/obs_names.h"
 #include "shared/e2e/openxr_test_lock.h"
 #include "shared/e2e/test_environment.h"
 #include "shared/e2e/test_files.h"
 #include "shared/e2e/test_requirements.h"
+#include "shared/telemetry/games/lmu/fake/corner_scripts.h"
 #include "shared/unique_handle.h"
 
 namespace {
+
+    // The fake LMU's options: a race for 300 s, which is longer than any run lasts.
+    constexpr const wchar_t* kRaceOptions = L"300 --race";
+
+    // The fake LMU's options: LMU's menus, also for 300 s.
+    constexpr const wchar_t* kMenusOptions = L"300 --menus";
+
+    // The fake LMU's options: the laps after its corner scripts for 90 s, from 14 s before lap 1, in which
+    // the reader connects.
+    std::wstring LapsOptions() {
+        constexpr double kBeforeLapsS = 14;
+
+        return L"90 --corners --start " + std::to_wstring(CornerScriptLapsStart() - kBeforeLapsS);
+    }
 
     fs::path OutFolder() {
         return RepoFolder() / "src" / "vr_mirror" / "e2e" / "out" / "local_files";
@@ -129,6 +146,7 @@ void RunFolderTest::SetUp() {
     files_.appData = files_.dir / "appdata";
     files_.simoptix = files_.appData / "simoptix";
     files_.traces = files_.simoptix / "traces";
+    files_.references = files_.simoptix / "references";
     files_.recordings = files_.dir / "recordings";
 
     const bool made = MakeEmptyFolder(files_.dir, &error) && MakeEmptyFolder(files_.traces, &error)
@@ -162,8 +180,8 @@ void LocalFilesTest::SetUp() {
 
 void LocalFilesTest::SeedOlderTraces(int count) {
     for (int i = 0; i < count; i++) {
-        MakeFile(files_.traces / (SeedStem(L"trace", i) + L"_ticks.csv"));
-        MakeFile(files_.traces / (SeedStem(L"trace", i) + SourceEnding(i)));
+        MakeFile(files_.traces / (SeedStem(kTraceName, i) + L"_ticks.csv"));
+        MakeFile(files_.traces / (SeedStem(kTraceName, i) + SourceEnding(i)));
     }
 
     MakeOtherFiles(files_.traces, kOtherTraceFiles);
@@ -172,7 +190,7 @@ void LocalFilesTest::SeedOlderTraces(int count) {
 void LocalFilesTest::SeedOlderCrashDumps(int count) {
     for (int i = 0; i < count; i++) {
         const wchar_t* ending = i % 2 ? L"_c0000005_vr_mirror.dmp" : L"_c0000005_overlays.dmp";
-        MakeFile(files_.simoptix / (SeedStem(L"obs", i) + ending));
+        MakeFile(files_.simoptix / (SeedStem(kCrashDumpName, i) + ending));
     }
 
     MakeOtherFiles(files_.simoptix, kOtherCrashDumps);
@@ -235,8 +253,9 @@ RunFiles LocalFilesTest::Run(ObsRun setup, double gameStartS) const {
         return files;
     }
 
-    setup.localAppData = files.appData;
     const fs::path pvrScenario = files.dir / "fake_pvr.cfg";
+    setup.localAppData = files.appData;
+    setup.logFolder = files.dir;
     setup.environment = FakePvrEnvironment(pvrScenario);
 
     if (!WriteFakePvrScenario(pvrScenario, gameStartS)) {
@@ -244,11 +263,7 @@ RunFiles LocalFilesTest::Run(ObsRun setup, double gameStartS) const {
         return files;
     }
 
-    const bool ran = RunObs(obs_, setup, &files.obsLog, &files.error);
-    (void)Touch(files.dir / "obs.log", files.obsLog.c_str());  // for a person: the test reads files.obsLog
-
-    if (!ran) {
-        files.error = "OBS did not run: " + files.error;
+    if (!RunObs(obs_, setup, &files.obsLog, &files.error)) {
         return files;
     }
 
@@ -261,23 +276,69 @@ RunFiles LocalFilesTest::Run(ObsRun setup, double gameStartS) const {
     return files;
 }
 
+void LmuTest::SetUp() {
+    if (!IsFakeLmuBuilt()) {
+        GTEST_SKIP() << kFakeLmuNotBuilt;
+    }
+
+    ASSERT_NO_FATAL_FAILURE(LocalFilesTest::SetUp());
+}
+
+RunFiles LmuTest::RunObsWithFakeLmu(const ObsRun& setup, const std::wstring& options) const {
+    RunFiles files = files_;
+    FakeLmuProcess lmu;
+
+    if (!files.error.empty() || !lmu.Launch(options, &files.error)) {
+        return files;
+    }
+
+    return RunObsWithPimaxGame(setup);
+}
+
+void FullTelemetryTest::SeedOlderFullTelemetry(int count) {
+    for (int i = 0; i < count; i++) {
+        MakeFile(files_.traces / (SeedStem(kFullTelemetryName, i) + kFullTelemetryEnding));
+    }
+
+    MakeOtherFiles(files_.traces, kOtherFullTelemetryFiles);
+}
+
+RunFiles FullTelemetryTest::RunObsWithRace(const ObsRun& setup) const {
+    return RunObsWithFakeLmu(setup, kRaceOptions);
+}
+
+RunFiles FullTelemetryTest::RunObsWithMenus(const ObsRun& setup) const {
+    return RunObsWithFakeLmu(setup, kMenusOptions);
+}
+
+void CornerReferenceTest::SeedOtherReferences() {
+    if (!MakeEmptyFolder(files_.references, &files_.error)) {
+        return;
+    }
+
+    MakeOtherFiles(files_.references, kOtherReferenceFiles);
+}
+
+RunFiles CornerReferenceTest::RunObsWithLaps(const ObsRun& setup) const {
+    return RunObsWithFakeLmu(setup, LapsOptions());
+}
+
 void LayerLogTest::SeedOlderLayerLogs(int count) {
     for (int i = 0; i < count; i++) {
-        MakeFile(files_.simoptix / (SeedStem(L"openxr_frame_source", i) + L".log"));
+        MakeFile(files_.simoptix / (SeedStem(kLayerLogName, i) + L".log"));
     }
 
     MakeOtherFiles(files_.simoptix, kOtherLayerLogs);
 }
 
 void LayerLogTest::SeedLayerLogsOfNextSeconds(int seconds) {
-    for (int i = 0; i < seconds; i++) {
-        const std::wstring stem = StemFromNow(L"openxr_frame_source", i);
+    std::vector<std::wstring> stems;
 
-        if (stem.empty()) {
-            files_.error = "Windows did not convert the time for an older log's name";
-            return;
-        }
+    if (!StemsOfNextSeconds(kLayerLogName, seconds, &stems, &files_.error)) {
+        return;
+    }
 
+    for (const std::wstring& stem : stems) {
         files_.logsOfNextSeconds.push_back(stem + L".log");
         MakeFile(files_.simoptix / files_.logsOfNextSeconds.back());
     }

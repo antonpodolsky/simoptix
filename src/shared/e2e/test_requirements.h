@@ -4,9 +4,17 @@
 // would disturb it, or read what it makes. Knows nothing about what a test runs or checks.
 #pragma once
 
-#include <string>
+#include <windows.h>
 
-// Whether a program with the file name `exe` runs on this PC.
+#include <string>
+#include <vector>
+
+// The process ids of the programs with the file name `exe` that run on this PC. False, with the reason, if
+// Windows did not list the programs.
+bool RunningPrograms(const wchar_t* exe, std::vector<DWORD>* ids, std::string* error);
+
+// Whether a program with the file name `exe` runs on this PC. False also if Windows did not list the
+// programs.
 bool IsRunning(const wchar_t* exe);
 
 // Whether OBS and LMU are closed, as a test that starts its own OBS needs. If not, `error` says that they

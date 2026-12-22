@@ -91,6 +91,15 @@ namespace {
         return RemoveOtherLayout(part, system.obsLayout, error);
     }
 
+    bool RemovePlugin(const Part& part, std::wstring* error) {
+        if (!RemoveFolderTree(PluginFolder(part), error)) {
+            return false;
+        }
+
+        const std::wstring model = part.id == PartId::kOverlays ? VoiceModelFolder() : L"";
+        return model.empty() || RemoveFolderTree(model, error);
+    }
+
     bool UnregisterLayers(const std::wstring& except, std::wstring* error) {
         for (const std::wstring& manifest : FindLayerRegistrations()) {
             if (!EqualsNoCase(manifest, except) && !DeleteValue(kLayerRegistryKey, manifest, error)) {
@@ -211,7 +220,7 @@ bool InstallPart(PartId id, const SystemFacts& system, std::wstring* error) {
 
 bool RemovePart(PartId id, std::wstring* error) {
     if (IsPlugin(id)) {
-        return RemoveFolderTree(PluginFolder(PartOf(id)), error);
+        return RemovePlugin(PartOf(id), error);
     }
 
     return RemoveLayer(error);

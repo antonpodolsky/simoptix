@@ -22,6 +22,9 @@ namespace {
 
     constexpr DWORD kStepMs = 250, kWatchMs = 2000;
 
+    // The telemetry that auto sync reads: the session, to see whether the player drives (AutoSync::Driving).
+    constexpr TelemetryNeeds kAutoSyncNeeds = kTelemetrySession;
+
     // The frame sources measured in this OBS session (FrameSource::Name), with the setup they were measured
     // in.
     std::mutex g_settledMutex;
@@ -67,7 +70,7 @@ AutoSync::~AutoSync() {
 void AutoSync::Start() {
     if (!holding_.exchange(true)) {
         FollowDebug();
-        ::Telemetry::Acquire();
+        ::Telemetry::Acquire(kAutoSyncNeeds);
     }
 
     shown_ = true;
@@ -83,7 +86,7 @@ void AutoSync::Stop() {
 void AutoSync::ReleaseTelemetry() {
     if (holding_.exchange(false)) {
         FollowDebug();
-        ::Telemetry::Release();
+        ::Telemetry::Release(kAutoSyncNeeds);
     }
 }
 

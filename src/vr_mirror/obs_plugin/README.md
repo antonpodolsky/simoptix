@@ -37,16 +37,18 @@ The two sources show the same view. They differ in where the game's image comes 
 | observer | The debugging code in VR Mirror that numbers the stamp and writes the frame trace |
 | stamp | The frame number drawn as 15 small squares in the top-left corner of the view, when Debug is on |
 | frame trace | The CSV file Debug writes, with one row per drawn frame: its poses and timing |
+| full telemetry | Every field that the game publishes for the player's car, in a CSV file that Debug writes, with one row each time the game publishes new data for the car |
 | recorded lap | One full lap of the game that a VR Mirror source recorded for its demo. It contains the raw image of the source's eye in each frame, and the head pose that the game drew it with. The demo plays it in place of the game |
 | frame ring | The store that keeps a copy of each game frame until OBS shows it. The OBS log uses this name for it |
 
-The G-meter comes from a separate plugin, Overlays (`src\overlays\README.md`). When both are installed,
-they share two things through memory that each opens on its own:
+The G-meter and the Coach Overlay come from a separate plugin, Overlays (`src\overlays\README.md`). When
+both plugins are installed, they share two things through memory that each opens on its own:
 - the output delay of the VR Mirror source on screen (`src\shared\program_delay.h`)
 - the game's telemetry, read once for both and handed out already matched to the moment the view
   shows (`src\shared\telemetry\README.md`)
 
-So the G-meter, race auto-record and the audio all follow the moment the view shows.
+So the G-meter, the Coach Overlay, race auto-record and the audio all follow the moment the view
+shows.
 
 ## Install
 
@@ -80,8 +82,9 @@ own, so OBS's output never stops for them. The OBS log says "Pimax session ready
 
 Crash dumps of either plugin go to `%LOCALAPPDATA%\simoptix`, at most two per OBS session. The newest
 10 crash dumps are kept. When OBS starts, the plugins delete the oldest beyond 8, so that session's two
-still fit. The OBS log says how many they deleted. The OBS log marks this plugin's lines
-`[simoptix_vr_mirror]`.
+still fit. The OBS log says how many they deleted. A dump made in the same second as an earlier dump has
+a number after the time, starting at 2, so it never replaces the earlier dump. The OBS log marks this
+plugin's lines `[simoptix_vr_mirror]`.
 
 The plugin writes its version to the OBS log when OBS loads it
 (`[simoptix_vr_mirror] loaded, version 0.1.0`). Windows shows the same version in the DLL's
@@ -116,7 +119,7 @@ setting, which is first in its properties. This table lists the six settings:
 | **Stabilization Strength** | A slider from 0 to 10, 3 by default: how strongly Instant and Look-ahead smooth. At 5 each method has its own tuning. Hidden while Stabilization Method is Off. Higher is calmer, and the view follows the head less closely. Lower follows the head more closely. At 0 nothing is smoothed, and the horizon is still kept level ("Stabilization Strength", below) |
 | **Zoom** | A slider from 1 to 3, 1.3 by default. The source shows the middle 1/zoom of the eye image, and the image around it is the room the stabilization uses (below). The same zoom shows the same view in both sources |
 | **Record races automatically** | OBS records each race by itself, from the start lights to 5 s after the car stops past the finish ("Recording races automatically", below). Off by default |
-| **Debug** | Stamps frame numbers on the view and writes a frame trace, for checking a recording frame by frame ("Debug: stamp and frame trace", below) |
+| **Debug** | Stamps frame numbers on the view and writes a frame trace, for checking a recording frame by frame ("Debug: stamp and frame trace", below). Also writes the game's full telemetry ("Debug: the full telemetry", below) |
 
 When the Headset Eye setting changes, the source stops the game's frames and starts them again with
 the new eye. When two sources show different eyes, the layer copies the image of each eye in each
@@ -136,7 +139,7 @@ Everything else is fixed in the code (the constants in `source_settings.h`, and 
 - Each frame is warped from the pose the game drew it with.
 - The Pimax source runs the slot check while the game is behind ("When the game falls behind", below).
 - The OpenXR source takes the slot and the pose each frame reports.
-- Instant's filter has a 0.5 Hz cutoff, beta 2 and a 0.5° dead zone, at Stabilization Strength 5.
+- Instant's filter has a 0.5 Hz cutoff, beta 2 and a 0.5° deadzone, at Stabilization Strength 5.
 
 ### Stabilization Method
 
@@ -180,8 +183,8 @@ About 2 s after the first game frame, the OBS log says the delay the source sett
 ... ms (look-ahead 530 ms)", then "copy delay fixed: ... ms, ... ms copy ready p95".
 
 **What follows the output delay by itself:**
-- The **G-Meter Overlay** shows what the car was doing at the moment of the game that the view shows.
-  It works that moment out from the delay, not by looking at the image.
+- The **G-Meter Overlay** and the **Coach Overlay** show what the car was doing at the moment of the
+  game that the view shows. They work that moment out from the delay, not by looking at the image.
 - **Record races automatically** starts and stops by that same moment. So the recording starts at the
   start lights and ends after the finish, as the recorded video shows them.
 - **The sound.** While the source is shown, the plugin adds the delay to the Sync Offset you set for
@@ -203,8 +206,8 @@ source knows it. The game's sound reaches OBS late by an amount of its own, whic
 LMU's menus and adds on top. That is one way of measuring it, and others can sit beside it
 (`auto_sync\sync_measure.h`).
 
-The G-meter and race auto-record follow the output delay alone. The game draws each frame a little after
-the physics step it shows, so they run slightly ahead of the view.
+The G-meter, the Coach Overlay and race auto-record follow the output delay alone. The game draws
+each frame a little after the physics step it shows, so they run slightly ahead of the view.
 
 **How it measures:**
 - **Most of LMU's menu items** light up and tick when the pointer comes onto them.
@@ -374,9 +377,9 @@ is kept: the one before is deleted when a new one is saved.
 **Play recorded lap** plays the lap in a loop, in place of the game:
 - The source stops reading the game and plays the lap's frames at their own moments, at the headset's
   refresh rate the lap was recorded at. **Stop playing** goes back to the game.
-- The frames go through the same pipeline as the game's, with the source's settings. The view and the
-  output delay behave as with the game, and OBS's audio is shifted by the same delay. The G-meter and
-  race auto-record keep reading the game itself.
+- The frames go through the same pipeline as the game's, with the source's settings. The view and
+  the output delay behave as with the game, and OBS's audio is shifted by the same delay. The
+  G-meter, the Coach Overlay and race auto-record keep reading the game itself.
 - The lap ends on the start/finish line it started from, so it plays on into its start, with the smoothing carrying
   on across the join.
 - The output delay is right from the first frame: the lap's copies take about 2 ms, so the source starts
@@ -421,7 +424,7 @@ by itself. It is off by default.
 
 Race auto-record reads LMU's shared memory, the official interface for outside tools, through the
 telemetry both plugins share (`src\shared\telemetry\README.md`). One reader serves the whole of OBS, and
-runs only while something needs it: a G-meter on screen, or race auto-record switched on.
+runs only while something needs it, for example a G-meter on screen or race auto-record switched on.
 
 The OBS log shows each step, in lines that start "LMU race auto-record:":
 - on and off
@@ -495,9 +498,12 @@ the trace and not to the OBS log:
     percentile and longest)
   - The plugin that runs the telemetry reader logs the reader's footprint to the OBS log every 10 s,
     with that plugin's tag ("footprint: telemetry thread (Le Mans Ultimate) ..."). It logs the
-    footprint while the reader is connected to a game and a user of the telemetry has Debug on. Such a
-    user is a G-meter, or a VR Mirror source that records races, measures auto sync or records a lap
-    (`src\shared\telemetry\README.md`).
+    footprint while the reader is connected to a game and at least one user of the telemetry has Debug
+    on. The users are (`src\shared\telemetry\README.md`):
+    - a G-meter
+    - a Coach Overlay
+    - a VR Mirror source that records races, measures auto sync or records a lap
+    - a VR Mirror source that is shown with Debug on, because Debug writes the full telemetry
 - for the OpenXR source, the frames read and the frames that were gone before they were copied
   ("OpenXR frames: ..."). While the source has Debug on, the layer logs its own numbers for the same
   frames, including the copy's time on the graphics card (`src\vr_mirror\frame_sources\openxr\README.md`).
@@ -665,4 +671,27 @@ measured). It is written to disk on its own thread, so a slow disk never holds u
 signal. If the disk falls a minute behind, rows are dropped, and the OBS log says how many.
 
 The newest 10 traces are kept. When a trace starts, VR Mirror deletes the oldest beyond 10, each with
-all its files. The OBS log says how many it deleted, in the "frame trace:" line.
+all its files. The OBS log says how many it deleted, in the "frame trace:" line. A trace that starts in
+the same second as an earlier trace has a number after the time, starting at 2
+(`trace_<time>-2_ticks.csv`), so it never replaces the earlier trace.
+
+### Debug: the full telemetry
+
+While a source is shown with **Debug** on and you drive in LMU, the full telemetry is written to
+`%LOCALAPPDATA%\simoptix\traces\full_telemetry_<time>_lmu.csv`. Each row is one update of LMU. It
+has all the fields that LMU publishes for the player's car: its telemetry, its four wheels and its
+scoring. The first column, `t`, is the time when the update was read.
+
+- A new file starts when the plugin has connected to LMU and LMU sends the car's telemetry. If no source is
+  shown with Debug on at that time, the file starts when the first one is shown. No file starts while LMU
+  shows its menus.
+- One file serves all the sources, in both plugins. The plugin that reads the telemetry writes it, and the
+  OBS log shows its path ("full telemetry: ...").
+- The file contains the driver's name and Steam ID, from LMU. It stays on the PC.
+- The newest 10 files are kept. At 100 updates a second, a file takes 0.3 to 0.9 GB per hour
+  (estimated, not measured with LMU).
+- A file that starts in the same second as an earlier file has a number after the time, starting at 2
+  (`full_telemetry_<time>-2_lmu.csv`), so it never replaces the earlier file.
+
+`src\shared\telemetry\README.md`, "The full telemetry", lists the columns and describes how the reader
+writes the file.

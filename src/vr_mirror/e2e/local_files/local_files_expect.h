@@ -1,7 +1,9 @@
 // Copyright (C) 2026 Anton Podolsky
 // SPDX-License-Identifier: GPL-2.0-or-later
 // The expectations of the local files test: each one checks one thing that a run must have left in its
-// %LOCALAPPDATA%, beside its recording or in OBS's log. Knows nothing about starting OBS or the fake games.
+// %LOCALAPPDATA%, beside its recording or in OBS's log. The full telemetry and the corner reference have
+// their own (full_telemetry_expect.h, corner_reference_expect.h). Knows nothing about starting OBS or the
+// fake games.
 #pragma once
 
 #include "local_files_run.h"

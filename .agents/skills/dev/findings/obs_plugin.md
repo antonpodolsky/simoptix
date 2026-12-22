@@ -20,8 +20,8 @@ This file holds what was measured on the plugin, and what was tried.
   against Smoothest's 0.75° (`findings\mirror_app.md`, "Core's pipeline on the same poses"). Its
   outputs are unchanged, `stage_replay --golden` byte for byte against the build before for every
   Instant and Look-ahead run.
-- **Smoothest against Instant**, on 4.3 h of real head poses (`findings\mirror_app.md`, "Findings:
-  other smoothing methods"):
+- **Smoothest against Instant**, on 4.3 h of real head poses (`findings\mirror_app.md`, "Study 2:
+  other smoothing methods (offline)"):
   - Smoothest's view trails the head by 0.75° at most 99% of the time. Instant's: 4.6°.
   - What tremor and tracking noise leave with Smoothest is under a tenth of a pixel.
   - Not checked in a recording.
@@ -517,7 +517,7 @@ mirror app's window, with the build of the pull request that added it.
 - **In OBS, a level from 0 to 10.** Level 0 is strength 0, no smoothing. The table's strengths are the
   levels 1 (0.25), 3 (0.5), 5 (1) and 10 (2), and 1.5 is about level 8 (1.52).
 - **Strength 0 before it was handled.** Instant's view stayed up to 0.135° off its image's direction (its
-  dead zone still held the head), and Look-ahead's path solve divided 0 by 0, so the mirror app showed no
+  deadzone still held the head), and Look-ahead's path solve divided 0 by 0, so the mirror app showed no
   readable view at all. With the fix, both views look where their images do, to 0.00002° (the trace's
   rounding), on the e2e scenario `no_smoothing`.
 - **At 1 nothing changed:** `stage_replay --golden` wrote the same 26 MB as the build before, byte for
