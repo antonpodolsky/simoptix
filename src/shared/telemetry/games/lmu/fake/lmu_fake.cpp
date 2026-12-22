@@ -17,11 +17,15 @@
 // with each step, and its distance in the scoring, 5 times a second as LMU does. --start then picks the
 // scripts' time to begin at.
 //
+// With --menus it publishes one update and then nothing, as LMU does in its menus: its shared memory is
+// there, so the plugins connect, and connect again after each 5 s without an update.
+//
 // Only for when LMU isn't running: it refuses if LMU_Data already exists. Knows nothing about OBS or
 // the plugin; it fills only the fields the plugin reads.
 //
 // Usage: lmu_fake.exe [seconds (default 60)] [--start <lap seconds>]
 //                     [--race [--session <LMU session type, default 10>] [--finish <seconds>]] [--corners]
+//                     [--menus]
 
 #include <windows.h>
 #include <mmsystem.h>
@@ -41,7 +45,7 @@
 
 namespace {
 
-    constexpr double kG = 9.80665;
+    constexpr double kG = 9.80665, kPi = 3.14159265358979323846;
 
     // The race's script (--race), seconds from the start.
     constexpr double kLightsAt = 5, kGreenAt = 10, kSlowFor = 5;
@@ -71,7 +75,7 @@ namespace {
 
     struct Options {
         double seconds = 60, start = 0, finish = 30;
-        bool race = false, corners = false;
+        bool race = false, corners = false, menus = false;
         long session = 10;
     };
 
@@ -84,6 +88,8 @@ namespace {
                 o.race = true;
             } else if (!strcmp(argv[i], "--corners")) {
                 o.corners = true;
+            } else if (!strcmp(argv[i], "--menus")) {
+                o.menus = true;
             } else if (!strcmp(argv[i], "--session") && i + 1 < argc) {
                 o.session = atol(argv[++i]);
             } else if (!strcmp(argv[i], "--finish") && i + 1 < argc) {
@@ -168,7 +174,7 @@ namespace {
 
         // The wheels' ground speeds on the same axes: the patch slides to the right (-x) in a left turn.
         for (int w = 0; w < 4; w++) {
-            const double slip = (w < 2 ? s.frontSlip : s.rearSlip) * 3.14159265358979323846 / 180;
+            const double slip = (w < 2 ? s.frontSlip : s.rearSlip) * kPi / 180;
             v.mWheel[w].mLongitudinalGroundVel = -s.speed;
             v.mWheel[w].mLateralGroundVel = -s.speed * std::tan(slip);
             v.mWheel[w].mSurfaceType = script.offRoad ? kLmuGrass : 0;
@@ -177,8 +183,8 @@ namespace {
         ScoringInfoV01& scoring = m.layout->data.scoring.scoringInfo;
         VehicleScoringInfoV01& player = m.layout->data.scoring.vehScoringInfo[0];
         if (o.corners) {
-            strcpy(v.mVehicleModel, kScriptCar);
-            strcpy(scoring.mTrackName, kScriptTrack);
+            snprintf(v.mVehicleModel, sizeof(v.mVehicleModel), "%s", kScriptCar);
+            snprintf(scoring.mTrackName, sizeof(scoring.mTrackName), "%s", kScriptTrack);
             scoring.mNumVehicles = 1;
             scoring.mLapDist = script.trackLength;
             player.mIsPlayer = true;
@@ -194,7 +200,7 @@ namespace {
             RaceAt(t, o.finish, &phase, &speed);
             v.mLocalVel.z = -speed;
 
-            strcpy(scoring.mTrackName, "lmu_fake");
+            snprintf(scoring.mTrackName, sizeof(scoring.mTrackName), "%s", kScriptTrack);
             scoring.mSession = o.session;
             scoring.mGamePhase = phase;
             scoring.mInRealtime = true;
@@ -247,6 +253,12 @@ int main(int argc, char** argv) {
         if (t >= o.seconds) {
             break;
         }
+
+        if (o.menus && step > 0) {
+            Sleep(static_cast<DWORD>((o.seconds - t) * 1000) + 1);  // to the end of the run
+            continue;
+        }
+
         const unsigned char phase = PublishStep(memory, o, t, step % kScriptDistanceSteps == 0);
         if (o.race && phase != lastPhase) {
             printf("%5.1f s: game phase %d\n", t, phase);

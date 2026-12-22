@@ -49,7 +49,7 @@ public:
     virtual GameRead Read(int timeoutMs, GameUpdate* out) = 0;
     // While `on`, writes the game's full telemetry into a file of its own (LocalFileKind::kFullTelemetry):
     // every field the game publishes for the player's car, one row for each update that has a new value.
-    // The reader calls it before each Read while connected, with whether a user wants it now. It never
+    // The reader calls it before each Read while connected, with whether to write it now. It never
     // waits on the disk, also as a file starts or ends. Close ends the file, and can wait for its last rows.
     virtual void SetFullTelemetry(bool on) = 0;
     // Lets go of the game after Open succeeded.

@@ -20,10 +20,12 @@ constexpr const char* kOverlays = "[simoptix_overlays]";
 constexpr const char* kPimaxSession = "Pimax session";
 constexpr const char* kOpenXrLayer = "OpenXR layer";
 
-// OBS's log, as a trace starts, as a full telemetry file starts, and as the reader finds LMU.
+// OBS's log, as a trace starts, as a full telemetry file starts, and as the reader finds LMU
+// and loses it.
 constexpr const char* kTraceLogged = "frame trace: ";
 constexpr const char* kFullTelemetryLogged = "full telemetry: ";
 constexpr const char* kLmuConnected = "telemetry: connected to Le Mans Ultimate";
+constexpr const char* kLmuDisconnected = "telemetry: Le Mans Ultimate disconnected";
 
 constexpr int kKept = 10;  // files of each kind that this test checks, as src\shared\local_files.cpp keeps
 

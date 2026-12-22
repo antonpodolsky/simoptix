@@ -22,6 +22,9 @@ namespace {
     // The fake LMU's options: a race for 300 s, which is longer than any run lasts.
     constexpr const wchar_t* kRaceOptions = L"300 --race";
 
+    // The fake LMU's options: LMU's menus, also for 300 s.
+    constexpr const wchar_t* kMenusOptions = L"300 --menus";
+
     // The fake LMU's options: the laps after its corner scripts for 90 s, from 14 s before lap 1, in which
     // the reader connects.
     std::wstring LapsOptions() {
@@ -302,6 +305,10 @@ void FullTelemetryTest::SeedOlderFullTelemetry(int count) {
 
 RunFiles FullTelemetryTest::RunObsWithRace(const ObsRun& setup) const {
     return RunObsWithFakeLmu(setup, kRaceOptions);
+}
+
+RunFiles FullTelemetryTest::RunObsWithMenus(const ObsRun& setup) const {
+    return RunObsWithFakeLmu(setup, kMenusOptions);
 }
 
 void CornerReferenceTest::SeedOtherReferences() {

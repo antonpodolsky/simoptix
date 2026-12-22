@@ -88,6 +88,19 @@ void ExpectNoFullTelemetry(const RunFiles& files) {
     EXPECT_FALSE(Contains(files.obsLog, kFullTelemetryLogged)) << "OBS's log has a full telemetry file";
 }
 
+void ExpectNoNewFullTelemetry(const RunFiles& files) {
+    EXPECT_EQ(NewFullTelemetryFiles(files).size(), 0u) << "new full telemetry files, where none was expected";
+    EXPECT_FALSE(Contains(files.obsLog, kFullTelemetryLogged)) << "OBS's log has a full telemetry file";
+}
+
+void ExpectAllFullTelemetryKept(const RunFiles& files, int seeded) {
+    for (int i = 0; i < seeded; i++) {
+        const std::wstring file = SeedStem(kFullTelemetryName, i) + kFullTelemetryEnding;
+
+        EXPECT_TRUE(Exists(files.traces / file)) << "older full telemetry file " << i << " of " << seeded;
+    }
+}
+
 void ExpectOneNewFullTelemetry(const RunFiles& files) {
     EXPECT_EQ(NewFullTelemetryFiles(files).size(), 1u) << "new full telemetry files, where one was expected";
 }
@@ -140,10 +153,10 @@ void ExpectFullTelemetryStepsInOrder(const RunFiles& files) {
         steps.push_back(atof(value.c_str()));
     }
 
-    ASSERT_FALSE(steps.empty()) << "the full telemetry has no telemetry steps";
+    ASSERT_FALSE(steps.empty()) << "the full telemetry has no physics steps";
 
     EXPECT_TRUE(std::is_sorted(steps.begin(), steps.end()))
-        << "a telemetry step in the full telemetry goes back";
+        << "a physics step in the full telemetry goes back";
 }
 
 void ExpectFullTelemetryHasPlayersScoring(const RunFiles& files) {

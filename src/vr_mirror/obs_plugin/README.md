@@ -677,14 +677,16 @@ the same second as an earlier trace has a number after the time, starting at 2
 
 ### Debug: the full telemetry
 
-While a source is shown with **Debug** on and LMU runs, the full telemetry is written to
+While a source is shown with **Debug** on and you drive in LMU, the full telemetry is written to
 `%LOCALAPPDATA%\simoptix\traces\full_telemetry_<time>_lmu.csv`. Each row is one update of LMU. It
 has all the fields that LMU publishes for the player's car: its telemetry, its four wheels and its
 scoring. The first column, `t`, is the time when the update was read.
 
-- A new file starts each time LMU connects, and when the first such source is shown. One file serves
-  all the sources, in both plugins. The plugin that reads the telemetry writes it, and the OBS log
-  shows its path ("full telemetry: ...").
+- A new file starts when the plugin has connected to LMU and LMU sends the car's telemetry. If no source is
+  shown with Debug on at that time, the file starts when the first one is shown. No file starts while LMU
+  shows its menus.
+- One file serves all the sources, in both plugins. The plugin that reads the telemetry writes it, and the
+  OBS log shows its path ("full telemetry: ...").
 - The file contains the driver's name and Steam ID, from LMU. It stays on the PC.
 - The newest 10 files are kept. At 100 updates a second, a file takes 0.3 to 0.9 GB per hour
   (estimated, not measured with LMU).

@@ -123,6 +123,22 @@ namespace {
         ExpectOtherFullTelemetryFilesStay(files);
     }
 
+    TEST_F(FullTelemetryTest, ShouldWriteNoFullTelemetry_InMenus) {
+        SeedOlderFullTelemetry(kKept);
+
+        ObsRun setup;
+        setup.sources = {kPimaxMirror};
+        setup.holdUntilLogged = kLmuDisconnected;
+        setup.holdUntilTimes = 2;  // the first connection gets one update, and the second gets none
+
+        const RunFiles files = RunObsWithMenus(setup);
+
+        ASSERT_EQ(files.error, "");
+        ExpectLmuConnected(files);
+        ExpectNoNewFullTelemetry(files);
+        ExpectAllFullTelemetryKept(files, kKept);
+    }
+
     TEST_F(FullTelemetryTest, ShouldWriteAndLogNoTelemetry_WhenDebugIsOff) {
         ObsRun setup;
         setup.sources = {kPimaxMirror, kGMeterOverlay};

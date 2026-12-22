@@ -17,11 +17,11 @@ longer has a test that CTest still lists, that test fails. Each test has its pro
 | Label | Program | Tests | What the tests need |
 |---|---|---|---|
 | `e2e` | `e2e_runner` | One for each scenario | An idle PC for about 11 minutes ("Running the suite", below) |
-| `local_files` | `local_files_e2e` | Eighteen | OBS, LMU, and the VR games and apps that use OpenXR closed ("The local files test", below). The four full telemetry tests and the corner reference test also need LMU's headers on the PC that builds the fake LMU |
+| `local_files` | `local_files_e2e` | Nineteen | OBS, LMU, and the VR games and apps that use OpenXR closed ("The local files test", below). The five full telemetry tests and the corner reference test also need LMU's headers on the PC that builds the fake LMU |
 | `performance` | `performance_e2e` | Two | OBS, LMU, and the VR games and apps that use OpenXR closed ("The performance overlay test", below) |
 | `auto_sync` | `auto_sync_e2e` | Two | The menu cut and the speakers (`src\vr_mirror\e2e\README.md`, "The auto sync test") |
 | `coach_obs` | `coach_e2e` | Two | The speakers, and the voice model, which the speech test downloads. OBS, LMU, and the VR games and apps that use OpenXR must be closed ("The coach test", below). The coach test also needs LMU's headers on the PC that builds the fake LMU |
-| `coach_scripts` | `coach_scripts` | Nineteen | The voice words test needs the voice model that the speech test downloads. The others need nothing ("The coach test", below) |
+| `coach_scripts` | `coach_scripts` | Twenty-six | The voice words test needs the voice model that the speech test downloads. The others need nothing ("The coach test", below) |
 | `speech` | `speech_e2e` | Twenty-three | The speakers, and OBS closed. The first run needs an internet connection ("The speech test", below) |
 | `openxr_check` | `openxr_check` | One | A headset and its OpenXR runtime (`reference\openxr.md`) |
 | `pipeline_output` | `pipeline_output` | One | Nothing. The Pipeline output check on GitHub runs it ("Every output: `--golden` and the refactor guard", below) |

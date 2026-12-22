@@ -68,7 +68,7 @@ files test no longer has the case `pimax_game`. Its tests whose names start with
 `FullTelemetryTest.` check the full telemetry now.
 
 - **Rows.** In 14.2 s the file got 1,418 rows, 100.0 a second: one for each of the fake's updates. The
-  telemetry steps were 9.0 to 10.9 ms apart, and no step was written twice.
+  physics steps were 9.0 to 10.9 ms apart, and no step was written twice.
 - **Size.**
   - The header has 364 columns, in 10,269 characters.
   - The fake's rows were 814 bytes on average, because most of its fields are 0.
@@ -94,6 +94,14 @@ files test no longer has the case `pimax_game`. Its tests whose names start with
   (`src\shared\local_files.h`), and the trace writer never opens a file that exists. The local files
   test checks the numbered name only on the layer's logs
   (`LayerLogTest.ShouldNumberNewLog_WhenOlderLogHasSameSecond`), not on the full telemetry files.
+- **LMU's menus.** In LMU's menus, the shared memory exists but gets no updates, so the reader disconnected
+  and connected again about every 5 s. Each connection started a file. In the OBS logs of three sessions
+  with LMU (build 6e35c19c), 116 of the 130 files had no rows. Three more had one row, from the
+  connection at the moment that LMU closed. Only the newest 10 files are kept, so these files pushed out
+  the files of the races: after the last session, the folder had 9 files without rows and one with one row.
+  Since pull request #104, the file starts at the second physics step after the reader connects. In the test
+  with the fake LMU's `--menus`, two connections started no file, and the 10 older files stayed. The new
+  start of the file was not checked with LMU.
 - Not checked: LMU's own update rate and the size of its rows.
 
 ## The computed data
@@ -157,10 +165,10 @@ v² G, with v in m/s, and a peak slip angle of 3.0° on both axles. Build: pull 
 ## The lap distance
 
 LMU's lap distance (`mLapDist`, in the player's scoring) was measured in recording C: one GT3 car on one
-track, 7 laps, 78,001 telemetry steps of 10 ms. Build: pull request #104.
+track, 7 laps, 78,001 physics steps of 10 ms. Build: pull request #104.
 
 - **Rate.** `mLapDist` changed 3811 times, every 200 ms at the median: 5 times a second. In
-  comparison, the world position (`mPos`) changed in 97.6 % of the telemetry steps.
+  comparison, the world position (`mPos`) changed in 97.6 % of the physics steps.
 - **No delay.** Each new value of `mLapDist` was compared with the distance from the car's speed,
   for delays of -300 to 200 ms. Each difference was measured against the median of the differences
   of its 10 adjacent values. The best fit was no delay: the difference was 0.28 m rms, against

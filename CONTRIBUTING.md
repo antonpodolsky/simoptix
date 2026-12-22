@@ -180,7 +180,7 @@ headers.
 
 Build all parts first, or only the `local_files_e2e` target, which also builds both plugins, the layer
 and the fakes. Close OBS, LMU, and the other VR games and apps that use OpenXR, and run
-`ctest --test-dir build -L local_files --output-on-failure`. The tests take about 2.5 minutes together.
+`ctest --test-dir build -L local_files --output-on-failure`. The tests take about 3 minutes together.
 The first time that a test runs OBS, the test takes longer, because it copies OBS (466 MB). Later tests
 and runs use the same copy.
 
@@ -256,8 +256,9 @@ LMU's telemetry, the OpenXR layer in the game and real hardware timing.
   to `%LOCALAPPDATA%\simoptix`, and the newest 10 are kept.
 - Without the game, `src\shared\telemetry\games\lmu\fake\lmu_fake.exe` publishes a made-up lap on LMU's
   telemetry interface for 60 s, while LMU is closed. `--race` adds a race start and finish, for race
-  auto-record. `lmu_fake.exe 220 --corners` plays made-up corners and laps, for the Coach Overlay.
-  They take about 205 s, so the command sets the run time to 220 s. The default is 60 s.
+  auto-record. `--menus` publishes one update and then nothing, as when LMU shows its menus, to check
+  that Debug writes no telemetry file then. `lmu_fake.exe 220 --corners` plays made-up corners and laps, for the
+  Coach Overlay. They take about 205 s, so the command sets the run time to 220 s. The default is 60 s.
 - For visual changes, measure positions in a screenshot of the OBS preview. Judge sharpness only at
   1:1 (OBS's Preview Scaling → Canvas).
 - For the OpenXR layer, build it and run its check program with the headset on:

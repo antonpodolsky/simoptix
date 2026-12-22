@@ -23,6 +23,11 @@ namespace {
     constexpr int kReadWaitMs = 200;  // the longest a connected adapter waits for its game: Shutdown's delay
     constexpr double kFootprintS = 10;
 
+    // The full telemetry starts after this many physics steps of a connection. In its menus, a game can send
+    // no steps, so that the reader connects again and again, and as it closes, LMU can send one. A file for
+    // each of these connections would have no telemetry, and would push out the older files that have it.
+    constexpr unsigned kFullTelemetrySteps = 2;
+
     struct Reader {
         // Ensure and Shutdown, under `mutex`.
         std::mutex mutex;
@@ -144,10 +149,11 @@ namespace {
         footSince = 0;  // the footprint counts from here
         CoreLog("telemetry: connected to %s", game->Name());
         GameUpdate u = {};
+        unsigned steps = 0;
         while (Wanted(a)) {
             FollowDebug(a);
             const TelemetryNeeds needs = NeededData(a);
-            game->SetFullTelemetry((needs & kTelemetryFullFile) != 0);
+            game->SetFullTelemetry(steps >= kFullTelemetrySteps && (needs & kTelemetryFullFile) != 0);
             const GameRead read = game->Read(kReadWaitMs, &u);
             if (read == GameRead::Gone) {
                 break;
@@ -159,6 +165,7 @@ namespace {
 
             u.session.connected = true;
             if (u.hasCar) {
+                steps++;
                 u.car.session = CountSession(&a->sessions, u.sessionKey, u.sessionClock);
             }
             u.session.session = a->sessions.session;

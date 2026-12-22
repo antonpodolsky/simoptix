@@ -73,6 +73,8 @@ protected:
 
     // The fake LMU publishes a race.
     RunFiles RunObsWithRace(const ObsRun& setup) const;
+    // The fake LMU is in its menus: it publishes one update, and then nothing.
+    RunFiles RunObsWithMenus(const ObsRun& setup) const;
 };
 
 class CornerReferenceTest : public LmuTest {

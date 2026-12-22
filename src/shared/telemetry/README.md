@@ -272,6 +272,8 @@ interface exists.
   Then it plays 3 laps of a track with 3 corners at the limit, for the corner reference. In lap 2,
   the second corner's slowest speed is 3 m/s less than in lap 1. In lap 3, it is 3 m/s more than in
   lap 1. Then the car crosses the start line into lap 4, which ends lap 3's last zone. After 1 s on
+- With `--menus` it publishes one update and then nothing, as LMU does in its menus. The reader
+  disconnects after 5 s without an update, and connects again.
   the straight, the car has no track again (a lap's length of 0), as in the corner scripts before
   the laps. Thus lap 4 has no zone passes. A zone pass on a straight at full speed would be faster
   than the passes of the laps, and would become the best pass.
@@ -290,9 +292,12 @@ analysis of the car's data. No overlay reads the file.
 - **The file.** `%LOCALAPPDATA%\simoptix\traces\full_telemetry_<time>_lmu.csv`, with the time when the
   file starts. A file that starts in the same second as an earlier file has a number after the time,
   starting at 2 (`full_telemetry_<time>-2_lmu.csv`), so it never replaces the earlier file.
-  - A file starts when the reader connects to the game while such a source is shown, and when such a
-    source is shown while the reader is connected. It stops when the game disconnects, or when no such
-    source is shown.
+  - A file starts at the second physics step that the game sends after the reader connects, if such a
+    source is shown. If such a source is shown only later, the file starts then. It stops when the game
+    disconnects, or when no such source is shown.
+  - While LMU shows its menus, it sends no physics steps, so no file starts. The reader connects again
+    about every 5 s, and a file for each connection would push the files of the races out of the newest 10.
+    LMU can send one step as it closes, so the file waits for the second one.
   - The OBS log shows the file's path and how many older files were deleted ("full telemetry: ..."),
     and at its end, its number of rows ("full telemetry closed: ... rows").
   - The newest 10 files are kept. When a file starts, the oldest beyond 10 are deleted.
@@ -300,7 +305,7 @@ analysis of the car's data. No overlay reads the file.
   users of the kind `kTelemetryFullFile`. Each one is also a user of the telemetry with Debug on. The
   reader writes the file while at least one of them is shown, so the plugin that runs the reader
   writes it. Debug in a G-meter doesn't start the full telemetry.
-- **Rows.** One row for each update of LMU that has a new telemetry step for the player's car
+- **Rows.** One row for each update of LMU that has a new physics step for the player's car
   (`mElapsedTime`), or a change in its scoring. So the rate of the rows is LMU's own rate. The fake LMU
   publishes 100 updates a second.
 - **Columns.** The first line is the column header.

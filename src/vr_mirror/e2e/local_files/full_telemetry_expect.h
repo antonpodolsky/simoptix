@@ -9,6 +9,9 @@
 // By the telemetry reader, in OBS's log.
 void ExpectLmuConnected(const RunFiles& files);
 void ExpectNoFullTelemetry(const RunFiles& files);
+// After a run that must write no file beside `seeded` older ones.
+void ExpectNoNewFullTelemetry(const RunFiles& files);
+void ExpectAllFullTelemetryKept(const RunFiles& files, int seeded);
 void ExpectOneNewFullTelemetry(const RunFiles& files);
 // The new file's path, and its end.
 void ExpectFullTelemetryLogged(const RunFiles& files);

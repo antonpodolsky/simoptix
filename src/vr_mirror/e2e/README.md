@@ -337,10 +337,11 @@ already holds older files of that kind.
   starts the layer's own log as the layer does in a game (`layer_log=1`). The fake game's own log shows
   that VR Mirror copied the frames and that the layer timed them for the performance overlay, so the
   test knows that both sources read the layer even when neither of them logged anything.
-- **The game's telemetry** comes from the fake LMU (`src\shared\telemetry\games\lmu\fake\lmu_fake.exe`),
-  which plays a race in the tests whose names start with `FullTelemetryTest.`, and plays the laps
-  of `--corners` in the test whose name starts with `CornerReferenceTest.`. The build makes the fake
-  LMU only when it finds LMU's headers. Without the fake LMU, these tests show as not run, and their
+- **The game's telemetry** comes from the fake LMU (`src\shared\telemetry\games\lmu\fake\lmu_fake.exe`).
+  In the tests whose names start with `FullTelemetryTest.`, it plays a race. Only
+  `ShouldWriteNoFullTelemetry_InMenus` uses `--menus` in place of the race. In the test whose name starts
+  with `CornerReferenceTest.`, it plays the laps of `--corners`. The build makes the fake LMU only when it
+  finds LMU's headers. Without the fake LMU, these tests show as not run, and their
   output says why.
 
 | Test | What runs | Checks |
@@ -351,6 +352,7 @@ already holds older files of that kind.
 | `LocalFilesTest.ShouldLogOnlyVersions_WithPimaxGame_WhenDebugIsOff` | The Pimax source with the fake runtime's game, and a G-meter, with Debug off, recorded by OBS from its start | No file is written beside the recording, and no frame trace is written. The OBS log has no line of either plugin except its version, and no telemetry line |
 | `FullTelemetryTest.ShouldWriteFullTelemetry_WhenDebugIsOn` | The Pimax source and a G-meter, both with Debug on, with the fake runtime's game and the fake LMU | One new full telemetry file is written. The OBS log has a line with the file's path, and a line that says that the file was closed (`full telemetry closed: `). The OBS log doesn't say that LMU has fields that the file leaves out. The file starts with the column header. Each row has one value for each column, and has the player's scoring. LMU's time (`telemetry.mElapsedTime`) never goes back from one row to the next |
 | `FullTelemetryTest.ShouldKeepOnlyNewestFullTelemetry` | The Pimax source with Debug on, with the fake runtime's game and the fake LMU | Of the new full telemetry file and 12 older files, the newest 10 are left |
+| `FullTelemetryTest.ShouldWriteNoFullTelemetry_InMenus` | The Pimax source with Debug on, with the fake runtime's game. The fake LMU publishes one update and then nothing (`--menus`). The run ends when the telemetry reader has disconnected from it 2 times | No full telemetry is written, and all 10 older files are left |
 | `FullTelemetryTest.ShouldWriteAndLogNoTelemetry_WhenDebugIsOff` | As in `ShouldWriteFullTelemetry_WhenDebugIsOn`, with Debug off in the Pimax source and the G-meter | No full telemetry is written, and the OBS log has no telemetry line |
 | `FullTelemetryTest.ShouldWriteNoFullTelemetry_WhenOnlyGMeterDebugIsOn` | As in `ShouldWriteFullTelemetry_WhenDebugIsOn`, with only the G-meter's Debug on | The telemetry reader connects to the fake LMU, and no full telemetry is written |
 | `CornerReferenceTest.ShouldSaveReference_AfterFirstLap` | The Coach Overlay with Debug on, and the fake LMU, which starts 14 s before its first lap. The run ends when the overlay logs 3 zone passes | The OBS log says that the corner reference of the fake LMU's car and track is new (`telemetry: corner reference for lmu_fake car at lmu_fake: new`). At the start of lap 2, its file is written in the test `%LOCALAPPDATA%\simoptix\references`. An older file, with the corner reference of another car and track, stays |
@@ -373,7 +375,7 @@ whose names have another pattern. An example is `openxr_frame_source.log`, the n
 layers always had.
 
 OBS, LMU, and the other VR games and apps that use OpenXR must be closed. All the tests together take about
-2.5 minutes. The first time that a test runs OBS, the test takes longer, because it copies OBS (466 MB). Later
+3 minutes. The first time that a test runs OBS, the test takes longer, because it copies OBS (466 MB). Later
 tests and runs use the same copy. Each test's files, OBS's log among them, are in
 `out\local_files\<test>\`, where `<test>` is the test's name without `LocalFilesTest.`,
 `FullTelemetryTest.`, `CornerReferenceTest.` or `LayerLogTest.`.

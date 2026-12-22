@@ -501,6 +501,9 @@ while LMU is closed. Thus, the plugins read it exactly as they read LMU (through
 - **A race:** `lmu_fake.exe --race` also plays a race's start and finish, for VR Mirror's
   race auto-record. Select **Record races automatically** in the Pimax source, and read the
   "LMU race auto-record:" lines in OBS's log.
+- **LMU's menus:** `lmu_fake.exe --menus` publishes one update and then nothing. The telemetry reader
+  disconnects after 5 s and connects again, as it does while LMU shows its menus. Use it to check that the
+  full telemetry starts no file in the menus.
 - **The corner scripts:** `lmu_fake.exe 220 --corners` plays the corner scripts for the Coach Overlay,
   and then 3 laps for the corner reference. They take about 205 s, so the command sets the run time to
   220 s. With the default of 60 s, the fake LMU stops after the 8th script. With the overlay's Debug on,
