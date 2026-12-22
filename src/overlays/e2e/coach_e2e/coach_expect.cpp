@@ -62,6 +62,10 @@ namespace {
     // least this, with a slowest speed that differs by at least this (3 m/s is 10.8 km/h).
     constexpr double kMinTimeS = 0.05, kMinSpeedKmh = 5;
 
+    // Full throttle comes at the same time after the lift in each lap. At a lower speed, that is this much
+    // earlier on the track at most.
+    constexpr double kMaxThrottleM = 5;
+
     // The scripts that are corners, in their order: the corner with the number n is at n - 1.
     std::vector<const Expected*> ExpectedCorners() {
         std::vector<const Expected*> corners;
@@ -84,6 +88,13 @@ namespace {
         }
 
         return nullptr;
+    }
+
+    // The zone pass's line in the log, or null.
+    const CoachPass* PassOf(const CoachLog& log, ScriptPass pass) {
+        const size_t index = ScriptPassIndex(pass);
+
+        return index < log.passes.size() ? &log.passes[index] : nullptr;
     }
 
 }
@@ -163,21 +174,21 @@ void ExpectOnlyFirstLapNotCompared(const CoachLog& log) {
 }
 
 void ExpectSlowerPassWithLowerSpeed(const CoachLog& log, ScriptPass pass) {
-    ASSERT_GT(log.passes.size(), ScriptPassIndex(pass));
-    const CoachPass& logged = log.passes[ScriptPassIndex(pass)];
+    const CoachPass* logged = PassOf(log, pass);
+    ASSERT_NE(logged, nullptr) << "the log has no line for the zone pass";
 
-    EXPECT_GE(logged.lost, kMinTimeS) << logged.line;
-    EXPECT_GE(logged.slowerApexKmh, kMinSpeedKmh) << logged.line;
-    EXPECT_FALSE(logged.best) << logged.line;
+    EXPECT_GE(logged->lost, kMinTimeS) << logged->line;
+    EXPECT_GE(logged->slowestLowerKmh, kMinSpeedKmh) << logged->line;
+    EXPECT_FALSE(logged->best) << logged->line;
 }
 
 void ExpectFasterPassIsTheBest(const CoachLog& log, ScriptPass pass) {
-    ASSERT_GT(log.passes.size(), ScriptPassIndex(pass));
-    const CoachPass& logged = log.passes[ScriptPassIndex(pass)];
+    const CoachPass* logged = PassOf(log, pass);
+    ASSERT_NE(logged, nullptr) << "the log has no line for the zone pass";
 
-    EXPECT_LE(logged.lost, -kMinTimeS) << logged.line;
-    EXPECT_LE(logged.slowerApexKmh, -kMinSpeedKmh) << logged.line;
-    EXPECT_TRUE(logged.best) << logged.line;
+    EXPECT_LE(logged->lost, -kMinTimeS) << logged->line;
+    EXPECT_LE(logged->slowestLowerKmh, -kMinSpeedKmh) << logged->line;
+    EXPECT_TRUE(logged->best) << logged->line;
 }
 
 void ExpectOnlyPassSpoken(const CoachLog& log, ScriptPass pass) {
@@ -198,6 +209,58 @@ void ExpectOnlyPassNotLogged(const CoachLog& log, ScriptPass pass) {
         EXPECT_EQ(log.passes[i].zone, index % kScriptZones + 1)
             << "zone pass " << i + 1 << ": " << log.passes[i].line;
     }
+}
+
+void ExpectAllDifferences(const CoachLog& log, ScriptPass pass) {
+    const CoachPass* logged = PassOf(log, pass);
+    ASSERT_NE(logged, nullptr) << "the log has no line for the zone pass";
+
+    EXPECT_TRUE(logged->hasSides) << logged->line;
+    EXPECT_TRUE(logged->hasBrakeEarlier) << logged->line;
+    EXPECT_TRUE(logged->hasSlowestLower) << logged->line;
+    EXPECT_TRUE(logged->hasThrottleLater) << logged->line;
+}
+
+void ExpectNoBrakeDifference(const CoachLog& log, ScriptPass pass) {
+    const CoachPass* logged = PassOf(log, pass);
+    ASSERT_NE(logged, nullptr) << "the log has no line for the zone pass";
+
+    EXPECT_TRUE(logged->compared) << logged->line;
+    EXPECT_FALSE(logged->hasBrakeEarlier) << logged->line;
+}
+
+void ExpectNoThrottleDifference(const CoachLog& log, ScriptPass pass) {
+    const CoachPass* logged = PassOf(log, pass);
+    ASSERT_NE(logged, nullptr) << "the log has no line for the zone pass";
+
+    EXPECT_TRUE(logged->compared) << logged->line;
+    EXPECT_FALSE(logged->hasThrottleLater) << logged->line;
+}
+
+void ExpectNoDifferences(const CoachLog& log, ScriptPass pass) {
+    const CoachPass* logged = PassOf(log, pass);
+    ASSERT_NE(logged, nullptr) << "the log has no line for the zone pass";
+
+    EXPECT_TRUE(logged->compared) << logged->line;
+    EXPECT_FALSE(logged->hasSides) << logged->line;
+    EXPECT_FALSE(logged->hasBrakeEarlier) << logged->line;
+    EXPECT_FALSE(logged->hasSlowestLower) << logged->line;
+    EXPECT_FALSE(logged->hasThrottleLater) << logged->line;
+}
+
+void ExpectSameFullThrottle(const CoachLog& log, ScriptPass pass) {
+    const CoachPass* logged = PassOf(log, pass);
+    ASSERT_NE(logged, nullptr) << "the log has no line for the zone pass";
+
+    EXPECT_TRUE(logged->hasThrottleLater) << logged->line;
+    EXPECT_NEAR(logged->throttleLaterM, 0, kMaxThrottleM) << logged->line;
+}
+
+void ExpectIncident(const CoachLog& log, ScriptPass pass) {
+    const CoachPass* logged = PassOf(log, pass);
+    ASSERT_NE(logged, nullptr) << "the log has no line for the zone pass";
+
+    EXPECT_TRUE(logged->incident) << logged->line;
 }
 
 void ExpectNoActionSpoken(const CoachLog& log) {

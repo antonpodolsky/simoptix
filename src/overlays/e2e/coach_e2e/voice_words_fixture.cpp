@@ -19,21 +19,23 @@ namespace {
     constexpr int kMaxNumber = 1000;  // the overlay speaks a larger one as 999
     constexpr int kLastAction = static_cast<int>(kLastCornerAction);
 
-    // Passes that each have one cause, with `number` in its unit. The lost time is that many tenths.
+    // Passes that each have one cause, with `number` in its unit. The lost time is that many tenths, up to
+    // kIncidentS: a pass that lost more had an incident.
     std::array<ZonePass, 4> PassesWithNumber(int number) {
         const float value = static_cast<float>(number);
+        const float lost = std::min(value / 10, kIncidentS);
         std::array<ZonePass, 4> passes = {};
 
         for (ZonePass& pass : passes) {
             pass.compared = true;
-            pass.lost = value / 10;
+            pass.lost = lost;
         }
 
-        passes[0].lostEntry = passes[2].lostEntry = value / 10;
-        passes[1].lostExit = passes[3].lostExit = value / 10;
-        passes[0].brakeEarlier = value;
-        passes[1].throttleLater = value;
-        passes[2].slowerApex = passes[3].slowerApex = value / 3.6f;
+        passes[0].lostSides = passes[2].lostSides = {true, lost, 0};
+        passes[1].lostSides = passes[3].lostSides = {true, 0, lost};
+        passes[0].brakeEarlier = {true, value};
+        passes[1].throttleLater = {true, value};
+        passes[2].slowestLower = passes[3].slowestLower = {true, value / 3.6f};
 
         return passes;
     }

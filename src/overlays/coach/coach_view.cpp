@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <string>
 
 namespace {
 
@@ -306,27 +307,58 @@ namespace {
         return std::round(v / step) * step + 0.0f;
     }
 
+    // Adds `value` to `text`, between `label` and `unit`. Adds nothing if it isn't known.
+    void AddDifference(std::string* text, const char* label, PassDifference value, const char* unit) {
+        if (!value.known) {
+            return;
+        }
+
+        char part[64];
+        snprintf(part, sizeof(part), ", %s %+.1f %s", label, Rounded(value.value, 0.1f), unit);
+        *text += part;
+    }
+
+    // The line's differences from the best pass, those that are known.
+    std::string DifferencesText(const ZonePass& pass) {
+        std::string text;
+
+        if (pass.lostSides.known) {
+            char sides[64];
+            snprintf(
+                sides,
+                sizeof(sides),
+                " (entry %+.2f s, exit %+.2f s)",
+                Rounded(pass.lostSides.entry, 0.01f),
+                Rounded(pass.lostSides.exit, 0.01f)
+            );
+            text += sides;
+        }
+
+        const PassDifference slowestLowerKmh = {pass.slowestLower.known, pass.slowestLower.value * 3.6f};
+        AddDifference(&text, "brakes", pass.brakeEarlier, "m earlier");
+        AddDifference(&text, "slowest speed", slowestLowerKmh, "km/h lower");
+        AddDifference(&text, "full throttle", pass.throttleLater, "m later");
+
+        return text;
+    }
+
 }
 
-void PassText(const ZonePass& p, char* out, size_t size) {
-    if (!p.compared) {
-        snprintf(out, size, "zone %u: %.2f s, the first pass", p.zone, p.time);
+void PassText(const ZonePass& pass, char* out, size_t size) {
+    if (!pass.compared) {
+        snprintf(out, size, "zone %u: %.2f s, the first pass", pass.zone, pass.time);
         return;
     }
 
     snprintf(
         out,
         size,
-        "zone %u: %.2f s, %+.2f s (entry %+.2f s, exit %+.2f s), brakes %+.1f m earlier, slowest speed %+.1f "
-        "km/h lower, full throttle %+.1f m later%s",
-        p.zone,
-        p.time,
-        Rounded(p.lost, 0.01f),
-        Rounded(p.lostEntry, 0.01f),
-        Rounded(p.lostExit, 0.01f),
-        Rounded(p.brakeEarlier, 0.1f),
-        Rounded(p.slowerApex * 3.6f, 0.1f),
-        Rounded(p.throttleLater, 0.1f),
-        p.best ? ", the best pass" : ""
+        "zone %u: %.2f s, %+.2f s%s%s%s",
+        pass.zone,
+        pass.time,
+        Rounded(pass.lost, 0.01f),
+        DifferencesText(pass).c_str(),
+        pass.incident ? ", an incident" : "",
+        pass.best ? ", the best pass" : ""
     );
 }

@@ -203,7 +203,54 @@ passes of the first. Build: pull request #104.
   the best pass's slowest point, with the brakes on 10 m earlier and a slowest speed 3.1 km/h lower.
   The pass with the spin was 0.10 s faster before the slowest point and lost 1.26 s after it, with a
   slowest speed 59 km/h lower.
-- Not checked in OBS with LMU.
+- **In OBS with LMU** (build 6e35c19c), the corner reference found 6 zones on one track and 12 on another,
+  and compared each later pass through a zone with that zone's best pass.
+
+## The comparison with the best pass
+
+The first version of the comparison assumed that each zone pass has a slowest point, a braking point and a
+point of full throttle. For a point that a pass doesn't have, it used the zone's start, the slowest point
+or the zone's end. Thus the overlay spoke differences that were not real, for example "Braked one hundred
+and eighty four metres early". Session D is one session in OBS with LMU, with the overlay's lines in the OBS
+log (build 6e35c19c). In session D, 20 of the 119 voice lines did not help the driver. 8 were for incidents.
+10 were for the three zones whose best pass has no slowest point, and 2 stated a braking point for the zone
+whose best pass has none. These zones are from the best passes at the end of session D. The rules below are
+from pull request #104.
+
+- **The slowest point.** In recording C, the speed on both sides of each real slowest point is at least
+  54 km/h higher. In session D, on the track with 12 zones, three best passes have their lowest speed at the
+  zone's edge. In one of them, the speed is 218 km/h at the edge and 219 km/h inside the zone. The limit of
+  2 m/s (7 km/h) separates these three from the real slowest points.
+- **The braking point.** On the same track, the best pass of a fourth zone has no braking point, because the
+  driver did not brake.
+- **Incidents.** In session D, the largest losses were 24.61, 11.84, 10.07, 8.93, 7.43, 6.10, 2.78 and
+  1.78 s. The next one was 0.94 s, with the brakes on 170 m earlier. The spin in recording C lost 1.16 s.
+  The limit is 1 s. A limit in percent of the best time does not separate the incidents from the other
+  losses: the loss of 1.78 s was 8.4 %, and the loss of 0.94 s was 10.9 %.
+- **The pass after an incident.** In session D, a zone pass came right after each of the 8 incidents. One of
+  these passes lost 2.78 s, and is itself one of the 8. Of the other 7, 6 also lost time (0.14 to 0.86 s),
+  because the car was still slow from the incident when the pass started. For example, one lost 0.86 s with a
+  slowest speed 63 km/h lower. So a slower pass right after an incident is an incident too. The seventh pass
+  was faster than its zone's best pass, so it became the best pass.
+- **Full throttle.** The driver can touch full throttle for a moment and lift again. In 6 laps of two
+  recordings, the first touch and the first full throttle that lasted 1.5 s were at different places in
+  3 passes: 1002 and 1018 m, 2534 and 2576 m, 3952 and 3996 m. The 1.5 s come from the corner analysis, in
+  which a lift less than 1.5 s after full throttle belongs to the same corner. A third rule was also tried:
+  full throttle that lasts up to the zone's end. In a chicane, that point was up to 218 m after the first
+  touch, because the driver lifts again for the second part.
+- **Which rule agrees with the lost time.** In 29 passes, the correlation of the difference in full
+  throttle with the time lost on exit was 0.63 for the first touch, 0.60 for 1.5 s and 0.53 for full
+  throttle up to the zone's end. The first two are too close to decide between them. The 1.5 s rule was
+  selected because it ignores the short touches. In session D, three passes in a row had full throttle 112,
+  116 and 66 m after the best pass's. The corner reference kept that best pass only until a faster one, so it
+  is not known if its full throttle was only a short touch.
+- **The new rules on the recordings.** Recording C was replayed again. One zone, in which the car only
+  accelerates at full throttle, has only the times, and the pass with the spin is an incident. The largest
+  difference in full throttle is 68 m, and the recorded pedals confirm it: full throttle was at 5290 m in
+  one pass and at 5221 m in the best pass. The best passes of session D were also replayed as passes that
+  were 2 % slower, and compared with the originals. The three zones whose lowest speed is at the edge have
+  only the times, and the fourth zone has no difference in the braking point.
+- Not checked: the new rules in OBS with LMU.
 
 ## The rear slide and the chicane at full throttle
 

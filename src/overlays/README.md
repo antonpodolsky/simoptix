@@ -18,8 +18,9 @@ the game (`src\vr_mirror\frame_sources\openxr\README.md`).
 | zone | The part of the track around one corner: from halfway between the previous corner and this corner, to halfway between this corner and the next corner |
 | zone pass | One pass of the car through a zone, from the zone's start to its end |
 | best pass | The fastest zone pass through a zone. A pass with 2 or more wheels off the road at any point does not count |
+| incident | A zone pass that lost more than 1 s against the zone's best pass, for example because of a spin, a stop or a drive through the pit lane. If the next zone pass is also slower than the best pass of its zone, that pass is an incident too, because the car was still slow from the first one when the pass started |
 | corner reference | The zones of one car on one track, and the best pass through each zone. The telemetry reader keeps them in one file for each car and track |
-| voice line | What the Coach Overlay speaks, when a voice is selected, after a zone pass that was 0.05 s or more slower than the zone's best pass, for example "Three tenths on entry. Braked eight metres early. Brake harder and shorter." |
+| voice line | What the Coach Overlay speaks, when a voice is selected, after a zone pass that was 0.05 to 1 s slower than the zone's best pass, for example "Three tenths on entry. Braked eight metres early. Brake harder and shorter." |
 | voice sample | The line that the Coach Overlay speaks when the user selects a voice, so that they hear how the voice sounds: "Three tenths on entry. Braked twelve metres early. Brake harder and shorter." |
 | speech program | `simoptix_speech.exe`, which speaks the voice lines and the voice sample with Kokoro v1.0, a voice model that runs on the PC's CPU. The Coach Overlay starts it and ends it (`src\overlays\speech\README.md`) |
 | headroom | The part of a frame's time budget left on the CPU or the GPU: 100 × (budget − time) / budget, in percent, where the budget is one frame's time at the target rate. Negative when a frame takes longer than its budget |
@@ -281,8 +282,8 @@ The limit is that of one GT3 car ("What it shows"). The Coach Overlay shows the 
 it shows what to change. Separately, the telemetry reader compares each zone pass with the zone's best
 pass. When the car leaves a zone in which a corner counted, the overlay shows the pass's time against
 the best pass. When a voice is selected in the **Voice** setting, the overlay also speaks after each
-slower zone pass: the time lost, the main cause and what to change. It has the performance overlay's
-two themes, **Chrono** and **OLED**. The corner analysis is computed data
+zone pass that was 0.05 to 1 s slower: the time lost, the main cause and what to change. It has the
+performance overlay's two themes, **Chrono** and **OLED**. The corner analysis is computed data
 (`src\shared\telemetry\README.md`, "The data that each user reads").
 
 ### What it shows
@@ -365,9 +366,10 @@ off the road, so a locked or spinning wheel is not over.
 ### What it says
 
 When a voice is selected in the **Voice** setting, the Coach Overlay speaks a voice line when the car
-leaves a corner's zone, if the zone pass was 0.05 s or more slower than the zone's best pass. The first
-pass through a zone has no best pass to compare with, so it gets no voice line. A new voice line cuts off
-the voice line or the voice sample that the overlay is still speaking.
+leaves a corner's zone, if the zone pass was 0.05 to 1 s slower than the zone's best pass. The first
+pass through a zone has no best pass to compare with, so it gets no voice line. An incident gets no voice
+line, because its time does not show how the driver drove the corner. A new voice line cuts off the voice
+line or the voice sample that the overlay is still speaking.
 
 The Coach Overlay speaks voice lines only while OBS shows it. It ignores each zone pass that ends while
 OBS hides the overlay or while the demo lap plays. For such a pass, the overlay speaks no voice line,
@@ -389,21 +391,24 @@ off the voice sample, and so does Cancel in the properties window when it restor
 The Coach Overlay speaks no voice sample when OBS loads the scene, or when the user changes a different
 setting.
 
-The voice line has these parts, in this sequence. Each voice line has the first two parts:
+The voice line has these parts, in this sequence. Each voice line has the first part:
 
-- The time that the pass lost, rounded to a tenth of a second. Less than 1 s is in tenths
-  ("Three tenths"), and 1 s or more is in seconds ("One second", "One point four seconds").
+- The time that the pass lost, rounded to a tenth of a second: "One tenth", "Three tenths", "One second".
 - The part of the zone in which the pass lost more of the time: "on entry" or "on exit". The entry part
   is the zone up to the best pass's slowest point, and includes the braking. The exit part is the zone
-  after that point. These two parts are different from the stages of the stage line.
+  after that point. These two parts are different from the stages of the stage line. If the best pass
+  has no slowest point (`src\shared\telemetry\README.md`, "The corner reference"), the voice line does not
+  say "on entry" or "on exit", and has no cause.
 - One cause in that part, when it meets its condition in the table that follows. The values are first
-  rounded to whole metres and whole km/h, as the voice line states them.
+  rounded to whole metres and whole km/h, as the voice line states them. Both this pass and the best pass
+  must have the point that the cause compares. For example, if one of them has no braking point, the
+  braking point is not a cause.
 - The action of the corner's verdict, if the corner ended in this zone pass and its verdict has an action.
   If no corner counted in the zone, for example because the car was slow, the voice line has no action.
   It also has no action if the car leaves the zone before the corner analysis finds the corner's end
   ("What it shows").
 
-For example: "One point four seconds on exit. Full throttle twelve metres later. Full throttle sooner."
+For example: "Four tenths on exit. Full throttle twelve metres later. Full throttle sooner."
 
 | Cause | Condition | Words, for example |
 |---|---|---|
@@ -457,14 +462,20 @@ rows' stage text and the verdict in Bahnschrift SemiCondensed.
 
   It also writes each zone pass when the car leaves the zone, except the zone passes that it ignores
   ("What it says"). The line has the pass's differences from the zone's best pass. A negative
-  difference is the opposite: "-2.0 m later" is 2.0 m earlier. The line of the first pass through a zone
-  ends with ", the first pass". The line of a later pass that becomes the zone's best pass ends with
-  ", the best pass":
+  difference is the opposite: "-2.0 m later" is 2.0 m earlier. Each difference compares a point
+  of the two passes, for example the braking point. If this pass or the best pass does not have that point
+  (`src\shared\telemetry\README.md`, "The corner reference"), the line leaves out the difference. If the
+  best pass has no slowest point, the line has only the pass's time and the time that it lost, as for zone 3
+  below. The line of the first pass through a zone ends with ", the first pass". The
+  line of a later pass that becomes the zone's best pass ends with ", the best pass". The line of an
+  incident has only the pass's time and the time that it lost, and ends with ", an incident":
 
   ```
   [simoptix_overlays] Coach Overlay: zone 2: 7.02 s, the first pass
   [simoptix_overlays] Coach Overlay: zone 2: 7.08 s, +0.07 s (entry +0.06 s, exit +0.01 s), brakes +0.0 m earlier, slowest speed +10.4 km/h lower, full throttle -2.0 m later
   [simoptix_overlays] Coach Overlay: zone 2: 6.95 s, -0.07 s (entry -0.05 s, exit -0.02 s), brakes +0.0 m earlier, slowest speed -10.6 km/h lower, full throttle +6.0 m later, the best pass
+  [simoptix_overlays] Coach Overlay: zone 3: 7.31 s, +0.21 s
+  [simoptix_overlays] Coach Overlay: zone 2: 9.10 s, +2.15 s, an incident
   ```
 
   When a voice is selected, the Coach Overlay also writes:

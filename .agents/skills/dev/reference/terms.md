@@ -55,8 +55,9 @@ each.
 | zone | The part of the track around one corner: from halfway between the previous corner and this corner, to halfway between this corner and the next corner |
 | zone pass | One pass of the car through a zone, from the zone's start to its end |
 | best pass | The fastest zone pass through a zone. A pass with 2 or more wheels off the road at any point does not count |
+| incident | A zone pass that lost more than 1 s against the zone's best pass, for example because of a spin, a stop or a drive through the pit lane. If the next zone pass is also slower than the best pass of its zone, that pass is an incident too, because the car was still slow from the first one when the pass started |
 | corner reference | The zones of one car on one track, and the best pass through each zone. The telemetry reader keeps them in one file for each car and track |
-| voice line | What the Coach Overlay speaks, when a voice is selected, after a zone pass that was 0.05 s or more slower than the zone's best pass, for example "Three tenths on entry. Braked eight metres early. Brake harder and shorter." (`src\overlays\coach\coach_voice.h`) |
+| voice line | What the Coach Overlay speaks, when a voice is selected, after a zone pass that was 0.05 to 1 s slower than the zone's best pass, for example "Three tenths on entry. Braked eight metres early. Brake harder and shorter." (`src\overlays\coach\coach_voice.h`) |
 | voice sample | The line that the Coach Overlay speaks when the user selects a voice, so that they hear how the voice sounds: "Three tenths on entry. Braked twelve metres early. Brake harder and shorter." (`src\overlays\coach\coach_voice.h`) |
 | speech program | `simoptix_speech.exe`, which speaks the voice lines and the voice sample with Kokoro v1.0, a voice model that runs on the PC's CPU. The Coach Overlay starts it and ends it (`src\overlays\speech\README.md`) |
 | lexicon | A text file with the words that the voice model can speak, one on each line, and the sounds of each word (`src\overlays\speech\README.md`, "The words") |

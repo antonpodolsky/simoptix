@@ -21,12 +21,20 @@ void ExpectVerdictOfEachCorner(const CoachLog& log);
 // The scripts that are one corner, though the analysis could take them for two.
 void ExpectLongCornersInOneLine(const CoachLog& log);
 
-// The zone passes. `pass`: the one that it checks (kSlowerPass, kFasterPass).
+// The zone passes. `pass`: the one that it checks.
 void ExpectEachZonePassedOnceALap(const CoachLog& log);
 void ExpectOnlyFirstLapNotCompared(const CoachLog& log);
 void ExpectSlowerPassWithLowerSpeed(const CoachLog& log, ScriptPass pass);
 void ExpectFasterPassIsTheBest(const CoachLog& log, ScriptPass pass);
 void ExpectOnlyPassNotLogged(const CoachLog& log, ScriptPass pass);
+// The differences from the best pass that the line of `pass` has.
+void ExpectAllDifferences(const CoachLog& log, ScriptPass pass);
+void ExpectNoBrakeDifference(const CoachLog& log, ScriptPass pass);
+void ExpectNoThrottleDifference(const CoachLog& log, ScriptPass pass);
+void ExpectNoDifferences(const CoachLog& log, ScriptPass pass);
+// Full throttle came where it came in the best pass, to a few metres.
+void ExpectSameFullThrottle(const CoachLog& log, ScriptPass pass);
+void ExpectIncident(const CoachLog& log, ScriptPass pass);
 
 // The voice lines. ExpectOnlyPassSpoken: one, right after the line of `pass`, with the lower slowest speed as
 // its cause. ExpectNoActionSpoken: no line has more after its cause.

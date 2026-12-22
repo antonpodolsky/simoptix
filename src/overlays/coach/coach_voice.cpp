@@ -52,19 +52,16 @@ namespace {
         return kSmallNumbers[number];
     }
 
-    // The time in words, as the start of a sentence: "One tenth", "Three tenths", "One second",
-    // "One point four seconds".
-    std::string TimeText(int tenths) {
-        std::string text;
+    static_assert(kIncidentS <= 1, "TimeText has no words for more than a second");
 
-        if (tenths < 10) {
-            text = NumberText(tenths) + (tenths == 1 ? " tenth" : " tenths");
-        } else if (tenths % 10 == 0) {
-            text = NumberText(tenths / 10) + (tenths == 10 ? " second" : " seconds");
-        } else {
-            text = NumberText(tenths / 10) + " point " + NumberText(tenths % 10) + " seconds";
+    // The time in words, as the start of a sentence: "One tenth", "Three tenths", "One second". A pass that
+    // lost more had an incident, and gets no line.
+    std::string TimeText(int tenths) {
+        if (tenths >= 10) {
+            return "One second";
         }
 
+        std::string text = NumberText(tenths) + (tenths == 1 ? " tenth" : " tenths");
         text[0] = static_cast<char>(std::toupper(static_cast<unsigned char>(text[0])));
         return text;
     }
@@ -72,9 +69,10 @@ namespace {
     // The main reason on the entry side or the exit side, as a sentence, or "" for none. On entry the brakes
     // come first, on exit full throttle, and on both the slowest speed after them.
     std::string ReasonText(const ZonePass& pass, bool entry) {
-        const int brakeM = static_cast<int>(std::lround(pass.brakeEarlier));
-        const int throttleM = static_cast<int>(std::lround(pass.throttleLater));
-        const int slowerKmh = static_cast<int>(std::lround(pass.slowerApex * 3.6f));
+        // A difference that isn't known is 0, which is never large enough.
+        const int brakeM = static_cast<int>(std::lround(pass.brakeEarlier.value));
+        const int throttleM = static_cast<int>(std::lround(pass.throttleLater.value));
+        const int slowerKmh = static_cast<int>(std::lround(pass.slowestLower.value * 3.6f));
 
         if (entry && brakeM >= kMinBrakeM) {
             return "Braked " + NumberText(brakeM) + " metres early.";
@@ -96,14 +94,20 @@ namespace {
 bool VoiceLine(const ZonePass& pass, const CornerData* corner, char* out, size_t size) {
     const int tenths = static_cast<int>(std::lround(pass.lost * 10));
 
-    if (!pass.compared || tenths <= 0) {
+    if (!pass.compared || pass.incident || tenths <= 0) {
         return false;
     }
 
-    const bool entry = pass.lostEntry >= pass.lostExit;
+    const bool entry = pass.lostSides.entry >= pass.lostSides.exit;
     const std::string reason = ReasonText(pass, entry);
     const std::string action = corner ? ActionText(corner->action) : "";
-    std::string line = TimeText(tenths) + (entry ? " on entry." : " on exit.");
+    std::string line = TimeText(tenths);
+
+    if (pass.lostSides.known) {
+        line += entry ? " on entry" : " on exit";
+    }
+
+    line += ".";
 
     if (!reason.empty()) {
         line += " " + reason;
@@ -120,10 +124,11 @@ bool VoiceLine(const ZonePass& pass, const CornerData* corner, char* out, size_t
 void SampleVoiceLine(char* out, size_t size) {
     ZonePass pass = {};
     pass.compared = true;
-    pass.lost = pass.lostEntry = 0.3f;
-    pass.brakeEarlier = 12;
+    pass.lost = 0.3f;
+    pass.lostSides = {true, pass.lost, 0};
+    pass.brakeEarlier = {true, 12};
 
     CornerData corner = {};
     corner.action = CornerAction::kBrakeHarderAndShorter;
-    (void)VoiceLine(pass, &corner, out, size);  // false only for a pass that lost no time
+    (void)VoiceLine(pass, &corner, out, size);  // never false: the pass lost time, with no incident
 }

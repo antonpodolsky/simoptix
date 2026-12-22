@@ -160,7 +160,8 @@ running. The times with LMU running are not measured.
   8 threads, the first audio comes only 0.04 s sooner, and the program takes twice as many cores from the
   game.
 - **The time from the line to the first sound:** 0.19 s and 0.20 s on average over the 10 lines of the
-  speech test in two runs, with 4 threads and without OBS. The longest times were 0.23 s and 0.25 s. In
+  speech test in two runs, with 4 threads and without OBS. Two of these lines have other words since pull
+  request #104's rules for incidents. The longest times were 0.23 s and 0.25 s. In
   OBS, the one line of the coach test took 0.28 s and 0.32 s in two runs. That line comes after a long
   time with no line, but this is not the cause of the longer time in OBS: without OBS, a line that came
   after 20 s with no line also had its first sound after 0.17 s. The device opens while the model makes

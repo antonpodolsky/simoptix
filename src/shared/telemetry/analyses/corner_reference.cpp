@@ -4,14 +4,21 @@
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
 
 namespace {
 
     constexpr float kMaxBack = 50;      // m: the lap distance going back more than this starts the pass again
     constexpr float kLengthChange = 1;  // m: a lap's length that changes more than this is a new track
-    constexpr float kBrakeOn = 0.05f;   // the brake is on above this
-    constexpr float kFullThrottle = 0.98f;
-    constexpr int kCutWheels = 2;  // wheels off the road that make a cut
+    constexpr double kSameMomentS = 0.1;  // one zone's end and the next zone's start, closer than this
+    constexpr int kCutWheels = 2;         // wheels off the road that make a cut
+    constexpr float kMinDrop = 2;  // m/s: the slowest point is slower than the speed on both sides by this
+
+    // The points that the comparison needs of a pass through a zone, as indexes: none for a point that the
+    // pass doesn't have.
+    struct PassPoints {
+        std::optional<size_t> braking, slowest, fullThrottle;
+    };
 
     size_t PointAt(float distance) {
         return static_cast<size_t>(std::ceil(distance / CornerReference::kStep));
@@ -28,39 +35,86 @@ namespace {
         };
     }
 
-    // The point with the lowest speed in [start, end).
-    size_t Slowest(const CornerReference::Point* points, size_t start, size_t end) {
-        size_t slowest = start;
+    bool IsSlower(const CornerReference::Point& a, const CornerReference::Point& b) {
+        return a.speed < b.speed;
+    }
 
-        for (size_t i = start; i < end; i++) {
-            if (points[i].speed < points[slowest].speed) {
-                slowest = i;
+    // The point with the lowest speed in [start, end), if the car was faster before it and after it. The
+    // range isn't empty.
+    std::optional<size_t> SlowestPoint(const CornerReference::Point* points, size_t start, size_t end) {
+        const CornerReference::Point* first = points + start;
+        const CornerReference::Point* last = points + end;
+        const CornerReference::Point* slowest = std::min_element(first, last, IsSlower);
+        const float before = std::max_element(first, slowest + 1, IsSlower)->speed;
+        const float after = std::max_element(slowest, last, IsSlower)->speed;
+
+        if (std::min(before, after) - slowest->speed < kMinDrop) {
+            return std::nullopt;
+        }
+
+        return static_cast<size_t>(slowest - points);
+    }
+
+    // The point in (start, slowest] where the brakes go on for the first time. None if they are on at
+    // `start`, or never.
+    std::optional<size_t> BrakingPoint(const CornerReference::Point* points, size_t start, size_t slowest) {
+        if (points[start].brake > kBrakeOn) {
+            return std::nullopt;
+        }
+
+        for (size_t i = start + 1; i <= slowest; i++) {
+            if (points[i].brake > kBrakeOn) {
+                return i;
             }
         }
 
-        return slowest;
+        return std::nullopt;
     }
 
-    // The first point in [start, to] with the brake on, or `to`.
-    size_t BrakePoint(const CornerReference::Point* points, size_t start, size_t to) {
-        size_t i = start;
+    // The first point in [slowest, end) with full throttle that lasts for kLiftMergeS, or up to `end`. The
+    // zone ends on the way to the next corner, so a lift after `end` is the next corner's.
+    std::optional<size_t>
+    FullThrottlePoint(const CornerReference::Point* points, size_t slowest, size_t end) {
+        std::optional<size_t> from;
 
-        while (i < to && points[i].brake <= kBrakeOn) {
-            i++;
+        for (size_t i = slowest; i < end; i++) {
+            if (points[i].throttle < kFullPedal) {
+                from.reset();
+                continue;
+            }
+
+            if (!from) {
+                from = i;
+            }
+
+            if (points[i].time - points[*from].time >= kLiftMergeS) {
+                break;
+            }
         }
 
-        return i;
+        return from;
     }
 
-    // The first point in [from, end) with full throttle, or `end`.
-    size_t FullThrottlePoint(const CornerReference::Point* points, size_t from, size_t end) {
-        size_t i = from;
+    // The points of the pass `points` through [start, end), which isn't empty.
+    PassPoints PassPointsOf(const CornerReference::Point* points, size_t start, size_t end) {
+        PassPoints found;
+        found.slowest = SlowestPoint(points, start, end);
 
-        while (i < end && points[i].throttle < kFullThrottle) {
-            i++;
+        if (found.slowest) {
+            found.braking = BrakingPoint(points, start, *found.slowest);
+            found.fullThrottle = FullThrottlePoint(points, *found.slowest, end);
         }
 
-        return i;
+        return found;
+    }
+
+    // How many metres `point` is after `other`. Not known unless both passes have the point.
+    PassDifference MetresAfter(std::optional<size_t> point, std::optional<size_t> other) {
+        if (!point || !other) {
+            return {};
+        }
+
+        return {true, CornerReference::kStep * (static_cast<float>(*point) - static_cast<float>(*other))};
     }
 
 }
@@ -264,6 +318,10 @@ void CornerReference::Finish(size_t zone, float endTime, size_t end) {
         changed_ = true;
     }
 
+    if (pass.lost > kIncidentS) {
+        incidentEnd_ = lapStart_ + endTime;
+    }
+
     pass_ = pass;
 }
 
@@ -274,25 +332,37 @@ void CornerReference::Compare(size_t zone, size_t start, size_t end, ZonePass* p
 
     pass->compared = true;
     pass->lost = pass->time - z.bestTime;
+    pass->incident = pass->lost > kIncidentS || (pass->lost > 0 && IsAfterIncident(start));
 
-    if (shared <= start) {
-        pass->lostEntry = pass->lost;
+    if (pass->incident || shared <= start) {
         return;
     }
 
-    const size_t apex = Slowest(best, start, shared);
-    pass->lostEntry = (points_[apex].time - points_[start].time) - (best[apex].time - best[start].time);
-    pass->lostExit = pass->lost - pass->lostEntry;
+    const PassPoints bestPoints = PassPointsOf(best, start, shared);
 
-    pass->brakeEarlier = kStep
-                         * (static_cast<float>(BrakePoint(best, start, apex))
-                            - static_cast<float>(BrakePoint(points_, start, apex)));
+    if (!bestPoints.slowest) {
+        return;  // nothing divides the zone, and no other point of the best pass is known
+    }
 
-    const size_t ownApex = Slowest(points_, start, shared);
-    pass->slowerApex = best[apex].speed - points_[ownApex].speed;
-    pass->throttleLater = kStep
-                          * (static_cast<float>(FullThrottlePoint(points_, ownApex, shared))
-                             - static_cast<float>(FullThrottlePoint(best, apex, shared)));
+    const size_t slowest = *bestPoints.slowest;
+    const float ownEntry = points_[slowest].time - points_[start].time;
+    const float bestEntry = best[slowest].time - best[start].time;
+    const float lostEntry = ownEntry - bestEntry;
+    pass->lostSides = {true, lostEntry, pass->lost - lostEntry};
+
+    const PassPoints ownPoints = PassPointsOf(points_, start, shared);
+    pass->brakeEarlier = MetresAfter(bestPoints.braking, ownPoints.braking);
+    pass->throttleLater = MetresAfter(ownPoints.fullThrottle, bestPoints.fullThrottle);
+
+    if (ownPoints.slowest) {
+        pass->slowestLower = {true, best[slowest].speed - points_[*ownPoints.slowest].speed};
+    }
+}
+
+bool CornerReference::IsAfterIncident(size_t start) const {
+    const double started = lapStart_ + points_[start].time;
+
+    return std::abs(started - incidentEnd_) < kSameMomentS;
 }
 
 size_t CornerReference::NextZone() const {

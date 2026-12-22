@@ -181,7 +181,7 @@ Names in the code have these forms.
   it does.** The name of a function that changes something starts with a verb
   (`Reset`, `Publish`). The name of a predicate is a question (`IsOpen`, `HasSignal`).
 - **A number with a unit has the unit in its name,** for example `kIdleWaitMs`, `maxPoseErrorRmsDeg`
-  and `slowerApexKmh`. The unit is optional for a time in seconds, a distance in metres and a speed
+  and `slowestLowerKmh`. The unit is optional for a time in seconds, a distance in metres and a speed
   in metres per second, and when the type defines the unit. Thus a name without a unit means one of
   these.
 - **Use short names only where they are a convention:**

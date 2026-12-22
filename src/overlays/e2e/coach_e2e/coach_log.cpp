@@ -32,6 +32,18 @@ namespace {
         return corner;
     }
 
+    // Finds the number after `text` in `line`. False if the line doesn't have the text.
+    bool NumberAfter(const std::string& line, const char* text, double* number) {
+        const size_t at = line.find(text);
+
+        if (at == std::string::npos) {
+            return false;
+        }
+
+        *number = strtod(line.c_str() + at + strlen(text), nullptr);
+        return true;
+    }
+
     // "Coach Overlay: zone 7: 21.06 s, +0.15 s (entry ...), ..., slowest speed +3.1 km/h lower, ..."
     CoachPass ReadPass(const std::string& line) {
         CoachPass pass;
@@ -39,15 +51,16 @@ namespace {
         pass.zone = static_cast<unsigned>(strtoul(line.c_str() + strlen(kZonePassLine), nullptr, 10));
         pass.compared = line.find("the first pass") == std::string::npos;
         pass.best = line.find("the best pass") != std::string::npos;
+        pass.incident = line.find("an incident") != std::string::npos;
 
-        constexpr const char* kApexText = "slowest speed ";
-        const size_t lost = line.find(" s, ");
-        const size_t apex = line.find(kApexText);
-
-        if (pass.compared && lost != std::string::npos && apex != std::string::npos) {
-            pass.lost = strtod(line.c_str() + lost + strlen(" s, "), nullptr);
-            pass.slowerApexKmh = strtod(line.c_str() + apex + strlen(kApexText), nullptr);
+        if (pass.compared) {
+            (void)NumberAfter(line, " s, ", &pass.lost);  // the line of each compared pass has it
         }
+
+        pass.hasSides = line.find("(entry ") != std::string::npos;
+        pass.hasBrakeEarlier = line.find("brakes ") != std::string::npos;
+        pass.hasSlowestLower = NumberAfter(line, "slowest speed ", &pass.slowestLowerKmh);
+        pass.hasThrottleLater = NumberAfter(line, "full throttle ", &pass.throttleLaterM);
 
         return pass;
     }

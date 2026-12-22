@@ -14,7 +14,17 @@
 // pedals. When the car leaves a zone, its time through the zone is compared with the zone's best pass. The
 // pass becomes the best if it is faster, and if no point of it had 2 wheels or more off the road (a cut).
 // The comparison also says where the time went: before or after the best pass's slowest point, and the
-// differences in the braking point, the slowest speed and the point of full throttle.
+// differences in the braking point, the slowest speed and the point of full throttle. A pass doesn't have
+// each of these points in each zone, and a difference is known only when both passes have its points:
+// - the slowest point: inside the zone, with a higher speed before it and after it. In a zone that starts or
+//   ends in the middle of a turn, the lowest speed can be at the zone's edge, which is no slowest point.
+// - the braking point: where the brakes go on, before the slowest point. With the brakes on at the zone's
+//   start, it was before the zone.
+// - full throttle: after the slowest point, with no lift in the next kLiftMergeS. A short touch of full
+//   throttle says nothing about the exit.
+// A pass that lost much more time than a corner can cost (an incident: a spin, a stop or the pit lane) has
+// no differences. Nor has a slower pass right after it, because the car was still slow from the incident
+// when that pass started.
 //
 // The zones and their best passes (Track) are plain data. The reader saves them for each car and track
 // (src\shared\telemetry\reference_file.h), and loads them when the car or the track changes. The passes
@@ -28,6 +38,11 @@
 #include <cstdint>
 
 #include "shared/telemetry/telemetry_data.h"
+
+// The limits that the corner analysis shares.
+constexpr float kFullPedal = 0.98f;  // a pedal at or above this is at its end
+constexpr float kBrakeOn = 0.05f;    // the brake is on above this
+constexpr double kLiftMergeS = 1.5;  // a lift sooner than this after full throttle is in the same corner
 
 class CornerReference {
 public:
@@ -82,6 +97,9 @@ private:
     // The car left `zone` at `endTime` (s from the lap's start), with its points up to `end`, not included.
     void Finish(size_t zone, float endTime, size_t end);
     void Compare(size_t zone, size_t start, size_t end, ZonePass* pass) const;
+    // True if a pass that starts at the point `start` of this lap comes right after one that lost more than
+    // kIncidentS.
+    bool IsAfterIncident(size_t start) const;
     size_t NextZone() const;  // the first zone that the car has not left in this lap
 
     Track track_ = {};
@@ -99,5 +117,6 @@ private:
 
     unsigned passes_ = 0;  // in the driving session
     ZonePass pass_ = {};
+    double incidentEnd_ = -1;  // performance-counter seconds: the end of the last pass that lost so much
     bool changed_ = false, save_ = false;
 };

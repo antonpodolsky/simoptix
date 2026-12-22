@@ -38,6 +38,12 @@ namespace {
     // enough G for the corner to count.
     constexpr double kUnderShare = 0.7;
 
+    // The brakes go on this long before a corner's start: on the straight, before the zone starts.
+    constexpr double kBrakesBeforeS = 1;
+    constexpr double kThrottleTouchS = 0.2;
+    constexpr double kSlowStartS = 0.3, kSlowStartSpeed = 10;  // m/s
+    constexpr double kStopS = 2;
+
     // The sample at `t` as the fake LMU publishes it (lmu_fake.cpp, PublishStep) and the reader converts it
     // (lmu_convert.h).
     CarSample SampleOf(double t, const ScriptSample& script, double lapDistance) {
@@ -87,11 +93,14 @@ namespace {
         return lines;
     }
 
+    // Returns the car at `t`.
+    using Drive = std::function<ScriptSample(double t)>;
+
     // Changes the car of the sample at `t`, for a test that needs a lap that the scripts don't have.
     using CarChange = std::function<void(double t, DemoSample* car)>;
 
-    // Returns the corner data of each sample of the scripts, after `change`.
-    std::vector<CornerSample> AnalyseScripts(const CarChange& change) {
+    // Returns the corner data of each sample of `drive`, for the length of the scripts.
+    std::vector<CornerSample> Analyse(const Drive& drive) {
         const double end = kScriptLeadS + CornerScriptStart(CornerScriptCount()) + kAfterS;
         const auto analyses = std::make_unique<CarAnalyses>();  // about 1 MB: not on the stack
         std::vector<CornerSample> samples;
@@ -99,8 +108,7 @@ namespace {
 
         for (int i = 0; i * kScriptStepS < end; i++) {
             const double t = i * kScriptStepS;
-            ScriptSample sample = CornerScriptsAt(t);
-            change(t, &sample.car);
+            const ScriptSample sample = drive(t);
 
             if (i % kScriptDistanceSteps == 0) {
                 lapDistance = sample.lapDistance;
@@ -113,8 +121,38 @@ namespace {
         return samples;
     }
 
+    // Returns the corner data of each sample of the scripts, after `change`.
+    std::vector<CornerSample> AnalyseScripts(const CarChange& change) {
+        return Analyse([&](double t) {
+            ScriptSample sample = CornerScriptsAt(t);
+            change(t, &sample.car);
+
+            return sample;
+        });
+    }
+
+    // The car at `t` in the scripts with a stop: it stands still from `from` on for kStopS, and then goes on.
+    ScriptSample ScriptsWithStopAt(double from, double t) {
+        if (t < from) {
+            return CornerScriptsAt(t);
+        }
+
+        const bool stopped = t < from + kStopS;
+        ScriptSample sample = CornerScriptsAt(stopped ? from : t - kStopS);
+
+        if (stopped) {
+            sample.car.speed = 0;
+        }
+
+        if (sample.lapStart > from) {
+            sample.lapStart += kStopS;
+        }
+
+        return sample;
+    }
+
     std::vector<CornerSample> AnalyseScripts() {
-        return AnalyseScripts([](double, DemoSample*) {});
+        return Analyse(CornerScriptsAt);
     }
 
     // Seconds from the start of the run to the start of the laps' corner that `pass` goes through.
@@ -195,6 +233,53 @@ CoachScriptsRun CoachScriptsTest::RunScriptsWithoutCornerIn(ScriptPass pass) con
     run.log = LogOf(samples);
 
     return run;
+}
+
+CoachLog CoachScriptsTest::RunScriptsBrakingBefore(ScriptPass pass) const {
+    const double start = CornerStart(pass);
+
+    return LogOf(AnalyseScripts([=](double t, DemoSample* car) {
+        if (t >= start - kBrakesBeforeS && t < start + kScriptLiftS) {
+            car->brake = 0.5;
+        }
+    }));
+}
+
+CoachLog CoachScriptsTest::RunScriptsWithThrottleTouchIn(ScriptPass pass) const {
+    const double from = CornerStart(pass) + kScriptSlowestS;
+
+    return LogOf(AnalyseScripts([=](double t, DemoSample* car) {
+        if (t >= from && t < from + kThrottleTouchS) {
+            car->throttle = 1;
+        }
+    }));
+}
+
+CoachLog CoachScriptsTest::RunScriptsWithoutFullThrottleIn(ScriptPass pass) const {
+    const double from = CornerStart(pass) + kScriptSlowestS;
+    const double to = CornerStart({pass.lap, pass.zone + 1}) + kScriptLiftS;
+
+    return LogOf(AnalyseScripts([=](double t, DemoSample* car) {
+        if (t >= from && t < to) {
+            car->throttle = std::min(car->throttle, 0.9);
+        }
+    }));
+}
+
+CoachLog CoachScriptsTest::RunScriptsFromSlowStart() const {
+    const double start = CornerScriptLapsStart();
+
+    return LogOf(AnalyseScripts([=](double t, DemoSample* car) {
+        if (t >= start && t < start + kSlowStartS) {
+            car->speed = kSlowStartSpeed;
+        }
+    }));
+}
+
+CoachLog CoachScriptsTest::RunScriptsWithStopIn(ScriptPass pass) const {
+    const double from = CornerStart(pass) + kScriptSlowestS;
+
+    return LogOf(Analyse([=](double t) { return ScriptsWithStopAt(from, t); }));
 }
 
 CoachScriptsRun CoachScriptsTest::RunScriptsHiddenAtEndOf(ScriptPass pass) const {

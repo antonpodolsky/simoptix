@@ -92,6 +92,23 @@ enum class CornerAction : uint8_t {
 // The last action above: a test makes the voice line of each one.
 constexpr CornerAction kLastCornerAction = CornerAction::kLessEntrySpeed;
 
+// A difference between a zone pass and the zone's best pass.
+struct PassDifference {
+    // False when one of the two passes doesn't have what is compared, for example a braking point.
+    bool known;
+    float value;  // 0 while not known
+};
+
+// The two parts of the time that a zone pass lost: up to the best pass's slowest point, and after it.
+struct LostSides {
+    bool known;  // false when the best pass has no slowest point
+    float entry, exit;
+};
+
+// A zone pass that lost more than this many seconds had an incident
+// (findings\telemetry.md, "The comparison with the best pass").
+constexpr float kIncidentS = 1;
+
 // The car's last pass through a zone: the stretch of track around one corner, against the best pass
 // through it with this car on this track (analyses\corner_reference.h).
 struct ZonePass {
@@ -100,11 +117,15 @@ struct ZonePass {
     float time;      // s through the zone
     bool compared;   // the zone had a best pass to compare with
     bool best;       // this pass is the zone's best now
-    // If `compared`: the time against the best pass (s, + slower), the part of it up to the best pass's
-    // slowest point and the part after it, and where the pass differed from the best: the brakes on
-    // earlier (m), the slowest speed lower (m/s) and full throttle later (m). Each is - for the other way.
-    float lost, lostEntry, lostExit;
-    float brakeEarlier, slowerApex, throttleLater;
+    // If `compared`: the time against the best pass (s, + slower), and whether something other than the
+    // driving through the corner took it: a spin, a stop or the pit lane, in this pass or right before it.
+    float lost;
+    bool incident;
+    // If `compared`, and for no incident: the part of `lost` up to the best pass's slowest point and the
+    // part after it (s), and where the pass differed from the best: the brakes on earlier (m), the slowest
+    // speed lower (m/s) and full throttle later (m). Each is - for the other way.
+    LostSides lostSides;
+    PassDifference brakeEarlier, slowestLower, throttleLater;
 };
 
 // The grip in the moment `t`, and the corner that it belongs to or that came last. The moment is 13

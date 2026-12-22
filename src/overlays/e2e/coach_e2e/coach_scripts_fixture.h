@@ -26,4 +26,14 @@ protected:
     // The car goes through the zone of `pass` with no lateral G, so no corner counts there. The corner before
     // it in the same lap has a verdict with an action.
     CoachScriptsRun RunScriptsWithoutCornerIn(ScriptPass pass) const;
+    // The brakes go on before the zone of `pass` starts, and stay on up to its corner.
+    CoachLog RunScriptsBrakingBefore(ScriptPass pass) const;
+    // The throttle touches its end for a moment just after the slowest point of `pass`.
+    CoachLog RunScriptsWithThrottleTouchIn(ScriptPass pass) const;
+    // The throttle doesn't get to its end after the slowest point of `pass`.
+    CoachLog RunScriptsWithoutFullThrottleIn(ScriptPass pass) const;
+    // The car is slow at the start of lap 1, so the first zone's best pass is at its slowest there.
+    CoachLog RunScriptsFromSlowStart() const;
+    // The car stands still at the slowest point of `pass`, for longer than a corner can cost.
+    CoachLog RunScriptsWithStopIn(ScriptPass pass) const;
 };

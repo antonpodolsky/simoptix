@@ -17,7 +17,7 @@ It is a separate program, not a part of the Overlays plugin, for these reasons:
 
 | Term | Meaning |
 |---|---|
-| voice line | What the Coach Overlay speaks, when a voice is selected, after a zone pass that was 0.05 s or more slower than the zone's best pass, for example "Three tenths on entry. Braked eight metres early. Brake harder and shorter." |
+| voice line | What the Coach Overlay speaks, when a voice is selected, after a zone pass that was 0.05 to 1 s slower than the zone's best pass, for example "Three tenths on entry. Braked eight metres early. Brake harder and shorter." |
 | voice sample | The line that the Coach Overlay speaks when the user selects a voice, so that they hear how the voice sounds: "Three tenths on entry. Braked twelve metres early. Brake harder and shorter." |
 | zone | The part of the track around one corner: from halfway between the previous corner and this corner, to halfway between this corner and the next corner |
 | zone pass | One pass of the car through a zone, from the zone's start to its end |
@@ -100,9 +100,9 @@ When SimOptix Setup removes the Overlays plugin, it also removes the voice model
 
 The model speaks only the words in its lexicons, and leaves out every other word. A voice whose name
 starts with `a` reads the American lexicon, and one that starts with `b` reads the British one. The Coach
-Overlay's own lexicons, `coach_lexicon_us.txt` and `coach_lexicon_gb.txt`, add the words that the voice
-lines use and that Kokoro's lexicons do not have: "kilometres" in both, and "seconds" in the British one.
-The lexicons have no digits, so the voice lines have their numbers in words.
+Overlay's own lexicons, `coach_lexicon_us.txt` and `coach_lexicon_gb.txt`, add the word that the voice
+lines use and that Kokoro's lexicons do not have: "kilometres". The lexicons have no digits, so the voice
+lines have their numbers in words.
 
 After a change to the voice lines or to the Coach Overlay's lexicons, run the voice words test. It
 checks that the lexicons of both accents have each word that a voice line can have

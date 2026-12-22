@@ -14,11 +14,12 @@ Overlay draws.
 | zone | The part of the track around one corner: from halfway between the previous corner and this corner, to halfway between this corner and the next corner |
 | zone pass | One pass of the car through a zone, from the zone's start to its end |
 | best pass | The fastest zone pass through a zone. A pass with 2 or more wheels off the road at any point does not count |
+| incident | A zone pass that lost more than 1 s against the zone's best pass, for example because of a spin, a stop or a drive through the pit lane. If the next zone pass is also slower than the best pass of its zone, that pass is an incident too, because the car was still slow from the first one when the pass started |
 | lap distance | The car's distance along the lap from the start line, in metres, at each sample of the car |
 | corner reference | The zones of one car on one track, and the best pass through each zone. The telemetry reader keeps them in one file for each car and track |
 | under, over | Under: a moment of a corner in which the car uses less than 85 % of its grip, with no pedal fully pressed, no ABS or TC acting, and no quick change of the G. Over: a moment in which a tyre slides more than the analysis allows, or a wheel is off the road (`src\overlays\README.md`, "What it shows") |
 | verdict | What the Coach Overlay shows after a corner: the finding (what happened, for example "Spare grip on entry") and the action (what to do, for example "Turn in earlier, carry more speed") |
-| voice line | What the Coach Overlay speaks, when a voice is selected, after a zone pass that was 0.05 s or more slower than the zone's best pass, for example "Three tenths on entry. Braked eight metres early. Brake harder and shorter." |
+| voice line | What the Coach Overlay speaks, when a voice is selected, after a zone pass that was 0.05 to 1 s slower than the zone's best pass, for example "Three tenths on entry. Braked eight metres early. Brake harder and shorter." |
 | voice sample | The line that the Coach Overlay speaks when the user selects a voice, so that they hear how the voice sounds: "Three tenths on entry. Braked twelve metres early. Brake harder and shorter." |
 | speech program | `simoptix_speech.exe`, which speaks the voice lines and the voice sample with Kokoro v1.0, a voice model that runs on the PC's CPU. The Coach Overlay starts it and ends it (`src\overlays\speech\README.md`) |
 | lexicon | A text file with the words that the voice model can speak, one on each line, and the sounds of each word (`src\overlays\speech\README.md`, "The words") |
@@ -229,6 +230,17 @@ It also checks these cases that the coach test does not cover:
   expects no log line and no voice line for that pass.
 - **A zone pass with no corner.** The car goes through the same zone with no lateral G, after a corner
   whose verdict has an action. The test expects that the voice line has no action.
+- **A pass without one of its points** (`src\shared\telemetry\README.md`, "The corner reference"). Each test
+  changes the car's pedals or its speed in one zone pass. The test expects that the line of the zone pass:
+  - has no difference in the braking point, when the brakes went on before the zone started
+  - has no difference in full throttle, when the throttle was never full after the slowest point
+  - has a difference of 5 m or less in full throttle, when the best pass also had full throttle for only
+    0.2 s just after its slowest point
+  - has only the pass's time and the time that it lost, when the best pass was slowest at the zone's start
+- **An incident.** In one test, the car stands still for 2 s in the second zone in lap 2. In another test, it
+  stands still in the zone pass before that one. Both tests expect that the line of the second zone in lap 2
+  has only the pass's time and the time that it lost, and ends with ", an incident". They also expect no
+  voice line.
 - **Corner data that no corner script makes** (`coach_reports_test.cpp`). The test makes the corner data
   itself, and checks what the overlay takes from it to log, speak and show. It expects that:
   - the overlay logs each corner only once, even when it reads the corner again after the demo lap, or

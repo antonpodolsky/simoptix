@@ -16,9 +16,8 @@ namespace {
     constexpr double kBrakingLimit = 1.635, kBrakingLimitPerV2 = 1.029e-4;
     constexpr double kPeakSlip = 3.0;  // degrees, both axles
 
-    constexpr float kFullPedal = 0.98f;  // a pedal at or above this is at its end
-    constexpr float kUnderUse = 0.85f;   // grip use below this is under the limit
-    constexpr float kOverSlip = 2.0f;    // an axle's slip angle above this many times the peak slides
+    constexpr float kUnderUse = 0.85f;  // grip use below this is under the limit
+    constexpr float kOverSlip = 2.0f;   // an axle's slip angle above this many times the peak slides
     // The rear also slides above this slip angle, where its G falls (findings\telemetry.md), when it is
     // this much above the front's toward the turn, or with opposite lock.
     constexpr float kRearSlideDeg = 3.5f, kOversteerDeg = 2;
@@ -29,14 +28,12 @@ namespace {
 
     constexpr float kCornerG = 0.8f;         // a lift counts as a corner when the lateral G passes this
     constexpr double kMinOffS = 0.5;         // and the throttle is off this long
-    constexpr double kMergeS = 1.5;          // lifts closer than this are one corner
     constexpr float kExitG = 0.5f;           // after full throttle, the corner ends below this lateral G
     constexpr double kExitHoldS = 0.5;       // held this long: a chicane at full throttle is one corner
     constexpr double kStagesKnownS = 0.3;    // the slowest point is taken as known this long after it
     constexpr float kTurnInSteering = 0.3f;  // the turn-in: this share of the steering's peak
     constexpr float kFindingS = 0.3f;        // seconds of under or over in one stage that make a finding
     constexpr float kUndersteerDeg = 1;      // an under is understeer above this mean understeer angle
-    constexpr float kBrakeOn = 0.05f;        // the brake is on above this
 
     constexpr int kGHalf = 12;           // the G and the speed: 25 samples centred on the moment
     constexpr int kSlipHalf = 5;         // the slip angles and the steering: 11 samples
@@ -251,7 +248,7 @@ void CornerAnalysis::Follow(const Moment& moment) {
 
         case Phase::kOn:
             if (moment.off) {
-                if (moment.t - onSince_ < kMergeS) {
+                if (moment.t - onSince_ < kLiftMergeS) {
                     // The same corner goes on: the moments on full throttle count as off.
                     if (!Add(moment)) {
                         return;
@@ -294,7 +291,7 @@ void CornerAnalysis::Follow(const Moment& moment) {
     }
 
     // No lift came soon enough to go on with the corner.
-    if (moment.t - onSince_ >= kMergeS && (!counted_ || ended_)) {
+    if (moment.t - onSince_ >= kLiftMergeS && (!counted_ || ended_)) {
         Close();
     }
 }
@@ -438,9 +435,9 @@ void CornerAnalysis::Summarize(CornerData* out) const {
 
     const size_t underStage = Largest(under, kCornerStages);
     const size_t overStage = Largest(over, kCornerStages);
-    out->underStage = CornerStage(underStage);
-    out->overStage = CornerStage(overStage);
-    out->overStageKind = OverKind(Largest(kinds[overStage], 3));
+    out->underStage = static_cast<CornerStage>(underStage);
+    out->overStage = static_cast<CornerStage>(overStage);
+    out->overStageKind = static_cast<OverKind>(Largest(kinds[overStage], 3));
     out->underFound = under[underStage] >= kFindingS;
     out->overFound = over[overStage] >= kFindingS;
 

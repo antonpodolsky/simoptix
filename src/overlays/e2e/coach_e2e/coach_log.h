@@ -26,8 +26,15 @@ struct CoachPass {
     unsigned zone = 0;
     bool compared = false;  // with an earlier best pass
     bool best = false;
-    double lost = 0;           // s, negative for a faster pass
-    double slowerApexKmh = 0;  // how much lower the slowest speed was, negative for higher
+    bool incident = false;
+    double lost = 0;  // s, negative for a faster pass
+    // The differences that the line has.
+    bool hasSides = false;  // the lost time on entry and on exit
+    bool hasBrakeEarlier = false;
+    bool hasSlowestLower = false;
+    bool hasThrottleLater = false;
+    double slowestLowerKmh = 0;  // how much lower the slowest speed was, negative for higher
+    double throttleLaterM = 0;   // negative for earlier
     std::string line;
 };
 

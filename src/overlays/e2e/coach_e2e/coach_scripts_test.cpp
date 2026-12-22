@@ -9,6 +9,13 @@
 
 namespace {
 
+    // The best pass that kSlowerPass is compared with, and the pass before kSlowerPass.
+    constexpr ScriptPass kBestPass = {1, kSlowerPass.zone};
+    constexpr ScriptPass kPassBeforeSlower = {kSlowerPass.lap, kSlowerPass.zone - 1};
+
+    // The pass that is compared with the slow start.
+    constexpr ScriptPass kPassAfterSlowStart = {2, 1};
+
     TEST_F(CoachScriptsTest, ShouldHaveExpectedVerdict_ForEachScript) {
         ExpectRowForEachScript();
     }
@@ -43,6 +50,52 @@ namespace {
         const CoachLog log = RunScripts();
 
         ExpectFasterPassIsTheBest(log, kFasterPass);
+    }
+
+    TEST_F(CoachScriptsTest, ShouldLogAllDifferences_WhenBothPassesHaveTheirPoints) {
+        const CoachLog log = RunScripts();
+
+        ExpectAllDifferences(log, kSlowerPass);
+    }
+
+    TEST_F(CoachScriptsTest, ShouldLogNoBrakeDifference_WhenBrakesWentOnBeforeZone) {
+        const CoachLog log = RunScriptsBrakingBefore(kSlowerPass);
+
+        ExpectNoBrakeDifference(log, kSlowerPass);
+    }
+
+    TEST_F(CoachScriptsTest, ShouldIgnoreShortTouchOfFullThrottle) {
+        const CoachLog log = RunScriptsWithThrottleTouchIn(kBestPass);
+
+        ExpectSameFullThrottle(log, kSlowerPass);
+    }
+
+    TEST_F(CoachScriptsTest, ShouldLogNoThrottleDifference_WhenThrottleWasNeverFull) {
+        const CoachLog log = RunScriptsWithoutFullThrottleIn(kSlowerPass);
+
+        ExpectNoThrottleDifference(log, kSlowerPass);
+    }
+
+    TEST_F(CoachScriptsTest, ShouldLogNoDifferences_WhenBestPassWasSlowestAtZoneStart) {
+        const CoachLog log = RunScriptsFromSlowStart();
+
+        ExpectNoDifferences(log, kPassAfterSlowStart);
+    }
+
+    TEST_F(CoachScriptsTest, ShouldLogOnlyTimeAndSpeakNothing_ForIncident) {
+        const CoachLog log = RunScriptsWithStopIn(kSlowerPass);
+
+        ExpectIncident(log, kSlowerPass);
+        ExpectNoDifferences(log, kSlowerPass);
+        ExpectNothingSpoken(log);
+    }
+
+    TEST_F(CoachScriptsTest, ShouldLogOnlyTimeAndSpeakNothing_ForSlowerPassAfterIncident) {
+        const CoachLog log = RunScriptsWithStopIn(kPassBeforeSlower);
+
+        ExpectIncident(log, kSlowerPass);
+        ExpectNoDifferences(log, kSlowerPass);
+        ExpectNothingSpoken(log);
     }
 
     TEST_F(CoachScriptsTest, ShouldSpeakOnlySlowerPass) {

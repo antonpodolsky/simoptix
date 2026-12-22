@@ -46,6 +46,9 @@ constexpr double kScriptLeadS = 4;
 // The laps after the corner scripts: each passes one time through each zone.
 constexpr unsigned kScriptLaps = 3, kScriptZones = 3;
 
+// The lift and the slowest point of each corner of the laps, seconds from the corner's start.
+constexpr double kScriptLiftS = 1, kScriptSlowestS = 3.6;
+
 // One pass of the laps through a zone. Both count from 1.
 struct ScriptPass {
     unsigned lap, zone;

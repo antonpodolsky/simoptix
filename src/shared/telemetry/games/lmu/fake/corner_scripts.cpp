@@ -11,7 +11,7 @@
 namespace {
 
     constexpr double kPi = 3.14159265358979323846;
-    constexpr double kL = 1;             // the lift, seconds into each script
+    constexpr double kL = kScriptLiftS;  // the lift, seconds into each script
     constexpr double kStep = 0.001;      // a pedal's step: two keys this far apart
     constexpr double kStraight = 60;     // m/s, on the straights
     constexpr double kLapStraightS = 5;  // the laps' last straight, to the line, at the speeds of lap 1
@@ -86,8 +86,14 @@ namespace {
         Script s;
         s.name = "at the limit";
         s.length = 7;
-        s.speed =
-            {{0, kStraight}, {kL, kStraight}, {kL + 1.4, 38}, {kL + 2.6, 34}, {kL + 4, 42}, {7, kStraight}};
+        s.speed = {
+            {0, kStraight},
+            {kL, kStraight},
+            {kL + 1.4, 38},
+            {kScriptSlowestS, 34},
+            {kL + 4, 42},
+            {7, kStraight}
+        };
         s.use = {{0, 0.1}, {kL, 0.1}, {kL + 0.3, 0.93}, {kL + 4, 0.93}, {kL + 4.6, 0.3}, {7, 0.1}};
         s.angle = {
             {0, 180},
@@ -422,7 +428,7 @@ namespace {
             {0, kStraight},
             {kL, kStraight},
             {kL + 1.4, 38},
-            {kL + 2.6, slowest},
+            {kScriptSlowestS, slowest},
             {kL + 4, 42},
             {7, kStraight}
         };

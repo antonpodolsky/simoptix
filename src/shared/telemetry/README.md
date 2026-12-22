@@ -24,6 +24,7 @@ full telemetry). Both plugins compile this folder in.
 | zone | The part of the track around one corner: from halfway between the previous corner and this corner, to halfway between this corner and the next corner ("The data that each user reads", "The corner reference") |
 | zone pass | One pass of the car through a zone, from the zone's start to its end |
 | best pass | The fastest zone pass through a zone. A pass with 2 or more wheels off the road at any point does not count |
+| incident | A zone pass that lost more than 1 s against the zone's best pass, for example because of a spin, a stop or a drive through the pit lane. If the next zone pass is also slower than the best pass of its zone, that pass is an incident too, because the car was still slow from the first one when the pass started |
 | corner reference | The zones of one car on one track, and the best pass through each zone. The telemetry reader keeps them in one file for each car and track |
 | corner script | One made-up corner, or a lift that does not count as a corner, that the fake LMU plays with `--corners` (`src\shared\telemetry\games\lmu\fake\corner_scripts.cpp`) |
 
@@ -156,7 +157,21 @@ in the shared block counts the users of each kind.
     compared with the best pass's time (`CornerData::pass`). The time that the car lost is divided at
     the best pass's slowest point: before it and after it (in the log, "entry" and "exit"). The zone
     pass also has its differences from the best pass in the braking point, the slowest speed and the
-    point of full throttle.
+    point of full throttle. In some zones, a pass does not have all three points:
+
+    | Point | Where it is | When a pass does not have it |
+    |---|---|---|
+    | Slowest point | Where the speed in the zone is lowest | Before this place, or after it, the speed in the zone is never 2 m/s or more higher. An example is a zone that starts in the middle of a turn |
+    | Braking point | Where the brakes first go on, up to the slowest point | The brakes are already on at the zone's start, or do not go on up to the slowest point |
+    | Point of full throttle | Where the throttle first becomes full after the slowest point, and stays full for 1.5 s or up to the zone's end | After the slowest point, the throttle never becomes full, or it becomes full only for less than 1.5 s |
+
+    A pass without a slowest point has neither of the other two points. A difference is known
+    (`PassDifference::known`) only when both passes have the point. If the best pass has no slowest
+    point, the zone pass has only its time and the time that it lost. The same is true of an incident.
+    If only the zone pass itself has no slowest point, it also has the lost time before and after the
+    best pass's slowest point.
+    The measurements are in `.agents\skills\dev\findings\telemetry.md`, "The comparison with the best
+    pass".
   - **The first zone passes.** The reader adds a corner's zone only when the corner analysis closes the
     corner, after the car has left it. The new zone also moves the end of the zone before it, to a
     point that the car can already be past. The reader then ends the pass through the zone before it
@@ -176,7 +191,9 @@ in the shared block counts the users of each kind.
     telemetry: corner reference for <car> at <track>: new, 0 zones
     ```
   - **Limits.** The reader adds zones and best passes only while a user reads the corner data. It
-    compares a pass only if the lap distance was known through the full zone.
+    compares a pass only if the lap distance was known through the full zone. The corner reference does not
+    take the weather into account. A pass on a wet track can be more than 1 s slower than a best pass from a
+    dry track, even when the car did not spin or stop. That pass then counts as an incident.
 - **The demo lap.** The G-meter and the Coach Overlay compute the data of their demo lap themselves
   (`demo_telemetry.*`), with the same analyses, because the demo plays without the reader.
 
@@ -255,6 +272,8 @@ interface exists.
   - then the car slowing to a stop over 5 s
 
   `--session` picks LMU's session type (default 10, a race).
+- With `--menus` it publishes one update and then nothing, as LMU does in its menus. The reader
+  disconnects after 5 s without an update, and connects again.
 - With `--corners` it plays the corner scripts (`games\lmu\fake\corner_scripts.*`) in place of the
   lap, after a straight of 4 s:
   - one made-up corner for each of the corner analysis's verdicts
@@ -272,8 +291,6 @@ interface exists.
   Then it plays 3 laps of a track with 3 corners at the limit, for the corner reference. In lap 2,
   the second corner's slowest speed is 3 m/s less than in lap 1. In lap 3, it is 3 m/s more than in
   lap 1. Then the car crosses the start line into lap 4, which ends lap 3's last zone. After 1 s on
-- With `--menus` it publishes one update and then nothing, as LMU does in its menus. The reader
-  disconnects after 5 s without an update, and connects again.
   the straight, the car has no track again (a lap's length of 0), as in the corner scripts before
   the laps. Thus lap 4 has no zone passes. A zone pass on a straight at full speed would be faster
   than the passes of the laps, and would become the best pass.
